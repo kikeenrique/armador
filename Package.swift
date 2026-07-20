@@ -1,0 +1,54 @@
+//
+//  Package.swift
+//  Tools
+//
+//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//
+
+// swift-tools-version: 6.1
+//
+//  Package.swift
+//  Armador — the project-tooling playmaker (ADR-0022)
+//
+//  Standalone tool package, decoupled from the Tuist app graph (built with `swift build`), matching
+//  the `Projects/tools/` convention. Invoked by thin `mise` task shims — see mise/tasks/archive,
+//  export, testflight, publish-release. Grew out of the TestFlight delivery CLI (ADR-0020, the
+//  migration pilot); the `armador` executable is the single entry point, gaining build/test
+//  subcommands as the shell tooling migrates (ADR-0022).
+//
+
+import PackageDescription
+
+let package = Package(
+    name: "Armador",
+    platforms: [.macOS(.v14)],
+    products: [
+        .executable(name: "armador", targets: ["armador"]),
+        .library(name: "ReleaseCore", targets: ["ReleaseCore"])
+    ],
+    dependencies: [
+        .package(url: "https://github.com/apple/swift-argument-parser", from: "1.5.0"),
+        // ASC API client for the `status` command (build processing state) — altool only uploads, it
+        // can't query. Bagbutik is generated from Apple's OpenAPI spec, so endpoint coverage stays current.
+        .package(url: "https://github.com/MortenGregersen/Bagbutik", from: "22.0.0")
+    ],
+    targets: [
+        // Pure, testable core: version computation, ExportOptions templating, the Codable manifest,
+        // checksums, and the process runner. No ArgumentParser dependency so it stays trivially unit-testable.
+        .target(name: "ReleaseCore"),
+        .executableTarget(
+            name: "armador",
+            dependencies: [
+                "ReleaseCore",
+                .product(name: "ArgumentParser", package: "swift-argument-parser"),
+                // Only the App Store domain (builds endpoint) — not the umbrella `Bagbutik`, which would
+                // compile every ASC domain (TestFlight/GameCenter/XcodeCloud/…). Pulls Core + Models transitively.
+                .product(name: "Bagbutik-AppStore", package: "Bagbutik")
+            ]
+        ),
+        .testTarget(
+            name: "ReleaseCoreTests",
+            dependencies: ["ReleaseCore"]
+        )
+    ]
+)

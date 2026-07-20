@@ -1,0 +1,102 @@
+//
+//  Shell.swift
+//  Tools
+//
+//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//
+
+//  The one place the CLI shells out to external tools (`tuist`/`xcodebuild`/`altool`/`gh`) — arguments
+//  are passed as an array (no shell-string interpolation), so the "no inline xcodebuild, one source of
+//  truth" rule holds while the orchestration stays Swift, not string munging (ADR-0020 facet e).
+//
+
+import Foundation
+
+public struct CommandError: Error, CustomStringConvertible {
+    public let executable: String
+    public let arguments: [String]
+    public let exitCode: Int32
+    public let output: String
+
+    public var description: String {
+        "`\(executable) \(arguments.joined(separator: " "))` failed (exit \(exitCode))\n\(output)"
+    }
+}
+
+/// A lock-guarded byte buffer the background readability handler appends to while the main thread waits.
+private final class OutputCollector: @unchecked Sendable {
+    private let lock = NSLock()
+    private var buffer = Data()
+
+    var data: Data {
+        lock.lock()
+        defer { lock.unlock() }
+        return buffer
+    }
+
+    func append(_ data: Data) {
+        lock.lock()
+        defer { lock.unlock() }
+        buffer.append(data)
+    }
+}
+
+public enum Shell {
+    /// Run `executable` (resolved via `/usr/bin/env` on `PATH`) with `arguments`, streaming combined
+    /// stdout+stderr to this process's stderr as it runs, and returning the captured text. Throws
+    /// `CommandError` on a non-zero exit.
+    @discardableResult
+    public static func run(_ executable: String,
+                           _ arguments: [String],
+                           environment: [String: String] = [:],
+                           echo: Bool = true) throws -> String {
+        if echo {
+            FileHandle.standardError.write(Data("→ \(executable) \(arguments.joined(separator: " "))\n".utf8))
+        }
+
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
+        process.arguments = [executable] + arguments
+        if !environment.isEmpty {
+            process.environment = ProcessInfo.processInfo.environment.merging(environment) { _, new in new }
+        }
+
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        process.standardError = pipe
+
+        // The readability callback runs on a background queue, so the buffer it appends to must be
+        // thread-safe (Swift 6 concurrency checking enforces this).
+        let collector = OutputCollector()
+        let handle = pipe.fileHandleForReading
+        handle.readabilityHandler = { fileHandle in
+            let data = fileHandle.availableData
+            guard !data.isEmpty else {
+                return
+            }
+            collector.append(data)
+            FileHandle.standardError.write(data)
+        }
+
+        try process.run()
+        process.waitUntilExit()
+        handle.readabilityHandler = nil
+        // Drain anything buffered after the last readability callback.
+        let remainder = handle.readDataToEndOfFile()
+        if !remainder.isEmpty {
+            collector.append(remainder)
+            FileHandle.standardError.write(remainder)
+        }
+
+        let output = String(data: collector.data, encoding: .utf8) ?? ""
+        guard process.terminationStatus == 0 else {
+            throw CommandError(
+                executable: executable,
+                arguments: arguments,
+                exitCode: process.terminationStatus,
+                output: output
+            )
+        }
+        return output
+    }
+}

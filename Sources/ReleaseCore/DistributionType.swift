@@ -1,0 +1,68 @@
+//
+//  DistributionType.swift
+//  Tools
+//
+//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//
+
+//  The opt-in export "menu" (ADR-0020 facet b). One archive per platform is re-exported per requested
+//  type; a typical release exports `app-store` only. `method` values verified from `xcodebuild -help`
+//  (Xcode 26) — the modern names; the old aliases (`app-store`/`ad-hoc`/`development`) still parse but
+//  the CLI emits the modern ones.
+//
+
+import Foundation
+
+public enum DistributionType: String, CaseIterable, Sendable {
+    case appStore = "app-store"
+    case adHoc = "ad-hoc"
+    case development
+    case developerID = "developer-id"
+
+    /// The modern `ExportOptions` `method` value.
+    public var method: String {
+        switch self {
+        case .appStore:
+            "app-store-connect"
+        case .adHoc:
+            "release-testing"
+        case .development:
+            "debugging"
+        case .developerID:
+            "developer-id"
+        }
+    }
+
+    /// Filename tag: `ExampleApp-ios-<tag>.ipa`.
+    public var artifactTag: String {
+        switch self {
+        case .appStore:
+            "appstore"
+        case .adHoc:
+            "adhoc"
+        case .development:
+            "development"
+        case .developerID:
+            "developerid"
+        }
+    }
+
+    /// Only `app-store` artifacts are uploaded to App Store Connect (ADR-0020 facet d).
+    public var isUploadable: Bool {
+        self == .appStore
+    }
+
+    /// Distribution-type availability per platform (from the `xcodebuild -help` matrix):
+    /// ad-hoc is iOS/visionOS only (not Mac); developer-id is macOS only.
+    public func supports(_ platform: Platform) -> Bool {
+        switch self {
+        case .adHoc:
+            platform != .macOS
+        case .developerID:
+            platform == .macOS
+        case .appStore,
+             .development:
+            true
+        }
+    }
+}

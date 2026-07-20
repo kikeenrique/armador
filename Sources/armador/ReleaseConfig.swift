@@ -1,0 +1,43 @@
+//
+//  ReleaseConfig.swift
+//  Tools
+//
+//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//
+
+//  App/signing facts (single source of truth: mise.toml `[env]` + Project.swift). Overridable via the
+//  environment so a one-off run or a fork can retarget without editing code.
+//
+
+import Foundation
+import ReleaseCore
+
+enum ReleaseConfig {
+    static let scheme = env("RELEASE_SCHEME", default: "ExampleApp")
+    static let teamID = env("DEVELOPMENT_TEAM", default: "ABCDE12345")
+    static let workspaceName = "ExampleApp.xcworkspace"
+
+    /// App Store Connect app id (Apple ID) for `status` queries — one record, Universal Purchase across
+    /// iOS/macOS/visionOS (ADR-0020 § ASC prerequisite).
+    static let appID = env("ASC_APP_ID", default: "1584551312")
+
+    /// Marketing MICRO counter default (ADR-0020 facet c: starts at 100).
+    static let defaultMicro = 100
+
+    private static func env(_ key: String, default fallback: String) -> String {
+        guard let value = ProcessInfo.processInfo.environment[key], !value.isEmpty else {
+            return fallback
+        }
+        return value
+    }
+}
+
+// MARK: - ArgumentParser bridging for the core enums
+
+import ArgumentParser
+
+extension Platform: ExpressibleByArgument {
+}
+
+extension DistributionType: ExpressibleByArgument {
+}
