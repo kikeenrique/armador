@@ -1,12 +1,12 @@
 # Armador — the project-tooling playmaker
 
 Standalone Swift package: the single entry point for project tooling
-([ADR-0022](../../../documentation/decisions/0022-mise-swift-tooling-migration.md)). Today it
-implements the local-first TestFlight delivery pipeline
-([ADR-0020](../../../documentation/decisions/0020-testflight-delivery-architecture.md)); the `mise`
-shell tooling (build/test/…) migrates here family by family. Decoupled from the Tuist app graph, built
-with `swift build`. Invoked by thin `mise` task shims — you normally run the `mise run …` tasks, not
-this binary directly.
+([ADR-0022](../../../documentation/decisions/0022-mise-swift-tooling-migration.md)) — the build, test,
+run/screenshot, and visionOS-XCUITest families, plus the local-first TestFlight delivery pipeline
+([ADR-0020](../../../documentation/decisions/0020-testflight-delivery-architecture.md)). The migration
+is complete: `mise/lib/` is gone and every platform task shims this CLI. Decoupled from the Tuist app
+graph, built with `swift build`. Invoked by thin `mise` task shims — you normally run the
+`mise run …` tasks, not this binary directly.
 
 *Armador* — Spanish for the playmaker ("repartidor de juego") who assembles the play, and the
 shipowner who fits out a ship and sends it off. The package directs Apple's machinery
@@ -16,10 +16,16 @@ shipowner who fits out a ship and sends it off. The package directs Apple's mach
 
 - **`ReleaseCore`** — pure, unit-tested release-domain logic: version computation (`ReleaseVersion` /
   `VersionComputer`), `ExportOptions.plist` templating, the `Codable` `ReleaseManifest`, SHA-256
-  checksums, on-disk layout, and the `Process` runner. No ArgumentParser dependency.
-- **`armador`** — the `swift-argument-parser` executable: subcommands `version`, `archive`, `export`,
-  `validate`, `retain`, `upload`, `status`, plus the `release-all` / `upload-all` orchestrators.
-  Build/test subcommands land here as the shell tasks migrate (ADR-0022).
+  checksums, on-disk layout, and the `Process` runner (`Shell.run` / `Shell.pipe`). No ArgumentParser
+  dependency.
+- **`ArmadorCore`** — pure, unit-tested logic for the migrated task families: `BuildDestination` /
+  `BuildInvocation` (build), `TestInvocation` / `WorkerCap` / `ReplayForwarding` /
+  `TestResultsSummary` (test), `SimulatorList` / `AppLocator` / `UITestInvocation` (run/shot/uitest).
+  Reads the mise `[env]` single source of truth (DEST_* / SIM_* / *_BUNDLE_ID).
+- **`armador`** — the `swift-argument-parser` executable: `build <platform> [scheme]`,
+  `test <platform> [scheme] [--label L] [xcodebuild args…]`, `run` / `shot` / `uitest`, and the
+  delivery subcommands `version`, `archive`, `export`, `validate`, `retain`, `upload`, `status`,
+  plus the `release-all` / `upload-all` orchestrators.
 
 ## Phases → subcommands → mise tasks
 
