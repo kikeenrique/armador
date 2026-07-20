@@ -1,0 +1,121 @@
+//
+//  TestCommand.swift
+//  Tools
+//
+//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//
+
+//  `armador test <platform> [scheme] [xcodebuild args…]` — the test family's Swift home (ADR-0022),
+//  replacing `run_suite` (mise/lib/test-common.sh) and the test/test-macos split with one
+//  argument-style command. The suite tasks (test-unit/snapshot/accessibility/uitests/record/scenekit)
+//  are thin shims over this with their scheme, label, and worker-cap defaults.
+//
+//  Mirrors run_suite's observability contract: xcodebuild streams RAW and live (via `| tee`, so a
+//  killed hang leaves a partial log on disk), then xcsift post-processes the saved log for the
+//  structured summary (xcsift buffers its whole input, so piping it live would show nothing until the
+//  end — the blind spot that once made a 54-minute CI hang invisible).
+//
+
+import ArgumentParser
+import ArmadorCore
+import Foundation
+import ReleaseCore
+
+struct TestCommand: ParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "test",
+        abstract: "Run tests for one platform (xcodebuild test | tee, then xcsift on the saved log)."
+    )
+
+    @Argument(help: "Platform to test on: ios | macos | visionos.")
+    var platform: Platform
+
+    @Argument(help: "Scheme to test (default: ExampleApp-Workspace; macos: Sample3DKit).")
+    var scheme: String?
+
+    @Option(name: .long, help: "Result-bundle label: build/TestResults-<label>.xcresult (empty → TestResults.xcresult).")
+    var label: String = ""
+
+    @Argument(parsing: .allUnrecognized,
+              help: "Extra xcodebuild arguments (e.g. -only-testing:…, -retry-tests-on-failure).")
+    var xcodebuildArguments: [String] = []
+
+    func run() throws {
+        let layout = ReleaseLayout.fromEnvironment()
+        let environment = ProcessInfo.processInfo.environment
+        let invocation = try makeInvocation(layout: layout, environment: environment)
+        let rawLog = TestInvocation.rawLogURL(label: label, buildDir: layout.buildDir)
+
+        try FileManager.default.createDirectory(at: layout.buildDir, withIntermediateDirectories: true)
+        try? FileManager.default.removeItem(at: invocation.resultBundle)
+
+        // Forward Replay modes into the test host (xcodebuild strips unprefixed vars) — exported so
+        // the spawned xcodebuild inherits them.
+        for (key, value) in ReplayForwarding.forwardedVariables(from: environment) {
+            setenv(key, value, 1)
+        }
+
+        // `xcodebuild … 2>&1 | tee <raw>` — capture the exit code but keep going, exactly like the
+        // shell's `set +e` section: xcsift still summarizes a failed run.
+        var xcodebuildFailure: CommandError?
+        do {
+            try Shell.pipe("xcodebuild", invocation.xcodebuildArguments, into: "tee", [rawLog.path])
+        } catch let error as CommandError {
+            xcodebuildFailure = error
+        }
+
+        // Structured summary from the saved log (same input as piping live, minus the blind spot).
+        var xcsiftFailure: CommandError?
+        do {
+            try Shell.pipe("cat", [rawLog.path], into: "xcsift", ["--xcbeautify", "-w", "-c", "-f", "toon"], echo: false)
+        } catch let error as CommandError {
+            xcsiftFailure = error
+        }
+
+        if invocation.scopesWithOnlyTesting {
+            try verifySomethingRan(bundle: invocation.resultBundle)
+        }
+        if let xcodebuildFailure {
+            throw ExitCode(xcodebuildFailure.exitCode)
+        }
+        if let xcsiftFailure {
+            throw ExitCode(xcsiftFailure.exitCode)
+        }
+        print("✓ tests OK: \(platform.rawValue) \(invocation.scheme)")
+    }
+
+    private func makeInvocation(layout: ReleaseLayout, environment: [String: String]) throws -> TestInvocation {
+        // Native macOS tests run in-process — no simulator clones, so no parallel flags or worker cap.
+        let parallel = platform != .macOS
+        return try TestInvocation(
+            scheme: scheme ?? TestInvocation.defaultScheme(for: platform),
+            destination: BuildDestination.resolve(platform),
+            workspace: layout.root.appendingPathComponent(ReleaseConfig.workspaceName),
+            resultBundle: TestInvocation.resultBundleURL(label: label, buildDir: layout.buildDir),
+            parallel: parallel,
+            workers: parallel
+                ? WorkerCap.resolve(override: environment["TEST_MAX_WORKERS"],
+                                    performanceCores: SystemInfo.performanceCores,
+                                    memoryBytes: SystemInfo.memoryBytes)
+                : nil,
+            defaultAllowance: environment["TEST_DEFAULT_ALLOWANCE"] ?? "120",
+            maximumAllowance: environment["TEST_MAX_ALLOWANCE"] ?? "300",
+            extraArguments: xcodebuildArguments
+        )
+    }
+
+    /// Tripwire: an `-only-testing` run that executed 0 tests means the filter matched nothing — a
+    /// vacuous exit-0 "success" (the Swift-Testing nested-suite identifier trap). Exit 3, like the shell.
+    private func verifySomethingRan(bundle: URL) throws {
+        let summary = try? Shell.run("xcrun",
+                                     ["xcresulttool", "get", "test-results", "summary", "--path", bundle.path],
+                                     echo: false)
+        let total = summary.flatMap { TestResultsSummary.totalTestCount(fromJSON: Data($0.utf8)) }
+        guard let total, total > 0 else {
+            FileHandle.standardError.write(Data(
+                "❌ -only-testing matched 0 tests — nothing ran (filter identifier wrong?).\n".utf8
+            ))
+            throw ExitCode(3)
+        }
+    }
+}

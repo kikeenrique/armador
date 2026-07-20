@@ -21,6 +21,7 @@ struct Armador: AsyncParsableCommand {
         abstract: "Project tooling playmaker (ADR-0022): TestFlight delivery (ADR-0020), with build/test to follow.",
         subcommands: [
             BuildCommand.self,
+            TestCommand.self,
             VersionCommand.self,
             ArchiveCommand.self,
             ExportCommand.self,
