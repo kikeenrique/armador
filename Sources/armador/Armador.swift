@@ -20,6 +20,7 @@ struct Armador: AsyncParsableCommand {
         commandName: "armador",
         abstract: "Project tooling playmaker (ADR-0022): TestFlight delivery (ADR-0020), with build/test to follow.",
         subcommands: [
+            BuildCommand.self,
             VersionCommand.self,
             ArchiveCommand.self,
             ExportCommand.self,

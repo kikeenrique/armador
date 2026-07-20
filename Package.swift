@@ -24,7 +24,8 @@ let package = Package(
     platforms: [.macOS(.v14)],
     products: [
         .executable(name: "armador", targets: ["armador"]),
-        .library(name: "ReleaseCore", targets: ["ReleaseCore"])
+        .library(name: "ReleaseCore", targets: ["ReleaseCore"]),
+        .library(name: "ArmadorCore", targets: ["ArmadorCore"])
     ],
     dependencies: [
         .package(url: "https://github.com/apple/swift-argument-parser", from: "1.5.0"),
@@ -36,10 +37,14 @@ let package = Package(
         // Pure, testable core: version computation, ExportOptions templating, the Codable manifest,
         // checksums, and the process runner. No ArgumentParser dependency so it stays trivially unit-testable.
         .target(name: "ReleaseCore"),
+        // Testable logic for the migrated mise tasks (ADR-0022): build/test destination resolution and
+        // invocation assembly. Release-domain logic stays in ReleaseCore; this reuses its Shell/Platform.
+        .target(name: "ArmadorCore", dependencies: ["ReleaseCore"]),
         .executableTarget(
             name: "armador",
             dependencies: [
                 "ReleaseCore",
+                "ArmadorCore",
                 .product(name: "ArgumentParser", package: "swift-argument-parser"),
                 // Only the App Store domain (builds endpoint) — not the umbrella `Bagbutik`, which would
                 // compile every ASC domain (TestFlight/GameCenter/XcodeCloud/…). Pulls Core + Models transitively.
@@ -49,6 +54,10 @@ let package = Package(
         .testTarget(
             name: "ReleaseCoreTests",
             dependencies: ["ReleaseCore"]
+        ),
+        .testTarget(
+            name: "ArmadorCoreTests",
+            dependencies: ["ArmadorCore"]
         )
     ]
 )

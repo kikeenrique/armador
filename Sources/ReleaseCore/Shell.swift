@@ -99,4 +99,82 @@ public enum Shell {
         }
         return output
     }
+
+    /// Run `first 2>&1 | second` with pipefail semantics: `first`'s combined stdout+stderr feeds
+    /// `second`'s stdin; `second`'s combined output streams to this process's stderr and is returned.
+    /// Throws `CommandError` for whichever process exits non-zero (`first` checked first). This is the
+    /// `tuist xcodebuild … | xcsift` contract the build/test tasks rely on (ADR-0022).
+    @discardableResult
+    public static func pipe(_ first: String,
+                            _ firstArguments: [String],
+                            into second: String,
+                            _ secondArguments: [String],
+                            echo: Bool = true) throws -> String {
+        if echo {
+            let line = "→ \(first) \(firstArguments.joined(separator: " ")) | \(second) \(secondArguments.joined(separator: " "))\n"
+            FileHandle.standardError.write(Data(line.utf8))
+        }
+
+        let producer = Process()
+        producer.executableURL = URL(fileURLWithPath: "/usr/bin/env")
+        producer.arguments = [first] + firstArguments
+
+        let consumer = Process()
+        consumer.executableURL = URL(fileURLWithPath: "/usr/bin/env")
+        consumer.arguments = [second] + secondArguments
+
+        let link = Pipe()
+        producer.standardOutput = link
+        producer.standardError = link
+        consumer.standardInput = link
+
+        let output = Pipe()
+        consumer.standardOutput = output
+        consumer.standardError = output
+
+        let collector = OutputCollector()
+        let handle = output.fileHandleForReading
+        handle.readabilityHandler = { fileHandle in
+            let data = fileHandle.availableData
+            guard !data.isEmpty else {
+                return
+            }
+            collector.append(data)
+            FileHandle.standardError.write(data)
+        }
+
+        try producer.run()
+        try consumer.run()
+        // Both children now hold their own descriptors; close the parent's write end so the consumer
+        // sees EOF when the producer exits (otherwise the pipe never closes and the consumer hangs).
+        try? link.fileHandleForWriting.close()
+
+        producer.waitUntilExit()
+        consumer.waitUntilExit()
+        handle.readabilityHandler = nil
+        let remainder = handle.readDataToEndOfFile()
+        if !remainder.isEmpty {
+            collector.append(remainder)
+            FileHandle.standardError.write(remainder)
+        }
+
+        let text = String(data: collector.data, encoding: .utf8) ?? ""
+        guard producer.terminationStatus == 0 else {
+            throw CommandError(
+                executable: first,
+                arguments: firstArguments,
+                exitCode: producer.terminationStatus,
+                output: text
+            )
+        }
+        guard consumer.terminationStatus == 0 else {
+            throw CommandError(
+                executable: second,
+                arguments: secondArguments,
+                exitCode: consumer.terminationStatus,
+                output: text
+            )
+        }
+        return text
+    }
 }
