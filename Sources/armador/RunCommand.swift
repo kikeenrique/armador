@@ -1,0 +1,59 @@
+//
+//  RunCommand.swift
+//  Tools
+//
+//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//
+
+//  `armador run <platform> [scheme] [launch args…]` — build + install + launch with no stale installs
+//  (ADR-0022, replacing run-visionos / example-3d's shell bodies). Simulators get boot-by-UDID +
+//  install + launch; macOS just opens the built .app. Trailing arguments pass straight to
+//  `simctl launch` (e.g. `-uitestItem <rc>` to deep-link a item — read via UserDefaults).
+//
+
+import ArgumentParser
+import ArmadorCore
+import Foundation
+import ReleaseCore
+
+struct RunCommand: ParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "run",
+        abstract: "Build a scheme and launch it fresh (simulator by pinned-runtime UDID; macOS opens the .app)."
+    )
+
+    @Argument(help: "Platform to run on: ios | macos | visionos.")
+    var platform: Platform
+
+    @Argument(help: "Scheme to build + launch (default: \(ReleaseConfig.scheme)).")
+    var scheme: String = ReleaseConfig.scheme
+
+    @Option(name: .long, help: "Bundle id to launch (default: resolved from the scheme's mise [env] var).")
+    var bundleId: String?
+
+    @Argument(parsing: .allUnrecognized, help: "Extra `simctl launch` arguments (e.g. -uitestItem <rc>).")
+    var launchArguments: [String] = []
+
+    func run() throws {
+        let flow = AppRunFlow(platform: platform,
+                              scheme: scheme,
+                              layout: ReleaseLayout.fromEnvironment(),
+                              environment: ProcessInfo.processInfo.environment)
+
+        print("▶ building \(scheme) for \(platform.rawValue)…")
+        try flow.build()
+        let app = try flow.appURL()
+
+        if platform == .macOS {
+            try Shell.run("open", [app.path])
+            print("✓ launched \(app.path)")
+            return
+        }
+
+        let bundleID = try flow.bundleID(explicit: bundleId)
+        let udid = try flow.bootSimulator()
+        print("▶ installing \(app.path) → \(udid)")
+        try flow.installAndLaunch(udid: udid, app: app, bundleID: bundleID, launchArguments: launchArguments)
+        print("✓ launched \(bundleID) on \(platform.rawValue) (\(udid))")
+    }
+}

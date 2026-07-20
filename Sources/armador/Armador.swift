@@ -22,6 +22,9 @@ struct Armador: AsyncParsableCommand {
         subcommands: [
             BuildCommand.self,
             TestCommand.self,
+            RunCommand.self,
+            ShotCommand.self,
+            UITestCommand.self,
             VersionCommand.self,
             ArchiveCommand.self,
             ExportCommand.self,
