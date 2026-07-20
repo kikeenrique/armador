@@ -42,14 +42,17 @@ private final class OutputCollector: @unchecked Sendable {
 }
 
 public enum Shell {
-    /// Run `executable` (resolved via `/usr/bin/env` on `PATH`) with `arguments`, streaming combined
-    /// stdout+stderr to this process's stderr as it runs, and returning the captured text. Throws
-    /// `CommandError` on a non-zero exit.
+    /// Run `executable` (resolved via `/usr/bin/env` on `PATH`) with `arguments`, returning the
+    /// captured combined stdout+stderr. Throws `CommandError` on a non-zero exit. By default the
+    /// output also streams to this process's stderr live (so long builds aren't silent); pass
+    /// `stream: false` to capture only — for commands whose output is *data* to parse, not progress
+    /// to watch (e.g. `axe describe-ui` JSON), so it doesn't flood the console.
     @discardableResult
     public static func run(_ executable: String,
                            _ arguments: [String],
                            environment: [String: String] = [:],
-                           echo: Bool = true) throws -> String {
+                           echo: Bool = true,
+                           stream: Bool = true) throws -> String {
         if echo {
             FileHandle.standardError.write(Data("→ \(executable) \(arguments.joined(separator: " "))\n".utf8))
         }
@@ -75,7 +78,9 @@ public enum Shell {
                 return
             }
             collector.append(data)
-            FileHandle.standardError.write(data)
+            if stream {
+                FileHandle.standardError.write(data)
+            }
         }
 
         try process.run()
@@ -85,7 +90,9 @@ public enum Shell {
         let remainder = handle.readDataToEndOfFile()
         if !remainder.isEmpty {
             collector.append(remainder)
-            FileHandle.standardError.write(remainder)
+            if stream {
+                FileHandle.standardError.write(remainder)
+            }
         }
 
         let output = String(data: collector.data, encoding: .utf8) ?? ""
