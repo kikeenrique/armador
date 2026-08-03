@@ -20,7 +20,7 @@ shipowner who fits out a ship and sends it off. The package directs Apple's mach
   dependency.
 - **`ArmadorCore`** — pure, unit-tested logic for the migrated task families: `BuildDestination` /
   `BuildInvocation` (build), `TestInvocation` / `WorkerCap` / `ReplayForwarding` /
-  `TestResultsSummary` (test), `SimulatorList` / `AppLocator` / `UITestInvocation` (run/shot/uitest).
+  `TestResultsSummary` (test), `SimulatorList` / `AppLocator` (run/shot).
   Reads the mise `[env]` single source of truth (DEST_* / SIM_* / *_BUNDLE_ID).
 - **`armador`** — the `swift-argument-parser` executable: `build <platform> [scheme]`,
   `test <platform> [scheme] [--label L] [xcodebuild args…]`,
