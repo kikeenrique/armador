@@ -20,12 +20,15 @@ shipowner who fits out a ship and sends it off. The package directs Apple's mach
   dependency.
 - **`ArmadorCore`** — pure, unit-tested logic for the migrated task families: `BuildDestination` /
   `BuildInvocation` (build), `TestInvocation` / `WorkerCap` / `ReplayForwarding` /
-  `TestResultsSummary` (test), `SimulatorList` / `AppLocator` / `UITestInvocation` (run/shot/uitest).
+  `TestResultsSummary` (test), `SimulatorList` / `AppLocator` (run/shot).
   Reads the mise `[env]` single source of truth (DEST_* / SIM_* / *_BUNDLE_ID).
 - **`armador`** — the `swift-argument-parser` executable: `build <platform> [scheme]`,
-  `test <platform> [scheme] [--label L] [xcodebuild args…]`, `run` / `shot` / `uitest`, and the
-  delivery subcommands `version`, `archive`, `export`, `validate`, `retain`, `upload`, `status`,
-  plus the `release-all` / `upload-all` orchestrators.
+  `test <platform> [scheme] [--label L] [xcodebuild args…]`,
+  `snapshot-record <Module> [--visionos|--macos]` (record missing refs on that slice — ADR-0019 T3.6:
+  always the host-less `ExampleApp-Snapshot` scheme scoped by `-only-testing`), `run` / `shot` /
+  `sim-erase` / `sim-prep` (boot the pinned sim GUI-open + pre-grant privacy — the visionOS UITest
+  precondition), and the delivery subcommands `version`, `archive`, `export`, `validate`, `retain`,
+  `upload`, `status`, plus the `release-all` / `upload-all` orchestrators.
 
 ## Phases → subcommands → mise tasks
 

@@ -36,6 +36,14 @@ struct TestCommand: ParsableCommand {
     @Option(name: .long, help: "Result-bundle label: build/TestResults-<label>.xcresult (empty → TestResults.xcresult).")
     var label: String = ""
 
+    /// The visionOS XCUITest suites need this: parallel testing runs on a HEADLESS clone of the
+    /// destination device, and the visionOS test runner only bootstraps against a rendered display
+    /// (see reference/gotchas.md § visionOS XCUITest) — the clone dies with "Test crashed with signal
+    /// kill … never finished bootstrapping". Direct-on-device (no clone) is how the pre-ADR-0022
+    /// `run_uitest_visionos` / `armador uitest` always ran them.
+    @Flag(name: .customLong("no-parallel"), help: "Test directly on the destination device (no simulator clones).")
+    var noParallel: Bool = false
+
     @Argument(parsing: .allUnrecognized,
               help: "Extra xcodebuild arguments (e.g. -only-testing:…, -retry-tests-on-failure).")
     var xcodebuildArguments: [String] = []
@@ -86,7 +94,8 @@ struct TestCommand: ParsableCommand {
 
     private func makeInvocation(layout: ReleaseLayout, environment: [String: String]) throws -> TestInvocation {
         // Native macOS tests run in-process — no simulator clones, so no parallel flags or worker cap.
-        let parallel = platform != .macOS
+        // `--no-parallel` opts a simulator suite out of clones too (visionOS XCUITest — see the flag).
+        let parallel = platform != .macOS && !noParallel
         return try TestInvocation(
             scheme: scheme ?? TestInvocation.defaultScheme(for: platform),
             destination: BuildDestination.resolve(platform),

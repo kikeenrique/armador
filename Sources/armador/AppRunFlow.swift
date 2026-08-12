@@ -24,6 +24,29 @@ struct AppRunFlow {
     let layout: ReleaseLayout
     let environment: [String: String]
 
+    /// Boot the platform's canonical simulator on the pinned runtime and open Simulator.app; returns
+    /// the UDID. Throws for macOS (no simulator) or if the device/runtime pair doesn't exist. Static
+    /// so scheme-less callers (`armador sim-prep`) can boot without a build flow.
+    static func bootSimulator(platform: Platform, environment: [String: String]) throws -> String {
+        guard let variable = SimulatorList.deviceEnvironmentVariable(for: platform),
+              let heading = SimulatorList.listHeading(for: platform) else {
+            throw ValidationError("\(platform.rawValue) has no simulator — nothing to boot")
+        }
+        guard let device = environment[variable], !device.isEmpty else {
+            throw BuildDestinationError.missing(variable: variable)
+        }
+        guard let osVersion = environment["SIM_OS_VERSION"], !osVersion.isEmpty else {
+            throw BuildDestinationError.missing(variable: "SIM_OS_VERSION")
+        }
+        let list = try Shell.run("xcrun", ["simctl", "list", "devices", "available"], echo: false)
+        guard let udid = SimulatorList.udid(ofDevice: device, heading: heading, osVersion: osVersion, inListOutput: list) else {
+            throw ValidationError("no '\(device)' simulator on \(heading) \(osVersion)")
+        }
+        _ = try? Shell.run("xcrun", ["simctl", "boot", udid], echo: false)
+        try Shell.run("open", ["-a", "Simulator"], echo: false)
+        return udid
+    }
+
     /// Build the scheme for the platform's canonical destination (skippable for a relaunch-only pass).
     func build() throws {
         let invocation = try BuildInvocation(
@@ -56,26 +79,9 @@ struct AppRunFlow {
         return app
     }
 
-    /// Boot the platform's canonical simulator on the pinned runtime and open Simulator.app; returns
-    /// the UDID. Throws for macOS (no simulator) or if the device/runtime pair doesn't exist.
+    /// Instance form of ``bootSimulator(platform:environment:)`` for the run/shot flows.
     func bootSimulator() throws -> String {
-        guard let variable = SimulatorList.deviceEnvironmentVariable(for: platform),
-              let heading = SimulatorList.listHeading(for: platform) else {
-            throw ValidationError("\(platform.rawValue) has no simulator — nothing to boot")
-        }
-        guard let device = environment[variable], !device.isEmpty else {
-            throw BuildDestinationError.missing(variable: variable)
-        }
-        guard let osVersion = environment["SIM_OS_VERSION"], !osVersion.isEmpty else {
-            throw BuildDestinationError.missing(variable: "SIM_OS_VERSION")
-        }
-        let list = try Shell.run("xcrun", ["simctl", "list", "devices", "available"], echo: false)
-        guard let udid = SimulatorList.udid(ofDevice: device, heading: heading, osVersion: osVersion, inListOutput: list) else {
-            throw ValidationError("no '\(device)' simulator on \(heading) \(osVersion)")
-        }
-        _ = try? Shell.run("xcrun", ["simctl", "boot", udid], echo: false)
-        try Shell.run("open", ["-a", "Simulator"], echo: false)
-        return udid
+        try AppRunFlow.bootSimulator(platform: platform, environment: environment)
     }
 
     /// Install the app on `udid`, terminate any running instance, and launch with `launchArguments`.
