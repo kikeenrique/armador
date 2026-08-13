@@ -10,7 +10,7 @@
 //  the vision-shots / vision-volume-shot shell bodies). On visionOS this captures the SPATIAL
 //  composite (window placement/size) that XCUITest screenshots render blank — see
 //  documentation/reference/gotchas.md § visionOS. `--no-build` reuses the last build+install for a
-//  second capture of the same binary (e.g. ficha then 3D volume).
+//  second capture of the same binary (e.g. detail screen then 3D volume).
 //
 
 import ArgumentParser
