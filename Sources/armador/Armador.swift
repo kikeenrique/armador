@@ -26,6 +26,7 @@ struct Armador: AsyncParsableCommand {
             ShotCommand.self,
             SimEraseCommand.self,
             SimPrepCommand.self,
+            SimRestartCoreCommand.self,
             SnapshotRecordCommand.self,
             AXQueryCommand.self,
             DepsOutdatedCommand.self,

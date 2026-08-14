@@ -20,14 +20,17 @@ shipowner who fits out a ship and sends it off. The package directs Apple's mach
   dependency.
 - **`ArmadorCore`** — pure, unit-tested logic for the migrated task families: `BuildDestination` /
   `BuildInvocation` (build), `TestInvocation` / `WorkerCap` / `ReplayForwarding` /
-  `TestResultsSummary` (test), `SimulatorList` / `AppLocator` (run/shot).
+  `TestResultsSummary` (test), `SimulatorList` / `AppLocator` (run/shot), `SimulatorHostResetPlan`
+  (the sim-restart-core sequence).
   Reads the mise `[env]` single source of truth (DEST_* / SIM_* / *_BUNDLE_ID).
 - **`armador`** — the `swift-argument-parser` executable: `build <platform> [scheme]`,
   `test <platform> [scheme] [--label L] [xcodebuild args…]`,
   `snapshot-record <Module> [--visionos|--macos]` (record missing refs on that slice — ADR-0019 T3.6:
   always the host-less `ExampleApp-Snapshot` scheme scoped by `-only-testing`), `run` / `shot` /
   `sim-erase` / `sim-prep` (boot the pinned sim GUI-open + pre-grant privacy — the visionOS UITest
-  precondition), and the delivery subcommands `version`, `archive`, `export`, `validate`, `retain`,
+  precondition) / `sim-restart-core` (restart the HOST CoreSimulator world — the TC-34 drawable-starvation
+  reset the device erase cannot do; no platform argument, there is one world per host), and the delivery
+  subcommands `version`, `archive`, `export`, `validate`, `retain`,
   `upload`, `status`, plus the `release-all` / `upload-all` orchestrators.
 
 ## Phases → subcommands → mise tasks
