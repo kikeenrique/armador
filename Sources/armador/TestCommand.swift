@@ -44,6 +44,13 @@ struct TestCommand: ParsableCommand {
     @Flag(name: .customLong("no-parallel"), help: "Test directly on the destination device (no simulator clones).")
     var noParallel: Bool = false
 
+    /// The ONLY activation for the runner-local results archive (TC-50) — no env sniffing, no
+    /// destination knob: who archives, and where, is readable off the command line plus this help
+    /// text. The mise suite shims forward the token; the CI workflows pass it explicitly.
+    @Flag(name: .customLong("archive-results"),
+          help: "Archive this run's TestResults-<label>.xcresult + log to ~/ci-results/exampleapp (7-day retention).")
+    var archiveResults: Bool = false
+
     @Argument(parsing: .allUnrecognized,
               help: "Extra xcodebuild arguments (e.g. -only-testing:…, -retry-tests-on-failure).")
     var xcodebuildArguments: [String] = []
@@ -79,6 +86,15 @@ struct TestCommand: ParsableCommand {
         } catch let error as CommandError {
             xcsiftFailure = error
         }
+
+        // Runner-local archive of THIS run's bundle + log (TC-50) — before any exit path, so a red run
+        // is archived too; best-effort, it can never change the exit code below.
+        ResultsArchive.perform(ResultsArchivePlan(requested: archiveResults,
+                                                  environment: environment,
+                                                  label: label,
+                                                  buildDir: layout.buildDir,
+                                                  homeDirectory: FileManager.default.homeDirectoryForCurrentUser,
+                                                  now: Date()))
 
         if invocation.scopesWithOnlyTesting {
             try verifySomethingRan(bundle: invocation.resultBundle)
