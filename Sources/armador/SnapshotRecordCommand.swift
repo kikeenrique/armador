@@ -72,8 +72,10 @@ struct SnapshotRecordCommand: ParsableCommand {
 
         // Record pass: snapshot-testing reports a newly-recorded test as a failure (that's how it
         // signals a write), so a non-zero exit here is expected — the git diff below is the real signal.
-        // Scheme is the host-less ExampleApp-Snapshot scoped by -only-testing (T3.6), never the
-        // per-module scheme (which breaks off-iOS).
+        // Scheme is the shared ExampleApp-Snapshot scoped by -only-testing (T3.6), never the
+        // per-module scheme (which breaks off-iOS). Most of its targets are host-less; a few carry a
+        // minimal host app on the iOS arm (Module+SnapshotTests § snapshotHostAppName) — recording is
+        // unaffected either way, `TEST_RUNNER_`-prefixed env reaches a hosted process too.
         print(
             "▶︎ Recording missing references for \(plan.target) on \(platform.rawValue) (record=missing — existing refs untouched)…"
         )
