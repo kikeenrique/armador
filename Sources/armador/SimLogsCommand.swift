@@ -5,17 +5,28 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `armador sim-logs` — archive the running app's unified-log trace from the booted simulator into
-//  `tmp/sim-logs/<yyyyMMdd-HHmmss>.ndjson`, metadata intact (ADR-0022; the shim is mise/tasks/sim-logs).
+//  `armador sim-logs [platform]` — archive the app's unified-log trace, metadata intact, into
+//  `tmp/sim-logs/<yyyyMMdd-HHmmss>.ndjson` (ios/visionos) or `tmp/host-logs/…` (macos). ADR-0022; the
+//  shim is mise/tasks/sim-logs.
+//
+//  ONE TASK, TWO SOURCES. `ios`/`visionos` read the booted SIMULATOR via `simctl spawn … log show`;
+//  `macos` reads THIS Mac's own unified log via `log show`, because the macOS app is a host process
+//  and no simulator holds its trace. Every option (`--process`, `--subsystem`, `--since`, `--style`)
+//  and the ndjson archive behaviour are identical on both arms. The platform argument defaults to
+//  `ios`, so a bare `mise run sim-logs` behaves exactly as it always has.
 //
 //  Reads what the DEBUG SESSION already produced — it neither builds nor launches, so it is safe to run
 //  against a session a human is in the middle of. The device defaults to whatever is booted (an Xcode
 //  run targets that, which need NOT be the pinned SIM_DEVICE_* device `armador run`/`sim-erase`
 //  resolve), so this command deliberately does NOT reuse their env-pinned resolution.
 //
-//  CEILING: the unified log is a ring buffer. `--since` is a REQUEST, not a guarantee — a long or
-//  chatty session evicts its own beginning, and `print()` output never enters os_log at all
-//  (SimulatorLogPlan's header). A capture that comes back short is usually eviction, not a bug here.
+//  CEILINGS. `print()` output never enters os_log on EITHER arm — only `Logger` is recoverable — and
+//  `.debug`/`.info` are off by default in `log show`, so the flags this command always passes are what
+//  keep a capture from reading as "the app logged nothing". The simulator arm additionally needs the
+//  app to still be running and the window to be recent: its `.debug`/`.info` lines are not persisted,
+//  so `--since` is a request a chatty session evicts (gotchas.md § "A sim session's debug logs CANNOT
+//  be collected after the fact"). The host arm does NOT share that limit — `log show` on the Mac
+//  recovered a finished session's `.info`/`.debug` lines while diagnosing B4 P46.
 //
 
 import ArgumentParser
@@ -26,10 +37,26 @@ import ReleaseCore
 struct SimLogsCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "sim-logs",
-        abstract: "Archive the booted simulator app's unified-log trace (full metadata) to tmp/sim-logs/."
+        abstract: "Archive the app's unified-log trace (full metadata): booted simulator, or this Mac.",
+        discussion: """
+        ios | visionos reads the booted simulator into tmp/sim-logs/<datetime>.ndjson; macos reads this \
+        Mac's own unified log into tmp/host-logs/<datetime>.ndjson. All other options behave identically \
+        on both arms.
+
+        Two ceilings that apply to BOTH arms: print() output never enters os_log — only Logger is \
+        recoverable — and .debug/.info entries need explicit flags (this command always passes \
+        --info --debug), without which a capture reads as "the app logged nothing".
+
+        They differ on recovery after the fact: the simulator's .debug/.info lines are not persisted, so \
+        the app must still be running and the interactions must sit inside --since; the host's log show \
+        CAN recover a finished macOS session's .info/.debug lines.
+        """
     )
 
-    @Option(name: .long, help: "Simulator UDID to read (default: the booted device).")
+    @Argument(help: "Where to read: ios | visionos (the booted simulator) | macos (this Mac's own log).")
+    var platform: Platform = .iOS
+
+    @Option(name: .long, help: "Simulator UDID to read (default: the booted device). Ignored for macos.")
     var udid: String?
 
     @Option(name: .long, help: "Process name to scope the predicate to.")
@@ -50,28 +77,51 @@ struct SimLogsCommand: ParsableCommand {
                 "--style must be one of: \(SimulatorLogPlan.Style.allCases.map(\.rawValue).joined(separator: " | "))"
             )
         }
-        let device = try resolveDevice()
         let predicate = SimulatorLogPlan.predicate(process: process, subsystem: subsystem)
-        let output = try Shell.run("xcrun",
+        let source: SimulatorLogPlan.Source
+        let output: String
+        let origin: String
+        switch platform {
+        case .iOS,
+             .visionOS:
+            let device = try resolveDevice()
+            source = .simulator
+            origin = "\(device.name) (\(device.runtime))"
+            output = try Shell.run("xcrun",
                                    SimulatorLogPlan.logShowArguments(udid: device.udid,
                                                                      predicate: predicate,
                                                                      since: since,
                                                                      style: style),
                                    echo: false,
                                    stream: false)
+        case .macOS:
+            source = .host
+            origin = "this Mac"
+            output = try Shell.run("log",
+                                   SimulatorLogPlan.hostLogShowArguments(predicate: predicate,
+                                                                         since: since,
+                                                                         style: style),
+                                   echo: false,
+                                   stream: false)
+        }
 
-        let path = SimulatorLogPlan.archivePath(timestamp: SimulatorLogPlan.timestamp(for: Date()), style: style)
-        try FileManager.default.createDirectory(atPath: SimulatorLogPlan.directory,
+        let path = SimulatorLogPlan.archivePath(timestamp: SimulatorLogPlan.timestamp(for: Date()),
+                                                style: style,
+                                                source: source)
+        try FileManager.default.createDirectory(atPath: source.directory,
                                                 withIntermediateDirectories: true)
         try output.write(toFile: path, atomically: true, encoding: .utf8)
 
         // An empty capture is the common outcome of a wrong --process or a too-short --since, and it
         // exits 0 either way, so say so rather than leaving a 0-byte file to be discovered later.
         let entries = output.split(separator: "\n").count
-        print("✓ \(path) — \(entries) entries · \(device.name) (\(device.runtime)) · last \(since)")
+        print("✓ \(path) — \(entries) entries · \(origin) · last \(since)")
         if entries == 0 {
+            let hint = source == .simulator
+                ? "is the app running, and is --since long enough?"
+                : "did the app run on THIS Mac inside --since, and does it log through Logger (print() is not in os_log)?"
             FileHandle.standardError
-                .write(Data("sim-logs: nothing matched \(predicate) — is the app running, and is --since long enough?\n".utf8))
+                .write(Data("sim-logs: nothing matched \(predicate) — \(hint)\n".utf8))
         }
     }
 

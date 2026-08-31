@@ -9,11 +9,17 @@
 //  `log show`, and where the archive lands. Pure and unit-testable — the command owns the `Process`
 //  work.
 //
+//  TWO SOURCES, ONE SHAPE. `ios`/`visionos` read a booted simulator through `xcrun simctl spawn <udid>
+//  log show`; `macos` reads THIS Mac's own unified log through `log show` directly, because the macOS
+//  app is a host process and no simulator ever holds its trace. Predicate, `--subsystem`, `--since`,
+//  the ndjson/syslog styles and the archive naming are identical either way — only the argv prefix and
+//  the destination folder differ.
+//
 //  WHY `log show` AND NOT THE XCODE CONSOLE. Xcode's console is the debuggee's stdout/stderr PLUS the
 //  unified log; only the latter is retrievable after the fact from outside Xcode. Anything a target
 //  emits with `print()` never enters os_log and CANNOT be recovered here — code that wants to be
 //  captured must use `Logger`. The app's own subsystems do; this is a real ceiling on the task, not an
-//  option to flip.
+//  option to flip. It applies to BOTH sources.
 //
 //  WHY ndjson IS THE DEFAULT STYLE. `--style syslog` renders a readable line but DISCARDS the metadata
 //  that makes an archive queryable later: subsystem, category, threadID, activityIdentifier,
@@ -46,13 +52,31 @@ public struct SimulatorLogPlan: Sendable {
         case syslog
     }
 
-    /// Archives live under the project's own `tmp/` (never the system temp dir), which stays visible
-    /// and untracked so a capture is easy to find and easy to throw away.
-    public static let directory = "tmp/sim-logs"
+    /// Which unified log the trace is read from.
+    public enum Source: Sendable, CaseIterable {
+        /// A booted simulator, read through `xcrun simctl spawn <udid> log show`.
+        case simulator
+        /// This Mac's own unified log, read through `log show` — where the macOS app's trace lives.
+        case host
 
-    /// `tmp/sim-logs/<yyyyMMdd-HHmmss>.<ext>` — the capture instant, not the log's own time range.
-    public static func archivePath(timestamp: String, style: Style) -> String {
-        "\(directory)/\(timestamp).\(style == .ndjson ? "ndjson" : "txt")"
+        /// Archives live under the project's own `tmp/` (never the system temp dir), which stays
+        /// visible and untracked so a capture is easy to find and easy to throw away. The two sources
+        /// get SEPARATE folders on purpose: the filename is only a capture instant, so a shared folder
+        /// would make "which platform produced this?" unanswerable from the path — and the two are
+        /// routinely captured minutes apart while chasing the same bug on both.
+        public var directory: String {
+            switch self {
+            case .simulator:
+                "tmp/sim-logs"
+            case .host:
+                "tmp/host-logs"
+            }
+        }
+    }
+
+    /// `<source directory>/<yyyyMMdd-HHmmss>.<ext>` — the capture instant, not the log's own time range.
+    public static func archivePath(timestamp: String, style: Style, source: Source = .simulator) -> String {
+        "\(source.directory)/\(timestamp).\(style == .ndjson ? "ndjson" : "txt")"
     }
 
     /// The capture-instant stamp used in the filename. Local time: it is read next to a session a
@@ -116,11 +140,26 @@ public struct SimulatorLogPlan: Sendable {
                                         predicate: String,
                                         since: String,
                                         style: Style) -> [String] {
+        ["simctl", "spawn", udid, "log"]
+            + logShowArguments(predicate: predicate, since: since, style: style)
+    }
+
+    /// Arguments for the HOST's own `log show …` — the macOS arm. Same flags as the simulator arm
+    /// (`--info --debug` equally load-bearing there: `Logger.debug`/`.info` are off by default in
+    /// `log show` whatever the platform), just without the `simctl spawn` prefix, because the macOS app
+    /// is an ordinary host process and its entries are already in this Mac's unified log.
+    ///
+    /// Unlike the simulator arm, the host store DOES retain `.info`/`.debug` for a finished session —
+    /// observed while diagnosing B4 P46, where a raw host `log show --info --debug` recovered the app's
+    /// lines after the run had ended.
+    public static func hostLogShowArguments(predicate: String, since: String, style: Style) -> [String] {
+        logShowArguments(predicate: predicate, since: since, style: style)
+    }
+
+    /// The `log show` sub-argv both arms share, so a flag can never be added to one and forgotten on
+    /// the other.
+    private static func logShowArguments(predicate: String, since: String, style: Style) -> [String] {
         [
-            "simctl",
-            "spawn",
-            udid,
-            "log",
             "show",
             "--predicate",
             predicate,

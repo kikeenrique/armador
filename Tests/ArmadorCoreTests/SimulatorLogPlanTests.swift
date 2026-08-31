@@ -106,12 +106,57 @@ struct SimulatorLogPlanTests {
         #expect(arguments.suffix(2) == ["--last", "45m"])
     }
 
+    /// The macOS arm talks to the host's own `log` binary, so it must NOT carry the `simctl spawn`
+    /// prefix — and must still request the levels the app actually logs at.
+    @Test("host log show arguments drop the simctl prefix but keep every flag")
+    func hostLogShowArguments() {
+        // Given a host capture request / When the argv is derived:
+        let arguments = SimulatorLogPlan.hostLogShowArguments(predicate: "process == \"ExampleApp\"",
+                                                              since: "2h",
+                                                              style: .ndjson)
+
+        // Then: a plain `log show …` argv, debug + info requested, same style/window options.
+        #expect(arguments.first == "show")
+        #expect(!arguments.contains("simctl"))
+        #expect(!arguments.contains("spawn"))
+        #expect(arguments.contains("--info"))
+        #expect(arguments.contains("--debug"))
+        #expect(arguments.contains("ndjson"))
+        #expect(arguments.suffix(2) == ["--last", "2h"])
+    }
+
+    /// The two arms must stay flag-identical: only the transport prefix may differ.
+    @Test("the simulator arm is the host arm behind a simctl spawn prefix")
+    func armsShareTheSameLogShowArguments() {
+        // Given the same predicate/window/style / When both arms derive their argv:
+        let host = SimulatorLogPlan.hostLogShowArguments(predicate: "P", since: "30m", style: .syslog)
+        let simulator = SimulatorLogPlan.logShowArguments(udid: "UDID",
+                                                          predicate: "P",
+                                                          since: "30m",
+                                                          style: .syslog)
+
+        // Then: the simulator argv is exactly the host argv behind the spawn prefix.
+        #expect(simulator == ["simctl", "spawn", "UDID", "log"] + host)
+    }
+
     @Test("ndjson and syslog archives get distinguishable extensions")
     func archivePathExtension() {
         #expect(SimulatorLogPlan.archivePath(timestamp: "20260822-131837", style: .ndjson)
             == "tmp/sim-logs/20260822-131837.ndjson")
         #expect(SimulatorLogPlan.archivePath(timestamp: "20260822-131837", style: .syslog)
             == "tmp/sim-logs/20260822-131837.txt")
+    }
+
+    /// Host captures land in a sibling folder, so a bare timestamped filename never loses which
+    /// platform produced it.
+    @Test("host captures archive under tmp/host-logs, simulator captures under tmp/sim-logs")
+    func archivePathPerSource() {
+        #expect(SimulatorLogPlan.archivePath(timestamp: "20260822-131837", style: .ndjson, source: .host)
+            == "tmp/host-logs/20260822-131837.ndjson")
+        #expect(SimulatorLogPlan.archivePath(timestamp: "20260822-131837", style: .syslog, source: .host)
+            == "tmp/host-logs/20260822-131837.txt")
+        #expect(SimulatorLogPlan.archivePath(timestamp: "20260822-131837", style: .ndjson, source: .simulator)
+            == "tmp/sim-logs/20260822-131837.ndjson")
     }
 
     @Test("timestamp is the local-time capture instant")
