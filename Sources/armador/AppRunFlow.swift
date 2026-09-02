@@ -25,22 +25,12 @@ struct AppRunFlow {
     let environment: [String: String]
 
     /// Boot the platform's canonical simulator on the pinned runtime and open Simulator.app; returns
-    /// the UDID. Throws for macOS (no simulator) or if the device/runtime pair doesn't exist. Static
-    /// so scheme-less callers (`armador sim-prep`) can boot without a build flow.
+    /// the UDID. Throws for macOS (no simulator). Static so scheme-less callers (`armador sim-prep`)
+    /// can boot without a build flow. The device is CREATED if this worktree doesn't have it yet
+    /// (TASK-0025 — `SimulatorEnsure`), so a fresh checkout boots without hand-provisioning.
     static func bootSimulator(platform: Platform, environment: [String: String]) throws -> String {
-        guard let variable = SimulatorList.deviceEnvironmentVariable(for: platform),
-              let heading = SimulatorList.listHeading(for: platform) else {
+        guard let udid = try SimulatorEnsure.udid(for: platform, environment: environment) else {
             throw ValidationError("\(platform.rawValue) has no simulator — nothing to boot")
-        }
-        guard let device = environment[variable], !device.isEmpty else {
-            throw BuildDestinationError.missing(variable: variable)
-        }
-        guard let osVersion = environment["SIM_OS_VERSION"], !osVersion.isEmpty else {
-            throw BuildDestinationError.missing(variable: "SIM_OS_VERSION")
-        }
-        let list = try Shell.run("xcrun", ["simctl", "list", "devices", "available"], echo: false)
-        guard let udid = SimulatorList.udid(ofDevice: device, heading: heading, osVersion: osVersion, inListOutput: list) else {
-            throw ValidationError("no '\(device)' simulator on \(heading) \(osVersion)")
         }
         _ = try? Shell.run("xcrun", ["simctl", "boot", udid], echo: false)
         try Shell.run("open", ["-a", "Simulator"], echo: false)
