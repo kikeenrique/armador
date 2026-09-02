@@ -58,6 +58,9 @@ struct TestCommand: ParsableCommand {
     func run() throws {
         let layout = ReleaseLayout.fromEnvironment()
         let environment = ProcessInfo.processInfo.environment
+        // DEST_* names this worktree's own device (TASK-0025); xcodebuild fails to resolve a
+        // -destination whose device doesn't exist, so create it first (no-op once it does).
+        try SimulatorEnsure.udid(for: platform, environment: environment)
         let invocation = try makeInvocation(layout: layout, environment: environment)
         let rawLog = TestInvocation.rawLogURL(label: label, buildDir: layout.buildDir)
 
