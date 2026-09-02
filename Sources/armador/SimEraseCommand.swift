@@ -30,22 +30,12 @@ struct SimEraseCommand: ParsableCommand {
 
     func run() throws {
         let environment = ProcessInfo.processInfo.environment
-        guard let variable = SimulatorList.deviceEnvironmentVariable(for: platform),
-              let heading = SimulatorList.listHeading(for: platform) else {
+        let target = try SimulatorList.target(for: platform, environment: environment)
+        guard let udid = try SimulatorEnsure.udid(for: platform, environment: environment) else {
             throw ValidationError("\(platform.rawValue) has no simulator — nothing to erase")
-        }
-        guard let device = environment[variable], !device.isEmpty else {
-            throw BuildDestinationError.missing(variable: variable)
-        }
-        guard let osVersion = environment["SIM_OS_VERSION"], !osVersion.isEmpty else {
-            throw BuildDestinationError.missing(variable: "SIM_OS_VERSION")
-        }
-        let list = try Shell.run("xcrun", ["simctl", "list", "devices", "available"], echo: false)
-        guard let udid = SimulatorList.udid(ofDevice: device, heading: heading, osVersion: osVersion, inListOutput: list) else {
-            throw ValidationError("no '\(device)' simulator on \(heading) \(osVersion)")
         }
         _ = try? Shell.run("xcrun", ["simctl", "shutdown", udid], echo: false)
         try Shell.run("xcrun", ["simctl", "erase", udid], echo: false)
-        print("✓ erased \(device) (\(heading) \(osVersion), \(udid))")
+        print("✓ erased \(target.device) (\(target.heading) \(target.osVersion), \(udid))")
     }
 }
