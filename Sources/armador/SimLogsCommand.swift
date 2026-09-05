@@ -93,7 +93,8 @@ struct SimLogsCommand: ParsableCommand {
                                                                      since: since,
                                                                      style: style),
                                    echo: false,
-                                   stream: false)
+                                   stream: false,
+                                   mergeStandardError: false)
         case .macOS:
             source = .host
             origin = "this Mac"
@@ -102,7 +103,8 @@ struct SimLogsCommand: ParsableCommand {
                                                                          since: since,
                                                                          style: style),
                                    echo: false,
-                                   stream: false)
+                                   stream: false,
+                                   mergeStandardError: false)
         }
 
         let path = SimulatorLogPlan.archivePath(timestamp: SimulatorLogPlan.timestamp(for: Date()),
@@ -114,7 +116,12 @@ struct SimLogsCommand: ParsableCommand {
 
         // An empty capture is the common outcome of a wrong --process or a too-short --since, and it
         // exits 0 either way, so say so rather than leaving a 0-byte file to be discovered later.
-        let entries = output.split(separator: "\n").count
+        // `log show` writes its "Filtering the log data using …" banner to **stderr**, which used to
+        // share the capture pipe: it became the archive's first line (so `jq -c .` failed on a file
+        // whose whole point is being re-filterable) and it counted as an entry, so a capture that
+        // matched nothing reported "1 entries" and never reached the hint below (B4 P80). stderr now
+        // passes through to this process's stderr instead, and blank lines are not entries.
+        let entries = output.split(separator: "\n").count { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
         print("✓ \(path) — \(entries) entries · \(origin) · last \(since)")
         if entries == 0 {
             let hint = source == .simulator

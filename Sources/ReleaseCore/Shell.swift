@@ -47,12 +47,19 @@ public enum Shell {
     /// output also streams to this process's stderr live (so long builds aren't silent); pass
     /// `stream: false` to capture only — for commands whose output is *data* to parse, not progress
     /// to watch (e.g. `axe describe-ui` JSON), so it doesn't flood the console.
+    ///
+    /// Pass `mergeStandardError: false` when the captured text is written somewhere that must hold
+    /// **only** the command's stdout — `log show`'s "Filtering the log data using …" banner used to
+    /// land as the first line of the sim-logs NDJSON archive, which is not valid JSON and inflated
+    /// the entry count past its own "nothing matched" hint (B4 P80). The command's stderr is passed
+    /// through to this process's stderr instead of being swallowed.
     @discardableResult
     public static func run(_ executable: String,
                            _ arguments: [String],
                            environment: [String: String] = [:],
                            echo: Bool = true,
-                           stream: Bool = true) throws -> String {
+                           stream: Bool = true,
+                           mergeStandardError: Bool = true) throws -> String {
         if echo {
             FileHandle.standardError.write(Data("→ \(executable) \(arguments.joined(separator: " "))\n".utf8))
         }
@@ -66,7 +73,19 @@ public enum Shell {
 
         let pipe = Pipe()
         process.standardOutput = pipe
-        process.standardError = pipe
+        // Separated only on request: every other caller reads the combined text, and a command's
+        // error message is usually the most useful part of what it printed.
+        let errorPipe = mergeStandardError ? pipe : Pipe()
+        process.standardError = errorPipe
+        if !mergeStandardError {
+            errorPipe.fileHandleForReading.readabilityHandler = { fileHandle in
+                let data = fileHandle.availableData
+                guard !data.isEmpty else {
+                    return
+                }
+                FileHandle.standardError.write(data)
+            }
+        }
 
         // The readability callback runs on a background queue, so the buffer it appends to must be
         // thread-safe (Swift 6 concurrency checking enforces this).
@@ -86,6 +105,9 @@ public enum Shell {
         try process.run()
         process.waitUntilExit()
         handle.readabilityHandler = nil
+        if !mergeStandardError {
+            errorPipe.fileHandleForReading.readabilityHandler = nil
+        }
         // Drain anything buffered after the last readability callback.
         let remainder = handle.readDataToEndOfFile()
         if !remainder.isEmpty {
