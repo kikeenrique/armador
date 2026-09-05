@@ -7,8 +7,8 @@
 
 //  The `armador build` invocation (ADR-0022, replacing mise/tasks/build{,-macos,-visionos}): builds
 //  <scheme> for a platform's canonical destination through `tuist xcodebuild build`, piped into
-//  `xcsift` for structured output. Destinations stay the mise `[env]` single source of truth
-//  (DEST_IOS / DEST_MACOS / DEST_VISIONOS in mise.toml) — this type only assembles arguments, so it is
+//  `xcsift` for structured output. The destination comes from ``BuildDestination`` (a simulator's
+//  resolved UDID, or DEST_MACOS from mise `[env]`) — this type only assembles arguments, so it is
 //  pure and unit-testable.
 //
 

@@ -58,10 +58,11 @@ struct TestCommand: ParsableCommand {
     func run() throws {
         let layout = ReleaseLayout.fromEnvironment()
         let environment = ProcessInfo.processInfo.environment
-        // DEST_* names this worktree's own device (TASK-0025); xcodebuild fails to resolve a
-        // -destination whose device doesn't exist, so create it first (no-op once it does).
-        try SimulatorEnsure.udid(for: platform, environment: environment)
-        let invocation = try makeInvocation(layout: layout, environment: environment)
+        // Create this worktree's own device if it isn't there yet (TASK-0025) and address it BY UDID
+        // (TC-55) — a name-based -destination is ambiguous the moment two devices share the name, and
+        // xcodebuild then refuses to start before a single test runs.
+        let destination = try SimulatorEnsure.destination(for: platform, environment: environment).destination
+        let invocation = makeInvocation(layout: layout, environment: environment, destination: destination)
         let rawLog = TestInvocation.rawLogURL(label: label, buildDir: layout.buildDir)
 
         try FileManager.default.createDirectory(at: layout.buildDir, withIntermediateDirectories: true)
@@ -111,13 +112,15 @@ struct TestCommand: ParsableCommand {
         print("✓ tests OK: \(platform.rawValue) \(invocation.scheme)")
     }
 
-    private func makeInvocation(layout: ReleaseLayout, environment: [String: String]) throws -> TestInvocation {
+    private func makeInvocation(layout: ReleaseLayout,
+                                environment: [String: String],
+                                destination: String) -> TestInvocation {
         // Native macOS tests run in-process — no simulator clones, so no parallel flags or worker cap.
         // `--no-parallel` opts a simulator suite out of clones too (visionOS XCUITest — see the flag).
         let parallel = platform != .macOS && !noParallel
-        return try TestInvocation(
+        return TestInvocation(
             scheme: scheme ?? TestInvocation.defaultScheme(for: platform),
-            destination: BuildDestination.resolve(platform),
+            destination: destination,
             workspace: layout.root.appendingPathComponent(ReleaseConfig.workspaceName),
             resultBundle: TestInvocation.resultBundleURL(label: label, buildDir: layout.buildDir),
             parallel: parallel,
