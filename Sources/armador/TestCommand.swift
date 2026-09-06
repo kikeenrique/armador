@@ -99,11 +99,16 @@ struct TestCommand: ParsableCommand {
                                                   homeDirectory: FileManager.default.homeDirectoryForCurrentUser,
                                                   now: Date()))
 
-        if invocation.scopesWithOnlyTesting {
-            try verifySomethingRan(bundle: invocation.resultBundle)
-        }
+        // The xcodebuild failure comes FIRST. The 0-test tripwire is about a vacuous exit-0 success
+        // (see `verifySomethingRan`), and a failed run has a much better explanation to offer: an
+        // `-only-testing` run whose target does not compile writes no `.xcresult` at all, so checking
+        // the tripwire first told CI "-only-testing matched 0 tests (filter identifier wrong?)" and
+        // buried the compile error — e.g. a broken ApplicationUITests during `test-uitests` pass 1b.
         if let xcodebuildFailure {
             throw ExitCode(xcodebuildFailure.exitCode)
+        }
+        if invocation.scopesWithOnlyTesting {
+            try verifySomethingRan(bundle: invocation.resultBundle)
         }
         if let xcsiftFailure {
             throw ExitCode(xcsiftFailure.exitCode)
