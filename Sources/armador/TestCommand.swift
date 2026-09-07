@@ -7,7 +7,7 @@
 
 //  `armador test <platform> [scheme] [xcodebuild args…]` — the test family's Swift home (ADR-0022),
 //  replacing `run_suite` (mise/lib/test-common.sh) and the test/test-macos split with one
-//  argument-style command. The suite tasks (test-unit/snapshot/accessibility/uitests/record/scenekit)
+//  argument-style command. The suite tasks (test-unit/snapshot/accessibility/uitests/record)
 //  are thin shims over this with their scheme, label, and worker-cap defaults.
 //
 //  Mirrors run_suite's observability contract: xcodebuild streams RAW and live (via `| tee`, so a

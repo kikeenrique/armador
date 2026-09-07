@@ -53,7 +53,7 @@ public struct ResultsArchivePlan: Sendable {
     public let root: URL
 
     /// One directory per CI run: `<GITHUB_RUN_NUMBER>-<GITHUB_RUN_ATTEMPT>`, else a UTC timestamp.
-    /// Labels are unique across a whole run (Unit, Unit-macOS, Snapshot, UITests-3D-orbit, SceneKit…),
+    /// Labels are unique across a whole run (Unit, Unit-macOS, Snapshot, UITests-3D-orbit…),
     /// so the flat per-run directory needs no per-job subdirectory and the three-pass task's several
     /// invocations coexist in it.
     public let runDirectory: URL

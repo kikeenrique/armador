@@ -7,7 +7,7 @@
 
 //  The `armador test` invocation (ADR-0022, replacing `run_suite` in mise/lib/test-common.sh): the
 //  SINGLE place that assembles `xcodebuild test` arguments. Every suite goes through here — the full
-//  workspace run, Logic, Snapshot, Accessibility, UITests, Record, SceneKit — so the worker cap,
+//  workspace run, Logic, Snapshot, Accessibility, UITests, Record — so the worker cap,
 //  per-test timeout, destination, and per-suite result bundle are applied STRUCTURALLY; no task can
 //  forget the cap because none writes its own `xcodebuild test` line. Pure and unit-testable.
 //
