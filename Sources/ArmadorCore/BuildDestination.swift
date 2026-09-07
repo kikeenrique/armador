@@ -15,20 +15,6 @@
 import Foundation
 import ReleaseCore
 
-public enum BuildDestinationError: Error, CustomStringConvertible, Equatable {
-    case missing(variable: String)
-
-    public var description: String {
-        switch self {
-        case let .missing(variable):
-            """
-            environment variable \(variable) is not set — it is defined in mise.toml [env]; \
-            run through `mise run build …` (or export it for a direct invocation)
-            """
-        }
-    }
-}
-
 public enum BuildDestination {
     /// The mise `[env]` variable holding a platform's build destination.
     public static func environmentVariable(for platform: Platform) -> String {

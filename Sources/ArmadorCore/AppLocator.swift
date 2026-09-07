@@ -15,23 +15,6 @@
 
 import Foundation
 
-public enum AppLocatorError: Error, CustomStringConvertible, Equatable {
-    case noBuiltProductsDir
-    case noBundleIdentifier(scheme: String)
-
-    public var description: String {
-        switch self {
-        case .noBuiltProductsDir:
-            "xcodebuild -showBuildSettings returned no BUILT_PRODUCTS_DIR"
-        case let .noBundleIdentifier(scheme):
-            """
-            no bundle id known for scheme '\(scheme)' — pass --bundle-id \
-            (APP_BUNDLE_ID / EXAMPLE_3D_BUNDLE_ID cover ExampleApp / FeatureSample3DExample)
-            """
-        }
-    }
-}
-
 public enum AppLocator {
     /// Arguments for `xcodebuild -showBuildSettings` against the PROJECT container (see header).
     public static func showBuildSettingsArguments(project: String, scheme: String, destination: String) -> [String] {

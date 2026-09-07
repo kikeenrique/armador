@@ -12,35 +12,6 @@
 
 import Foundation
 
-public struct CommandError: Error, CustomStringConvertible {
-    public let executable: String
-    public let arguments: [String]
-    public let exitCode: Int32
-    public let output: String
-
-    public var description: String {
-        "`\(executable) \(arguments.joined(separator: " "))` failed (exit \(exitCode))\n\(output)"
-    }
-}
-
-/// A lock-guarded byte buffer the background readability handler appends to while the main thread waits.
-private final class OutputCollector: @unchecked Sendable {
-    private let lock = NSLock()
-    private var buffer = Data()
-
-    var data: Data {
-        lock.lock()
-        defer { lock.unlock() }
-        return buffer
-    }
-
-    func append(_ data: Data) {
-        lock.lock()
-        defer { lock.unlock() }
-        buffer.append(data)
-    }
-}
-
 public enum Shell {
     /// Run `executable` (resolved via `/usr/bin/env` on `PATH`) with `arguments`, returning the
     /// captured combined stdout+stderr. Throws `CommandError` on a non-zero exit. By default the
