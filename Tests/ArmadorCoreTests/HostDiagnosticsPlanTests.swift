@@ -34,6 +34,17 @@ struct HostDiagnosticsPlanTests {
         #expect(makePlan(label: "").directory.path == "/repo/build/host-diagnostics")
     }
 
+    @Test("the directory can be named without a plan — the archive asks for it by label alone")
+    func directoryURLWithoutAPlan() {
+        // Given/When: only a label and a build dir, the way `ResultsArchivePlan` knows them.
+        let named = HostDiagnosticsPlan.directoryURL(label: "Snapshot-visionOS", buildDir: buildDir)
+
+        // Then: identical to what a full plan would write to, and the empty label still unsuffixed.
+        #expect(named == makePlan().directory)
+        #expect(HostDiagnosticsPlan.directoryURL(label: "", buildDir: buildDir).path
+            == "/repo/build/host-diagnostics")
+    }
+
     @Test("the host log locations are the ones both CI services already glob")
     func hostLogLocations() {
         // Given/When: a plan.

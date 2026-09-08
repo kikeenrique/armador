@@ -122,13 +122,21 @@ struct TestCommand: ParsableCommand {
         }
 
         // Runner-local archive of THIS run's bundle + log (TC-50) — before any exit path, so a red run
-        // is archived too; best-effort, it can never change the exit code below.
-        ResultsArchive.perform(ResultsArchivePlan(requested: archiveResults,
-                                                  environment: environment,
-                                                  label: label,
-                                                  buildDir: layout.buildDir,
-                                                  homeDirectory: FileManager.default.homeDirectoryForCurrentUser,
-                                                  now: Date()))
+        // is archived too; best-effort, it can never change the exit code below. It also runs BEFORE the
+        // watchdog's `throw` below, which is what makes the exit-4 path archive: `HostDiagnostics` has
+        // already written `build/host-diagnostics-<label>/` by the time the poll returns, so the
+        // existence check here sees it and the evidence lands beside the run's `.xcresult` instead of
+        // living only on the runner's `build/` (owner decision, 2026-09-08).
+        let diagnosticsDirectory = HostDiagnosticsPlan.directoryURL(label: label, buildDir: layout.buildDir)
+        ResultsArchive.perform(ResultsArchivePlan(
+            requested: archiveResults,
+            environment: environment,
+            label: label,
+            buildDir: layout.buildDir,
+            homeDirectory: FileManager.default.homeDirectoryForCurrentUser,
+            hostDiagnosticsExists: FileManager.default.fileExists(atPath: diagnosticsDirectory.path),
+            now: Date()
+        ))
 
         // The WATCHDOG comes first of all (TC-71). Killing xcodebuild leaves a signal-shaped exit code
         // and a truncated log, so every classification below would be a downstream lie: `65` would read

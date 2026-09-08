@@ -23,12 +23,14 @@ struct ResultsArchivePlanTests {
     private func plan(_ environment: [String: String] = [:],
                       requested: Bool = true,
                       label: String = "Unit",
+                      hostDiagnosticsExists: Bool = false,
                       now: Date? = nil) -> ResultsArchivePlan? {
         ResultsArchivePlan(requested: requested,
                            environment: environment,
                            label: label,
                            buildDir: buildDir,
                            homeDirectory: home,
+                           hostDiagnosticsExists: hostDiagnosticsExists,
                            now: now ?? self.now)
     }
 
@@ -115,6 +117,61 @@ struct ResultsArchivePlanTests {
         #expect(unit?.runDirectory == orbit?.runDirectory)
         let disjoint = Set(unit?.destinations ?? []).isDisjoint(with: Set(orbit?.destinations ?? []))
         #expect(disjoint)
+    }
+
+    // MARK: - Host diagnostics
+
+    @Test("a healthy run adds nothing: no diagnostics directory on disk, no third source")
+    func withoutHostDiagnostics() {
+        // Given: the watchdog never fired, so `build/host-diagnostics-Unit/` was never written.
+        let plan = plan(hostDiagnosticsExists: false)
+        // Then: the archive is the two files it has always been — no phantom entry to warn about.
+        #expect(plan?.hostDiagnostics == nil)
+        #expect(plan?.sources.map(\.lastPathComponent) == ["TestResults-Unit.xcresult", "xcodebuild-Unit.log"])
+    }
+
+    @Test("a watchdog kill archives its evidence directory beside the bundle and the log")
+    func withHostDiagnostics() {
+        // Given: a run whose watchdog wrote `build/host-diagnostics-UITests/` before killing xcodebuild.
+        let plan = plan(label: "UITests", hostDiagnosticsExists: true)
+        // Then: the directory is the third source, named exactly as `HostDiagnosticsPlan` writes it.
+        #expect(plan?.hostDiagnostics == URL(fileURLWithPath: "/repo/build/host-diagnostics-UITests"))
+        #expect(plan?.sources == [
+            URL(fileURLWithPath: "/repo/build/TestResults-UITests.xcresult"),
+            URL(fileURLWithPath: "/repo/build/xcodebuild-UITests.log"),
+            URL(fileURLWithPath: "/repo/build/host-diagnostics-UITests")
+        ])
+    }
+
+    @Test("the diagnostics directory lands in the run dir under its own name — a re-run replaces it")
+    func hostDiagnosticsDestination() {
+        // Given: run 19, attempt 1, whose iOS UI pass was killed by the watchdog.
+        let plan = plan(["GITHUB_RUN_NUMBER": "19", "GITHUB_RUN_ATTEMPT": "1"],
+                        label: "UITests",
+                        hostDiagnosticsExists: true)
+        // Then: it sits beside the run's other artefacts, keeping its name like every other source.
+        #expect(plan?.destinations.last == root.appendingPathComponent("19-1/host-diagnostics-UITests"))
+    }
+
+    @Test("the unlabelled full run archives the unlabelled diagnostics directory")
+    func hostDiagnosticsForEmptyLabel() {
+        // Given/When: no `--label`, so the watchdog's directory carries no suffix either.
+        let plan = plan(label: "", hostDiagnosticsExists: true)
+        // Then: the archive names it the same way the writer does.
+        #expect(plan?.hostDiagnostics?.lastPathComponent == "host-diagnostics")
+    }
+
+    @Test("the archived name is HostDiagnosticsPlan's own — one naming rule, not two")
+    func hostDiagnosticsNameMatchesWriter() {
+        // Given: the plan that WRITES the bundle, for the same label and build dir.
+        let writer = HostDiagnosticsPlan(label: "Snapshot-visionOS",
+                                         buildDir: buildDir,
+                                         homeDirectory: home,
+                                         since: now)
+        // When: the archive plan names the directory it will copy.
+        let archived = plan(label: "Snapshot-visionOS", hostDiagnosticsExists: true)?.hostDiagnostics
+        // Then: the two agree, so a rename can never silently orphan the archive.
+        #expect(archived == writer.directory)
     }
 
     // MARK: - Prune

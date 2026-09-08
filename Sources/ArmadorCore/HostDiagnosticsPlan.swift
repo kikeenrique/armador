@@ -100,13 +100,21 @@ public struct HostDiagnosticsPlan: Sendable, Equatable {
     ///   - homeDirectory: the user home the host's logs live under.
     ///   - since: the moment the run started; older crash reports are ignored.
     public init(label: String, buildDir: URL, homeDirectory: URL, since: Date) {
-        let name = label.isEmpty ? "host-diagnostics" : "host-diagnostics-\(label)"
-        directory = buildDir.appendingPathComponent(name)
+        directory = Self.directoryURL(label: label, buildDir: buildDir)
         crashReportsDirectory = homeDirectory
             .appendingPathComponent("Library/Logs/DiagnosticReports")
         coreSimulatorLog = homeDirectory
             .appendingPathComponent("Library/Logs/CoreSimulator/CoreSimulator.log")
         self.since = since
+    }
+
+    /// Where a run's bundle lives, without building a whole plan for it — the same shape as
+    /// ``TestInvocation/resultBundleURL(label:buildDir:)``, so `ResultsArchivePlan` can name the
+    /// directory it archives from exactly the string the watchdog writes to, and the naming stays
+    /// in ONE place.
+    public static func directoryURL(label: String, buildDir: URL) -> URL {
+        let name = label.isEmpty ? "host-diagnostics" : "host-diagnostics-\(label)"
+        return buildDir.appendingPathComponent(name)
     }
 
     /// Keep only the `ps` lines worth reading: the header, plus any process whose command names one of

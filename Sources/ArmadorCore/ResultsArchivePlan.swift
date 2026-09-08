@@ -5,7 +5,8 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  Where a finished `armador test` run parks its own result bundle + raw log on the RUNNER'S OWN DISK
+//  Where a finished `armador test` run parks its own result bundle, raw log and — when the inactivity
+//  watchdog killed it — its `build/host-diagnostics-<label>/` bundle, on the RUNNER'S OWN DISK
 //  (TC-50). GitHub bills artifact storage as GB-hours and the account's quota was burned, so the
 //  workflow uploads are failure()-only — a green run's `.xcresult` would otherwise evaporate with the
 //  job. This archive keeps it, browsable in Finder/Xcode on the self-hosted runner.
@@ -58,8 +59,19 @@ public struct ResultsArchivePlan: Sendable {
     /// invocations coexist in it.
     public let runDirectory: URL
 
-    /// The files this run contributes: its own result bundle and its own raw xcodebuild log.
+    /// What this run contributes: its own result bundle, its own raw xcodebuild log, and — ONLY when
+    /// the run actually produced one — its `build/host-diagnostics-<label>/` directory.
+    ///
+    /// The third entry is optional because the watchdog writes that directory only when it kills a
+    /// silent xcodebuild (TC-71): a healthy run has nothing to add, and a plan that always listed it
+    /// would print a `⚠︎` line on every green lane. Existence is decided by the command layer and
+    /// injected (`hostDiagnosticsExists`) — this type never touches the filesystem.
     public let sources: [URL]
+
+    /// This run's diagnostics directory when it exists, else `nil`. Also the last element of
+    /// ``sources`` — exposed separately so a caller can say *whether* a run left evidence without
+    /// re-deriving the name.
+    public let hostDiagnostics: URL?
 
     private let now: Date
 
@@ -72,11 +84,16 @@ public struct ResultsArchivePlan: Sendable {
     /// FLAG, nothing else — no env sniffing, no destination knob: who archives, and where, is readable
     /// off the command line plus the flag's help text. The env dict is used only for the
     /// `GITHUB_RUN_NUMBER`/`GITHUB_RUN_ATTEMPT` run-directory naming.
+    /// - Parameter hostDiagnosticsExists: whether the command layer found this label's
+    ///   `build/host-diagnostics-<label>/` on disk. Owner decision, 2026-09-08: *"in case these logs
+    ///   are produced, they must be archived; their size is small"* — so the watchdog's evidence
+    ///   reaches the runner-local archive on the exit-4 path too, not only the CI artifact uploads.
     public init?(requested: Bool,
                  environment: [String: String],
                  label: String,
                  buildDir: URL,
                  homeDirectory: URL,
+                 hostDiagnosticsExists: Bool,
                  now: Date) {
         guard requested else {
             return nil
@@ -85,10 +102,13 @@ public struct ResultsArchivePlan: Sendable {
         runDirectory = root.appendingPathComponent(
             Self.runDirectoryName(environment: environment, now: now)
         )
+        hostDiagnostics = hostDiagnosticsExists
+            ? HostDiagnosticsPlan.directoryURL(label: label, buildDir: buildDir)
+            : nil
         sources = [
             TestInvocation.resultBundleURL(label: label, buildDir: buildDir),
             TestInvocation.rawLogURL(label: label, buildDir: buildDir)
-        ]
+        ] + (hostDiagnostics.map { [$0] } ?? [])
         self.now = now
     }
 
