@@ -53,19 +53,110 @@ struct HostDiagnosticsPlanTests {
         // Then: the same two paths TC-33's temporary Codemagic instrumentation names.
         #expect(plan.crashReportsDirectory.path == "/ci-home/Library/Logs/DiagnosticReports")
         #expect(plan.coreSimulatorLog.path == "/ci-home/Library/Logs/CoreSimulator/CoreSimulator.log")
+        #expect(plan.simulatorLogsDirectory.path == "/ci-home/Library/Logs/CoreSimulator")
+        // Resolved from the process's own home, never a literal — no machine-local path in the repo.
+        #expect(plan.xcTestDevicesSet.path == "/ci-home/Library/Developer/XCTestDevices")
     }
 
-    @Test("the captures are ps, booted devices and a bounded CoreSimulator tail — each timed out")
+    @Test("the captures are ps, memory, BOTH booted-device sets and a bounded CoreSimulator tail")
     func captures() {
         // Given/When: the capture list.
         let captures = makePlan().captures
 
         // Then: ps first (the world as it was stuck), and no capture may run unbounded on a wedged host.
-        #expect(captures.map(\.fileName) == ["processes.txt", "booted-devices.txt", "core-simulator.log"])
+        #expect(captures.map(\.fileName) == [
+            "processes.txt",
+            "memory.txt",
+            "booted-devices.txt",
+            "booted-devices-xctestdevices.txt",
+            "core-simulator.log"
+        ])
         #expect(captures[0].executable == "ps")
-        #expect(captures[1].arguments == ["simctl", "list", "devices", "booted"])
-        #expect(captures[2].arguments == ["-c", "2000000", "/ci-home/Library/Logs/CoreSimulator/CoreSimulator.log"])
+        #expect(captures[1].executable == "vm_stat")
+        #expect(captures[4].arguments == ["-c", "2000000", "/ci-home/Library/Logs/CoreSimulator/CoreSimulator.log"])
         #expect(captures.allSatisfy { $0.timeout > 0 })
+    }
+
+    @Test("the ps format carries rss and %mem, so memory pressure can be settled instead of guessed")
+    func processFormatCarriesMemory() {
+        // Given/When: the `ps` capture. TC-72's listing had no RSS column at all, which is why the
+        // 18 GB hypothesis could be neither shown nor excluded from the bundle.
+        let arguments = makePlan().captures[0].arguments
+
+        // Then: the columns are there, and `vm_stat` gives the host-wide side of the same question.
+        #expect(arguments == ["-Ao", "pid,ppid,pgid,stat,etime,rss,%mem,command"])
+    }
+
+    @Test("both device sets are listed — xcodebuild's clones live in its PRIVATE one")
+    func bothDeviceSetsAreListed() {
+        // Given/When: the two `simctl list` captures.
+        let captures = makePlan().captures
+
+        // Then: the default set, then `--set ~/Library/Developer/XCTestDevices`, which is the set every
+        // clone in TC-72 was booted in while `booted-devices.txt` showed four empty runtime headers.
+        #expect(captures[2].arguments == ["simctl", "list", "devices", "booted"])
+        #expect(captures[3].arguments == [
+            "simctl",
+            "--set",
+            "/ci-home/Library/Developer/XCTestDevices",
+            "list",
+            "devices",
+            "booted"
+        ])
+        #expect(captures[2].executable == "xcrun")
+        #expect(captures[3].executable == "xcrun")
+    }
+
+    @Test("every booted clone contributes a bounded tail of its own system.log")
+    func cloneLogCaptures() {
+        // Given: the four clones of the 2026-09-08 flat pass, as `simctl list devices booted` prints
+        // them — one runtime header, then `<name> (<UDID>) (Booted)`.
+        let listing = """
+        == Devices ==
+        -- iOS 26.0 --
+            Clone 1 of iPhone 17 Pro (exampleapp) (1A45CAEA-1111-4111-8111-111111111111) (Booted)
+            Clone 2 of iPhone 17 Pro (exampleapp) (0CB4CE07-2222-4222-8222-222222222222) (Booted)
+            Clone 3 of iPhone 17 Pro (exampleapp) (E79D161A-0000-4000-8000-000000000000) (Booted)
+            Clone 4 of iPhone 17 Pro (exampleapp) (BF8A0E20-4444-4444-8444-444444444444) (Booted)
+        -- visionOS 26.0 --
+        """
+
+        // When: the plan reads the UDIDs and names a capture for each.
+        let udids = HostDiagnosticsPlan.bootedUDIDs(from: listing)
+        let capture = makePlan().cloneLogCapture(udid: "E79D161A-0000-4000-8000-000000000000")
+
+        // Then: four clones, none of them confused with the parenthesised worktree tag in the NAME,
+        // and each log is the file where SpringBoard records why it denied a launch.
+        #expect(udids.count == 4)
+        #expect(udids[2] == "E79D161A-0000-4000-8000-000000000000")
+        #expect(capture.fileName == "clone-E79D161A-0000-4000-8000-000000000000-system.log")
+        #expect(capture.executable == "tail")
+        #expect(capture.arguments == [
+            "-c",
+            "2000000",
+            "/ci-home/Library/Logs/CoreSimulator/"
+                + "E79D161A-0000-4000-8000-000000000000/system.log"
+        ])
+        #expect(capture.timeout == HostDiagnosticsPlan.captureTimeout)
+    }
+
+    @Test("a listing with nothing booted yields no clone captures at all")
+    func noBootedClones() {
+        // Given: exactly what TC-72's `booted-devices.txt` contained — headers and no devices. On a
+        // healthy developer host this is also the normal case, and it must cost nothing.
+        let empty = """
+        == Devices ==
+        -- iOS 26.0 --
+        -- visionOS 26.0 --
+        """
+
+        // When/Then: no UDIDs, so no per-clone files; a shutdown device is not collected either.
+        #expect(HostDiagnosticsPlan.bootedUDIDs(from: empty).isEmpty)
+        #expect(HostDiagnosticsPlan.bootedUDIDs(from: "").isEmpty)
+        #expect(HostDiagnosticsPlan.bootedUDIDs(
+            from: "    iPhone 17 Pro (1A45CAEA-1111-4111-8111-111111111111) (Shutdown)"
+        )
+        .isEmpty)
     }
 
     @Test("only crash reports from this run are copied")
@@ -88,7 +179,7 @@ struct HostDiagnosticsPlanTests {
          7112     1  7112 S       00:12:03 /Library/Developer/CoreSimulator/Devices/…/xctest
           420     1   420 S       01:02:03 /Applications/Xcode-26.6.app/Contents/Developer/…/Simulator.app
           931     1   931 S       00:31:00 /usr/sbin/cupsd -l
-        12001 11999 12001 R       00:00:00 ps -Ao pid,ppid,pgid,stat,etime,command
+        12001 11999 12001 R       00:00:00 ps -Ao pid,ppid,pgid,stat,etime,rss,%mem,command
         """
 
         // When: the plan filters it.

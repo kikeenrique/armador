@@ -15,6 +15,14 @@
 //  It writes into `build/host-diagnostics-<label>/` — under `build/`, beside the `.xcresult` and the
 //  raw log, so it rides the artifact globs both services already point at that directory.
 //
+//  Three of the captures are here because TC-72's triage ran into their absence (2026-09-08):
+//  `booted-devices.txt` used to read only the DEFAULT device set, so it came back with four empty
+//  runtime headers while four of xcodebuild's clones were booted in its private
+//  `~/Library/Developer/XCTestDevices` set — both sets are listed now; the `ps` format carried no
+//  `rss`, so the memory hypothesis could not be settled at all — it does now, beside one `vm_stat`;
+//  and nothing captured a clone's own `system.log`, which is where `SpringBoard` states WHY it denied
+//  a launch, so every booted clone in either set now contributes a bounded tail of it.
+//
 //  Pure: the destination, the file names, the argument vectors and the "is this crash report from THIS
 //  run?" test are all decided here and unit-tested. The spawning and copying are the command layer's —
 //  see `HostDiagnostics` in the `armador` target.
@@ -59,6 +67,13 @@ public struct HostDiagnosticsPlan: Sendable, Equatable {
         "xcodebuild", "xctest", "Simulator", "testmanagerd", "launchd_sim", "CoreSimulator", "SurfBoard"
     ]
 
+    /// The booted devices of the DEFAULT set — what `armador run`/`shot` and a developer's Simulator
+    /// use.
+    public static let bootedDevicesFile = "booted-devices.txt"
+
+    /// The booted devices of xcodebuild's private set — where a test lane's clones actually live.
+    public static let bootedTestDevicesFile = "booted-devices-xctestdevices.txt"
+
     /// Directory the bundle is written to: `build/host-diagnostics-<label>/`
     /// (or `build/host-diagnostics/` for the unlabelled full run).
     public let directory: URL
@@ -68,6 +83,16 @@ public struct HostDiagnosticsPlan: Sendable, Equatable {
 
     /// The host's `CoreSimulator.log`, tailed rather than copied whole.
     public let coreSimulatorLog: URL
+
+    /// xcodebuild's PRIVATE device set (TC-72). Every clone a UI lane runs on lives here, not in the
+    /// default set — which is why `simctl list devices booted` with no `--set` came back with four
+    /// empty runtime headers while four clones were booted and one of them was refusing a launch.
+    public let xcTestDevicesSet: URL
+
+    /// Where each simulator's own `system.log` lives, per UDID. That file is where `SpringBoard`
+    /// records why it denied a launch, so it is the one capture that would have made TC-72's triage
+    /// conclusive — xcodebuild was already collecting it, and the watchdog killed the collection.
+    public let simulatorLogsDirectory: URL
 
     /// Only crash reports at least this recent are copied — a persistent runner accumulates months of
     /// unrelated `.ips` files, and shipping them all would bury the one that matters.
@@ -81,11 +106,19 @@ public struct HostDiagnosticsPlan: Sendable, Equatable {
         [
             Capture(fileName: "processes.txt",
                     executable: "ps",
-                    arguments: ["-Ao", "pid,ppid,pgid,stat,etime,command"],
+                    arguments: ["-Ao", "pid,ppid,pgid,stat,etime,rss,%mem,command"],
                     timeout: Self.captureTimeout),
-            Capture(fileName: "booted-devices.txt",
+            Capture(fileName: "memory.txt",
+                    executable: "vm_stat",
+                    arguments: [],
+                    timeout: Self.captureTimeout),
+            Capture(fileName: Self.bootedDevicesFile,
                     executable: "xcrun",
                     arguments: ["simctl", "list", "devices", "booted"],
+                    timeout: Self.captureTimeout),
+            Capture(fileName: Self.bootedTestDevicesFile,
+                    executable: "xcrun",
+                    arguments: ["simctl", "--set", xcTestDevicesSet.path, "list", "devices", "booted"],
                     timeout: Self.captureTimeout),
             Capture(fileName: "core-simulator.log",
                     executable: "tail",
@@ -105,6 +138,10 @@ public struct HostDiagnosticsPlan: Sendable, Equatable {
             .appendingPathComponent("Library/Logs/DiagnosticReports")
         coreSimulatorLog = homeDirectory
             .appendingPathComponent("Library/Logs/CoreSimulator/CoreSimulator.log")
+        simulatorLogsDirectory = homeDirectory
+            .appendingPathComponent("Library/Logs/CoreSimulator")
+        xcTestDevicesSet = homeDirectory
+            .appendingPathComponent("Library/Developer/XCTestDevices")
         self.since = since
     }
 
@@ -134,8 +171,48 @@ public struct HostDiagnosticsPlan: Sendable, Equatable {
         return [header] + matches
     }
 
+    /// The UDIDs in a `simctl list devices booted` listing, in the order they appear.
+    ///
+    /// The listing is `<name> (<UDID>) (Booted)` under a runtime header; a host with nothing booted
+    /// prints the headers and no device lines, which is exactly what TC-72's `booted-devices.txt`
+    /// contained — hence the second listing over the private set rather than a fix to the parsing.
+    public static func bootedUDIDs(from output: String) -> [String] {
+        output.split(whereSeparator: \.isNewline).compactMap { line -> String? in
+            guard line.contains("(Booted)") else {
+                return nil
+            }
+            return line.split { $0 == "(" || $0 == ")" }
+                .map { $0.trimmingCharacters(in: .whitespaces) }
+                .first { isUDID($0) }
+        }
+    }
+
+    /// A CoreSimulator UDID: `8-4-4-4-12` hex. Strict on purpose — a device *name* can hold
+    /// parenthesised text too (this repo's own devices are named `iPhone 17 Pro (<worktree>)`).
+    private static func isUDID(_ candidate: String) -> Bool {
+        let groups = candidate.split(separator: "-", omittingEmptySubsequences: false)
+        guard groups.map(\.count) == [8, 4, 4, 4, 12] else {
+            return false
+        }
+        return groups.allSatisfy { $0.allSatisfy(\.isHexDigit) }
+    }
+
     /// Whether a crash report with this modification date belongs to this run.
     public func copiesCrashReport(modifiedAt date: Date) -> Bool {
         date >= since
+    }
+
+    /// The per-clone capture: a bounded tail of that simulator's own `system.log`.
+    ///
+    /// - Parameter udid: a booted device's UDID, as ``bootedUDIDs(from:)`` read it out of either
+    ///   `simctl list devices booted` listing.
+    public func cloneLogCapture(udid: String) -> Capture {
+        let source = simulatorLogsDirectory
+            .appendingPathComponent(udid)
+            .appendingPathComponent("system.log")
+        return Capture(fileName: "clone-\(udid)-system.log",
+                       executable: "tail",
+                       arguments: ["-c", String(Self.coreSimulatorLogTailBytes), source.path],
+                       timeout: Self.captureTimeout)
     }
 }

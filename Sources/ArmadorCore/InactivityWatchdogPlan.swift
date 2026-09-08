@@ -30,6 +30,13 @@
 //    (300 s), so no test can legitimately be silent past it without xcodebuild timing out first and
 //    printing. The 300 s default therefore sits exactly at that ceiling and cannot pre-empt it.
 //
+//  ONE exception to "silence means the host died", and it is the whole of TC-72: xcodebuild answers a
+//  failed runner launch by spawning its own `simctl diagnose --timeout=600` over every booted clone and
+//  says nothing at all while it runs. That collection is ACTIVITY — it is the only thing that records
+//  why the launch was denied — so a known collector alive under the xcodebuild pid holds the kill off
+//  up to ``defaultCollectorTimeout`` (660 s = the collector's own 600 s bound plus grace), past which
+//  the collector has overrun its bound and the kill proceeds naming it. See ``CollectorClassifier``.
+//
 //  > Important: the 2026-09-08 incident went silent *after* `IDERunOperationWorkerFinished`, i.e. with
 //  > the build phase over and the launch report already printed — so it is the **testing** threshold
 //  > that bounds it, at 5 min rather than the 22:27 it actually cost.
@@ -77,6 +84,16 @@ public struct InactivityWatchdogPlan: Sendable, Equatable {
     /// ≈55 s scaled): this arm bounds *silence*, not step duration. Full derivation in the file header.
     public static let defaultBuildingTimeout: TimeInterval = 180
 
+    /// Silence tolerated while a known collector is running under xcodebuild — the
+    /// `TEST_INACTIVITY_COLLECTOR_TIMEOUT` default, in seconds. `0` disables the deferral entirely.
+    ///
+    /// **660 s = `simctl diagnose`'s own `--timeout=600` plus a minute of grace** (TC-72). xcodebuild
+    /// spawns that collector on every booted clone the moment a runner launch fails, and it prints
+    /// nothing while it runs; the 300 s testing arm sits below its ceiling, so before this knob existed
+    /// the watchdog was *guaranteed* to kill the one collection that names the launch failure's cause.
+    /// Past 660 s the collector has overrun its own bound, so the kill proceeds and says so.
+    public static let defaultCollectorTimeout: TimeInterval = 660
+
     /// How long a SIGTERM'd xcodebuild is given to exit before it is SIGKILLed, in seconds.
     public static let terminationGrace: TimeInterval = 15
 
@@ -97,6 +114,10 @@ public struct InactivityWatchdogPlan: Sendable, Equatable {
 
     /// Environment variable naming the optional total wall-clock cap. Unset or `0` means off.
     public static let wallTimeoutVariable = "TEST_WALL_TIMEOUT"
+
+    /// Environment variable naming the collector ceiling. `0` disables the deferral, restoring the
+    /// pre-TC-72 behaviour where a running `simctl diagnose` cannot save a lane from the kill.
+    public static let collectorTimeoutVariable = "TEST_INACTIVITY_COLLECTOR_TIMEOUT"
 
     /// Lower-cased substrings that mean "no longer compiling". Ordered by how early each can appear.
     private static let markers = [
@@ -123,14 +144,23 @@ public struct InactivityWatchdogPlan: Sendable, Equatable {
     /// opts into rather than a default that would turn a slow-but-healthy VM red.
     public let wallTimeout: TimeInterval?
 
+    /// Seconds of silence tolerated while a known collector runs under xcodebuild; `0` means the
+    /// watchdog never defers to one.
+    public let collectorTimeout: TimeInterval
+
     /// Whether anything at all is armed.
     public var isEnabled: Bool {
         buildingTimeout > 0 || testingTimeout > 0 || wallTimeout != nil
     }
 
+    /// Whether a live collector under the xcodebuild pid can hold the kill off at all.
+    public var defersToCollector: Bool {
+        collectorTimeout > 0
+    }
+
     /// The pre-run line, printed next to the worker cap so one log records both bounds the run has.
     ///
-    /// e.g. `build 180 s · testing 300 s · wall off`, or
+    /// e.g. `build 180 s · testing 300 s · wall off · collector 660 s`, or
     /// `disabled (TEST_INACTIVITY_TIMEOUT=0)` when the whole watchdog is switched off.
     public var summary: String {
         guard isEnabled else {
@@ -139,7 +169,8 @@ public struct InactivityWatchdogPlan: Sendable, Equatable {
         let build = buildingTimeout > 0 ? "\(Int(buildingTimeout)) s" : "off"
         let testing = testingTimeout > 0 ? "\(Int(testingTimeout)) s" : "off"
         let wall = wallTimeout.map { "\(Int($0)) s" } ?? "off"
-        return "build \(build) · testing \(testing) · wall \(wall)"
+        let collector = collectorTimeout > 0 ? "\(Int(collectorTimeout)) s" : "off"
+        return "build \(build) · testing \(testing) · wall \(wall) · collector \(collector)"
     }
 
     /// The explicit form, for tests and for a caller that already has its numbers.
@@ -148,12 +179,15 @@ public struct InactivityWatchdogPlan: Sendable, Equatable {
     ///   - buildingTimeout: seconds of silence tolerated while compiling; `0` disables that arm.
     ///   - testingTimeout: seconds of silence tolerated once testing started; `0` disables that arm.
     ///   - wallTimeout: total seconds the invocation may run, or `nil` for uncapped.
+    ///   - collectorTimeout: seconds of silence tolerated while a collector runs; `0` never defers.
     public init(buildingTimeout: TimeInterval = InactivityWatchdogPlan.defaultBuildingTimeout,
                 testingTimeout: TimeInterval = InactivityWatchdogPlan.defaultTestingTimeout,
-                wallTimeout: TimeInterval? = nil) {
+                wallTimeout: TimeInterval? = nil,
+                collectorTimeout: TimeInterval = InactivityWatchdogPlan.defaultCollectorTimeout) {
         self.buildingTimeout = max(0, buildingTimeout)
         self.testingTimeout = max(0, testingTimeout)
         self.wallTimeout = wallTimeout.flatMap { $0 > 0 ? $0 : nil }
+        self.collectorTimeout = max(0, collectorTimeout)
     }
 
     /// Resolve the thresholds from the process environment.
@@ -163,6 +197,8 @@ public struct InactivityWatchdogPlan: Sendable, Equatable {
     /// - `TEST_INACTIVITY_BUILD_TIMEOUT` — build-phase seconds (default `180`); `0` disables that arm
     ///   alone, leaving the testing arm armed.
     /// - `TEST_WALL_TIMEOUT` — total seconds (default off); `0` or unset means uncapped.
+    /// - `TEST_INACTIVITY_COLLECTOR_TIMEOUT` — seconds of silence tolerated while a known collector
+    ///   runs under xcodebuild (default `660`); `0` never defers to one.
     ///
     /// An unparseable or negative value falls back to the default rather than silently disarming —
     /// a typo must not be the reason a hang went unbounded.
@@ -170,13 +206,15 @@ public struct InactivityWatchdogPlan: Sendable, Equatable {
         let testing = Self.seconds(environment[Self.testingTimeoutVariable],
                                    default: Self.defaultTestingTimeout)
         guard testing > 0 else {
-            self.init(buildingTimeout: 0, testingTimeout: 0, wallTimeout: nil)
+            self.init(buildingTimeout: 0, testingTimeout: 0, wallTimeout: nil, collectorTimeout: 0)
             return
         }
         self.init(buildingTimeout: Self.seconds(environment[Self.buildingTimeoutVariable],
                                                 default: Self.defaultBuildingTimeout),
                   testingTimeout: testing,
-                  wallTimeout: Self.seconds(environment[Self.wallTimeoutVariable], default: 0))
+                  wallTimeout: Self.seconds(environment[Self.wallTimeoutVariable], default: 0),
+                  collectorTimeout: Self.seconds(environment[Self.collectorTimeoutVariable],
+                                                 default: Self.defaultCollectorTimeout))
     }
 
     /// Whether this line proves xcodebuild has finished compiling and moved on to launching or running

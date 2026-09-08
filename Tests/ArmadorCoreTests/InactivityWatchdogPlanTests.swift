@@ -22,7 +22,29 @@ struct InactivityWatchdogPlanTests {
         #expect(plan.testingTimeout == 300)
         #expect(plan.wallTimeout == nil)
         #expect(plan.isEnabled)
-        #expect(plan.summary == "build 180 s · testing 300 s · wall off")
+        #expect(plan.collectorTimeout == 660)
+        #expect(plan.defersToCollector)
+        #expect(plan.summary == "build 180 s · testing 300 s · wall off · collector 660 s")
+    }
+
+    @Test("the collector ceiling clears simctl diagnose's own 600 s bound")
+    func collectorCeiling() {
+        // Given/When/Then: 660 s = the collector's `--timeout=600` plus a minute of grace (TC-72), so
+        // a collection that finishes within its own bound is never the thing that kills the lane.
+        #expect(InactivityWatchdogPlan.defaultCollectorTimeout == 660)
+        #expect(InactivityWatchdogPlan.defaultCollectorTimeout
+            > InactivityWatchdogPlan.defaultTestingTimeout)
+    }
+
+    @Test("the collector deferral can be turned off on its own")
+    func collectorDeferralDisabled() {
+        // Given/When: only the collector knob is zeroed.
+        let plan = InactivityWatchdogPlan(environment: ["TEST_INACTIVITY_COLLECTOR_TIMEOUT": "0"])
+
+        // Then: the pre-TC-72 behaviour is back and the summary says so, arms untouched.
+        #expect(!plan.defersToCollector)
+        #expect(plan.timeout(for: .testing) == 300)
+        #expect(plan.summary == "build 180 s · testing 300 s · wall off · collector off")
     }
 
     @Test("TEST_INACTIVITY_TIMEOUT=0 disables the whole watchdog, wall cap included")
@@ -42,6 +64,7 @@ struct InactivityWatchdogPlanTests {
         #expect(plan.timeout(for: .building) == nil)
         #expect(plan.timeout(for: .testing) == nil)
         #expect(plan.wallTimeout == nil)
+        #expect(!plan.defersToCollector)
         #expect(plan.summary == "disabled (TEST_INACTIVITY_TIMEOUT=0)")
     }
 
@@ -54,7 +77,7 @@ struct InactivityWatchdogPlanTests {
         #expect(plan.isEnabled)
         #expect(plan.timeout(for: .building) == nil)
         #expect(plan.timeout(for: .testing) == 300)
-        #expect(plan.summary == "build off · testing 300 s · wall off")
+        #expect(plan.summary == "build off · testing 300 s · wall off · collector 660 s")
     }
 
     @Test("explicit overrides are honoured and rendered in the pre-run line")
@@ -63,7 +86,8 @@ struct InactivityWatchdogPlanTests {
         let environment = [
             "TEST_INACTIVITY_TIMEOUT": "1",
             "TEST_INACTIVITY_BUILD_TIMEOUT": "2",
-            "TEST_WALL_TIMEOUT": "45"
+            "TEST_WALL_TIMEOUT": "45",
+            "TEST_INACTIVITY_COLLECTOR_TIMEOUT": "30"
         ]
 
         // When: the plan resolves.
@@ -73,7 +97,8 @@ struct InactivityWatchdogPlanTests {
         #expect(plan.timeout(for: .building) == 2)
         #expect(plan.timeout(for: .testing) == 1)
         #expect(plan.wallTimeout == 45)
-        #expect(plan.summary == "build 2 s · testing 1 s · wall 45 s")
+        #expect(plan.collectorTimeout == 30)
+        #expect(plan.summary == "build 2 s · testing 1 s · wall 45 s · collector 30 s")
     }
 
     @Test("a typo falls back to the default rather than silently disarming", arguments: [

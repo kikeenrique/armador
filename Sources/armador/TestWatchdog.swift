@@ -38,6 +38,7 @@ final class TestWatchdog: @unchecked Sendable {
     private var control: PipelineControl?
     private var timer: DispatchSourceTimer?
     private var verdict: InactivityWatchdogState.Verdict?
+    private var announcedDeferral: String?
 
     /// The fatal verdict, once one has been reached — `nil` while the run is healthy or finished
     /// normally. `TestCommand` reads it to choose its exit code.
@@ -104,20 +105,42 @@ final class TestWatchdog: @unchecked Sendable {
         let text = String(bytes: data, encoding: .utf8) ?? " "
         lock.lock()
         state.observe(text, at: Date())
+        announcedDeferral = nil // A later collector episode is a new fact and says so again.
         lock.unlock()
     }
 
     /// One evaluation. Runs on ``queue``, so it is serial with itself and never re-enters.
+    ///
+    /// Two passes, not one, when the first says the run has gone silent (TC-72): the process tree is
+    /// scanned only at that point — never on a healthy poll — and the verdict is re-taken with what it
+    /// found, so a live `simctl diagnose` turns a kill into a deferral before anything is signalled.
     private func poll() {
+        let now = Date()
         lock.lock()
         let alreadyFired = verdict != nil
-        let current = state.verdict(now: Date())
+        var current = state.verdict(now: now)
+        let producer = control?.producerIdentifier
+        lock.unlock()
+
+        if !alreadyFired, case .silent = current, plan.defersToCollector, let producer {
+            let found = DescendantScan.collector(under: producer)
+            lock.lock()
+            state.observeCollector(found, at: Date())
+            current = state.verdict(now: Date())
+            lock.unlock()
+        }
+
+        lock.lock()
         if !alreadyFired, current.isFatal {
             verdict = current
         }
         let control = control
         lock.unlock()
 
+        if case let .deferred(kind, command, _) = current, let deferral = current.deferralLine {
+            announce(deferral, key: "\(kind) \(command)")
+            return
+        }
         guard !alreadyFired, current.isFatal, let line = current.failureLine else {
             return
         }
@@ -126,5 +149,19 @@ final class TestWatchdog: @unchecked Sendable {
         // Evidence BEFORE the signal: `processes.txt` has to describe the hang, not its wreckage.
         HostDiagnostics.collect(diagnostics, cause: line)
         control?.terminate(grace: InactivityWatchdogPlan.terminationGrace)
+    }
+
+    /// Print a deferral line once per collector, not once per five-second poll: a `simctl diagnose`
+    /// over four clones can hold the run for minutes, and one line per poll would bury the log it is
+    /// there to explain. A different collector (or the same one after output resumed) says so again.
+    private func announce(_ line: String, key: String) {
+        lock.lock()
+        let isNew = announcedDeferral != key
+        announcedDeferral = key
+        lock.unlock()
+        guard isNew else {
+            return
+        }
+        FileHandle.standardError.write(Data((line + "\n").utf8))
     }
 }

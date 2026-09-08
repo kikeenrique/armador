@@ -36,16 +36,37 @@ enum HostDiagnostics {
         print("▶ host diagnostics → \(plan.directory.path)")
 
         write(cause + "\n", to: plan.directory.appendingPathComponent("cause.txt"))
+        var listings: [String] = []
         for capture in plan.captures {
-            run(capture, into: plan.directory)
+            let output = run(capture, into: plan.directory)
+            if capture.fileName == HostDiagnosticsPlan.bootedDevicesFile
+                || capture.fileName == HostDiagnosticsPlan.bootedTestDevicesFile {
+                listings.append(output)
+            }
         }
+        collectCloneLogs(plan, listings: listings)
         copyCrashReports(plan, manager: manager)
         return plan.directory
     }
 
-    /// Run one capture and write its output. `processes.txt` is filtered by the plan — a full `ps -A`
-    /// on a CI VM is hundreds of irrelevant lines, and the point is to see what is still alive.
-    private static func run(_ capture: HostDiagnosticsPlan.Capture, into directory: URL) {
+    /// One bounded `system.log` tail per booted clone, from BOTH device sets (TC-72). A host with
+    /// nothing booted contributes nothing and says so — the empty case is the normal one on a healthy
+    /// developer machine, not a failure of the collector.
+    private static func collectCloneLogs(_ plan: HostDiagnosticsPlan, listings: [String]) {
+        var seen: Set<String> = []
+        let udids = listings.flatMap { HostDiagnosticsPlan.bootedUDIDs(from: $0) }
+            .filter { seen.insert($0).inserted }
+        for udid in udids {
+            run(plan.cloneLogCapture(udid: udid), into: plan.directory)
+        }
+        print("· booted clones with a system log: \(udids.count)")
+    }
+
+    /// Run one capture, write its output and hand it back — the two device listings decide which
+    /// per-clone logs follow. `processes.txt` is filtered by the plan: a full `ps -A` on a CI VM is
+    /// hundreds of irrelevant lines, and the point is to see what is still alive.
+    @discardableResult
+    private static func run(_ capture: HostDiagnosticsPlan.Capture, into directory: URL) -> String {
         let destination = directory.appendingPathComponent(capture.fileName)
         var output: String
         do {
@@ -64,6 +85,7 @@ enum HostDiagnostics {
             output = HostDiagnosticsPlan.relevantProcessLines(from: output).joined(separator: "\n") + "\n"
         }
         write(output, to: destination)
+        return output
     }
 
     /// Copy the crash reports written since the run started. Everything older belongs to some earlier
