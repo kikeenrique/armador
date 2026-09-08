@@ -73,6 +73,12 @@ struct TestCommand: ParsableCommand {
                                          workerCap: resolveWorkerCap(parallel: parallel, environment: environment))
         FileHandle.standardError.write(Data("▶ machine: \(shape.workerSummary)\n".utf8))
 
+        // The other bound this run has, printed beside the worker cap so one log line pair records
+        // both (TC-71): the per-test allowances below only bite once a test is EXECUTING, and the
+        // failure that costs whole CI builds is an xcodebuild that never gets that far and never exits.
+        let watchdogPlan = InactivityWatchdogPlan(environment: environment)
+        FileHandle.standardError.write(Data("▶ watchdog: \(watchdogPlan.summary)\n".utf8))
+
         let invocation = makeInvocation(layout: layout,
                                         environment: environment,
                                         destination: destination,
@@ -92,11 +98,20 @@ struct TestCommand: ParsableCommand {
         // `xcodebuild … 2>&1 | tee <raw>` — capture the exit code but keep going, exactly like the
         // shell's `set +e` section: xcsift still summarizes a failed run.
         var xcodebuildFailure: CommandError?
+        let watchdog = TestWatchdog(plan: watchdogPlan,
+                                    label: label,
+                                    buildDir: layout.buildDir,
+                                    startedAt: Date())
         do {
-            try Shell.pipe("xcodebuild", invocation.xcodebuildArguments, into: "tee", [rawLog.path])
+            try Shell.pipe("xcodebuild",
+                           invocation.xcodebuildArguments,
+                           into: "tee",
+                           [rawLog.path],
+                           supervisor: watchdog.supervisor)
         } catch let error as CommandError {
             xcodebuildFailure = error
         }
+        watchdog.stop()
 
         // Structured summary from the saved log (same input as piping live, minus the blind spot).
         var xcsiftFailure: CommandError?
@@ -115,7 +130,16 @@ struct TestCommand: ParsableCommand {
                                                   homeDirectory: FileManager.default.homeDirectoryForCurrentUser,
                                                   now: Date()))
 
-        // The xcodebuild failure comes FIRST. The 0-test tripwire is about a vacuous exit-0 success
+        // The WATCHDOG comes first of all (TC-71). Killing xcodebuild leaves a signal-shaped exit code
+        // and a truncated log, so every classification below would be a downstream lie: `65` would read
+        // as "tests failed" and the 0-test tripwire as "your -only-testing filter is wrong". The
+        // distinct code says what actually happened — the host stopped responding — and the evidence
+        // for it is already in `build/host-diagnostics-<label>/`.
+        if let verdict = watchdog.firedVerdict, let line = verdict.failureLine {
+            FileHandle.standardError.write(Data("\(line) (exit \(InactivityWatchdogPlan.exitCode))\n".utf8))
+            throw ExitCode(InactivityWatchdogPlan.exitCode)
+        }
+        // The xcodebuild failure comes next. The 0-test tripwire is about a vacuous exit-0 success
         // (see `verifySomethingRan`), and a failed run has a much better explanation to offer: an
         // `-only-testing` run whose target does not compile writes no `.xcresult` at all, so checking
         // the tripwire first told CI "-only-testing matched 0 tests (filter identifier wrong?)" and

@@ -18,12 +18,19 @@ public enum Shell {
     /// output also streams to this process's stderr live (so long builds aren't silent); pass
     /// `stream: false` to capture only — for commands whose output is *data* to parse, not progress
     /// to watch (e.g. `axe describe-ui` JSON), so it doesn't flood the console.
+    ///
+    /// Pass `timeout` to bound the call: on expiry the child is SIGTERM'd, then SIGKILLed, and a
+    /// `CommandError` carrying whatever it had already written is thrown. Used by the inactivity
+    /// watchdog's diagnostics collection (TC-71), which runs on a host where something is by
+    /// definition already wedged — `simctl` there can block on the very `CoreSimulatorService` that
+    /// is hanging, and a collector that inherits the hang would defeat the watchdog.
     @discardableResult
     public static func run(_ executable: String,
                            _ arguments: [String],
                            environment: [String: String] = [:],
                            echo: Bool = true,
-                           stream: Bool = true) throws -> String {
+                           stream: Bool = true,
+                           timeout: TimeInterval? = nil) throws -> String {
         if echo {
             FileHandle.standardError.write(Data("→ \(executable) \(arguments.joined(separator: " "))\n".utf8))
         }
@@ -55,7 +62,24 @@ public enum Shell {
         }
 
         try process.run()
+        // A timer, not a poll: the wait below blocks this thread, so the only way to interrupt it is
+        // for another queue to signal the child. Cancelled the moment the child exits on its own.
+        let expiry = timeout.map { seconds -> DispatchWorkItem in
+            let item = DispatchWorkItem {
+                guard process.isRunning else {
+                    return
+                }
+                process.terminate()
+                Thread.sleep(forTimeInterval: 1)
+                if process.isRunning {
+                    kill(process.processIdentifier, SIGKILL)
+                }
+            }
+            DispatchQueue.global().asyncAfter(deadline: .now() + seconds, execute: item)
+            return item
+        }
         process.waitUntilExit()
+        expiry?.cancel()
         handle.readabilityHandler = nil
         // Drain anything buffered after the last readability callback.
         let remainder = handle.readDataToEndOfFile()
@@ -82,12 +106,17 @@ public enum Shell {
     /// `second`'s stdin; `second`'s combined output streams to this process's stderr and is returned.
     /// Throws `CommandError` for whichever process exits non-zero (`first` checked first). This is the
     /// `tuist xcodebuild … | xcsift` contract the build/test tasks rely on (ADR-0022).
+    ///
+    /// Pass a `supervisor` to watch the pipeline live and, if need be, stop it — how `armador test`'s
+    /// inactivity watchdog bounds a hung xcodebuild (TC-71). Omitting it leaves the behaviour exactly
+    /// as it was before the parameter existed.
     @discardableResult
     public static func pipe(_ first: String,
                             _ firstArguments: [String],
                             into second: String,
                             _ secondArguments: [String],
-                            echo: Bool = true) throws -> String {
+                            echo: Bool = true,
+                            supervisor: PipeSupervisor? = nil) throws -> String {
         if echo {
             let line = "→ \(first) \(firstArguments.joined(separator: " ")) | \(second) \(secondArguments.joined(separator: " "))\n"
             FileHandle.standardError.write(Data(line.utf8))
@@ -119,10 +148,12 @@ public enum Shell {
             }
             collector.append(data)
             FileHandle.standardError.write(data)
+            supervisor?.output(data)
         }
 
         try producer.run()
         try consumer.run()
+        supervisor?.started(PipelineControl(producer: producer, consumer: consumer))
         // Both children now hold their own descriptors; close the parent's write end so the consumer
         // sees EOF when the producer exits (otherwise the pipe never closes and the consumer hangs).
         try? link.fileHandleForWriting.close()
@@ -135,6 +166,7 @@ public enum Shell {
             collector.append(remainder)
             FileHandle.standardError.write(remainder)
         }
+        supervisor?.finished()
 
         let text = String(data: collector.data, encoding: .utf8) ?? ""
         guard producer.terminationStatus == 0 else {
