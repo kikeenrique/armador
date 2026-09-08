@@ -61,7 +61,7 @@ struct CollectorClassifierTests {
     func condensesTheCommand() {
         // Given: the real four-clone invocation, which runs past 400 columns.
         let command = "/usr/bin/simctl\tdiagnose -l -b --timeout=600 "
-            + String(repeating: "--udid=E79D161A-0000-4000-8000-000000000000 ", count: 4)
+            + String(repeating: "--udid=E79D161A-3333-4333-8333-333333333333 ", count: 4)
 
         // When/Then: one line, capped, with the elision visible.
         let condensed = CollectorClassifier.condense(command)

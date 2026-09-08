@@ -120,7 +120,7 @@ struct InactivityWatchdogPlanTests {
     }
 
     @Test("real lines from the 2026-09-08 hang mark the end of the build phase", arguments: [
-        "2026-09-08 13:05:39.437 xcodebuild[6019:46770]  iOSSimulator: 7FEA32C3-0000-4000-8000-000000000000:"
+        "2026-09-08 13:05:39.437 xcodebuild[6019:46770]  iOSSimulator: 7FEA32C3-1111-4111-8111-111111111111:"
             + " Failed to launch app with identifier: com.example.ExampleApp and options: {",
         "2026-09-08 13:05:39.495 xcodebuild[6019:28326] [MT] IDELaunchReport: ef56db0547124800: Finished with error:"
             + " Simulator device failed to launch com.example.ExampleApp.",

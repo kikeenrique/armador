@@ -116,26 +116,26 @@ struct HostDiagnosticsPlanTests {
         -- iOS 26.0 --
             Clone 1 of iPhone 17 Pro (exampleapp) (1A45CAEA-1111-4111-8111-111111111111) (Booted)
             Clone 2 of iPhone 17 Pro (exampleapp) (0CB4CE07-2222-4222-8222-222222222222) (Booted)
-            Clone 3 of iPhone 17 Pro (exampleapp) (E79D161A-0000-4000-8000-000000000000) (Booted)
+            Clone 3 of iPhone 17 Pro (exampleapp) (E79D161A-3333-4333-8333-333333333333) (Booted)
             Clone 4 of iPhone 17 Pro (exampleapp) (BF8A0E20-4444-4444-8444-444444444444) (Booted)
         -- visionOS 26.0 --
         """
 
         // When: the plan reads the UDIDs and names a capture for each.
         let udids = HostDiagnosticsPlan.bootedUDIDs(from: listing)
-        let capture = makePlan().cloneLogCapture(udid: "E79D161A-0000-4000-8000-000000000000")
+        let capture = makePlan().cloneLogCapture(udid: "E79D161A-3333-4333-8333-333333333333")
 
         // Then: four clones, none of them confused with the parenthesised worktree tag in the NAME,
         // and each log is the file where SpringBoard records why it denied a launch.
         #expect(udids.count == 4)
-        #expect(udids[2] == "E79D161A-0000-4000-8000-000000000000")
-        #expect(capture.fileName == "clone-E79D161A-0000-4000-8000-000000000000-system.log")
+        #expect(udids[2] == "E79D161A-3333-4333-8333-333333333333")
+        #expect(capture.fileName == "clone-E79D161A-3333-4333-8333-333333333333-system.log")
         #expect(capture.executable == "tail")
         #expect(capture.arguments == [
             "-c",
             "2000000",
             "/ci-home/Library/Logs/CoreSimulator/"
-                + "E79D161A-0000-4000-8000-000000000000/system.log"
+                + "E79D161A-3333-4333-8333-333333333333/system.log"
         ])
         #expect(capture.timeout == HostDiagnosticsPlan.captureTimeout)
     }
