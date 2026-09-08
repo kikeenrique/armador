@@ -49,10 +49,10 @@ struct ShotCommand: ParsableCommand {
     var launchArguments: [String] = []
 
     func run() throws {
-        let flow = AppRunFlow(platform: platform,
-                              scheme: scheme,
-                              layout: ReleaseLayout.fromEnvironment(),
-                              environment: ProcessInfo.processInfo.environment)
+        let flow = try AppRunFlow.make(platform: platform,
+                                       scheme: scheme,
+                                       layout: ReleaseLayout.fromEnvironment(),
+                                       environment: ProcessInfo.processInfo.environment)
         let bundleID = try flow.bundleID(explicit: bundleId)
 
         if !noBuild {

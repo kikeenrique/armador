@@ -12,6 +12,10 @@
 //  UDID on the pinned runtime, never `booted` (a co-booted iPhone sim would otherwise capture a
 //  visionOS install and fail "not made for this device").
 //
+//  Since TC-70 the same UDID also IS the `-destination`, resolved once in ``make`` — so the build,
+//  the `-showBuildSettings` read, the install and the launch all address one device by identity, and
+//  a second device sharing its name cannot make xcodebuild ambiguous.
+//
 
 import ArgumentParser
 import ArmadorCore
@@ -23,6 +27,27 @@ struct AppRunFlow {
     let scheme: String
     let layout: ReleaseLayout
     let environment: [String: String]
+    /// The `-destination` every step of the flow uses — UDID-based for a simulator (TC-70), resolved
+    /// ONCE in ``make(platform:scheme:layout:environment:)`` so the build, the `-showBuildSettings`
+    /// read and the install all target the same device by identity.
+    let destination: String
+    /// The canonical simulator's UDID, nil for macOS. Already ensured to exist.
+    let simulatorUDID: String?
+
+    /// Ensure the platform's canonical simulator exists, resolve the destination from its UDID, and
+    /// return a flow pinned to both. Announces the destination once (see `SimulatorEnsure`).
+    static func make(platform: Platform,
+                     scheme: String,
+                     layout: ReleaseLayout,
+                     environment: [String: String]) throws -> AppRunFlow {
+        let resolved = try SimulatorEnsure.destination(for: platform, environment: environment)
+        return AppRunFlow(platform: platform,
+                          scheme: scheme,
+                          layout: layout,
+                          environment: environment,
+                          destination: resolved.destination,
+                          simulatorUDID: resolved.udid)
+    }
 
     /// Boot the platform's canonical simulator on the pinned runtime and open Simulator.app; returns
     /// the UDID. Throws for macOS (no simulator). Static so scheme-less callers (`armador sim-prep`)
@@ -39,9 +64,9 @@ struct AppRunFlow {
 
     /// Build the scheme for the platform's canonical destination (skippable for a relaunch-only pass).
     func build() throws {
-        let invocation = try BuildInvocation(
+        let invocation = BuildInvocation(
             scheme: scheme,
-            destination: BuildDestination.resolve(platform, environment: environment),
+            destination: destination,
             workspace: layout.root.appendingPathComponent(ReleaseConfig.workspaceName)
         )
         try Shell.pipe("tuist",
@@ -56,7 +81,7 @@ struct AppRunFlow {
                                      AppLocator.showBuildSettingsArguments(
                                          project: ReleaseConfig.projectName,
                                          scheme: scheme,
-                                         destination: BuildDestination.resolve(platform, environment: environment)
+                                         destination: destination
                                      ),
                                      echo: false)
         guard let dir = AppLocator.builtProductsDir(fromBuildSettings: settings) else {
@@ -69,9 +94,14 @@ struct AppRunFlow {
         return app
     }
 
-    /// Instance form of ``bootSimulator(platform:environment:)`` for the run/shot flows.
+    /// Boot the simulator this flow is already pinned to (``make`` ensured it exists).
     func bootSimulator() throws -> String {
-        try AppRunFlow.bootSimulator(platform: platform, environment: environment)
+        guard let simulatorUDID else {
+            throw ValidationError("\(platform.rawValue) has no simulator — nothing to boot")
+        }
+        _ = try? Shell.run("xcrun", ["simctl", "boot", simulatorUDID], echo: false)
+        try Shell.run("open", ["-a", "Simulator"], echo: false)
+        return simulatorUDID
     }
 
     /// Install the app on `udid`, terminate any running instance, and launch with `launchArguments`.

@@ -58,9 +58,10 @@ struct TestCommand: ParsableCommand {
     func run() throws {
         let layout = ReleaseLayout.fromEnvironment()
         let environment = ProcessInfo.processInfo.environment
-        // DEST_* names this worktree's own device (TASK-0025); xcodebuild fails to resolve a
-        // -destination whose device doesn't exist, so create it first (no-op once it does).
-        try SimulatorEnsure.udid(for: platform, environment: environment)
+        // Create this worktree's own device if it isn't there yet (TASK-0025) and address it BY UDID
+        // (TC-70) — a name-based -destination is ambiguous the moment two devices share the name, and
+        // xcodebuild then refuses to start before a single test runs.
+        let destination = try SimulatorEnsure.destination(for: platform, environment: environment).destination
 
         // One machine-shape line per run, every platform (TC-69): a hosted VM label can hide two
         // different machines, and the resolved cap is the cheapest proof of which one this is.
@@ -72,10 +73,11 @@ struct TestCommand: ParsableCommand {
                                          workerCap: resolveWorkerCap(parallel: parallel, environment: environment))
         FileHandle.standardError.write(Data("▶ machine: \(shape.workerSummary)\n".utf8))
 
-        let invocation = try makeInvocation(layout: layout,
-                                            environment: environment,
-                                            parallel: parallel,
-                                            workers: shape.workerCap.workers)
+        let invocation = makeInvocation(layout: layout,
+                                        environment: environment,
+                                        destination: destination,
+                                        parallel: parallel,
+                                        workers: shape.workerCap.workers)
         let rawLog = TestInvocation.rawLogURL(label: label, buildDir: layout.buildDir)
 
         try FileManager.default.createDirectory(at: layout.buildDir, withIntermediateDirectories: true)
@@ -145,13 +147,16 @@ struct TestCommand: ParsableCommand {
                                     memoryBytes: SystemInfo.memoryBytes)
     }
 
+    /// `destination` is already UDID-based for a simulator (TC-70), resolved by `SimulatorEnsure`
+    /// in ``run()`` so the device is known to exist before xcodebuild is asked to address it.
     private func makeInvocation(layout: ReleaseLayout,
                                 environment: [String: String],
+                                destination: String,
                                 parallel: Bool,
-                                workers: Int?) throws -> TestInvocation {
-        try TestInvocation(
+                                workers: Int?) -> TestInvocation {
+        TestInvocation(
             scheme: scheme ?? TestInvocation.defaultScheme(for: platform),
-            destination: BuildDestination.resolve(platform),
+            destination: destination,
             workspace: layout.root.appendingPathComponent(ReleaseConfig.workspaceName),
             resultBundle: TestInvocation.resultBundleURL(label: label, buildDir: layout.buildDir),
             parallel: parallel,
