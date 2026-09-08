@@ -61,7 +61,21 @@ struct TestCommand: ParsableCommand {
         // DEST_* names this worktree's own device (TASK-0025); xcodebuild fails to resolve a
         // -destination whose device doesn't exist, so create it first (no-op once it does).
         try SimulatorEnsure.udid(for: platform, environment: environment)
-        let invocation = try makeInvocation(layout: layout, environment: environment)
+
+        // One machine-shape line per run, every platform (TC-69): a hosted VM label can hide two
+        // different machines, and the resolved cap is the cheapest proof of which one this is.
+        // Native macOS runs in-process, so it prints the shape and says the cap does not apply.
+        // The full report is `armador machine` (a CI preamble step); this line renders from the SAME
+        // `MachineShape`, so the shape sits in the same log as the lane's durations.
+        let parallel = platform != .macOS && !noParallel
+        let shape = MachineShape.current(environment: environment,
+                                         workerCap: resolveWorkerCap(parallel: parallel, environment: environment))
+        FileHandle.standardError.write(Data("▶ machine: \(shape.workerSummary)\n".utf8))
+
+        let invocation = try makeInvocation(layout: layout,
+                                            environment: environment,
+                                            parallel: parallel,
+                                            workers: shape.workerCap.workers)
         let rawLog = TestInvocation.rawLogURL(label: label, buildDir: layout.buildDir)
 
         try FileManager.default.createDirectory(at: layout.buildDir, withIntermediateDirectories: true)
@@ -116,21 +130,32 @@ struct TestCommand: ParsableCommand {
         print("✓ tests OK: \(platform.rawValue) \(invocation.scheme)")
     }
 
-    private func makeInvocation(layout: ReleaseLayout, environment: [String: String]) throws -> TestInvocation {
-        // Native macOS tests run in-process — no simulator clones, so no parallel flags or worker cap.
-        // `--no-parallel` opts a simulator suite out of clones too (visionOS XCUITest — see the flag).
-        let parallel = platform != .macOS && !noParallel
-        return try TestInvocation(
+    /// The cap plus the machine shape it came from. Native macOS tests run in-process — no simulator
+    /// clones, so no parallel flags or worker cap; `--no-parallel` opts a simulator suite out of
+    /// clones too (visionOS XCUITest — see the flag). Both still report the machine.
+    private func resolveWorkerCap(parallel: Bool, environment: [String: String]) -> WorkerCap.Resolution {
+        guard parallel else {
+            let reason = platform == .macOS ? "native macOS, in-process" : "--no-parallel, direct on device"
+            return WorkerCap.notApplicable(reason: reason,
+                                           performanceCores: SystemInfo.performanceCores,
+                                           memoryBytes: SystemInfo.memoryBytes)
+        }
+        return WorkerCap.resolution(override: environment["TEST_MAX_WORKERS"],
+                                    performanceCores: SystemInfo.performanceCores,
+                                    memoryBytes: SystemInfo.memoryBytes)
+    }
+
+    private func makeInvocation(layout: ReleaseLayout,
+                                environment: [String: String],
+                                parallel: Bool,
+                                workers: Int?) throws -> TestInvocation {
+        try TestInvocation(
             scheme: scheme ?? TestInvocation.defaultScheme(for: platform),
             destination: BuildDestination.resolve(platform),
             workspace: layout.root.appendingPathComponent(ReleaseConfig.workspaceName),
             resultBundle: TestInvocation.resultBundleURL(label: label, buildDir: layout.buildDir),
             parallel: parallel,
-            workers: parallel
-                ? WorkerCap.resolve(override: environment["TEST_MAX_WORKERS"],
-                                    performanceCores: SystemInfo.performanceCores,
-                                    memoryBytes: SystemInfo.memoryBytes)
-                : nil,
+            workers: workers,
             defaultAllowance: environment["TEST_DEFAULT_ALLOWANCE"] ?? "120",
             maximumAllowance: environment["TEST_MAX_ALLOWANCE"] ?? "300",
             extraArguments: xcodebuildArguments
