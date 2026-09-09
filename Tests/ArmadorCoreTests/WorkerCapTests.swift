@@ -45,4 +45,69 @@ struct WorkerCapTests {
     func failedMemoryRead() {
         #expect(WorkerCap.resolve(override: nil, performanceCores: 4, memoryBytes: 0) == 2)
     }
+
+    @Test("the summary names the big Codemagic VM's shape and its cap")
+    func summaryForLargeCodemagicShape() {
+        // Given: the fast `mac_mini_m2` of 2026-09-08 — 4 performance cores, 16 GB.
+        // When: the cap is resolved with no TEST_MAX_WORKERS.
+        let resolution = WorkerCap.resolution(override: nil, performanceCores: 4, memoryBytes: 16 * gb)
+
+        // Then: memory allows (16-2)/3 = 4, CPU allows 4, so 4 workers — and the line says both.
+        #expect(resolution.workers == 4)
+        #expect(resolution.summary == "workers=4 (perf cores 4 → cap 4, RAM 16 GB → cap 4, override none)")
+    }
+
+    @Test("the summary names the small Codemagic VM's shape and its cap")
+    func summaryForSmallCodemagicShape() {
+        // Given: the slow `mac_mini_m2` of the same day — same 4 cores, half the RAM.
+        // When: the cap is resolved with no TEST_MAX_WORKERS.
+        let resolution = WorkerCap.resolution(override: nil, performanceCores: 4, memoryBytes: 8 * gb)
+
+        // Then: the memory bound (8-2)/3 = 2 is tighter than the CPU bound of 4 — the 4→2 split
+        // that had to be inferred backwards from the xcodebuild flag before this line existed.
+        #expect(resolution.workers == 2)
+        #expect(resolution.summary == "workers=2 (perf cores 4 → cap 4, RAM 8 GB → cap 2, override none)")
+    }
+
+    @Test("the summary reports an explicit TEST_MAX_WORKERS beside the bounds it overrode")
+    func summaryForOverride() {
+        // Given/When: TEST_MAX_WORKERS=5 on a box whose own bounds would have said 2.
+        let resolution = WorkerCap.resolution(override: "5", performanceCores: 2, memoryBytes: 8 * gb)
+
+        // Then: the override wins, and the line still records what the machine would have allowed.
+        #expect(resolution.workers == 5)
+        #expect(resolution.summary == "workers=5 (perf cores 2 → cap 2, RAM 8 GB → cap 2, override 5)")
+    }
+
+    @Test("the summary reports an auto-sizing override as workers=auto")
+    func summaryForAutoSizingOverride() {
+        // Given/When: TEST_MAX_WORKERS=0 — no flag is passed and xcodebuild auto-sizes.
+        let resolution = WorkerCap.resolution(override: "0", performanceCores: 8, memoryBytes: 32 * gb)
+
+        // Then: no worker count, and the line says which override produced that.
+        #expect(resolution.workers == nil)
+        #expect(resolution.summary == "workers=auto (perf cores 8 → cap 8, RAM 32 GB → cap 10, override 0)")
+    }
+
+    @Test("the summary shows the memory floor of 2 on a tiny box")
+    func summaryForFloor() {
+        // Given/When: 4 GB — (4-2)/3 = 0, which the floor lifts to 2.
+        let resolution = WorkerCap.resolution(override: nil, performanceCores: 1, memoryBytes: 4 * gb)
+
+        // Then: the CPU bound of 1 is the tighter one, and the floored memory cap is still visible.
+        #expect(resolution.workers == 1)
+        #expect(resolution.summary == "workers=1 (perf cores 1 → cap 1, RAM 4 GB → cap 2, override none)")
+    }
+
+    @Test("a run with no cap still reports the machine shape")
+    func summaryForNotApplicable() {
+        // Given/When: a native macOS run — in-process, so no worker cap applies at all.
+        let resolution = WorkerCap.notApplicable(reason: "native macOS, in-process",
+                                                 performanceCores: 10,
+                                                 memoryBytes: 32 * gb)
+
+        // Then: no workers, but the CI log still carries the VM's cores and RAM.
+        #expect(resolution.workers == nil)
+        #expect(resolution.summary == "workers=n/a (perf cores 10, RAM 32 GB — native macOS, in-process)")
+    }
 }

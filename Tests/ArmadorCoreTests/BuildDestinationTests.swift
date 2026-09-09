@@ -18,7 +18,7 @@ struct BuildDestinationTests {
         #expect(BuildDestination.environmentVariable(for: .visionOS) == nil)
     }
 
-    /// The point of TC-55: `id=<udid>` and no `name=`, so two devices sharing a name can never make
+    /// The point of TC-70: `id=<udid>` and no `name=`, so two devices sharing a name can never make
     /// xcodebuild ambiguous. No `OS=` either — the UDID already identifies the runtime.
     @Test("a simulator destination addresses the device by UDID, not by name")
     func simulatorDestinations() {

@@ -18,7 +18,7 @@
 //  checkout per runner means no contention there, but the create runs once per VM and costs nothing
 //  after that.
 //
-//  It is also where the `-destination` comes from (``destination(for:environment:)``, TC-55): the
+//  It is also where the `-destination` comes from (``destination(for:environment:)``, TC-70): the
 //  device it just resolved or created is identified BY UDID from here on, so nothing downstream can
 //  be defeated by a second device sharing the name.
 //
@@ -61,7 +61,7 @@ enum SimulatorEnsure {
     /// The `-destination` to build/test `platform` on, plus the simulator UDID behind it (nil for
     /// macOS). Ensures the device exists first, so the destination is composed from a UDID that is
     /// known to be there — see ``BuildDestination`` for why simulators are addressed by UDID and not
-    /// by name (TC-55).
+    /// by name (TC-70).
     ///
     /// Announces the resolved destination ONCE per run, beside the device name: a CI log then states
     /// exactly which device the suite ran on, which the `iPhone 17 Pro (clone)` duplicate (Codemagic

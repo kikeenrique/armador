@@ -8,7 +8,7 @@
 //  Resolves a platform's canonical build/test `-destination`.
 //
 //  SIMULATORS are addressed BY UDID — `platform=iOS Simulator,id=<udid>` — never by device name
-//  (TC-55). `simctl create` happily creates a SECOND device with an existing name, and a name-based
+//  (TC-70). `simctl create` happily creates a SECOND device with an existing name, and a name-based
 //  destination then dies with *"multiple devices matched the request"* before a single test runs; the
 //  UDID `SimulatorEnsure` already resolved (or just created) cannot be ambiguous. WHICH device that
 //  UDID belongs to still comes from the mise.toml `[env]` single source of truth (SIM_DEVICE_* +
@@ -22,26 +22,6 @@
 
 import Foundation
 import ReleaseCore
-
-public enum BuildDestinationError: Error, CustomStringConvertible, Equatable {
-    case missing(variable: String)
-    case unresolvedSimulator(platform: String)
-
-    public var description: String {
-        switch self {
-        case let .missing(variable):
-            """
-            environment variable \(variable) is not set — it is defined in mise.toml [env]; \
-            run through `mise run build …` (or export it for a direct invocation)
-            """
-        case let .unresolvedSimulator(platform):
-            """
-            no \(platform) simulator UDID was resolved — destinations for simulators are UDID-based \
-            (TC-55), so `SimulatorEnsure` has to resolve or create the device first
-            """
-        }
-    }
-}
 
 public enum BuildDestination {
     /// The mise `[env]` variable holding a platform's build destination, or nil for a platform whose

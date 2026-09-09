@@ -54,11 +54,6 @@ func timeoutRun(_ arguments: [String], timeout: TimeInterval) -> String? {
     return String(data: collector.data, encoding: .utf8)
 }
 
-/// Box for the reader thread's result (a plain `var` captured by a Thread trips Sendable checking).
-private final class DrainedData: @unchecked Sendable {
-    var data = Data()
-}
-
 /// Concurrent, per-URL-cached latest-tag lookups. Prefetch resolves ~20 remotes in ~1 round-trip.
 final class RemoteTags: @unchecked Sendable {
     private var cache: [String: [Semver]] = [:]

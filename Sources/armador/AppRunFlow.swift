@@ -12,7 +12,7 @@
 //  UDID on the pinned runtime, never `booted` (a co-booted iPhone sim would otherwise capture a
 //  visionOS install and fail "not made for this device").
 //
-//  Since TC-55 the same UDID also IS the `-destination`, resolved once in ``make`` — so the build,
+//  Since TC-70 the same UDID also IS the `-destination`, resolved once in ``make`` — so the build,
 //  the `-showBuildSettings` read, the install and the launch all address one device by identity, and
 //  a second device sharing its name cannot make xcodebuild ambiguous.
 //
@@ -27,7 +27,7 @@ struct AppRunFlow {
     let scheme: String
     let layout: ReleaseLayout
     let environment: [String: String]
-    /// The `-destination` every step of the flow uses — UDID-based for a simulator (TC-55), resolved
+    /// The `-destination` every step of the flow uses — UDID-based for a simulator (TC-70), resolved
     /// ONCE in ``make(platform:scheme:layout:environment:)`` so the build, the `-showBuildSettings`
     /// read and the install all target the same device by identity.
     let destination: String
