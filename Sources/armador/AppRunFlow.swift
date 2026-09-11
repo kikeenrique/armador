@@ -8,9 +8,17 @@
 //  The shared build→resolve→boot→install→launch sequence behind `armador run` / `armador shot`
 //  (ADR-0022, replacing xc_build/xc_app_path/xc_boot_sim/xc_install_launch in xcode-common.sh).
 //  Builds with the same tuist|xcsift contract as `armador build`, resolves the EXACT product from the
-//  project container (never the workspace — stale-DerivedData gotcha), and targets the simulator by
-//  UDID on the pinned runtime, never `booted` (a co-booted iPhone sim would otherwise capture a
-//  visionOS install and fail "not made for this device").
+//  container that build used, and targets the simulator by UDID on the pinned runtime, never `booted`
+//  (a co-booted iPhone sim would otherwise capture a visionOS install and fail "not made for this
+//  device").
+//
+//  One ``BuildInvocation`` — ``buildInvocation`` — drives BOTH the build and the
+//  `-showBuildSettings` read, so the two cannot name different containers. `BuildInvocation` pins
+//  `-workspace` on every platform, so the settings query names the workspace too; a `-project` query
+//  hashes to a different `DerivedData/ExampleApp-<hash>` directory and, on a Mac holding several
+//  worktree containers, lands in a stale one and fails "built app not found" (P83, 2026-09-07). The
+//  same-container principle itself is older (root-caused 2026-06-29, when the build named no
+//  container and so built the generated project); only which container is the same one changed.
 //
 //  Since TC-70 the same UDID also IS the `-destination`, resolved once in ``make`` — so the build,
 //  the `-showBuildSettings` read, the install and the launch all address one device by identity, and
@@ -33,6 +41,17 @@ struct AppRunFlow {
     let destination: String
     /// The canonical simulator's UDID, nil for macOS. Already ensured to exist.
     let simulatorUDID: String?
+
+    /// The single description of what this flow builds — scheme, destination and container. Both
+    /// ``build()`` and ``appURL()`` read it, so the build and the product lookup always address the
+    /// same DerivedData container (see header).
+    var buildInvocation: BuildInvocation {
+        BuildInvocation(
+            scheme: scheme,
+            destination: destination,
+            workspace: layout.root.appendingPathComponent(ReleaseConfig.workspaceName)
+        )
+    }
 
     /// Ensure the platform's canonical simulator exists, resolve the destination from its UDID, and
     /// return a flow pinned to both. Announces the destination once (see `SimulatorEnsure`).
@@ -64,25 +83,17 @@ struct AppRunFlow {
 
     /// Build the scheme for the platform's canonical destination (skippable for a relaunch-only pass).
     func build() throws {
-        let invocation = BuildInvocation(
-            scheme: scheme,
-            destination: destination,
-            workspace: layout.root.appendingPathComponent(ReleaseConfig.workspaceName)
-        )
         try Shell.pipe("tuist",
-                       invocation.tuistArguments,
+                       buildInvocation.tuistArguments,
                        into: "xcsift",
                        BuildInvocation.xcsiftArguments)
     }
 
-    /// The freshly-built .app, resolved from the project container (see header). Throws if missing.
+    /// The freshly-built .app, resolved from the same container ``build()`` used (see header).
+    /// Throws if missing.
     func appURL() throws -> URL {
         let settings = try Shell.run("xcodebuild",
-                                     AppLocator.showBuildSettingsArguments(
-                                         project: ReleaseConfig.projectName,
-                                         scheme: scheme,
-                                         destination: destination
-                                     ),
+                                     AppLocator.showBuildSettingsArguments(for: buildInvocation),
                                      echo: false)
         guard let dir = AppLocator.builtProductsDir(fromBuildSettings: settings) else {
             throw AppLocatorError.noBuiltProductsDir
