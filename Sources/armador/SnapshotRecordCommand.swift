@@ -12,6 +12,12 @@
 //  written), then re-verifies with a normal no-record run. To intentionally update an existing
 //  reference, delete that one PNG first, then run this.
 //
+//  `--suite <Suite>[/<case>]` narrows both passes further, inside the module's target. This is the
+//  path to reach for instead of recording through a SCHEME whose test action drags other kinds of
+//  test along: the app scheme `ExampleApp` tests every Application target, XCUITests included, so
+//  `test-record ExampleApp` pays the whole UI suite (and the TC-34 3D-orbit flake — 655 s in T4) to
+//  write a couple of PNGs. `test-record` now refuses that scheme and points here.
+//
 //  Both passes drive the shared HOST-LESS `ExampleApp-Snapshot` scheme scoped with
 //  `-only-testing:<Target>`, NOT the per-module scheme (ADR-0019 T3.6) — the only path that records
 //  off-iOS: the per-module scheme links the sim x86_64 SnapshotTesting slice on visionOS and bundles an
@@ -32,6 +38,10 @@ struct SnapshotRecordCommand: ParsableCommand {
 
     @Argument(help: "Module whose <Module>SnapshotTests target to record (e.g. FeatureSearch).")
     var module: String
+
+    @Option(name: .customLong("suite"),
+            help: "Narrow to one suite or case inside the target (e.g. MacPanelSnapshotTests[/places]).")
+    var suite: String?
 
     @Flag(name: .customLong("visionos"), help: "Record/verify the module's visionOS slice (ADR-0019).")
     var visionOSSlice = false
@@ -63,7 +73,7 @@ struct SnapshotRecordCommand: ParsableCommand {
     }
 
     func run() throws {
-        let plan = SnapshotRecordPlan(module: module)
+        let plan = SnapshotRecordPlan(module: module, suite: suite)
         let layout = ReleaseLayout.fromEnvironment()
         let testsDir = layout.root.appendingPathComponent(plan.testsDirectory)
         guard FileManager.default.fileExists(atPath: testsDir.path) else {
@@ -77,30 +87,44 @@ struct SnapshotRecordCommand: ParsableCommand {
         // minimal host app on the iOS arm (Module+SnapshotTests § snapshotHostAppName) — recording is
         // unaffected either way, `TEST_RUNNER_`-prefixed env reaches a hosted process too.
         print(
-            "▶︎ Recording missing references for \(plan.target) on \(platform.rawValue) (record=missing — existing refs untouched)…"
+            """
+            ▶︎ Recording missing references for \(suite.map { "\(plan.target)/\($0)" } ?? plan.target) \
+            on \(platform.rawValue) (record=missing — existing refs untouched)…
+            """
         )
-        setenv("TEST_RUNNER_SNAPSHOT_TESTING_RECORD", "missing", 1)
+        // The record mode travels as `armador test --record-snapshots missing`, not as a `setenv` around
+        // the call: `TestCommand` owns the translation into swift-snapshot-testing's own
+        // `TEST_RUNNER_`-prefixed variable (see `TestProcessVariables`), so there is exactly one place
+        // that knows the library's variable name and exactly one place that scopes it to a run.
         try? TestCommand.parse([
             platform.rawValue,
             "ExampleApp-Snapshot",
             "--label",
             "Record\(labelSuffix)",
+            "--record-snapshots",
+            SnapshotRecordMode.missing.rawValue,
             plan.onlyTestingArgument
         ])
         .run()
-        unsetenv("TEST_RUNNER_SNAPSHOT_TESTING_RECORD")
 
         print("\n▶︎ References changed by the record pass:")
         let changed = try Shell.run("git", ["status", "--porcelain", "--", plan.snapshotsDirectory], echo: false)
             .trimmingCharacters(in: .whitespacesAndNewlines)
         print(changed.isEmpty ? "   (none — every reference already existed, or the run matched no tests)" : changed)
 
-        print("\n▶︎ Verifying (no record) — new references must reproduce deterministically…")
+        // `--record-snapshots never` is passed EXPLICITLY, not left to the library's default: unset,
+        // swift-snapshot-testing falls back to `missing` and would write a reference for anything the
+        // record pass above did not reach, which is not a verification. `TestCommand` also clears both
+        // record variables when the flag is absent, so this pass could not inherit the record pass's
+        // mode either way — the explicit `never` is what makes the pass strict rather than merely clean.
+        print("\n▶︎ Verifying (record=never) — new references must reproduce deterministically…")
         try TestCommand.parse([
             platform.rawValue,
             "ExampleApp-Snapshot",
             "--label",
             "SnapshotVerify\(labelSuffix)",
+            "--record-snapshots",
+            SnapshotRecordMode.never.rawValue,
             plan.onlyTestingArgument
         ])
         .run()

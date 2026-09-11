@@ -14,7 +14,11 @@ import ReleaseCore
 
 enum ReleaseConfig {
     static let scheme = env("RELEASE_SCHEME", default: "ExampleApp")
-    static let teamID = env("DEVELOPMENT_TEAM", default: "ABCDE12345")
+    /// Signing team, from the environment. No default: a team identifier is account-specific and
+    /// must not live in the repo (AGENTS.md § no machine-local or account-specific values). Set it in
+    /// the untracked `mise.local.toml`; an archive without it fails loudly rather than signing as
+    /// somebody else.
+    static let teamID = env("DEVELOPMENT_TEAM", default: "")
     static let workspaceName = "ExampleApp.xcworkspace"
     /// The generated PROJECT container — app-path queries must use this, never the workspace (their
     /// DerivedData differ; the workspace answer is stale — see reference/gotchas.md).
