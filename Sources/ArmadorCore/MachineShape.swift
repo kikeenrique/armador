@@ -5,7 +5,7 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The host's shape as FACTS — model, chip, cores, RAM, macOS, the `TEST_MAX_WORKERS` override and
+//  The host's shape as FACTS — model, chip, cores, RAM, macOS, the `--max-workers` override and
 //  the worker cap a simulator lane would resolve to. It started life as one line inside `armador
 //  test` (TC-69), which is the wrong home: a hosted VM label like `mac_mini_m2` hides two different
 //  machines, and that is worth asking about on its own, not only while a suite runs. `armador
@@ -61,7 +61,7 @@ public struct MachineShape: Sendable, Codable, Equatable {
             ("memory", "\(physicalMemoryGB) GB"),
             ("macOS", operatingSystemVersion),
             ("DEVELOPER_DIR", developerDirectory ?? "not set (Xcode not probed — `xcode-select -p` is a shell-out)"),
-            ("TEST_MAX_WORKERS", workerCap.override.map { $0.isEmpty ? "(empty)" : $0 } ?? "none"),
+            ("--max-workers", workerCap.override.map(String.init) ?? "none"),
             ("worker cap", workerSummary)
         ]
         let width = rows.map(\.0.count).max() ?? 0
@@ -91,12 +91,14 @@ public struct MachineShape: Sendable, Codable, Equatable {
 
     /// Read this host. `workerCap` defaults to the cap a parallel simulator lane would resolve to;
     /// `armador test` passes its own resolution instead (a native macOS or `--no-parallel` run has
-    /// none), so both commands render the same object.
+    /// none), so both commands render the same object. `maxWorkers` is the `--max-workers` value the
+    /// caller carries — **never** an environment read: `TEST_MAX_WORKERS` was retired on 2026-09-10.
     public static func current(environment: [String: String] = ProcessInfo.processInfo.environment,
-                               workerCap: WorkerCap.Resolution? = nil) -> MachineShape {
+                               workerCap: WorkerCap.Resolution? = nil,
+                               maxWorkers: Int? = nil) -> MachineShape {
         let memoryBytes = SystemInfo.memoryBytes
         let performanceCores = SystemInfo.performanceCores
-        let resolved = workerCap ?? WorkerCap.resolution(override: environment["TEST_MAX_WORKERS"],
+        let resolved = workerCap ?? WorkerCap.resolution(override: maxWorkers,
                                                          performanceCores: performanceCores,
                                                          memoryBytes: memoryBytes)
         let version = ProcessInfo.processInfo.operatingSystemVersion

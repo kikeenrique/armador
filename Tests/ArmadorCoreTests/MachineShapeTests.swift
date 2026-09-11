@@ -20,7 +20,7 @@ struct MachineShapeTests {
                               totalCores: Int,
                               performanceCores: Int,
                               memoryGB: Int,
-                              override: String? = nil,
+                              override: Int? = nil,
                               operatingSystemVersion: String = "26.0.1",
                               developerDirectory: String? = nil) -> MachineShape {
         MachineShape(model: model,
@@ -49,14 +49,14 @@ struct MachineShapeTests {
 
         // Then: one aligned `key: value` line per fact, ending in the worker cap and its inputs.
         #expect(lines == [
-            "model:            Macmini14,12",
-            "chip:             Apple M2",
-            "cores:            8 (4 performance)",
-            "memory:           16 GB",
-            "macOS:            26.0.1",
-            "DEVELOPER_DIR:    not set (Xcode not probed — `xcode-select -p` is a shell-out)",
-            "TEST_MAX_WORKERS: none",
-            "worker cap:       workers=4 (perf cores 4 → cap 4, RAM 16 GB → cap 4, override none)"
+            "model:         Macmini14,12",
+            "chip:          Apple M2",
+            "cores:         8 (4 performance)",
+            "memory:        16 GB",
+            "macOS:         26.0.1",
+            "DEVELOPER_DIR: not set (Xcode not probed — `xcode-select -p` is a shell-out)",
+            "--max-workers: none",
+            "worker cap:    workers=4 (perf cores 4 → cap 4, RAM 16 GB → cap 4, override none)"
         ], "every fact gets its own line and the values line up")
     }
 
@@ -71,32 +71,33 @@ struct MachineShapeTests {
 
         // When/Then: the report shows the 8 GB and the memory-bound cap of 2 that follows from it —
         // the 4→2 split that had to be inferred backwards from the xcodebuild flag before TC-69.
-        #expect(shape.humanReadable.contains("memory:           8 GB"))
+        #expect(shape.humanReadable.contains("memory:        8 GB"))
         #expect(shape.workerCap.workers == 2)
         #expect(shape.humanReadable.contains(
-            "worker cap:       workers=2 (perf cores 4 → cap 4, RAM 8 GB → cap 2, override none)"
+            "worker cap:    workers=2 (perf cores 4 → cap 4, RAM 8 GB → cap 2, override none)"
         ))
     }
 
     @Test("the local shape reports its override and DEVELOPER_DIR verbatim")
     func humanReportForLocalShape() {
-        // Given: a local dev box with TEST_MAX_WORKERS and DEVELOPER_DIR both set.
+        // Given: a local dev box run with `--max-workers 6`, and DEVELOPER_DIR set.
         let shape = Self.shape(model: "Mac16,10",
                                chip: "Apple M4 Pro",
                                totalCores: 14,
                                performanceCores: 10,
                                memoryGB: 24,
-                               override: "6",
+                               override: 6,
                                developerDirectory: "/Applications/Xcode.app/Contents/Developer")
 
         // When: the report is rendered.
         let report = shape.humanReadable
 
         // Then: the toolchain path is echoed (never resolved by a shell-out) and the override is
-        // shown beside the bounds it overrode.
-        #expect(report.contains("DEVELOPER_DIR:    /Applications/Xcode.app/Contents/Developer"))
-        #expect(report.contains("TEST_MAX_WORKERS: 6"))
-        #expect(report.contains("worker cap:       workers=6 (perf cores 10 → cap 8, RAM 24 GB → cap 7, override 6)"))
+        // shown beside the bounds it overrode, named by the OPTION that carried it — the
+        // `TEST_MAX_WORKERS` row this replaced was retired on 2026-09-10.
+        #expect(report.contains("DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer"))
+        #expect(report.contains("--max-workers: 6"))
+        #expect(report.contains("worker cap:    workers=6 (perf cores 10 → cap 8, RAM 24 GB → cap 7, override 6)"))
     }
 
     @Test("the JSON report round-trips every fact")
@@ -107,7 +108,7 @@ struct MachineShapeTests {
                                totalCores: 14,
                                performanceCores: 10,
                                memoryGB: 24,
-                               override: "6",
+                               override: 6,
                                developerDirectory: "/Applications/Xcode.app/Contents/Developer")
 
         // When: it is encoded and decoded again.
@@ -146,7 +147,7 @@ struct MachineShapeTests {
         // When/Then: `armador test`'s `▶ machine:` line and the report's `worker cap` value are the
         // same string from the same code path — the two can never drift apart.
         #expect(shape.workerSummary == shape.workerCap.summary)
-        #expect(shape.humanReadable.hasSuffix("worker cap:       \(shape.workerSummary)"))
+        #expect(shape.humanReadable.hasSuffix("worker cap:    \(shape.workerSummary)"))
     }
 
     @Test("a run with no worker cap still reports the machine")
@@ -165,19 +166,23 @@ struct MachineShapeTests {
 
         // When/Then: the cores and RAM still reach the log, with the reason no cap applies.
         #expect(shape.workerSummary == "workers=n/a (perf cores 10, RAM 24 GB — native macOS, in-process)")
-        #expect(shape.humanReadable.contains("cores:            14 (10 performance)"))
+        #expect(shape.humanReadable.contains("cores:         14 (10 performance)"))
     }
 
     @Test("reading this host produces a plausible shape")
     func currentHostShape() {
         // Given/When: the live read — the one part of MachineShape that touches the machine.
-        let shape = MachineShape.current(environment: ["TEST_MAX_WORKERS": "3"])
+        // The cap override arrives as a PARAMETER, never from the environment: `MachineShape.current`
+        // reads no `TEST_*` variable since 2026-09-10, so an ambient shell value cannot change what a
+        // lane reports it ran under.
+        let shape = MachineShape.current(environment: ["TEST_MAX_WORKERS": "9"], maxWorkers: 3)
 
-        // Then: the host answered with real capacity, and the injected override reached the cap.
+        // Then: the host answered with real capacity, the injected override reached the cap, and the
+        // retired variable in the environment was ignored.
         #expect(shape.totalCores >= shape.performanceCores, "efficiency cores never make the total smaller")
         #expect(shape.performanceCores >= 1)
         #expect(shape.physicalMemoryGB >= 1)
-        #expect(shape.workerCap.override == "3")
+        #expect(shape.workerCap.override == 3)
         #expect(shape.workerCap.workers == 3)
         #expect(!shape.operatingSystemVersion.isEmpty)
     }

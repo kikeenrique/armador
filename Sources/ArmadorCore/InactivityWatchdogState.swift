@@ -28,7 +28,7 @@ public struct InactivityWatchdogState: Sendable, Equatable {
         case running
         /// No output for `seconds` while in `phase`; `lastLine` is the last thing xcodebuild said.
         case silent(phase: InactivityWatchdogPlan.Phase, seconds: Int, lastLine: String)
-        /// The optional `TEST_WALL_TIMEOUT` cap was reached after `seconds`.
+        /// The optional `--wall-timeout` cap was reached after `seconds`.
         case wallExceeded(seconds: Int)
 
         /// The silence threshold was passed, but a known collector (`kind`, argv `command`) has been
@@ -79,7 +79,7 @@ public struct InactivityWatchdogState: Sendable, Equatable {
                 "❌ xcodebuild silent \(seconds) s while \(kind) ran — collector overran its own "
                     + "bound; killed; host failure, not a test failure"
             case let .wallExceeded(seconds):
-                "❌ xcodebuild exceeded the \(InactivityWatchdogPlan.wallTimeoutVariable) wall cap "
+                "❌ xcodebuild exceeded the \(InactivityWatchdogPlan.wallTimeoutOption) wall cap "
                     + "after \(seconds) s — killed; host failure, not a test failure"
             }
         }

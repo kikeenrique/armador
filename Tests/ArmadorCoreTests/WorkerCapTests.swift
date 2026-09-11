@@ -12,15 +12,17 @@ import Testing
 struct WorkerCapTests {
     private let gb: Int64 = 1_073_741_824
 
-    @Test("explicit TEST_MAX_WORKERS wins")
+    @Test("an explicit --max-workers wins")
     func explicitOverride() {
-        #expect(WorkerCap.resolve(override: "5", performanceCores: 2, memoryBytes: 8 * gb) == 5)
+        #expect(WorkerCap.resolve(override: 5, performanceCores: 2, memoryBytes: 8 * gb) == 5)
     }
 
-    @Test("TEST_MAX_WORKERS=0 or empty lets xcodebuild auto-size")
+    @Test("--max-workers 0 (or less) lets xcodebuild auto-size")
     func autoSize() {
-        #expect(WorkerCap.resolve(override: "0", performanceCores: 8, memoryBytes: 32 * gb) == nil)
-        #expect(WorkerCap.resolve(override: "", performanceCores: 8, memoryBytes: 32 * gb) == nil)
+        // `0` is the semantics `TEST_MAX_WORKERS=0`/empty carried before the variable was retired
+        // (2026-09-10): no `-maximum-parallel-testing-workers` flag at all.
+        #expect(WorkerCap.resolve(override: 0, performanceCores: 8, memoryBytes: 32 * gb) == nil)
+        #expect(WorkerCap.resolve(override: -1, performanceCores: 8, memoryBytes: 32 * gb) == nil)
     }
 
     @Test("CPU-bound box: perf cores capped at 8")
@@ -49,7 +51,7 @@ struct WorkerCapTests {
     @Test("the summary names the big Codemagic VM's shape and its cap")
     func summaryForLargeCodemagicShape() {
         // Given: the fast `mac_mini_m2` of 2026-09-08 — 4 performance cores, 16 GB.
-        // When: the cap is resolved with no TEST_MAX_WORKERS.
+        // When: the cap is resolved with no --max-workers.
         let resolution = WorkerCap.resolution(override: nil, performanceCores: 4, memoryBytes: 16 * gb)
 
         // Then: memory allows (16-2)/3 = 4, CPU allows 4, so 4 workers — and the line says both.
@@ -60,7 +62,7 @@ struct WorkerCapTests {
     @Test("the summary names the small Codemagic VM's shape and its cap")
     func summaryForSmallCodemagicShape() {
         // Given: the slow `mac_mini_m2` of the same day — same 4 cores, half the RAM.
-        // When: the cap is resolved with no TEST_MAX_WORKERS.
+        // When: the cap is resolved with no --max-workers.
         let resolution = WorkerCap.resolution(override: nil, performanceCores: 4, memoryBytes: 8 * gb)
 
         // Then: the memory bound (8-2)/3 = 2 is tighter than the CPU bound of 4 — the 4→2 split
@@ -69,10 +71,10 @@ struct WorkerCapTests {
         #expect(resolution.summary == "workers=2 (perf cores 4 → cap 4, RAM 8 GB → cap 2, override none)")
     }
 
-    @Test("the summary reports an explicit TEST_MAX_WORKERS beside the bounds it overrode")
+    @Test("the summary reports an explicit --max-workers beside the bounds it overrode")
     func summaryForOverride() {
-        // Given/When: TEST_MAX_WORKERS=5 on a box whose own bounds would have said 2.
-        let resolution = WorkerCap.resolution(override: "5", performanceCores: 2, memoryBytes: 8 * gb)
+        // Given/When: --max-workers 5 on a box whose own bounds would have said 2.
+        let resolution = WorkerCap.resolution(override: 5, performanceCores: 2, memoryBytes: 8 * gb)
 
         // Then: the override wins, and the line still records what the machine would have allowed.
         #expect(resolution.workers == 5)
@@ -81,8 +83,8 @@ struct WorkerCapTests {
 
     @Test("the summary reports an auto-sizing override as workers=auto")
     func summaryForAutoSizingOverride() {
-        // Given/When: TEST_MAX_WORKERS=0 — no flag is passed and xcodebuild auto-sizes.
-        let resolution = WorkerCap.resolution(override: "0", performanceCores: 8, memoryBytes: 32 * gb)
+        // Given/When: --max-workers 0 — no flag is passed and xcodebuild auto-sizes.
+        let resolution = WorkerCap.resolution(override: 0, performanceCores: 8, memoryBytes: 32 * gb)
 
         // Then: no worker count, and the line says which override produced that.
         #expect(resolution.workers == nil)

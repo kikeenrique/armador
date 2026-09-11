@@ -44,17 +44,25 @@
 //  > Note: this pre-empts xcodebuild's own 600 s "waiting for a response" idle (TC-60) at 300 s —
 //  > a *different* 600 s from the watchdog's former build-phase default, and unrelated to it. TC-60
 //  > is closed and that shape was a defect (an `-only-testing` list with zero runnable tests), so
-//  > surfacing it as a red is the wanted behaviour, not a regression — raise `TEST_INACTIVITY_TIMEOUT`
-//  > for a lane that genuinely needs to wait longer.
+//  > surfacing it as a red is the wanted behaviour, not a regression — pass a larger
+//  > `--inactivity-timeout` for a lane that genuinely needs to wait longer.
 //
-//  Pure and unit-testable: thresholds, env parsing, the phase marker set and the rendered summary are
-//  all decided here. The timer, the signals and the diagnostics copying are the command layer's — see
-//  `TestWatchdog` and `HostDiagnostics` in the `armador` target.
+//  EVERY threshold is an `armador test` OPTION, never an environment variable. The four variables this
+//  plan used to read — `TEST_INACTIVITY_TIMEOUT`, `TEST_INACTIVITY_BUILD_TIMEOUT`,
+//  `TEST_INACTIVITY_COLLECTOR_TIMEOUT`, `TEST_WALL_TIMEOUT` — were retired on 2026-09-10 (owner
+//  decision: "env vars go always tied to hidden forgettable problems"). A watchdog is precisely the
+//  feature a forgotten variable disarms silently, so the effective numbers are now resolved from the
+//  command line, listed by `armador test --help`, and printed as `▶ watchdog:` before every run with
+//  the flags that moved them named.
+//
+//  Pure and unit-testable: thresholds, the option resolution, the phase marker set and the rendered
+//  summary are all decided here. The timer, the signals and the diagnostics copying are the command
+//  layer's — see `TestWatchdog` and `HostDiagnostics` in the `armador` target.
 //
 
 import Foundation
 
-/// The inactivity thresholds one `armador test` invocation runs under, resolved from the environment.
+/// The inactivity thresholds one `armador test` invocation runs under, resolved from its options.
 ///
 /// A run is bounded by whichever of three limits trips first: silence during the build phase, silence
 /// once testing has started, or (opt-in) total wall clock. Each is independently disable-able, and
@@ -71,13 +79,13 @@ public struct InactivityWatchdogPlan: Sendable, Equatable {
         case testing
     }
 
-    /// Silence allowed once testing has started — the `TEST_INACTIVITY_TIMEOUT` default, in seconds.
+    /// Silence allowed once testing has started — the `--inactivity-timeout` default, in seconds.
     ///
     /// Equal to `-maximum-test-execution-time-allowance`, so xcodebuild's own per-test timeout always
     /// fires first on a genuinely slow test.
     public static let defaultTestingTimeout: TimeInterval = 300
 
-    /// Silence allowed while xcodebuild is still compiling — the `TEST_INACTIVITY_BUILD_TIMEOUT`
+    /// Silence allowed while xcodebuild is still compiling — the `--inactivity-build-timeout`
     /// default, in seconds.
     ///
     /// ~3× the worst healthy gap between two xcodebuild output lines on the slow CI VM (22 s measured,
@@ -85,7 +93,7 @@ public struct InactivityWatchdogPlan: Sendable, Equatable {
     public static let defaultBuildingTimeout: TimeInterval = 180
 
     /// Silence tolerated while a known collector is running under xcodebuild — the
-    /// `TEST_INACTIVITY_COLLECTOR_TIMEOUT` default, in seconds. `0` disables the deferral entirely.
+    /// `--inactivity-collector-timeout` default, in seconds. `0` disables the deferral entirely.
     ///
     /// **660 s = `simctl diagnose`'s own `--timeout=600` plus a minute of grace** (TC-72). xcodebuild
     /// spawns that collector on every booted clone the moment a runner launch fails, and it prints
@@ -106,18 +114,18 @@ public struct InactivityWatchdogPlan: Sendable, Equatable {
     /// "the filter matched nothing" (`3`) and "xcodebuild failed to build" without parsing a log.
     public static let exitCode: Int32 = 4
 
-    /// Environment variable naming the testing-phase threshold. `0` disables the whole watchdog.
-    public static let testingTimeoutVariable = "TEST_INACTIVITY_TIMEOUT"
+    /// `armador test` option naming the testing-phase threshold. `0` disables the whole watchdog.
+    public static let testingTimeoutOption = "--inactivity-timeout"
 
-    /// Environment variable naming the build-phase threshold. `0` disables that arm only.
-    public static let buildingTimeoutVariable = "TEST_INACTIVITY_BUILD_TIMEOUT"
+    /// `armador test` option naming the build-phase threshold. `0` disables that arm only.
+    public static let buildingTimeoutOption = "--inactivity-build-timeout"
 
-    /// Environment variable naming the optional total wall-clock cap. Unset or `0` means off.
-    public static let wallTimeoutVariable = "TEST_WALL_TIMEOUT"
+    /// `armador test` option naming the optional total wall-clock cap. Unpassed or `0` means off.
+    public static let wallTimeoutOption = "--wall-timeout"
 
-    /// Environment variable naming the collector ceiling. `0` disables the deferral, restoring the
+    /// `armador test` option naming the collector ceiling. `0` disables the deferral, restoring the
     /// pre-TC-72 behaviour where a running `simctl diagnose` cannot save a lane from the kill.
-    public static let collectorTimeoutVariable = "TEST_INACTIVITY_COLLECTOR_TIMEOUT"
+    public static let collectorTimeoutOption = "--inactivity-collector-timeout"
 
     /// Lower-cased substrings that mean "no longer compiling". Ordered by how early each can appear.
     private static let markers = [
@@ -148,6 +156,11 @@ public struct InactivityWatchdogPlan: Sendable, Equatable {
     /// watchdog never defers to one.
     public let collectorTimeout: TimeInterval
 
+    /// The option names an invocation passed explicitly, in the order they are declared — so the
+    /// `▶ watchdog:` line says not only what the thresholds ARE but which of them a flag moved. Empty
+    /// means every arm is on its constant default.
+    public let overrides: [String]
+
     /// Whether anything at all is armed.
     public var isEnabled: Bool {
         buildingTimeout > 0 || testingTimeout > 0 || wallTimeout != nil
@@ -160,17 +173,20 @@ public struct InactivityWatchdogPlan: Sendable, Equatable {
 
     /// The pre-run line, printed next to the worker cap so one log records both bounds the run has.
     ///
-    /// e.g. `build 180 s · testing 300 s · wall off · collector 660 s`, or
-    /// `disabled (TEST_INACTIVITY_TIMEOUT=0)` when the whole watchdog is switched off.
+    /// e.g. `build 180 s · testing 300 s · wall off · collector 660 s (defaults)`, or
+    /// `disabled (--inactivity-timeout 0)` when the whole watchdog is switched off. When a flag moved
+    /// an arm the suffix names it — `… (set by --wall-timeout)` — so a log records whether the numbers
+    /// are the constants or this lane's.
     public var summary: String {
         guard isEnabled else {
-            return "disabled (\(Self.testingTimeoutVariable)=0)"
+            return "disabled (\(Self.testingTimeoutOption) 0)"
         }
         let build = buildingTimeout > 0 ? "\(Int(buildingTimeout)) s" : "off"
         let testing = testingTimeout > 0 ? "\(Int(testingTimeout)) s" : "off"
         let wall = wallTimeout.map { "\(Int($0)) s" } ?? "off"
         let collector = collectorTimeout > 0 ? "\(Int(collectorTimeout)) s" : "off"
-        return "build \(build) · testing \(testing) · wall \(wall) · collector \(collector)"
+        let provenance = overrides.isEmpty ? "defaults" : "set by \(overrides.joined(separator: " "))"
+        return "build \(build) · testing \(testing) · wall \(wall) · collector \(collector) (\(provenance))"
     }
 
     /// The explicit form, for tests and for a caller that already has its numbers.
@@ -180,41 +196,66 @@ public struct InactivityWatchdogPlan: Sendable, Equatable {
     ///   - testingTimeout: seconds of silence tolerated once testing started; `0` disables that arm.
     ///   - wallTimeout: total seconds the invocation may run, or `nil` for uncapped.
     ///   - collectorTimeout: seconds of silence tolerated while a collector runs; `0` never defers.
+    ///   - overrides: the option names a caller passed explicitly, for the rendered summary.
     public init(buildingTimeout: TimeInterval = InactivityWatchdogPlan.defaultBuildingTimeout,
                 testingTimeout: TimeInterval = InactivityWatchdogPlan.defaultTestingTimeout,
                 wallTimeout: TimeInterval? = nil,
-                collectorTimeout: TimeInterval = InactivityWatchdogPlan.defaultCollectorTimeout) {
+                collectorTimeout: TimeInterval = InactivityWatchdogPlan.defaultCollectorTimeout,
+                overrides: [String] = []) {
         self.buildingTimeout = max(0, buildingTimeout)
         self.testingTimeout = max(0, testingTimeout)
         self.wallTimeout = wallTimeout.flatMap { $0 > 0 ? $0 : nil }
         self.collectorTimeout = max(0, collectorTimeout)
+        self.overrides = overrides
     }
 
-    /// Resolve the thresholds from the process environment.
+    /// Resolve the thresholds from `armador test`'s options — `nil` for any option the invocation did
+    /// not pass, which then takes its constant default.
     ///
-    /// - `TEST_INACTIVITY_TIMEOUT` — testing-phase seconds (default `300`). **`0` disables the whole
-    ///   watchdog**, build arm and wall cap included: one knob turns the feature off.
-    /// - `TEST_INACTIVITY_BUILD_TIMEOUT` — build-phase seconds (default `180`); `0` disables that arm
+    /// - `--inactivity-timeout` — testing-phase seconds (default `300`). **`0` disables the whole
+    ///   watchdog**, build arm and wall cap included: one option turns the feature off.
+    /// - `--inactivity-build-timeout` — build-phase seconds (default `180`); `0` disables that arm
     ///   alone, leaving the testing arm armed.
-    /// - `TEST_WALL_TIMEOUT` — total seconds (default off); `0` or unset means uncapped.
-    /// - `TEST_INACTIVITY_COLLECTOR_TIMEOUT` — seconds of silence tolerated while a known collector
+    /// - `--wall-timeout` — total seconds (default off); `0` or unpassed means uncapped.
+    /// - `--inactivity-collector-timeout` — seconds of silence tolerated while a known collector
     ///   runs under xcodebuild (default `660`); `0` never defers to one.
     ///
-    /// An unparseable or negative value falls back to the default rather than silently disarming —
-    /// a typo must not be the reason a hang went unbounded.
-    public init(environment: [String: String]) {
-        let testing = Self.seconds(environment[Self.testingTimeoutVariable],
-                                   default: Self.defaultTestingTimeout)
-        guard testing > 0 else {
-            self.init(buildingTimeout: 0, testingTimeout: 0, wallTimeout: nil, collectorTimeout: 0)
-            return
+    /// A negative value falls back to the default rather than silently disarming — a typo must not be
+    /// the reason a hang went unbounded. (An unparseable one cannot reach here: ArgumentParser rejects
+    /// it before the command runs, which is one thing an option buys over the variables this replaced.)
+    public static func resolved(testingTimeout: TimeInterval? = nil,
+                                buildingTimeout: TimeInterval? = nil,
+                                wallTimeout: TimeInterval? = nil,
+                                collectorTimeout: TimeInterval? = nil) -> InactivityWatchdogPlan {
+        var overrides: [String] = []
+        if testingTimeout != nil {
+            overrides.append(testingTimeoutOption)
         }
-        self.init(buildingTimeout: Self.seconds(environment[Self.buildingTimeoutVariable],
-                                                default: Self.defaultBuildingTimeout),
-                  testingTimeout: testing,
-                  wallTimeout: Self.seconds(environment[Self.wallTimeoutVariable], default: 0),
-                  collectorTimeout: Self.seconds(environment[Self.collectorTimeoutVariable],
-                                                 default: Self.defaultCollectorTimeout))
+        if buildingTimeout != nil {
+            overrides.append(buildingTimeoutOption)
+        }
+        if wallTimeout != nil {
+            overrides.append(wallTimeoutOption)
+        }
+        if collectorTimeout != nil {
+            overrides.append(collectorTimeoutOption)
+        }
+
+        let testing = seconds(testingTimeout, default: defaultTestingTimeout)
+        guard testing > 0 else {
+            return InactivityWatchdogPlan(buildingTimeout: 0,
+                                          testingTimeout: 0,
+                                          wallTimeout: nil,
+                                          collectorTimeout: 0,
+                                          overrides: overrides)
+        }
+        return InactivityWatchdogPlan(
+            buildingTimeout: seconds(buildingTimeout, default: defaultBuildingTimeout),
+            testingTimeout: testing,
+            wallTimeout: seconds(wallTimeout, default: 0),
+            collectorTimeout: seconds(collectorTimeout, default: defaultCollectorTimeout),
+            overrides: overrides
+        )
     }
 
     /// Whether this line proves xcodebuild has finished compiling and moved on to launching or running
@@ -234,15 +275,12 @@ public struct InactivityWatchdogPlan: Sendable, Equatable {
         return markers.contains { lowered.contains($0) }
     }
 
-    /// Parse a seconds value, falling back to `default` on anything unparseable or negative.
-    private static func seconds(_ raw: String?, default fallback: TimeInterval) -> TimeInterval {
-        guard let raw, !raw.isEmpty else {
+    /// An unpassed (`nil`) or negative seconds value falls back to `default`.
+    private static func seconds(_ raw: TimeInterval?, default fallback: TimeInterval) -> TimeInterval {
+        guard let raw, raw >= 0 else {
             return fallback
         }
-        guard let value = TimeInterval(raw), value >= 0 else {
-            return fallback
-        }
-        return value
+        return raw
     }
 
     /// The threshold for one phase, or `nil` when that arm is disabled.

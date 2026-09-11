@@ -29,8 +29,15 @@ struct MachineCommand: ParsableCommand {
     @Flag(name: .long, help: "Emit the stable JSON shape instead of aligned key: value lines.")
     var json: Bool = false
 
+    /// The same option `armador test` carries, so "what cap would this lane get?" can be asked for a
+    /// lane that overrides it without starting a test run. It used to be read from `TEST_MAX_WORKERS`;
+    /// that variable was retired on 2026-09-10 and this command reads no environment knob at all.
+    @Option(name: .customLong("max-workers"),
+            help: "Report the cap as if `armador test --max-workers <n>` had been passed.")
+    var maxWorkers: Int?
+
     func run() throws {
-        let shape = MachineShape.current()
+        let shape = MachineShape.current(maxWorkers: maxWorkers)
         try print(json ? shape.jsonReport() : shape.humanReadable)
     }
 }

@@ -13,6 +13,12 @@
 //  sizing protects the small box while keeping large runners fast. Pure and unit-testable; the live
 //  sysctl reads live in `SystemInfo`.
 //
+//  The override is an `armador test --max-workers <n>` value, NOT an environment variable: the
+//  `TEST_MAX_WORKERS` variable this used to read was retired on 2026-09-10 (owner decision — "env vars
+//  go always tied to hidden forgettable problems"), so the cap a lane runs under is discoverable in
+//  `armador test --help` and readable off its command line instead of depending on what a shell
+//  happened to export.
+//
 //  `resolution(…)` carries the INPUTS beside the answer so the machine shape can be printed on every
 //  run (TC-69): a hosted VM label like `mac_mini_m2` can hide two different machines, and until the
 //  shape was printed it had to be inferred backwards from the resolved xcodebuild flag. `Resolution`
@@ -28,15 +34,15 @@ public enum WorkerCap {
     /// VM it ran on, not just the resulting flag.
     ///
     /// > Note: `workers == nil` means "no `-maximum-parallel-testing-workers` flag": either
-    /// > xcodebuild auto-sizes (an override of `0`/empty/unparseable) or no cap applies at all
+    /// > xcodebuild auto-sizes (an override of `0` or less) or no cap applies at all
     /// > (``notApplicableReason``).
     public struct Resolution: Sendable, Codable, Equatable {
         /// Performance cores reported by the host (`SystemInfo.performanceCores`).
         public let performanceCores: Int
         /// Physical memory reported by the host, rounded down to whole gigabytes.
         public let physicalMemoryGB: Int
-        /// The raw `TEST_MAX_WORKERS` value, or `nil` when unset.
-        public let override: String?
+        /// The `--max-workers` value the invocation carried, or `nil` when the option was not passed.
+        public let override: Int?
         /// CPU bound: performance cores clamped to `1…8`.
         public let cpuCap: Int
         /// Memory bound: `(RAM_GB − 2) / 3`, floored at 2.
@@ -57,12 +63,12 @@ public enum WorkerCap {
             }
             let resolved = workers.map(String.init) ?? "auto"
             return "workers=\(resolved) (\(shape) → cap \(cpuCap), \(ram) → cap \(memoryCap), "
-                + "override \(override.map { $0.isEmpty ? "empty" : $0 } ?? "none"))"
+                + "override \(override.map(String.init) ?? "none"))"
         }
 
         init(performanceCores: Int,
              physicalMemoryGB: Int,
-             override: String?,
+             override: Int?,
              cpuCap: Int,
              memoryCap: Int,
              workers: Int?,
@@ -79,15 +85,16 @@ public enum WorkerCap {
 
     private static let bytesPerGB: Int64 = 1_073_741_824
 
-    /// Resolve the worker count. `override` is the raw `TEST_MAX_WORKERS` value: unset → dynamic
-    /// sizing; `"0"`/empty/unparseable → `nil` (let xcodebuild auto-size); a number → that number.
-    public static func resolve(override: String?, performanceCores: Int, memoryBytes: Int64) -> Int? {
+    /// Resolve the worker count. `override` is the `armador test --max-workers` value: `nil` (option
+    /// not passed) → dynamic sizing; `0` or less → `nil` (let xcodebuild auto-size); a positive number
+    /// → that number.
+    public static func resolve(override: Int?, performanceCores: Int, memoryBytes: Int64) -> Int? {
         resolution(override: override, performanceCores: performanceCores, memoryBytes: memoryBytes).workers
     }
 
     /// Resolve the worker count *and* the inputs it came from, for the one machine-shape line
     /// `armador test` prints before every xcodebuild invocation.
-    public static func resolution(override: String?,
+    public static func resolution(override: Int?,
                                   performanceCores: Int,
                                   memoryBytes: Int64) -> Resolution {
         // CPU bound: performance cores (a failed read falls back to 4 in SystemInfo), hard cap 8.
@@ -101,7 +108,7 @@ public enum WorkerCap {
         let memoryCap = max(usableGB / 3, 2)
 
         let workers: Int? = if let override {
-            Int(override).flatMap { $0 > 0 ? $0 : nil }
+            override > 0 ? override : nil
         } else {
             max(min(cpuCap, memoryCap), 1)
         }

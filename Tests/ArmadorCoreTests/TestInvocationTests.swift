@@ -13,6 +13,9 @@ import Testing
 struct TestInvocationTests {
     private func makeInvocation(parallel: Bool = true,
                                 workers: Int? = 3,
+                                defaultAllowance: TimeInterval = TestInvocation.defaultAllowanceSeconds,
+                                maximumAllowance: TimeInterval = TestInvocation.maximumAllowanceSeconds,
+                                slowThreshold: TimeInterval = TestInvocation.slowTestThresholdSeconds,
                                 extraArguments: [String] = []) -> TestInvocation {
         TestInvocation(
             scheme: "ExampleApp-Logic",
@@ -21,6 +24,9 @@ struct TestInvocationTests {
             resultBundle: URL(fileURLWithPath: "/repo/build/TestResults-Unit.xcresult"),
             parallel: parallel,
             workers: workers,
+            defaultAllowance: defaultAllowance,
+            maximumAllowance: maximumAllowance,
+            slowThreshold: slowThreshold,
             extraArguments: extraArguments
         )
     }
@@ -67,6 +73,123 @@ struct TestInvocationTests {
     func onlyTestingDetection() {
         #expect(makeInvocation(extraArguments: ["-only-testing:Target/Suite"]).scopesWithOnlyTesting)
         #expect(!makeInvocation(extraArguments: ["-skip-testing:Target"]).scopesWithOnlyTesting)
+    }
+
+    @Test("xcsift post-pass flags: the default set lists slow tests at the default threshold")
+    func xcsiftArgumentsDefault() {
+        #expect(makeInvocation().xcsiftArguments == [
+            "--xcbeautify", "-w", "-f", "toon", "--slow-threshold", "1.0"
+        ])
+    }
+
+    @Test("xcsift post-pass flags: an explicit --slow-threshold carries its own seconds through")
+    func xcsiftArgumentsCustomThreshold() {
+        let arguments = makeInvocation(slowThreshold: 2.5).xcsiftArguments
+        #expect(arguments.suffix(2) == ["--slow-threshold", "2.5"])
+    }
+
+    @Test("xcsift post-pass flags: --slow-threshold 0 omits the flag entirely")
+    func xcsiftArgumentsThresholdDisabled() {
+        let arguments = makeInvocation(slowThreshold: 0).xcsiftArguments
+        #expect(arguments == ["--xcbeautify", "-w", "-f", "toon"])
+        #expect(!arguments.contains("--slow-threshold"))
+    }
+
+    @Test("xcsift post-pass flags: never -c (coverage is SwiftPM-only and cost ~14 s per suite)")
+    func xcsiftArgumentsCarryNoCoverage() {
+        for threshold in [TimeInterval(0), 1.0, 2.5] {
+            let arguments = makeInvocation(slowThreshold: threshold).xcsiftArguments
+            #expect(!arguments.contains("-c"))
+            #expect(!arguments.contains("--coverage"))
+            #expect(!arguments.contains("--coverage-path"))
+        }
+    }
+
+    @Test("xcsift post-pass flags: no -E and no -W — the suite's verdict is xcodebuild's exit code")
+    func xcsiftArgumentsCarryNoGate() {
+        let arguments = makeInvocation().xcsiftArguments
+        #expect(!arguments.contains("-E"))
+        #expect(!arguments.contains("--exit-on-failure"))
+        #expect(!arguments.contains("-W"))
+        #expect(!arguments.contains("-q"))
+    }
+
+    @Test("the slow-test threshold is a named constant, and a negative value cannot invert it")
+    func slowThresholdConstant() {
+        #expect(TestInvocation.slowTestThresholdSeconds == 1.0)
+        #expect(makeInvocation(slowThreshold: -3).slowThreshold == 0)
+        #expect(!makeInvocation(slowThreshold: -3).xcsiftArguments.contains("--slow-threshold"))
+    }
+
+    @Test("the pre-run slow-tests line states the threshold, or names the option that switched it off")
+    func slowThresholdBanner() {
+        #expect(makeInvocation().slowThresholdSummary == "listing tests slower than 1.0 s")
+        #expect(makeInvocation(slowThreshold: 0).slowThresholdSummary == "off (--slow-threshold 0)")
+    }
+
+    // MARK: - The per-test allowances (`--default-allowance` / `--max-allowance`)
+
+    @Test("the allowances are named constants, matching the values the retired variables defaulted to")
+    func allowanceConstants() {
+        // Given/When/Then: 120/300 are what `TEST_DEFAULT_ALLOWANCE ?? "120"` and
+        // `TEST_MAX_ALLOWANCE ?? "300"` produced until 2026-09-10 — same numbers, now discoverable in
+        // `armador test --help` instead of hidden in a `??`. The maximum is also the value
+        // `InactivityWatchdogPlan.defaultTestingTimeout` is pinned to.
+        #expect(TestInvocation.defaultAllowanceSeconds == 120)
+        #expect(TestInvocation.maximumAllowanceSeconds == 300)
+        #expect(TestInvocation.maximumAllowanceSeconds == InactivityWatchdogPlan.defaultTestingTimeout)
+    }
+
+    @Test("an explicit allowance pair reaches xcodebuild as whole seconds")
+    func explicitAllowances() {
+        // Given/When: a lane that widens both allowances.
+        let arguments = makeInvocation(defaultAllowance: 240, maximumAllowance: 900).xcodebuildArguments
+
+        // Then: xcodebuild is asked for those seconds, rendered whole (never `240.0`, which it
+        // rejects), and the timeouts stay enabled.
+        #expect(arguments.contains("-test-timeouts-enabled"))
+        #expect(arguments.contains("240"))
+        #expect(arguments.contains("900"))
+        #expect(!arguments.contains("240.0"))
+    }
+
+    @Test("--default-allowance 0 omits that flag alone and leaves the maximum armed")
+    func defaultAllowanceDisabled() throws {
+        // Given/When: only the per-test default is zeroed.
+        let arguments = makeInvocation(defaultAllowance: 0).xcodebuildArguments
+
+        // Then: xcodebuild keeps its own default for the pair's first half, and the ceiling still binds.
+        #expect(!arguments.contains("-default-test-execution-time-allowance"))
+        #expect(arguments.contains("-maximum-test-execution-time-allowance"))
+        let index = try #require(arguments.firstIndex(of: "-test-timeouts-enabled"))
+        #expect(arguments[index + 1] == "YES")
+    }
+
+    @Test("zeroing BOTH allowances hands the per-test timeout back to xcodebuild entirely")
+    func bothAllowancesDisabled() throws {
+        // Given/When: the one way to switch per-test timeouts off — both options at 0.
+        let arguments = makeInvocation(defaultAllowance: 0, maximumAllowance: 0).xcodebuildArguments
+
+        // Then: `-test-timeouts-enabled NO`, and neither allowance flag is passed.
+        let index = try #require(arguments.firstIndex(of: "-test-timeouts-enabled"))
+        #expect(arguments[index + 1] == "NO")
+        #expect(!arguments.contains("-default-test-execution-time-allowance"))
+        #expect(!arguments.contains("-maximum-test-execution-time-allowance"))
+    }
+
+    @Test("a negative allowance cannot invert the bound — it clamps to 0")
+    func negativeAllowanceClamps() {
+        // Given/When/Then: a typo must never widen a bound past infinity.
+        #expect(makeInvocation(defaultAllowance: -5).defaultAllowance == 0)
+        #expect(makeInvocation(maximumAllowance: -5).maximumAllowance == 0)
+    }
+
+    @Test("the pre-run allowances line states both bounds, or names the options that switched them off")
+    func allowanceBanner() {
+        #expect(makeInvocation().allowanceSummary == "default 120 s · max 300 s")
+        #expect(makeInvocation(defaultAllowance: 0).allowanceSummary == "default off · max 300 s")
+        #expect(makeInvocation(defaultAllowance: 0, maximumAllowance: 0).allowanceSummary
+            == "off (--default-allowance 0 --max-allowance 0)")
     }
 
     @Test("default scheme: full workspace on iOS/visionOS, macOS-adopted module on macOS")

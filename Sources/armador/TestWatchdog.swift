@@ -50,7 +50,7 @@ final class TestWatchdog: @unchecked Sendable {
 
     /// The callbacks to hand ``Shell/pipe(_:_:into:_:echo:supervisor:)``.
     ///
-    /// `nil` when the plan is fully disabled, so `TEST_INACTIVITY_TIMEOUT=0` costs not even a timer.
+    /// `nil` when the plan is fully disabled, so `--inactivity-timeout 0` costs not even a timer.
     var supervisor: PipeSupervisor? {
         guard plan.isEnabled else {
             return nil

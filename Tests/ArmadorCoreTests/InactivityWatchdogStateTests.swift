@@ -275,7 +275,7 @@ struct InactivityWatchdogStateTests {
     func wallFailureLineNamesTheKnob() {
         // Given/When/Then: a lane that opted into a wall cap must be able to tell which limit fired.
         let line = InactivityWatchdogState.Verdict.wallExceeded(seconds: 1200).failureLine
-        #expect(line == "❌ xcodebuild exceeded the TEST_WALL_TIMEOUT wall cap after 1200 s"
+        #expect(line == "❌ xcodebuild exceeded the --wall-timeout wall cap after 1200 s"
             + " — killed; host failure, not a test failure")
     }
 }

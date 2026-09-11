@@ -11,20 +11,23 @@ import Testing
 
 @Suite("InactivityWatchdogPlan")
 struct InactivityWatchdogPlanTests {
-    @Test("an empty environment arms both inactivity thresholds and leaves the wall cap off")
+    @Test("no options at all arms both inactivity thresholds and leaves the wall cap off")
     func defaults() {
-        // Given: no watchdog variables set at all — the default CI and local shape.
-        // When: the plan resolves from that environment.
-        let plan = InactivityWatchdogPlan(environment: [:])
+        // Given: an invocation that passed none of the four watchdog options — the default CI and
+        // local shape, and the ONLY shape after the `TEST_*` variables were retired (2026-09-10).
+        // When: the plan resolves from those options.
+        let plan = InactivityWatchdogPlan.resolved()
 
-        // Then: the documented defaults apply and nothing bounds total wall clock.
+        // Then: the documented defaults apply, nothing bounds total wall clock, and the line says the
+        // numbers are the constants rather than this lane's.
         #expect(plan.buildingTimeout == 180)
         #expect(plan.testingTimeout == 300)
         #expect(plan.wallTimeout == nil)
         #expect(plan.isEnabled)
         #expect(plan.collectorTimeout == 660)
         #expect(plan.defersToCollector)
-        #expect(plan.summary == "build 180 s · testing 300 s · wall off · collector 660 s")
+        #expect(plan.overrides.isEmpty)
+        #expect(plan.summary == "build 180 s · testing 300 s · wall off · collector 660 s (defaults)")
     }
 
     @Test("the collector ceiling clears simctl diagnose's own 600 s bound")
@@ -38,79 +41,87 @@ struct InactivityWatchdogPlanTests {
 
     @Test("the collector deferral can be turned off on its own")
     func collectorDeferralDisabled() {
-        // Given/When: only the collector knob is zeroed.
-        let plan = InactivityWatchdogPlan(environment: ["TEST_INACTIVITY_COLLECTOR_TIMEOUT": "0"])
+        // Given/When: only `--inactivity-collector-timeout 0` is passed.
+        let plan = InactivityWatchdogPlan.resolved(collectorTimeout: 0)
 
-        // Then: the pre-TC-72 behaviour is back and the summary says so, arms untouched.
+        // Then: the pre-TC-72 behaviour is back and the summary says so, arms untouched — and it names
+        // the option that moved it, so the log distinguishes "off by choice" from "off by default".
         #expect(!plan.defersToCollector)
         #expect(plan.timeout(for: .testing) == 300)
-        #expect(plan.summary == "build 180 s · testing 300 s · wall off · collector off")
+        #expect(plan.summary
+            == "build 180 s · testing 300 s · wall off · collector off (set by --inactivity-collector-timeout)")
     }
 
-    @Test("TEST_INACTIVITY_TIMEOUT=0 disables the whole watchdog, wall cap included")
+    @Test("--inactivity-timeout 0 disables the whole watchdog, wall cap included")
     func ingZeroDisablesEverything() {
-        // Given: the one documented off switch, with the other knobs still set.
-        let environment = [
-            "TEST_INACTIVITY_TIMEOUT": "0",
-            "TEST_INACTIVITY_BUILD_TIMEOUT": "900",
-            "TEST_WALL_TIMEOUT": "1200"
-        ]
+        // Given/When: the one documented off switch, with the other options still set.
+        let plan = InactivityWatchdogPlan.resolved(testingTimeout: 0,
+                                                   buildingTimeout: 900,
+                                                   wallTimeout: 1200)
 
-        // When: the plan resolves.
-        let plan = InactivityWatchdogPlan(environment: environment)
-
-        // Then: nothing is armed — one knob turns the feature off, as the help text promises.
+        // Then: nothing is armed — one option turns the feature off, as the help text promises.
         #expect(!plan.isEnabled)
         #expect(plan.timeout(for: .building) == nil)
         #expect(plan.timeout(for: .testing) == nil)
         #expect(plan.wallTimeout == nil)
         #expect(!plan.defersToCollector)
-        #expect(plan.summary == "disabled (TEST_INACTIVITY_TIMEOUT=0)")
+        #expect(plan.summary == "disabled (--inactivity-timeout 0)")
     }
 
     @Test("the build arm can be disabled on its own, leaving the testing arm armed")
     func buildArmDisabledAlone() {
         // Given/When: only the build-phase threshold is zeroed.
-        let plan = InactivityWatchdogPlan(environment: ["TEST_INACTIVITY_BUILD_TIMEOUT": "0"])
+        let plan = InactivityWatchdogPlan.resolved(buildingTimeout: 0)
 
         // Then: silence while compiling is tolerated forever, silence once testing started is not.
         #expect(plan.isEnabled)
         #expect(plan.timeout(for: .building) == nil)
         #expect(plan.timeout(for: .testing) == 300)
-        #expect(plan.summary == "build off · testing 300 s · wall off · collector 660 s")
+        #expect(plan.summary
+            == "build off · testing 300 s · wall off · collector 660 s (set by --inactivity-build-timeout)")
     }
 
     @Test("explicit overrides are honoured and rendered in the pre-run line")
     func overrides() {
-        // Given: a lane tightening every knob, the shape the local reproduction uses.
-        let environment = [
-            "TEST_INACTIVITY_TIMEOUT": "1",
-            "TEST_INACTIVITY_BUILD_TIMEOUT": "2",
-            "TEST_WALL_TIMEOUT": "45",
-            "TEST_INACTIVITY_COLLECTOR_TIMEOUT": "30"
-        ]
+        // Given/When: a lane tightening every option, the shape the local reproduction uses.
+        let plan = InactivityWatchdogPlan.resolved(testingTimeout: 1,
+                                                   buildingTimeout: 2,
+                                                   wallTimeout: 45,
+                                                   collectorTimeout: 30)
 
-        // When: the plan resolves.
-        let plan = InactivityWatchdogPlan(environment: environment)
-
-        // Then: the numbers are the caller's, and the summary says so.
+        // Then: the numbers are the caller's, and the summary names all four options as the source.
         #expect(plan.timeout(for: .building) == 2)
         #expect(plan.timeout(for: .testing) == 1)
         #expect(plan.wallTimeout == 45)
         #expect(plan.collectorTimeout == 30)
-        #expect(plan.summary == "build 2 s · testing 1 s · wall 45 s · collector 30 s")
+        #expect(plan.summary == "build 2 s · testing 1 s · wall 45 s · collector 30 s (set by "
+            + "--inactivity-timeout --inactivity-build-timeout --wall-timeout "
+            + "--inactivity-collector-timeout)")
     }
 
-    @Test("a typo falls back to the default rather than silently disarming", arguments: [
-        "abc", "-30", "", "12x"
+    @Test("a negative value falls back to the default rather than silently disarming", arguments: [
+        -30.0, -0.5, -1
     ])
-    func unparseableFallsBackToDefault(raw: String) {
-        // Given/When: an unparseable or negative value in the environment.
-        let plan = InactivityWatchdogPlan(environment: ["TEST_INACTIVITY_TIMEOUT": raw])
+    func negativeFallsBackToDefault(raw: Double) {
+        // Given/When: a negative seconds value. (An unparseable one cannot reach here any more —
+        // ArgumentParser rejects it before the command runs, which is one thing the option bought
+        // over the `TEST_INACTIVITY_TIMEOUT` string this replaced.)
+        let plan = InactivityWatchdogPlan.resolved(testingTimeout: raw)
 
         // Then: the default still bounds the run — a typo must never be why a hang went unbounded.
         #expect(plan.testingTimeout == InactivityWatchdogPlan.defaultTestingTimeout)
         #expect(plan.isEnabled)
+    }
+
+    @Test("the option names are the flags, so nothing renders a retired environment variable")
+    func optionNamesAreFlags() {
+        // Given/When/Then: the four names the summary and the wall-cap failure line interpolate are
+        // command-line options — a run's own log can never again point a reader at a `TEST_*` knob
+        // that no longer exists.
+        #expect(InactivityWatchdogPlan.testingTimeoutOption == "--inactivity-timeout")
+        #expect(InactivityWatchdogPlan.buildingTimeoutOption == "--inactivity-build-timeout")
+        #expect(InactivityWatchdogPlan.wallTimeoutOption == "--wall-timeout")
+        #expect(InactivityWatchdogPlan.collectorTimeoutOption == "--inactivity-collector-timeout")
     }
 
     @Test("the exit code is the next free one after the 0-test tripwire's")
