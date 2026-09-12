@@ -32,6 +32,7 @@ struct Armador: AsyncParsableCommand {
             SnapshotRecordCommand.self,
             AXQueryCommand.self,
             MachineCommand.self,
+            MeasuresCommand.self,
             DepsOutdatedCommand.self,
             VersionCommand.self,
             ArchiveCommand.self,
