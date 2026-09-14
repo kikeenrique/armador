@@ -49,7 +49,37 @@ public enum SystemInfo {
         guard sysctlbyname(name, &buffer, &size, nil, 0) == 0 else {
             return nil
         }
-        let value = String(cString: buffer).trimmingCharacters(in: .whitespacesAndNewlines)
+        return decodeSysctlString(buffer)
+    }
+
+    /// The pure half of ``sysctlString(_:)``: turns a `sysctlbyname` byte buffer into a trimmed string,
+    /// or `nil` when there is nothing left after trimming.
+    ///
+    /// `sysctlbyname` writes a **NUL-terminated** C string and reports a `size` that includes that
+    /// terminator (and, for some keys, trailing slack), so the buffer is truncated at the first NUL
+    /// before decoding — `prefix(while:)` is that truncation. `String.init(cString: [CChar])` did it
+    /// itself, but Swift 6.4 deprecates the whole C-string family: it points at
+    /// `String(decoding: array, as: UTF8.self)` "after truncating the null termination", and
+    /// `String(validatingCString:)` at `String(validating: array, as: UTF8.self)`. Neither of those is
+    /// what this ends up calling, for two reasons that only bite here:
+    ///
+    /// - SwiftLint's `optional_data_string_conversion` (an opt-in rule this repo enables) rejects the
+    ///   lossy `String(decoding:as:)` and names `String(bytes:encoding:)` as the failable replacement;
+    /// - `String(validating:as:)` is macOS 15+, and Armador's deployment target is macOS 14.
+    ///
+    /// `String(bytes:encoding:)` satisfies both, is not deprecated, and is failable — so a sysctl reply
+    /// that is not valid UTF-8 reads as "no value" (the callers fall back to `"unknown"`) instead of as
+    /// replacement characters. It does *not* treat an embedded NUL as a terminator, which is exactly
+    /// why the truncation above is the caller's job now.
+    ///
+    /// Internal rather than private so `SystemInfoTests` can exercise the decode on fixed buffers; the
+    /// live `sysctlbyname` read stays private.
+    static func decodeSysctlString(_ buffer: [CChar]) -> String? {
+        let bytes = buffer.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }
+        guard let decoded = String(bytes: bytes, encoding: .utf8) else {
+            return nil
+        }
+        let value = decoded.trimmingCharacters(in: .whitespacesAndNewlines)
         return value.isEmpty ? nil : value
     }
 
