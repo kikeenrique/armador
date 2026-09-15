@@ -180,9 +180,22 @@ struct TestCommand: ParsableCommand {
         // Native macOS runs in-process, so it prints the shape and says the cap does not apply.
         // The full report is `armador machine` (a CI preamble step); this line renders from the SAME
         // `MachineShape`, so the shape sits in the same log as the lane's durations.
-        let parallel = platform != .macOS && !noParallel
+        //
+        // A cap that resolves to exactly ONE worker runs DIRECT on the device, not on a clone
+        // (TC-74): `-parallel-testing-enabled YES -maximum-parallel-testing-workers 1` runs the same
+        // tests serially anyway, so the clone buys nothing — and it is the clone that costs. Creating
+        // one makes the lane wait for a fresh device to become ready, which under host load is the
+        // stall the watchdog's build arm was killing as a hang (TC-73: the killed clone's
+        // `MobileInstallation` log was EMPTY, i.e. it never reached install; on an idle host the same
+        // path takes 3 s). It also costs the live output stream, because the clone buffers every test
+        // line to the end of the session. Dropping the flags removes both. `--max-workers=0`
+        // (auto-size) and 2+ still get clones — and boot them in seconds.
+        let requestsParallel = platform != .macOS && !noParallel
+        let resolvedCap = resolveWorkerCap(parallel: requestsParallel)
+        let runsDirect = requestsParallel && WorkerCap.runsDirectOnDevice(workers: resolvedCap.workers)
+        let parallel = requestsParallel && !runsDirect
         let shape = MachineShape.current(environment: environment,
-                                         workerCap: resolveWorkerCap(parallel: parallel))
+                                         workerCap: runsDirect ? WorkerCap.directOnDevice(resolvedCap) : resolvedCap)
         FileHandle.standardError.write(Data("▶ machine: \(shape.workerSummary)\n".utf8))
 
         // The other bound this run has, printed beside the worker cap so one log line pair records
@@ -307,6 +320,10 @@ struct TestCommand: ParsableCommand {
     /// The cap plus the machine shape it came from. Native macOS tests run in-process — no simulator
     /// clones, so no parallel flags or worker cap; `--no-parallel` opts a simulator suite out of
     /// clones too (visionOS XCUITest — see the flag). Both still report the machine.
+    ///
+    /// A third route to the same run mode is decided by the CALLER of this method rather than here,
+    /// because it needs the resolved number: a cap of exactly one worker (TC-74). This method still
+    /// resolves it normally so the bounds that produced the `1` stay in the banner.
     private func resolveWorkerCap(parallel: Bool) -> WorkerCap.Resolution {
         guard parallel else {
             let reason = platform == .macOS ? "native macOS, in-process" : "--no-parallel, direct on device"

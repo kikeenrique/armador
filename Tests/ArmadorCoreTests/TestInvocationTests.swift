@@ -62,6 +62,68 @@ struct TestInvocationTests {
         #expect(arguments.contains("-test-timeouts-enabled"))
     }
 
+    // MARK: - A cap of one worker is invoked as a direct-on-device run (TC-74)
+
+    /// The composition `TestCommand` performs between ``WorkerCap`` and this type: a simulator lane
+    /// asks for parallel testing, the cap resolves, and a cap of exactly `1` turns the request off.
+    private func makeSimulatorInvocation(override: Int?, performanceCores: Int, memoryGB: Int) -> TestInvocation {
+        let resolved = WorkerCap.resolution(override: override,
+                                            performanceCores: performanceCores,
+                                            memoryBytes: Int64(memoryGB) * 1_073_741_824)
+        let direct = WorkerCap.runsDirectOnDevice(workers: resolved.workers)
+        return makeInvocation(parallel: !direct, workers: direct ? nil : resolved.workers)
+    }
+
+    @Test("a resolved cap of 1 omits BOTH parallel flags — the lane runs direct on the device")
+    func oneWorkerOmitsTheParallelFlags() {
+        // Given/When: the shape `test-snapshot` (iOS) and `test-accessibility` run under —
+        // `--max-workers=1` on a roomy host.
+        let arguments = makeSimulatorInvocation(override: 1, performanceCores: 12, memoryGB: 36)
+            .xcodebuildArguments
+
+        // Then: no clone is requested, so the suite streams its test lines instead of buffering the
+        // whole session to the end (TC-74) — and the tests still run serially, which is what the cap
+        // was asking for. The per-test bounds are untouched.
+        #expect(!arguments.contains("-parallel-testing-enabled"))
+        #expect(!arguments.contains("-maximum-parallel-testing-workers"))
+        #expect(arguments.contains("-test-timeouts-enabled"))
+        #expect(arguments.contains("-resultBundlePath"))
+    }
+
+    @Test("a resolved cap of 2 keeps the parallel flags — clones are what it asked for")
+    func twoWorkersKeepTheParallelFlags() throws {
+        // Given/When: the smallest genuinely parallel cap (the 8 GB Codemagic box's memory bound).
+        let arguments = makeSimulatorInvocation(override: nil, performanceCores: 4, memoryGB: 8)
+            .xcodebuildArguments
+
+        // Then: both flags, carrying the resolved count.
+        let index = try #require(arguments.firstIndex(of: "-maximum-parallel-testing-workers"))
+        #expect(arguments[index + 1] == "2")
+        #expect(arguments.contains("-parallel-testing-enabled"))
+    }
+
+    @Test("--max-workers=0 still asks for parallel testing and lets xcodebuild auto-size")
+    func autoSizingOverrideStaysParallel() {
+        // Given/When: `0` means "no cap flag", NOT "one worker" — it must not be re-read as serial.
+        let arguments = makeSimulatorInvocation(override: 0, performanceCores: 12, memoryGB: 36)
+            .xcodebuildArguments
+
+        // Then: the parallel switch stays on with no explicit count.
+        #expect(arguments.contains("-parallel-testing-enabled"))
+        #expect(!arguments.contains("-maximum-parallel-testing-workers"))
+    }
+
+    @Test("a 1-perf-core box resolves to one worker on its own and also runs direct")
+    func tinyBoxRunsDirectWithoutAnOverride() {
+        // Given/When: no `--max-workers` at all, on a box whose CPU bound is 1 — the rule is about the
+        // RESOLVED count, so it fires without anyone typing a flag.
+        let arguments = makeSimulatorInvocation(override: nil, performanceCores: 1, memoryGB: 4)
+            .xcodebuildArguments
+
+        // Then: direct on the device, same as the explicit `--max-workers=1` lanes.
+        #expect(!arguments.contains("-parallel-testing-enabled"))
+    }
+
     @Test("extra xcodebuild arguments append at the end")
     func extraArguments() {
         let arguments = makeInvocation(extraArguments: ["-retry-tests-on-failure", "-test-iterations", "3"])

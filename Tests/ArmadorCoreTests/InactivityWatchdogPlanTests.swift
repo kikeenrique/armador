@@ -30,6 +30,33 @@ struct InactivityWatchdogPlanTests {
         #expect(plan.summary == "build 180 s · testing 300 s · wall off · collector 660 s (defaults)")
     }
 
+    @Test("the build arm stays sized against COMPILE silence — the handoff stall is fixed structurally")
+    func buildArmSizing() {
+        // Given/When/Then: 180 s is ~3× the worst healthy gap between two xcodebuild lines inside a
+        // compile phase (22 s measured, ≈55 s scaled to the slow 3-core VM). A raise to 600 s was
+        // proposed on 2026-09-15 against the build→test handoff measurements and WITHDRAWN the same
+        // day: that stall is a fresh simulator clone failing to become ready under host load (the
+        // killed clone never reached install; the same path takes 3 s idle), and the remedy is
+        // `WorkerCap.runsDirectOnDevice(workers:)` — a serial lane creates no clone. A number sized for
+        // the pathological case would have bought a ten-minute hang on every genuinely dead host.
+        #expect(InactivityWatchdogPlan.defaultBuildingTimeout == 180)
+        #expect(InactivityWatchdogPlan.defaultBuildingTimeout < InactivityWatchdogPlan.defaultTestingTimeout)
+    }
+
+    @Test("the streaming lanes' first test line leaves the build phase", arguments: [
+        "◇ Test run started.",
+        "Running tests...",
+        "Test Suite 'All tests' started at 2026-09-15 10:02:11.483",
+        "Test Case '-[ApplicationUITests.RotateFlowTests testRotate]' started."
+    ])
+    func streamingLanesLeaveTheBuildPhase(line: String) {
+        // Given: a line a lane prints only when it runs with NO simulator clone — native macOS
+        // in-process, `--no-parallel`, or (since TC-74) a cap that resolved to one worker.
+        // When/Then: it switches the run to the tight testing arm at its FIRST test rather than
+        // leaving the whole session under the build arm, which is the point of running direct.
+        #expect(InactivityWatchdogPlan.leavesBuildPhase(line))
+    }
+
     @Test("the collector ceiling clears simctl diagnose's own 600 s bound")
     func collectorCeiling() {
         // Given/When/Then: 660 s = the collector's `--timeout=600` plus a minute of grace (TC-72), so

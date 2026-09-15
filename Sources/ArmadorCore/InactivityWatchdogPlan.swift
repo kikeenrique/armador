@@ -22,9 +22,32 @@
 //    the worst healthy gap between two xcodebuild lines inside a compile phase was **22 s**
 //    (13:02:56.123 → 13:03:18.416); at the slow VM's ≈2.5× that is ≈**55 s**. The **180 s** default is
 //    ~3× that worst slow-VM gap, so no healthy compile — a 4:26 cache warm or a 2:18 compile included,
-//    both of which print throughout — can trip it. The former 600 s was sized as 2.3× the slowest
-//    *whole step* (the 4:26 cache warm), which conflated duration with silence and made a pre-launch
-//    hang cost ten minutes when it can cost three.
+//    both of which print throughout — can trip it.
+//
+//    **The long silences this arm was blamed for (TC-73) were never compile silences, and raising the
+//    number was the wrong remedy — it was proposed, measured, and withdrawn on 2026-09-15.** The
+//    stall is a freshly created simulator **CLONE failing to become ready under host load**, not
+//    install time and not compile time. Evidence from the CoreSimulator service log
+//    (`~/Library/Logs/CoreSimulator/CoreSimulator.log` — see reference/gotchas.md): the killed run's
+//    clone booted at 01:04:50 and its per-clone `MobileInstallation/mobile_installation.log.0` is
+//    **EMPTY**, i.e. xcodebuild never got as far as installing anything before the kill minutes
+//    later. On an idle host the same clone path takes **3 s** end to end — `Boot requested` 13:21:32 →
+//    first `Requesting install` 13:21:35 → `Requesting launch of com.example.ExampleApp` 13:21:58 →
+//    first xctest spawn 13:22:05. A number sized for the pathological case would have bought a
+//    ten-minute hang on every genuinely dead host to cover a clone that should take three seconds.
+//
+//    **So the remedy is structural: no clone.** ``WorkerCap/runsDirectOnDevice(workers:)`` makes a
+//    lane whose resolved worker count is `1` run direct on the destination device, creating no clone
+//    at all — and every lane that was ever killed at this boundary (snapshot, accessibility) is
+//    serial, on this host and on both CI runners. Those lanes now also STREAM, so their first test
+//    line arms the tight testing arm within seconds instead of leaving the whole session under this
+//    arm. The parallel lanes that remain (unit, the flat UI pass) boot their clones in seconds and
+//    pass on 180 s.
+//
+//    History: 600 s until 2026-09-08, sized as 2.3× the slowest *whole step* (the 4:26 cache warm),
+//    which conflated duration with silence and made a pre-launch hang cost ten minutes when it can
+//    cost three. A second 600 s was proposed on 2026-09-15 against the handoff measurements and
+//    **withdrawn the same day** once the clone-boot root cause was found; the number has not moved.
 //  - **testing** — xcodebuild has left the build phase (see ``leavesBuildPhase(_:)``). Here
 //    xcodebuild's OWN per-test allowance caps a single test at `-maximum-test-execution-time-allowance`
 //    (300 s), so no test can legitimately be silent past it without xcodebuild timing out first and
@@ -89,7 +112,12 @@ public struct InactivityWatchdogPlan: Sendable, Equatable {
     /// default, in seconds.
     ///
     /// ~3× the worst healthy gap between two xcodebuild output lines on the slow CI VM (22 s measured,
-    /// ≈55 s scaled): this arm bounds *silence*, not step duration. Full derivation in the file header.
+    /// ≈55 s scaled): this arm bounds *silence*, not step duration.
+    ///
+    /// The long handoff silences of TC-73 are **not** what this number is for: they were a simulator
+    /// clone failing to become ready under host load, and the remedy is
+    /// ``WorkerCap/runsDirectOnDevice(workers:)`` — a serial lane creates no clone. Full derivation,
+    /// and why a raise to 600 s was proposed and withdrawn on 2026-09-15, in the file header.
     public static let defaultBuildingTimeout: TimeInterval = 180
 
     /// Silence tolerated while a known collector is running under xcodebuild — the
@@ -128,6 +156,11 @@ public struct InactivityWatchdogPlan: Sendable, Equatable {
     public static let collectorTimeoutOption = "--inactivity-collector-timeout"
 
     /// Lower-cased substrings that mean "no longer compiling". Ordered by how early each can appear.
+    ///
+    /// The last three are the STREAMING lanes' first test line — the ones a run that uses no simulator
+    /// clone prints live (native macOS in-process, `--no-parallel`, and since TC-74 any lane whose
+    /// worker cap resolves to one). They are what lets such a lane leave the build phase at its first
+    /// test rather than sitting under the 180 s build arm for the whole session.
     private static let markers = [
         "idelaunchreport", // xcodebuild is launching a test host
         "iderunoperationworkerfinished", // …and has reported how that went, well or badly
@@ -135,6 +168,8 @@ public struct InactivityWatchdogPlan: Sendable, Equatable {
         "simulator device failed to launch",
         "idetestoperationsobserverdebug",
         "testing started",
+        "running tests...", // xctest's own banner on a direct-on-device run
+        "◇ test run started", // Swift Testing's first line when it streams
         "test suite '",
         "test case '"
     ]
