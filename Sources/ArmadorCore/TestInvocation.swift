@@ -87,6 +87,25 @@ public struct TestInvocation: Sendable {
     /// Arguments for `xcodebuild` — mirrors the shell `run_suite`: per-test timeouts on every suite
     /// (an infinite hang becomes a fast, diagnosable per-test failure — the 2026-07-07 CI outage),
     /// the result bundle per label, and the worker cap when parallel.
+    ///
+    /// **Every invocation, every platform, every lane also carries `-collect-test-diagnostics never`.**
+    /// xcodebuild's default is `on-failure`: after a failed test ATTEMPT it goes and collects verbose
+    /// diagnostics (a sysdiagnose-class bundle) from the device or simulator. Measured 2026-09-15 on
+    /// Xcode 27.0 with the iOS/visionOS 27.0 runtimes, that collection does not complete — it stalls for
+    /// its own 600 s and then logs `IDETestOperationsObserverDebug: Failure collecting diagnostics from
+    /// simulator: Timed out after 600.0 seconds while waiting for a response from the invoked process`.
+    /// It fires per failed attempt, retries included, so `test-uitests` paid it twice in one dress
+    /// rehearsal (pass 1a: 799 s elapsed for a three-minute suite; pass 2: 774 s) and both visionOS UI
+    /// lanes paid it once each (15 tests in 317 s, then 600 s of waiting, for a 967 s wall; 14 tests in
+    /// 186 s, then the same wait) — about 40 minutes of a ~75-minute run spent waiting for a bundle that
+    /// never arrives.
+    ///
+    /// Nothing diagnostic is lost. armador already collects its own host diagnostics on a red
+    /// (`build/host-diagnostics-<label>/`), and the `.xcresult` attachments a red test leaves behind —
+    /// screenshots, the UI hierarchy, per-activity logs — are written by the test runner, not by this
+    /// switch: per the flag's description it governs "whether or not testing collects verbose
+    /// diagnostics (like a sysdiagnose) when encountering a failure", which is the extra device-side
+    /// capture, not the result bundle.
     public var xcodebuildArguments: [String] {
         var arguments = [
             "test",
@@ -109,6 +128,7 @@ public struct TestInvocation: Sendable {
         if maximumAllowance > 0 {
             arguments += ["-maximum-test-execution-time-allowance", Self.allowanceText(maximumAllowance)]
         }
+        arguments += ["-collect-test-diagnostics", "never"]
         arguments += ["-resultBundlePath", resultBundle.path]
         return arguments + extraArguments
     }

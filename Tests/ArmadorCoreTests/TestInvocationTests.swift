@@ -44,8 +44,30 @@ struct TestInvocationTests {
             "-test-timeouts-enabled", "YES",
             "-default-test-execution-time-allowance", "120",
             "-maximum-test-execution-time-allowance", "300",
+            "-collect-test-diagnostics", "never",
             "-resultBundlePath", "/repo/build/TestResults-Unit.xcresult"
         ])
+    }
+
+    @Test("a simulator run disables xcodebuild's own per-failure diagnostics collection")
+    func simulatorDisablesDiagnosticsCollection() throws {
+        // Given/When: the ordinary parallel simulator lane.
+        let arguments = makeInvocation().xcodebuildArguments
+
+        // Then: the flag is present with `never`, so a failed attempt never waits out the 600 s
+        // sysdiagnose collection that the `on-failure` default stalls in on the 27.0 runtimes.
+        let index = try #require(arguments.firstIndex(of: "-collect-test-diagnostics"))
+        #expect(arguments[index + 1] == "never")
+    }
+
+    @Test("a macOS in-process run disables the diagnostics collection too")
+    func macOSDisablesDiagnosticsCollection() throws {
+        // Given/When: the native macOS shape — no parallel clones.
+        let arguments = makeInvocation(parallel: false, workers: nil).xcodebuildArguments
+
+        // Then: the flag pair rides every platform, not just the simulator lanes.
+        let index = try #require(arguments.firstIndex(of: "-collect-test-diagnostics"))
+        #expect(arguments[index + 1] == "never")
     }
 
     @Test("nil workers lets xcodebuild auto-size (no cap flag)")
