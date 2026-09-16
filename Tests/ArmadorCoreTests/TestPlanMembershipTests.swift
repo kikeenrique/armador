@@ -5,8 +5,10 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  Guard (b) of `documentation/plans/test-plans-and-tags.md`: **every test target appears in exactly
-//  one lane's plan.** The five plans under `Tuist/TestPlans/` are hand-maintained files while Tuist's
+//  The membership guard: **every test target appears in exactly one lane's plan**
+//  (`documentation/specs/testing-strategy.md` § The lanes are five test plans on ONE scheme; the
+//  decision is ADR-0028).
+//  The five plans under `Tuist/TestPlans/` are hand-maintained files while Tuist's
 //  generated plans carry no tag field, and a plan lists TARGETS. So a test target nobody added to a
 //  plan runs nowhere and stays green — the one failure mode the interim arrangement creates, and the
 //  one nothing else can see. This suite makes it a red test instead.
@@ -247,7 +249,9 @@ struct TestPlanMembershipTests {
         try #require(!plan.testTargets.isEmpty, "the Contract plan must list at least one target")
 
         // When/Then: EVERY entry carries the include filter — an entry without one would drag that
-        // whole target's untagged tests into the live run, which is guard (c) of the plan doc.
+        // whole target's untagged tests into the live run. The rule the Contract plan filters by tag
+        // alone, never by a hand-narrowed target list, is `specs/testing-strategy.md` § The lanes are
+        // five test plans on ONE scheme.
         for entry in plan.testTargets {
             let selected = try #require(entry.selectedTags,
                                         "\(entry.target.name) has no selectedTags in the Contract plan")
