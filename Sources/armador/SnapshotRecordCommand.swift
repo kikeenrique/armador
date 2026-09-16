@@ -18,8 +18,8 @@
 //  `test-record ExampleApp` pays the whole UI suite (and the TC-34 3D-orbit flake — 655 s in T4) to
 //  write a couple of PNGs. `test-record` now refuses that scheme and points here.
 //
-//  Both passes drive the shared HOST-LESS `ExampleApp-Snapshot` scheme scoped with
-//  `-only-testing:<Target>`, NOT the per-module scheme (ADR-0019 T3.6) — the only path that records
+//  Both passes drive the shared test scheme narrowed to its HOST-LESS snapshot test plan and scoped
+//  with `-only-testing:<Target>`, NOT the per-module scheme (ADR-0019 T3.6) — the only path that records
 //  off-iOS: the per-module scheme links the sim x86_64 SnapshotTesting slice on visionOS and bundles an
 //  iOS-TEST_HOST unit target on macOS, both fatal. `--visionos` / `--macos` pick the slice; all three
 //  platforms' refs share the module's one `__Snapshots__/` folder (slug-suffixed names).
@@ -35,6 +35,12 @@ struct SnapshotRecordCommand: ParsableCommand {
         commandName: "snapshot-record",
         abstract: "Record only MISSING snapshot refs for a module, report what changed, then verify."
     )
+
+    /// The one test scheme, and the plan inside it that holds the `<Module>SnapshotTests` targets.
+    /// Named here rather than inline because both passes below use the identical pair, and a single
+    /// definition is what keeps the record pass and the verify pass from ever selecting differently.
+    private static let scheme = "ExampleApp-Tests"
+    private static let testPlan = "Snapshot"
 
     @Argument(help: "Module whose <Module>SnapshotTests target to record (e.g. FeatureSearch).")
     var module: String
@@ -82,8 +88,9 @@ struct SnapshotRecordCommand: ParsableCommand {
 
         // Record pass: snapshot-testing reports a newly-recorded test as a failure (that's how it
         // signals a write), so a non-zero exit here is expected — the git diff below is the real signal.
-        // Scheme is the shared ExampleApp-Snapshot scoped by -only-testing (T3.6), never the
-        // per-module scheme (which breaks off-iOS). Most of its targets are host-less; a few carry a
+        // Scheme is the shared test scheme, narrowed to the snapshot PLAN and scoped by -only-testing
+        // (T3.6), never the per-module scheme (which breaks off-iOS). Most of the plan's targets are
+        // host-less; a few carry a
         // minimal host app on the iOS arm (Module+SnapshotTests § snapshotHostAppName) — recording is
         // unaffected either way, `TEST_RUNNER_`-prefixed env reaches a hosted process too.
         print(
@@ -98,9 +105,11 @@ struct SnapshotRecordCommand: ParsableCommand {
         // that knows the library's variable name and exactly one place that scopes it to a run.
         try? TestCommand.parse([
             platform.rawValue,
-            "ExampleApp-Snapshot",
+            Self.scheme,
             "--label",
             "Record\(labelSuffix)",
+            "-testPlan",
+            Self.testPlan,
             "--record-snapshots",
             SnapshotRecordMode.missing.rawValue,
             plan.onlyTestingArgument
@@ -120,9 +129,11 @@ struct SnapshotRecordCommand: ParsableCommand {
         print("\n▶︎ Verifying (record=never) — new references must reproduce deterministically…")
         try TestCommand.parse([
             platform.rawValue,
-            "ExampleApp-Snapshot",
+            Self.scheme,
             "--label",
             "SnapshotVerify\(labelSuffix)",
+            "-testPlan",
+            Self.testPlan,
             "--record-snapshots",
             SnapshotRecordMode.never.rawValue,
             plan.onlyTestingArgument

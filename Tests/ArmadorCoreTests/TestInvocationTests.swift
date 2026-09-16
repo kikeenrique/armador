@@ -18,7 +18,7 @@ struct TestInvocationTests {
                                 slowThreshold: TimeInterval = TestInvocation.slowTestThresholdSeconds,
                                 extraArguments: [String] = []) -> TestInvocation {
         TestInvocation(
-            scheme: "ExampleApp-Logic",
+            scheme: "ExampleApp-Tests",
             destination: "platform=iOS Simulator,name=iPhone 17 Pro,OS=26.5",
             workspace: URL(fileURLWithPath: "/repo/ExampleApp.xcworkspace"),
             resultBundle: URL(fileURLWithPath: "/repo/build/TestResults-Unit.xcresult"),
@@ -37,7 +37,7 @@ struct TestInvocationTests {
         #expect(arguments == [
             "test",
             "-workspace", "/repo/ExampleApp.xcworkspace",
-            "-scheme", "ExampleApp-Logic",
+            "-scheme", "ExampleApp-Tests",
             "-destination", "platform=iOS Simulator,name=iPhone 17 Pro,OS=26.5",
             "-parallel-testing-enabled", "YES",
             "-maximum-parallel-testing-workers", "3",

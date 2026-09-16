@@ -26,7 +26,8 @@ shipowner who fits out a ship and sends it off. The package directs Apple's mach
 - **`armador`** — the `swift-argument-parser` executable: `build <platform> [scheme]`,
   `test <platform> [scheme] [--label L] [xcodebuild args…]`,
   `snapshot-record <Module> [--visionos|--macos]` (record missing refs on that slice — ADR-0019 T3.6:
-  always the host-less `ExampleApp-Snapshot` scheme scoped by `-only-testing`), `run` / `shot` /
+  always the shared test scheme narrowed to its host-less snapshot plan and scoped by
+  `-only-testing`), `run` / `shot` /
   `sim-erase` / `sim-prep` (boot the pinned sim GUI-open + pre-grant privacy — the visionOS UITest
   precondition) / `sim-restart-core` (restart the HOST CoreSimulator world — the TC-34 drawable-starvation
   reset the device erase cannot do; no platform argument, there is one world per host), and the delivery

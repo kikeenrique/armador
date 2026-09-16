@@ -217,7 +217,7 @@ public struct TestInvocation: Sendable {
 
     /// Default scheme per platform: iOS/visionOS run the full workspace; native macOS defaults to the
     /// historically macOS-test-adopted module. (Since ADR-0019 the snapshot stack IS macOS-capable —
-    /// run it explicitly via `armador test macos ExampleApp-Snapshot`, as `test-snapshot --macos` does.)
+    /// run it explicitly by naming the test scheme and its snapshot plan, as `test-snapshot --macos` does.)
     public static func defaultScheme(for platform: Platform) -> String {
         switch platform {
         case .iOS,
