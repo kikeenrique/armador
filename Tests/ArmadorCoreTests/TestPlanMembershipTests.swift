@@ -8,7 +8,7 @@
 //  The membership guard: **every test target appears in exactly one lane's plan**
 //  (`documentation/specs/testing-strategy.md` § The lanes are five test plans on ONE scheme; the
 //  decision is ADR-0028).
-//  The five plans under `Tuist/TestPlans/` are hand-maintained files while Tuist's
+//  The five plans at the repository root are hand-maintained files while Tuist's
 //  generated plans carry no tag field, and a plan lists TARGETS. So a test target nobody added to a
 //  plan runs nowhere and stays green — the one failure mode the interim arrangement creates, and the
 //  one nothing else can see. This suite makes it a red test instead.
@@ -127,14 +127,16 @@ struct TestPlanMembershipTests {
         structuralPlanNames + [contractPlanName]
     }
 
-    /// Every entry's container, spelled relative to the MANIFEST directory (not to the plan file two
-    /// levels down): Tuist resolves it with `.relativeToManifest` and silently drops a whole plan whose
-    /// container it cannot resolve, which is a green-and-empty lane.
+    /// Every entry's container. The plans live at the repository root, beside `Project.swift` and the
+    /// generated `ExampleApp.xcodeproj`, precisely so this one spelling is correct for both readers:
+    /// Tuist resolves it with `.relativeToManifest` (manifest directory) and silently drops a whole
+    /// plan whose container it cannot resolve — a green-and-empty lane — while Xcode's test-plan
+    /// editor resolves it relative to the plan file's own folder and shows every target as "(missing)"
+    /// when it cannot. At the root both readings land on the same project.
     private static let expectedContainerPath = "container:ExampleApp.xcodeproj"
 
     private static func loadPlan(named name: String) throws -> TestPlan {
         let url = repositoryRoot
-            .appendingPathComponent("Tuist/TestPlans")
             .appendingPathComponent("\(name).xctestplan")
         let data = try Data(contentsOf: url)
         return try JSONDecoder().decode(TestPlan.self, from: data)
