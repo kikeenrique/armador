@@ -49,17 +49,33 @@ struct AppRunFlow {
                           simulatorUDID: resolved.udid)
     }
 
-    /// Boot the platform's canonical simulator on the pinned runtime and open Simulator.app; returns
-    /// the UDID. Throws for macOS (no simulator). Static so scheme-less callers (`armador sim-prep`)
-    /// can boot without a build flow. The device is CREATED if this worktree doesn't have it yet
-    /// (TASK-0025 — `SimulatorEnsure`), so a fresh checkout boots without hand-provisioning.
+    /// Boot the platform's canonical simulator on the pinned runtime and open the selected Xcode's
+    /// simulator host GUI; returns the UDID. Throws for macOS (no simulator). Static so scheme-less
+    /// callers (`armador sim-prep`) can boot without a build flow. The device is CREATED if this
+    /// worktree doesn't have it yet (TASK-0025 — `SimulatorEnsure`), so a fresh checkout boots without
+    /// hand-provisioning.
     static func bootSimulator(platform: Platform, environment: [String: String]) throws -> String {
         guard let udid = try SimulatorEnsure.udid(for: platform, environment: environment) else {
             throw ValidationError("\(platform.rawValue) has no simulator — nothing to boot")
         }
         _ = try? Shell.run("xcrun", ["simctl", "boot", udid], echo: false)
-        try Shell.run("open", ["-a", "Simulator"], echo: false)
+        try openSimulatorHost()
         return udid
+    }
+
+    /// Open the GUI that hosts the simulators for the SELECTED Xcode — `Simulator.app` up to Xcode 26,
+    /// `Device Hub` from 27, resolved by path in ``SimulatorHostApp``. Never `open -a Simulator`: that
+    /// is a name lookup, and Xcode 27 ships no app by that name (measured 2026-09-19, *"Unable to find
+    /// application named 'Simulator'"*, which took the whole visionOS UI lane down).
+    ///
+    /// Announces which app it opened, so a CI log says what it started rather than leaving it to be
+    /// inferred from the runner's Xcode pin.
+    static func openSimulatorHost() throws {
+        let developerDirectory = try Shell.run("xcrun", ["xcode-select", "-p"], echo: false, stream: false)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let host = try SimulatorHostApp.resolve(developerDirectory: developerDirectory)
+        try Shell.run("open", host.openArguments, echo: false)
+        print("✓ simulator host GUI: \(host.displayName) — \(host.applicationPath)")
     }
 
     /// Build the scheme for the platform's canonical destination (skippable for a relaunch-only pass).
@@ -100,7 +116,7 @@ struct AppRunFlow {
             throw ValidationError("\(platform.rawValue) has no simulator — nothing to boot")
         }
         _ = try? Shell.run("xcrun", ["simctl", "boot", simulatorUDID], echo: false)
-        try Shell.run("open", ["-a", "Simulator"], echo: false)
+        try Self.openSimulatorHost()
         return simulatorUDID
     }
 

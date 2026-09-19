@@ -10,16 +10,30 @@ import Testing
 
 @Suite("SimulatorHostResetPlan")
 struct SimulatorHostResetPlanTests {
-    @Test("the sequence is devices → GUI → service, in that order")
+    @Test("the sequence is devices → both GUIs → service, in that order")
     func order() {
+        // Given/When: the plan as `armador sim-restart-core` runs it.
         let steps = SimulatorHostResetPlan().steps
-        #expect(steps.count == 3)
+        // Then: devices go down first, the two host GUIs next, the service last.
+        #expect(steps.count == 4)
         #expect(steps[0].executable == "xcrun")
         #expect(steps[0].arguments == ["simctl", "shutdown", "all"])
         #expect(steps[1].executable == "killall")
         #expect(steps[1].arguments == ["Simulator"])
         #expect(steps[2].executable == "killall")
-        #expect(steps[2].arguments == ["com.apple.CoreSimulator.CoreSimulatorService"])
+        #expect(steps[2].arguments == ["DeviceHub"])
+        #expect(steps[3].executable == "killall")
+        #expect(steps[3].arguments == ["com.apple.CoreSimulator.CoreSimulatorService"])
+    }
+
+    @Test("both simulator host GUIs are quit — Xcode 27 ships Device Hub, not Simulator.app")
+    func bothHostGUIs() {
+        // Given: the plan runs on hosts pinned to either Xcode generation.
+        let killall = SimulatorHostResetPlan().steps.filter { $0.executable == "killall" }
+        let quit = killall.flatMap(\.arguments)
+        // Then: the process name of each generation's GUI is signalled.
+        #expect(quit.contains(SimulatorHostApp(kind: .simulator, applicationPath: "/x").processName))
+        #expect(quit.contains(SimulatorHostApp(kind: .deviceHub, applicationPath: "/x").processName))
     }
 
     @Test("every step tolerates failure — nothing running is the success case (idempotence)")

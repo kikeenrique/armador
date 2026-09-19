@@ -11,7 +11,7 @@
 //  unit-testable: the order, the graceful signals and the tolerate-failure flags are the whole contract,
 //  so they're asserted here rather than only in a live run nobody can reproduce on CI.
 //
-//  Order matters. Shutting the devices down first means Simulator.app and the service are torn down with
+//  Order matters. Shutting the devices down first means the host GUI and the service are torn down with
 //  no booted device under them; killing the service first would leave orphaned `launchd_sim` worlds. Every
 //  step tolerates failure so the command is idempotent and exits 0 with nothing running — "already stopped"
 //  is the success case, not an error.
@@ -54,6 +54,15 @@ public struct SimulatorHostResetPlan: Sendable {
                  arguments: ["Simulator"],
                  tolerateFailure: true,
                  purpose: "quit the Simulator GUI (holds the render server); exits 1 when not running"),
+            // Both generations of the GUI are signalled unconditionally, rather than resolving the
+            // selected Xcode's one (`SimulatorHostApp`): this plan is PURE, only one of the two can be
+            // running on any host, and "no matching processes" is already the success case. `DeviceHub`
+            // — not `DevicesTrampoline`, the bundle's CFBundleExecutable: the trampoline launches, the
+            // process that stays up and holds the render server is `DeviceHub`.
+            Step(executable: "killall",
+                 arguments: ["DeviceHub"],
+                 tolerateFailure: true,
+                 purpose: "quit the Device Hub GUI (Xcode 27's simulator host); exits 1 when not running"),
             // Deliberately NOT `-9`. An abrupt kill of the service produced a runner-launch flake on the
             // very next run (TC-34); SIGTERM lets it unwind and respawn cleanly on the next `simctl` call.
             Step(executable: "killall",

@@ -6,7 +6,8 @@
 //
 
 //  `armador sim-restart-core [--settle <seconds>]` — restart the HOST-side simulator world (shutdown all
-//  → quit Simulator.app → terminate CoreSimulatorService) so the RealityKit UI pass starts against a fresh
+//  → quit the simulator host GUI, both generations: Simulator.app on Xcode ≤26, Device Hub on Xcode 27
+//  → terminate CoreSimulatorService) so the RealityKit UI pass starts against a fresh
 //  render server. COMPLEMENTS `sim-erase`, it does not replace it: erase clears the DEVICE image (app/TCC
 //  state), this clears the host graphics stack where the drawable-starvation state of TC-34 accumulates —
 //  measured, `simctl erase` leaves a stalled surface stalled (gotchas § "Orbit is dead" … DRAWABLE STALL).
@@ -28,7 +29,7 @@ import ReleaseCore
 struct SimRestartCoreCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "sim-restart-core",
-        abstract: "Restart the host CoreSimulator world (shutdown all + quit Simulator.app + stop the service)."
+        abstract: "Restart the host CoreSimulator world (shutdown all + quit the simulator host GUI + stop the service)."
     )
 
     @Option(name: .customLong("settle"),
