@@ -6,19 +6,28 @@
 //
 
 //  The command sequence behind `armador sim-restart-core` (TC-34): restarting the HOST-side simulator
-//  world, which is where the RealityKit drawable-starvation state accumulates — `simctl erase` clears the
-//  device image and does NOT clear it (gotchas § "Orbit is dead" … DRAWABLE STALL). Pure and
-//  unit-testable: the order, the graceful signals and the tolerate-failure flags are the whole contract,
-//  so they're asserted here rather than only in a live run nobody can reproduce on CI.
+//  world, on the theory that it is where the RealityKit drawable-starvation state accumulates —
+//  `simctl erase` clears the device image and demonstrably does NOT clear the stall (gotchas § "Orbit is
+//  dead" … DRAWABLE STALL). The reset itself has never been measured to help either: it is a MITIGATION
+//  under suspicion, kept until TC-34's dates are checked against the host's `backboardd` crash reports
+//  (the owner suspects the stall may share the `coreaudiod` cause). Pure and unit-testable: the order, the
+//  graceful signals and the tolerate-failure flags are the whole contract, so they're asserted here rather
+//  than only in a live run nobody can reproduce on CI.
 //
-//  Order matters. Shutting the devices down first means the host GUI and the service are torn down with
-//  no booted device under them; killing the service first would leave orphaned `launchd_sim` worlds. Every
-//  step tolerates failure so the command is idempotent and exits 0 with nothing running — "already stopped"
-//  is the success case, not an error.
+//  Order matters. Shutting the devices down first means the service is torn down with no booted device
+//  under it; killing the service first would leave orphaned `launchd_sim` worlds. Every step tolerates
+//  failure so the command is idempotent and exits 0 with nothing running — "already stopped" is the
+//  success case, not an error.
 //
-//  armador itself opens NO simulator GUI (2026-09-19) — it boots devices headless through `simctl`. The GUI
-//  steps stay anyway: a developer's own open Simulator.app or Device Hub still holds the render server, and
-//  tearing the host world down is this plan's whole job.
+//  What this plan does NOT do is touch any GUI (2026-09-20). armador opens no simulator GUI — it boots
+//  devices headless through `simctl` — so it has nothing of its own to close, and closing a human's open
+//  window was never its business. The two `killall Simulator` / `killall DeviceHub` steps that used to sit
+//  here are gone; `killall DeviceHub` was in any case measured on 2026-09-20 NOT to quit a running Device
+//  Hub (the pid survived, the process name is exactly `DeviceHub`, and whether killall matched nothing or
+//  Device Hub ignored the SIGTERM is unknown).
+//
+//  Nor can it fix a host `coreaudiod` wedge: that is a host daemon outside the simulator world entirely,
+//  and no amount of shutting devices down or restarting CoreSimulatorService reaches it.
 //
 
 public struct SimulatorHostResetPlan: Sendable {
@@ -51,22 +60,10 @@ public struct SimulatorHostResetPlan: Sendable {
                  arguments: ["simctl", "shutdown", "all"],
                  tolerateFailure: true,
                  purpose: "shut every booted device down before the world under it goes away"),
-            // `killall` (SIGTERM), not `osascript -e 'quit app "Simulator"'`: AppleScript's `quit app`
-            // LAUNCHES a non-running app before quitting it, and the `System Events`-guarded variant needs
-            // an Automation (TCC) grant no CI VM can answer. SIGTERM is a Cocoa app's ordinary quit path.
-            Step(executable: "killall",
-                 arguments: ["Simulator"],
-                 tolerateFailure: true,
-                 purpose: "quit the Simulator GUI (holds the render server); exits 1 when not running"),
-            // Both generations of the GUI are signalled unconditionally — Simulator.app up to Xcode 26,
-            // Device Hub from 27 — rather than resolving the selected Xcode's one: this plan is PURE,
-            // only one of the two can be running on any host, and "no matching processes" is already the
-            // success case. `DeviceHub` — not `DevicesTrampoline`, the bundle's CFBundleExecutable: the
-            // trampoline launches, the process that stays up and holds the render server is `DeviceHub`.
-            Step(executable: "killall",
-                 arguments: ["DeviceHub"],
-                 tolerateFailure: true,
-                 purpose: "quit the Device Hub GUI (Xcode 27's simulator host); exits 1 when not running"),
+            // No GUI step follows, by decision (2026-09-20) — see the type comment. Nothing here signals
+            // Simulator.app or Device Hub: armador opens neither, and a human's own window is not this
+            // plan's to close.
+            //
             // Deliberately NOT `-9`. An abrupt kill of the service produced a runner-launch flake on the
             // very next run (TC-34); SIGTERM lets it unwind and respawn cleanly on the next `simctl` call.
             Step(executable: "killall",

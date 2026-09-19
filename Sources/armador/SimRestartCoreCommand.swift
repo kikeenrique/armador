@@ -6,12 +6,16 @@
 //
 
 //  `armador sim-restart-core [--settle <seconds>]` — restart the HOST-side simulator world (shutdown all
-//  → quit the simulator host GUI a HUMAN may have open, both generations: Simulator.app on Xcode ≤26,
-//  Device Hub on Xcode 27 (armador itself opens neither — it boots headless through `simctl`)
-//  → terminate CoreSimulatorService) so the RealityKit UI pass starts against a fresh
-//  render server. COMPLEMENTS `sim-erase`, it does not replace it: erase clears the DEVICE image (app/TCC
-//  state), this clears the host graphics stack where the drawable-starvation state of TC-34 accumulates —
-//  measured, `simctl erase` leaves a stalled surface stalled (gotchas § "Orbit is dead" … DRAWABLE STALL).
+//  → terminate CoreSimulatorService) so the RealityKit UI pass starts against a fresh render server.
+//  COMPLEMENTS `sim-erase`, it does not replace it: erase clears the DEVICE image (app/TCC state), this
+//  restarts the host service on the theory that the drawable-starvation state of TC-34 accumulates there —
+//  measured, `simctl erase` leaves a stalled surface stalled (gotchas § "Orbit is dead" … DRAWABLE STALL);
+//  that this restart HELPS has never been measured, so it is a mitigation kept under suspicion until
+//  TC-34's dates are checked against the host's `backboardd` crash reports.
+//
+//  It quits NO GUI (2026-09-20): armador opens no simulator host GUI, so it has none of its own to close,
+//  and a human's open Simulator.app or Device Hub is not its business. It also cannot fix a host
+//  `coreaudiod` wedge — that daemon lives outside the simulator world.
 //
 //  Takes no platform argument, unlike sim-erase/sim-prep: there is ONE CoreSimulator world per host, shared
 //  by every runtime, so a per-platform form would be a lie about what it resets. Run it BEFORE sim-erase —
@@ -30,7 +34,7 @@ import ReleaseCore
 struct SimRestartCoreCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "sim-restart-core",
-        abstract: "Restart the host CoreSimulator world (shutdown all + quit the simulator host GUI + stop the service)."
+        abstract: "Restart the host CoreSimulator world (shutdown all + stop the service; quits no GUI)."
     )
 
     @Option(name: .customLong("settle"),
