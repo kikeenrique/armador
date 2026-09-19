@@ -120,10 +120,11 @@ struct TestCommand: ParsableCommand {
             help: "Record Replay HAR fixtures: none | once | rewrite. Sets the tool's variable internally.")
     var recordReplays: ReplayRecordMode?
 
-    /// The visionOS XCUITest suites need this: parallel testing runs on a HEADLESS clone of the
-    /// destination device, and the visionOS test runner only bootstraps against a rendered display
-    /// (see reference/gotchas.md § visionOS XCUITest) — the clone dies with "Test crashed with signal
-    /// kill … never finished bootstrapping". Direct-on-device (no clone) is how the pre-ADR-0022
+    /// The visionOS XCUITest suites need this: parallel testing runs on a CLONE of the destination
+    /// device, and the clone dies with "Test crashed with signal kill … never finished bootstrapping"
+    /// (see reference/gotchas.md § visionOS XCUITest). What about a clone breaks it was never isolated
+    /// — armador opens no simulator GUI at all since 2026-09-19, so "it needs a rendered display" is
+    /// not the standing explanation (TC-78). Direct-on-device (no clone) is how the pre-ADR-0022
     /// `run_uitest_visionos` / `armador uitest` always ran them.
     @Flag(name: .customLong("no-parallel"), help: "Test directly on the destination device (no simulator clones).")
     var noParallel: Bool = false

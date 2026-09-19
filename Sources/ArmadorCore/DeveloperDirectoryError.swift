@@ -20,8 +20,7 @@ public enum DeveloperDirectoryError: Error, CustomStringConvertible, Equatable {
     /// exported value, or a pin naming an Xcode that has since been removed.
     case notADeveloperDirectory(path: String, probedPath: String)
 
-    /// The one sentence every "wrong or missing Xcode" message ends with — here and in
-    /// ``SimulatorHostAppError``.
+    /// The one sentence every "wrong or missing Xcode" message ends with.
     static let thePinIsTheContract = """
     The branch pins the Xcode in mise.toml [env] XCODE_VERSION and derives everything from it; \
     `xcode-select` is a contract nowhere.

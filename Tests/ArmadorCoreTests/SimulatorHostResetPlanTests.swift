@@ -26,14 +26,15 @@ struct SimulatorHostResetPlanTests {
         #expect(steps[3].arguments == ["com.apple.CoreSimulator.CoreSimulatorService"])
     }
 
-    @Test("both simulator host GUIs are quit — Xcode 27 ships Device Hub, not Simulator.app")
+    @Test("both simulator host GUIs a human may have open are quit — Xcode 27 ships Device Hub, not Simulator.app")
     func bothHostGUIs() {
-        // Given: the plan runs on hosts pinned to either Xcode generation.
+        // Given: the plan runs on hosts pinned to either Xcode generation; armador opens neither GUI
+        // itself, but a developer's own one still holds the render server.
         let killall = SimulatorHostResetPlan().steps.filter { $0.executable == "killall" }
         let quit = killall.flatMap(\.arguments)
         // Then: the process name of each generation's GUI is signalled.
-        #expect(quit.contains(SimulatorHostApp(kind: .simulator, applicationPath: "/x").processName))
-        #expect(quit.contains(SimulatorHostApp(kind: .deviceHub, applicationPath: "/x").processName))
+        #expect(quit.contains("Simulator"))
+        #expect(quit.contains("DeviceHub"))
     }
 
     @Test("every step tolerates failure — nothing running is the success case (idempotence)")

@@ -16,6 +16,11 @@
 //  the `-showBuildSettings` read, the install and the launch all address one device by identity, and
 //  a second device sharing its name cannot make xcodebuild ambiguous.
 //
+//  The flow opens NO simulator GUI (owner's decision, 2026-09-19): every `xcodebuild`/`simctl` command
+//  boots the device it needs by itself, so `simctl boot` is the whole of it and the lanes run headless.
+//  A human who wants to watch opens Device Hub (Xcode ▸ Open Developer Tool ▸ Device Hub) themselves;
+//  `armador shot` reads the framebuffer through `simctl io`, which needs no window at all.
+//
 
 import ArgumentParser
 import ArmadorCore
@@ -28,8 +33,8 @@ struct AppRunFlow {
     let layout: ReleaseLayout
     let environment: [String: String]
     /// The Xcode this whole flow runs under — the branch's `mise.toml` pin, read by
-    /// ``ToolchainEnvironment``. Every child inherits `DEVELOPER_DIR` for it; this is carried so the
-    /// flow can resolve the simulator host GUI by path INSIDE that Xcode and name the pin.
+    /// ``ToolchainEnvironment``. Every child inherits `DEVELOPER_DIR` for it, so the `simctl` that
+    /// boots the device and the `xcodebuild` that built the product are one Xcode's.
     let developerDirectory: DeveloperDirectory
     /// The `-destination` every step of the flow uses — UDID-based for a simulator (TC-70), resolved
     /// ONCE in ``make(platform:scheme:layout:environment:)`` so the build, the `-showBuildSettings`
@@ -55,10 +60,10 @@ struct AppRunFlow {
                           simulatorUDID: resolved.udid)
     }
 
-    /// Boot the platform's canonical simulator on the pinned runtime and open the pinned Xcode's
-    /// simulator host GUI; returns the UDID. Throws for macOS (no simulator). Static so scheme-less
-    /// callers (`armador sim-prep`) can boot without a build flow. The device is CREATED if this
-    /// worktree doesn't have it yet (TASK-0025 — `SimulatorEnsure`), so a fresh checkout boots without
+    /// Boot the platform's canonical simulator on the pinned runtime — headless, `simctl` only, no GUI
+    /// — and return its UDID. Throws for macOS (no simulator). Static so scheme-less callers
+    /// (`armador sim-prep`) can boot without a build flow. The device is CREATED if this worktree
+    /// doesn't have it yet (TASK-0025 — `SimulatorEnsure`), so a fresh checkout boots without
     /// hand-provisioning.
     static func bootSimulator(platform: Platform,
                               environment: [String: String],
@@ -66,35 +71,29 @@ struct AppRunFlow {
         guard let udid = try SimulatorEnsure.udid(for: platform, environment: environment) else {
             throw ValidationError("\(platform.rawValue) has no simulator — nothing to boot")
         }
+        boot(udid: udid, developerDirectory: developerDirectory)
+        announceBoot(platform: platform, environment: environment, udid: udid)
+        return udid
+    }
+
+    /// `simctl boot`, tolerating the already-booted case (`simctl` exits non-zero for it, and a device
+    /// this run did not have to boot is exactly the success we want).
+    private static func boot(udid: String, developerDirectory: DeveloperDirectory) {
         _ = try? Shell.run("xcrun",
                            ["simctl", "boot", udid],
                            environment: developerDirectory.environmentOverride,
                            echo: false)
-        try openSimulatorHost(developerDirectory: developerDirectory)
-        return udid
     }
 
-    /// Open the GUI that hosts the simulators for the Xcode this run is PINNED to — `Simulator.app`
-    /// up to Xcode 26, `Device Hub` from 27, resolved by path in ``SimulatorHostApp``. Never
-    /// `open -a Simulator`: that is a name lookup, and Xcode 27 ships no app by that name (measured
-    /// 2026-09-19, *"Unable to find application named 'Simulator'"*, which took the whole visionOS UI
-    /// lane down).
-    ///
-    /// The directory arrives from the branch's `mise.toml` pin rather than from an `xcode-select -p`
-    /// read here: on a host with two Xcodes the GUI has to belong to the same Xcode the `xcodebuild`
-    /// and the `simctl` of this run belong to, and only one determined value gives that. Announces
-    /// the app, its path AND the pin, so a CI log says which Xcode started it instead of leaving it
-    /// to be inferred from the runner's global selection.
-    static func openSimulatorHost(developerDirectory: DeveloperDirectory) throws {
-        let host = try SimulatorHostApp.resolve(developerDirectory: developerDirectory.path)
-        try Shell.run("open",
-                      host.openArguments,
-                      environment: developerDirectory.environmentOverride,
-                      echo: false)
-        print("""
-        ✓ simulator host GUI: \(host.displayName) — \(host.applicationPath) \
-        (\(developerDirectory.attribution))
-        """)
+    /// One line naming the device this run booted — name, runtime and UDID — so a log still states what
+    /// started even though nothing is on screen. Falls back to the UDID alone if the target can't be
+    /// re-read (it was resolvable a moment ago, so this is belt and braces).
+    private static func announceBoot(platform: Platform, environment: [String: String], udid: String) {
+        if let target = try? SimulatorList.target(for: platform, environment: environment) {
+            print("✓ sim booted (headless): \(target.device) — \(target.heading) \(target.osVersion) (\(udid))")
+        } else {
+            print("✓ sim booted (headless): \(udid)")
+        }
     }
 
     /// Build the scheme for the platform's canonical destination (skippable for a relaunch-only pass).
@@ -130,16 +129,14 @@ struct AppRunFlow {
         return app
     }
 
-    /// Boot the simulator this flow is already pinned to (``make`` ensured it exists).
+    /// Boot the simulator this flow is already pinned to (``make`` ensured it exists) — headless,
+    /// `simctl` only, no GUI.
     func bootSimulator() throws -> String {
         guard let simulatorUDID else {
             throw ValidationError("\(platform.rawValue) has no simulator — nothing to boot")
         }
-        _ = try? Shell.run("xcrun",
-                           ["simctl", "boot", simulatorUDID],
-                           environment: developerDirectory.environmentOverride,
-                           echo: false)
-        try Self.openSimulatorHost(developerDirectory: developerDirectory)
+        Self.boot(udid: simulatorUDID, developerDirectory: developerDirectory)
+        Self.announceBoot(platform: platform, environment: environment, udid: simulatorUDID)
         return simulatorUDID
     }
 

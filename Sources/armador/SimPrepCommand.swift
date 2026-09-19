@@ -6,9 +6,11 @@
 //
 
 //  `armador sim-prep <platform> [--grant-location <bundle-id>…]` — make the canonical simulator
-//  test-ready: boot it on the pinned runtime with the pinned Xcode's simulator host GUI open (the visionOS XCUITest
-//  runner only bootstraps against a rendered display — gotchas § visionOS XCUITest), wait for the
-//  boot to finish, and pre-grant privacy permissions. The grant is what keeps UI-test runs
+//  test-ready: boot it on the pinned runtime, wait for the boot to finish, and pre-grant privacy
+//  permissions. `simctl` only — NO simulator GUI is opened (owner's decision 2026-09-19: every
+//  `xcodebuild`/`simctl` command boots the device it needs by itself, and the "the visionOS runner
+//  only bootstraps against a rendered display" claim was never measured — TC-78). A human who wants
+//  to watch opens Device Hub themselves (Xcode ▸ Open Developer Tool ▸ Device Hub). The grant is what keeps UI-test runs
 //  deterministic on a fresh device: `sim-erase`/recreation resets the TCC database, so the app's
 //  CoreLocation prompt would otherwise float permanently over the spatial scene (no test answers it —
 //  no flow needs location, and it outlives the app between launches).
@@ -22,7 +24,7 @@ import ReleaseCore
 struct SimPrepCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "sim-prep",
-        abstract: "Boot the platform's canonical simulator (GUI open, boot awaited) and pre-grant privacy permissions."
+        abstract: "Boot the platform's canonical simulator headless (no GUI, boot awaited) and pre-grant privacy permissions."
     )
 
     @Argument(help: "Platform whose canonical simulator to prepare: ios | visionos.")
@@ -33,8 +35,8 @@ struct SimPrepCommand: ParsableCommand {
     var grantLocation: [String] = []
 
     func run() throws {
-        // The Xcode first, before anything spawns: the GUI this boots, the `simctl` that boots the
-        // device and the runner that later attaches to it must all be one Xcode's.
+        // The Xcode first, before anything spawns: the `simctl` that boots the device and the runner
+        // that later attaches to it must both be one Xcode's.
         let (developerDirectory, environment) = try ToolchainEnvironment.resolve()
         let udid = try AppRunFlow.bootSimulator(platform: platform,
                                                 environment: environment,

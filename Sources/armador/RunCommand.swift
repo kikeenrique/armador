@@ -7,8 +7,11 @@
 
 //  `armador run <platform> [scheme] [launch args…]` — build + install + launch with no stale installs
 //  (ADR-0022, replacing run-visionos / example-3d's shell bodies). Simulators get boot-by-UDID +
-//  install + launch; macOS just opens the built .app. Trailing arguments pass straight to
-//  `simctl launch` (e.g. `-uitestItem <rc>` to deep-link a item — read via UserDefaults).
+//  install + launch, all through `simctl` and with NO simulator GUI opened (2026-09-19 — a human who
+//  wants to watch opens Device Hub themselves: Xcode ▸ Open Developer Tool ▸ Device Hub); macOS just
+//  opens the built .app — that `open` is the app itself, not a simulator host. Trailing arguments
+//  pass straight to `simctl launch` (e.g. `-uitestItem <rc>` to deep-link a item — read via
+//  UserDefaults).
 //
 
 import ArgumentParser
@@ -19,7 +22,7 @@ import ReleaseCore
 struct RunCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "run",
-        abstract: "Build a scheme and launch it fresh (simulator by pinned-runtime UDID; macOS opens the .app)."
+        abstract: "Build a scheme and launch it fresh (headless simulator by pinned-runtime UDID; macOS opens the .app)."
     )
 
     @Argument(help: "Platform to run on: ios | macos | visionos.")
@@ -35,8 +38,8 @@ struct RunCommand: ParsableCommand {
     var launchArguments: [String] = []
 
     func run() throws {
-        // One Xcode for the build, the boot, the GUI and the install — the branch's pin, read before
-        // the first child is spawned.
+        // One Xcode for the build, the boot and the install — the branch's pin, read before the first
+        // child is spawned.
         let (developerDirectory, environment) = try ToolchainEnvironment.resolve()
         let flow = try AppRunFlow.make(platform: platform,
                                        scheme: scheme,

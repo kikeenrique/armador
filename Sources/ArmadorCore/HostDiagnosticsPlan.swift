@@ -64,9 +64,9 @@ public struct HostDiagnosticsPlan: Sendable, Equatable {
 
     /// Process names worth keeping out of a full `ps` listing.
     ///
-    /// Both simulator host GUIs are listed: `Simulator` up to Xcode 26, `DeviceHub` from 27 (see
-    /// ``SimulatorHostApp``) — a capture that named only the old one would drop the very process
-    /// holding the render server on a modern host.
+    /// Both simulator host GUIs are listed: `Simulator` up to Xcode 26, `DeviceHub` from 27. armador
+    /// opens neither (it boots headless through `simctl`, 2026-09-19), but a human's own open GUI holds
+    /// the render server — a capture that named only the old one would drop the very process to blame.
     public static let processKeywords = [
         "xcodebuild", "xctest", "Simulator", "DeviceHub", "testmanagerd", "launchd_sim", "CoreSimulator",
         "SurfBoard"

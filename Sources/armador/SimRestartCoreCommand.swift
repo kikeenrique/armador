@@ -6,7 +6,8 @@
 //
 
 //  `armador sim-restart-core [--settle <seconds>]` — restart the HOST-side simulator world (shutdown all
-//  → quit the simulator host GUI, both generations: Simulator.app on Xcode ≤26, Device Hub on Xcode 27
+//  → quit the simulator host GUI a HUMAN may have open, both generations: Simulator.app on Xcode ≤26,
+//  Device Hub on Xcode 27 (armador itself opens neither — it boots headless through `simctl`)
 //  → terminate CoreSimulatorService) so the RealityKit UI pass starts against a fresh
 //  render server. COMPLEMENTS `sim-erase`, it does not replace it: erase clears the DEVICE image (app/TCC
 //  state), this clears the host graphics stack where the drawable-starvation state of TC-34 accumulates —
