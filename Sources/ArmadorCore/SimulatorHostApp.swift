@@ -8,7 +8,8 @@
 //  WHICH GUI app hosts the simulators, for the Xcode that is actually selected. One injection point,
 //  because Apple moved the app between Xcode generations and a name lookup cannot survive the move.
 //
-//  Two layouts, both of which must keep working while CI pins Xcode 26.6 and a developer machine runs 27:
+//  Two layouts, both of which must keep working: a host carries several Xcodes side by side, the branch
+//  picks one, and while this branch pins 27.0 an older branch still pins a 26.x:
 //
 //  * Xcode ≤ 26 — `<Xcode>.app/Contents/Developer/Applications/Simulator.app`, bundle id
 //    `com.apple.iphonesimulator`, process `Simulator`.
