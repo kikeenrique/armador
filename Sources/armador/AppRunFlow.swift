@@ -27,6 +27,10 @@ struct AppRunFlow {
     let scheme: String
     let layout: ReleaseLayout
     let environment: [String: String]
+    /// The Xcode this whole flow runs under — the branch's `mise.toml` pin, read by
+    /// ``ToolchainEnvironment``. Every child inherits `DEVELOPER_DIR` for it; this is carried so the
+    /// flow can resolve the simulator host GUI by path INSIDE that Xcode and name the pin.
+    let developerDirectory: DeveloperDirectory
     /// The `-destination` every step of the flow uses — UDID-based for a simulator (TC-70), resolved
     /// ONCE in ``make(platform:scheme:layout:environment:)`` so the build, the `-showBuildSettings`
     /// read and the install all target the same device by identity.
@@ -39,43 +43,58 @@ struct AppRunFlow {
     static func make(platform: Platform,
                      scheme: String,
                      layout: ReleaseLayout,
-                     environment: [String: String]) throws -> AppRunFlow {
+                     environment: [String: String],
+                     developerDirectory: DeveloperDirectory) throws -> AppRunFlow {
         let resolved = try SimulatorEnsure.destination(for: platform, environment: environment)
         return AppRunFlow(platform: platform,
                           scheme: scheme,
                           layout: layout,
                           environment: environment,
+                          developerDirectory: developerDirectory,
                           destination: resolved.destination,
                           simulatorUDID: resolved.udid)
     }
 
-    /// Boot the platform's canonical simulator on the pinned runtime and open the selected Xcode's
+    /// Boot the platform's canonical simulator on the pinned runtime and open the pinned Xcode's
     /// simulator host GUI; returns the UDID. Throws for macOS (no simulator). Static so scheme-less
     /// callers (`armador sim-prep`) can boot without a build flow. The device is CREATED if this
     /// worktree doesn't have it yet (TASK-0025 — `SimulatorEnsure`), so a fresh checkout boots without
     /// hand-provisioning.
-    static func bootSimulator(platform: Platform, environment: [String: String]) throws -> String {
+    static func bootSimulator(platform: Platform,
+                              environment: [String: String],
+                              developerDirectory: DeveloperDirectory) throws -> String {
         guard let udid = try SimulatorEnsure.udid(for: platform, environment: environment) else {
             throw ValidationError("\(platform.rawValue) has no simulator — nothing to boot")
         }
-        _ = try? Shell.run("xcrun", ["simctl", "boot", udid], echo: false)
-        try openSimulatorHost()
+        _ = try? Shell.run("xcrun",
+                           ["simctl", "boot", udid],
+                           environment: developerDirectory.environmentOverride,
+                           echo: false)
+        try openSimulatorHost(developerDirectory: developerDirectory)
         return udid
     }
 
-    /// Open the GUI that hosts the simulators for the SELECTED Xcode — `Simulator.app` up to Xcode 26,
-    /// `Device Hub` from 27, resolved by path in ``SimulatorHostApp``. Never `open -a Simulator`: that
-    /// is a name lookup, and Xcode 27 ships no app by that name (measured 2026-09-19, *"Unable to find
-    /// application named 'Simulator'"*, which took the whole visionOS UI lane down).
+    /// Open the GUI that hosts the simulators for the Xcode this run is PINNED to — `Simulator.app`
+    /// up to Xcode 26, `Device Hub` from 27, resolved by path in ``SimulatorHostApp``. Never
+    /// `open -a Simulator`: that is a name lookup, and Xcode 27 ships no app by that name (measured
+    /// 2026-09-19, *"Unable to find application named 'Simulator'"*, which took the whole visionOS UI
+    /// lane down).
     ///
-    /// Announces which app it opened, so a CI log says what it started rather than leaving it to be
-    /// inferred from the runner's Xcode pin.
-    static func openSimulatorHost() throws {
-        let developerDirectory = try Shell.run("xcrun", ["xcode-select", "-p"], echo: false, stream: false)
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        let host = try SimulatorHostApp.resolve(developerDirectory: developerDirectory)
-        try Shell.run("open", host.openArguments, echo: false)
-        print("✓ simulator host GUI: \(host.displayName) — \(host.applicationPath)")
+    /// The directory arrives from the branch's `mise.toml` pin rather than from an `xcode-select -p`
+    /// read here: on a host with two Xcodes the GUI has to belong to the same Xcode the `xcodebuild`
+    /// and the `simctl` of this run belong to, and only one determined value gives that. Announces
+    /// the app, its path AND the pin, so a CI log says which Xcode started it instead of leaving it
+    /// to be inferred from the runner's global selection.
+    static func openSimulatorHost(developerDirectory: DeveloperDirectory) throws {
+        let host = try SimulatorHostApp.resolve(developerDirectory: developerDirectory.path)
+        try Shell.run("open",
+                      host.openArguments,
+                      environment: developerDirectory.environmentOverride,
+                      echo: false)
+        print("""
+        ✓ simulator host GUI: \(host.displayName) — \(host.applicationPath) \
+        (\(developerDirectory.attribution))
+        """)
     }
 
     /// Build the scheme for the platform's canonical destination (skippable for a relaunch-only pass).
@@ -99,6 +118,7 @@ struct AppRunFlow {
                                          scheme: scheme,
                                          destination: destination
                                      ),
+                                     environment: developerDirectory.environmentOverride,
                                      echo: false)
         guard let dir = AppLocator.builtProductsDir(fromBuildSettings: settings) else {
             throw AppLocatorError.noBuiltProductsDir
@@ -115,16 +135,25 @@ struct AppRunFlow {
         guard let simulatorUDID else {
             throw ValidationError("\(platform.rawValue) has no simulator — nothing to boot")
         }
-        _ = try? Shell.run("xcrun", ["simctl", "boot", simulatorUDID], echo: false)
-        try Self.openSimulatorHost()
+        _ = try? Shell.run("xcrun",
+                           ["simctl", "boot", simulatorUDID],
+                           environment: developerDirectory.environmentOverride,
+                           echo: false)
+        try Self.openSimulatorHost(developerDirectory: developerDirectory)
         return simulatorUDID
     }
 
     /// Install the app on `udid`, terminate any running instance, and launch with `launchArguments`.
     func installAndLaunch(udid: String, app: URL, bundleID: String, launchArguments: [String]) throws {
-        try Shell.run("xcrun", ["simctl", "install", udid, app.path])
-        _ = try? Shell.run("xcrun", ["simctl", "terminate", udid, bundleID], echo: false)
-        try Shell.run("xcrun", ["simctl", "launch", udid, bundleID] + launchArguments)
+        let toolchain = developerDirectory.environmentOverride
+        try Shell.run("xcrun", ["simctl", "install", udid, app.path], environment: toolchain)
+        _ = try? Shell.run("xcrun",
+                           ["simctl", "terminate", udid, bundleID],
+                           environment: toolchain,
+                           echo: false)
+        try Shell.run("xcrun",
+                      ["simctl", "launch", udid, bundleID] + launchArguments,
+                      environment: toolchain)
     }
 
     /// The launch bundle id: explicit wins, else the scheme's mise `[env]` variable.

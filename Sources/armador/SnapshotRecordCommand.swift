@@ -49,6 +49,10 @@ struct SnapshotRecordCommand: ParsableCommand {
     @Flag(name: .customLong("macos"), help: "Record/verify the module's macOS slice (ADR-0019).")
     var macOSSlice = false
 
+    // The record pass and the verify pass below cannot be rendered by two different Xcodes, and
+    // nothing here has to arrange that: both run in THIS process, under the one `DEVELOPER_DIR` the
+    // branch's pin put in the environment.
+
     /// The record/verify platform: iOS unless a slice flag picked another (ADR-0019).
     private var platform: Platform {
         visionOSSlice ? .visionOS : (macOSSlice ? .macOS : .iOS)

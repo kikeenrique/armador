@@ -31,7 +31,9 @@ struct BuildCommand: ParsableCommand {
 
     func run() throws {
         let layout = ReleaseLayout.fromEnvironment()
-        let environment = ProcessInfo.processInfo.environment
+        // `tuist xcodebuild` and the `simctl` behind the destination must be one Xcode's, which the
+        // branch's pin already guarantees — this reads it and says which.
+        let (_, environment) = try ToolchainEnvironment.resolve()
         // Create this worktree's own device if it isn't there yet (TASK-0025) and address it BY UDID
         // (TC-70) — a name-based -destination is ambiguous the moment two devices share the name.
         let destination = try SimulatorEnsure.destination(for: platform, environment: environment).destination

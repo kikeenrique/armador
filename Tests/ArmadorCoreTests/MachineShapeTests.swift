@@ -54,7 +54,7 @@ struct MachineShapeTests {
             "cores:         8 (4 performance)",
             "memory:        16 GB",
             "macOS:         26.0.1",
-            "DEVELOPER_DIR: not set (Xcode not probed — `xcode-select -p` is a shell-out)",
+            "DEVELOPER_DIR: not set (run under `mise run` / `mise exec`)",
             "--max-workers: none",
             "worker cap:    workers=4 (perf cores 4 → cap 4, RAM 16 GB → cap 4, override none)"
         ], "every fact gets its own line and the values line up")

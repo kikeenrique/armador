@@ -26,8 +26,12 @@ struct SimEnsureCommand: ParsableCommand {
     var platform: Platform
 
     func run() throws {
+        // Devices and runtimes are per-Xcode, so the `simctl` that lists and creates them must be
+        // the pinned Xcode's — otherwise a fresh worktree provisions its device under one Xcode and
+        // the suite then looks for it under another.
+        let (_, environment) = try ToolchainEnvironment.resolve()
         let udid = try SimulatorEnsure.udid(for: platform,
-                                            environment: ProcessInfo.processInfo.environment,
+                                            environment: environment,
                                             announceNoOp: true)
         if udid == nil {
             print("✓ \(platform.rawValue) has no simulator — nothing to ensure")

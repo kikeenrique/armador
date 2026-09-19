@@ -168,34 +168,38 @@ public enum DependencyReport {
 
     // MARK: Other pins (informational)
 
-    /// Informational rows with no automated "latest" source: the sim runtime pin (mise.toml) and the
-    /// CI Xcode pin (workflow). Callers pass file contents (nil if the file is absent).
-    public static func otherPins(miseTOML: String?, projectWorkflow: String?) -> [DependencyRow] {
-        var rows: [DependencyRow] = []
-        if let toml = miseTOML,
-           let match = toml.range(of: #"SIM_OS_VERSION.*default\(value='([^']+)'\)"#, options: .regularExpression) {
-            let line = String(toml[match])
-            if let value = line.range(of: #"'[\d.]+'"#, options: .regularExpression) {
-                rows.append(DependencyRow(
-                    name: "SIM_OS_VERSION (mise.toml)",
-                    current: line[value].trimmingCharacters(in: CharacterSet(charactersIn: "'")),
-                    latest: "-",
-                    outdated: nil,
-                    note: "sim runtime pin — check manually"
-                ))
-            }
+    /// Informational rows with no automated "latest" source: the TOOLCHAIN PINS, both of which live
+    /// in `mise.toml` `[env]` — `XCODE_VERSION` and `SIM_OS_VERSION`. Callers pass the file contents
+    /// (nil if it is absent).
+    ///
+    /// `XCODE_VERSION` used to be read out of a CI workflow, which was true while each workflow
+    /// carried its own literal. Since 2026-09-19 the branch pins it here and every lane derives from
+    /// it (`DEVELOPER_DIR`, `codemagic.yaml`'s `xcode:` key, both GitHub lanes), so the workflow is
+    /// no longer a source of truth to report — there is one place, and this reads it.
+    public static func otherPins(miseTOML: String?) -> [DependencyRow] {
+        guard let toml = miseTOML else {
+            return []
         }
-        if let workflow = projectWorkflow,
-           let match = workflow.range(of: #"XCODE_VERSION:\s*'([\d.]+)'"#, options: .regularExpression) {
-            let value = String(workflow[match]).components(separatedBy: "'")[1]
-            rows.append(DependencyRow(
-                name: "XCODE_VERSION (CI workflow)",
-                current: value,
+        let pins = [
+            (variable: "XCODE_VERSION", note: "Xcode pin — codemagic.yaml `xcode:` must match; `armador machine` checks"),
+            (variable: "SIM_OS_VERSION", note: "sim runtime pin — bump with XCODE_VERSION, re-record refs")
+        ]
+        return pins.compactMap { pin in
+            guard let match = toml.range(of: #"\#(pin.variable).*default\(value='([^']+)'\)"#,
+                                         options: .regularExpression) else {
+                return nil
+            }
+            let line = String(toml[match])
+            guard let value = line.range(of: #"'[\d.]+'"#, options: .regularExpression) else {
+                return nil
+            }
+            return DependencyRow(
+                name: "\(pin.variable) (mise.toml)",
+                current: line[value].trimmingCharacters(in: CharacterSet(charactersIn: "'")),
                 latest: "-",
                 outdated: nil,
-                note: "runner-image pin — check runner-images readme"
-            ))
+                note: pin.note
+            )
         }
-        return rows
     }
 }

@@ -169,7 +169,13 @@ struct TestCommand: ParsableCommand {
 
     func run() throws {
         let layout = ReleaseLayout.fromEnvironment()
-        let environment = ProcessInfo.processInfo.environment
+        // The Xcode comes first of everything: `xcodebuild`, the `simctl` behind the destination and
+        // `xcresulttool` are all one toolchain's because the branch pins it in mise.toml [env] and
+        // every child inherits it. Printed as the first banner line, beside the machine shape — which
+        // Xcode rendered a lane is as much a fact about the run as which VM did. (The pin itself is
+        // VERIFIED against what that Xcode reports by `armador machine`, the preamble step both CI
+        // services run before this one.)
+        let (_, environment) = try ToolchainEnvironment.resolve()
         // Create this worktree's own device if it isn't there yet (TASK-0025) and address it BY UDID
         // (TC-70) — a name-based -destination is ambiguous the moment two devices share the name, and
         // xcodebuild then refuses to start before a single test runs.

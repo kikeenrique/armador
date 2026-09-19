@@ -37,6 +37,10 @@ struct SimRestartCoreCommand: ParsableCommand {
     var settle: Double = 3
 
     func run() throws {
+        // CoreSimulatorService is host-wide, but the `xcrun simctl shutdown all` that precedes the
+        // kills is not: it shuts down the devices of whichever Xcode issues it. The branch's pin is
+        // read here too, so the world that comes back up is the world the suite boots into.
+        _ = try ToolchainEnvironment.resolve()
         let plan = SimulatorHostResetPlan(settleSeconds: settle)
         for step in plan.steps {
             let result = Result {

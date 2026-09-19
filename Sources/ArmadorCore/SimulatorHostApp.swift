@@ -27,7 +27,8 @@
 //  application named 'Simulator'"*, taking `armador sim-prep visionos` — and therefore the whole visionOS
 //  UI lane — down before a single test ran.
 //
-//  Resolution is by PATH under the SELECTED developer directory, never by name: `open -a Simulator` is a
+//  Resolution is by PATH under the PINNED developer directory (``DeveloperDirectory`` — `DEVELOPER_DIR`,
+//  derived in `mise.toml` `[env]` from the branch's `XCODE_VERSION`), never by name: `open -a Simulator` is a
 //  Launch Services name lookup over every installed app, so on a host with two Xcodes it can open the GUI
 //  of the Xcode that is NOT selected, and on a 27-only host it finds nothing at all. Pure: the developer
 //  directory and a file-exists probe come in, the decision comes out, so both generations are covered by
@@ -100,7 +101,9 @@ public struct SimulatorHostApp: Sendable, Equatable {
             .path
     }
 
-    /// Resolve the simulator host GUI belonging to `developerDirectory` — the `xcode-select -p` output.
+    /// Resolve the simulator host GUI belonging to `developerDirectory` — the path a
+    /// ``DeveloperDirectory`` resolved, NOT a fresh `xcode-select -p` read: the GUI must belong to
+    /// the same Xcode as this run's `xcodebuild` and `simctl`.
     ///
     /// `Simulator.app` wins when both exist, so a host that still has Xcode 26 selected behaves exactly
     /// as it did before this type existed.

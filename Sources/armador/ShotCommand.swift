@@ -49,10 +49,13 @@ struct ShotCommand: ParsableCommand {
     var launchArguments: [String] = []
 
     func run() throws {
+        // One Xcode for the build, the boot, the GUI, the install and the `simctl io` capture.
+        let (developerDirectory, environment) = try ToolchainEnvironment.resolve()
         let flow = try AppRunFlow.make(platform: platform,
                                        scheme: scheme,
                                        layout: ReleaseLayout.fromEnvironment(),
-                                       environment: ProcessInfo.processInfo.environment)
+                                       environment: environment,
+                                       developerDirectory: developerDirectory)
         let bundleID = try flow.bundleID(explicit: bundleId)
 
         if !noBuild {

@@ -67,7 +67,7 @@ struct SimulatorHostAppTests {
         #expect(host.kind == .simulator)
     }
 
-    @Test("neither app present fails naming BOTH paths and the selected Xcode")
+    @Test("neither app present fails naming BOTH paths, the Xcode, and where the pin lives")
     func neitherAppPresent() {
         // Given: a developer directory with no host GUI at all (e.g. Command Line Tools selected).
         let developerDirectory = "/Library/Developer/CommandLineTools"
@@ -85,7 +85,9 @@ struct SimulatorHostAppTests {
         #expect(error.description.contains("Simulator.app"))
         #expect(error.description.contains("DeviceHub.app"))
         #expect(error.description.contains(developerDirectory))
-        #expect(error.description.contains("xcode-select"))
+        // And the ONE place the Xcode is pinned — never `xcode-select -s`, which would send the
+        // reader to a machine-wide global that no longer decides anything here.
+        #expect(error.description.contains("mise.toml [env] XCODE_VERSION"))
     }
 
     @Test("the app is opened BY PATH — a name lookup is what broke on an Xcode 27-only host")

@@ -35,10 +35,14 @@ struct RunCommand: ParsableCommand {
     var launchArguments: [String] = []
 
     func run() throws {
+        // One Xcode for the build, the boot, the GUI and the install — the branch's pin, read before
+        // the first child is spawned.
+        let (developerDirectory, environment) = try ToolchainEnvironment.resolve()
         let flow = try AppRunFlow.make(platform: platform,
                                        scheme: scheme,
                                        layout: ReleaseLayout.fromEnvironment(),
-                                       environment: ProcessInfo.processInfo.environment)
+                                       environment: environment,
+                                       developerDirectory: developerDirectory)
 
         print("▶ building \(scheme) for \(platform.rawValue)…")
         try flow.build()
