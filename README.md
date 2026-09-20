@@ -27,9 +27,11 @@ shipowner who fits out a ship and sends it off. The package directs Apple's mach
   `test <platform> [scheme] [--label L] [xcodebuild args…]`,
   `snapshot-record <Module> [--visionos|--macos]` (record missing refs on that slice — ADR-0019 T3.6:
   always the host-less `ExampleApp-Snapshot` scheme scoped by `-only-testing`), `run` / `shot` /
-  `sim-erase` / `sim-prep` (boot the pinned sim GUI-open + pre-grant privacy — the visionOS UITest
-  precondition) / `sim-restart-core` (restart the HOST CoreSimulator world — the TC-34 drawable-starvation
-  reset the device erase cannot do; no platform argument, there is one world per host), and the delivery
+  `sim-erase` / `sim-prep` (boot the pinned sim **headless**, via `simctl` — armador opens no simulator
+  GUI (2026-09-19) — and pre-grant privacy, the visionOS UITest precondition) / `sim-restart-core`
+  (`simctl shutdown all` + a graceful CoreSimulatorService stop — the TC-34 drawable-starvation
+  mitigation the device erase cannot do, never measured to help, and it quits no GUI; no platform
+  argument, there is one world per host), and the delivery
   subcommands `version`, `archive`, `export`, `validate`, `retain`,
   `upload`, `status`, plus the `release-all` / `upload-all` orchestrators.
 
