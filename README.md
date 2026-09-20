@@ -5,8 +5,28 @@ Standalone Swift package: the single entry point for project tooling
 run/screenshot, and visionOS-XCUITest families, plus the local-first TestFlight delivery pipeline
 ([ADR-0020](../../../documentation/decisions/0020-testflight-delivery-architecture.md)). The migration
 is complete: `mise/lib/` is gone and every platform task shims this CLI. Decoupled from the Tuist app
-graph, built with `swift build`. Invoked by thin `mise` task shims — you normally run the
-`mise run …` tasks, not this binary directly.
+graph. Invoked by thin `mise` task shims — you normally run the `mise run …` tasks, not this binary
+directly.
+
+## How it is built and invoked
+
+`armador` is a **command on PATH**, built by `mise install` (2026-09-20). It is a dependency of the repo
+that merely lives inside it, so the repo's `mise.toml` builds it where mise installs dependencies:
+
+```toml
+[hooks]
+postinstall = "swift build -c release --package-path Projects/tools/Armador"
+```
+
+and `[env]`'s `_.path` puts `Projects/tools/Armador/.build/release` on PATH. All 27 task shims therefore
+call `armador <cmd> "$@"`. The former `swift run --package-path Projects/tools/Armador armador <cmd>`
+form is gone: SwiftPM re-resolved and re-checked the package on every call (measured 2.1 s warm, 6.6 s
+cold, per invocation) and the first task of any lane silently compiled the tool. `mise install` is the
+bootstrap — in a fresh checkout, a task run before it fails with `command not found: armador`.
+`.build/` is gitignored; the binary is never committed. Rationale, including why mise's `spm:` backend
+cannot be used (it takes no local path):
+[`reference/commands.md`](../../../documentation/reference/commands.md) § *armador is installed by
+`mise install`*.
 
 *Armador* — Spanish for the playmaker ("repartidor de juego") who assembles the play, and the
 shipowner who fits out a ship and sends it off. The package directs Apple's machinery
