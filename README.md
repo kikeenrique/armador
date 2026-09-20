@@ -57,7 +57,8 @@ shipowner who fits out a ship and sends it off. The package directs Apple's mach
   GUI (2026-09-19) — and pre-grant privacy, the visionOS UITest precondition) / `sim-restart-core`
   (`simctl shutdown all` + a graceful CoreSimulatorService stop — the TC-34 drawable-starvation
   mitigation the device erase cannot do, never measured to help, and it quits no GUI; no platform
-  argument, there is one world per host), `xcode-locate <version>` (READ-ONLY: the developer directory
+  argument, there is one world per host. **Hand-run only since 2026-09-20**: no task and no CI lane
+  calls it), `xcode-locate <version>` (READ-ONLY: the developer directory
   of the Xcode with EXACTLY that version; stdout is the path and nothing else),
   `xcode-pin` (WRITE: resolve `XCODE_VERSION` through that same locator and store
   `DEVELOPER_DIR=<path>` in the untracked `.env.local` — called by `mise.toml` `[hooks] postinstall`,

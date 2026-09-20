@@ -8,9 +8,11 @@
 //  The command sequence behind `armador sim-restart-core` (TC-34): restarting the HOST-side simulator
 //  world, on the theory that it is where the RealityKit drawable-starvation state accumulates —
 //  `simctl erase` clears the device image and demonstrably does NOT clear the stall (gotchas § "Orbit is
-//  dead" … DRAWABLE STALL). The reset itself has never been measured to help either: it is a MITIGATION
-//  under suspicion, kept until TC-34's dates are checked against the host's `backboardd` crash reports
-//  (the owner suspects the stall may share the `coreaudiod` cause). Pure and unit-testable: the order, the
+//  dead" … DRAWABLE STALL). The reset itself has never been measured to help either, and on 2026-09-20 the
+//  documentary check that would have given it a case came back empty — the host retains only ~7 days of
+//  `backboardd*.ips` reports and every dated TC-34 stall is from August — so it left every CI lane and
+//  `mise/tasks/test-uitests`, and is now a HAND-RUN reset only. The plan stays because the command stays.
+//  Pure and unit-testable: the order, the
 //  graceful signals and the tolerate-failure flags are the whole contract, so they're asserted here rather
 //  than only in a live run nobody can reproduce on CI.
 //

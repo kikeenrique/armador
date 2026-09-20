@@ -10,8 +10,10 @@
 //  COMPLEMENTS `sim-erase`, it does not replace it: erase clears the DEVICE image (app/TCC state), this
 //  restarts the host service on the theory that the drawable-starvation state of TC-34 accumulates there —
 //  measured, `simctl erase` leaves a stalled surface stalled (gotchas § "Orbit is dead" … DRAWABLE STALL);
-//  that this restart HELPS has never been measured, so it is a mitigation kept under suspicion until
-//  TC-34's dates are checked against the host's `backboardd` crash reports.
+//  that this restart HELPS has never been measured, and the documentary check that would have settled it
+//  found nothing to check (2026-09-20: only ~7 days of `backboardd*.ips` are retained, every dated TC-34
+//  stall is from August). So NO lane runs it any more — not a CI step on either service, not a mise task.
+//  Run it BY HAND before a 3D run you intend to trust; putting it back in a lane needs a measurement.
 //
 //  It quits NO GUI (2026-09-20): armador opens no simulator host GUI, so it has none of its own to close,
 //  and a human's open Simulator.app or Device Hub is not its business. It also cannot fix a host
