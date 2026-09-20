@@ -15,8 +15,12 @@ that merely lives inside it, so the repo's `mise.toml` builds it where mise inst
 
 ```toml
 [hooks]
-postinstall = "swift build -c release --package-path Projects/tools/Armador"
+postinstall = "swift build -c release --package-path Projects/tools/Armador && Projects/tools/Armador/.build/release/armador xcode-pin"
 ```
+
+The hook's second half pins the toolchain with the binary it just built: `armador xcode-pin` resolves
+`XCODE_VERSION` and writes `DEVELOPER_DIR` into the untracked `.env.local` (see `xcode-pin` under
+*Layout* below), so the pin is derived once per `mise install` rather than on every mise invocation.
 
 and `[env]`'s `_.path` puts `Projects/tools/Armador/.build/release` on PATH. All 27 task shims therefore
 call `armador <cmd> "$@"`. The former `swift run --package-path Projects/tools/Armador armador <cmd>`
@@ -82,8 +86,15 @@ so the mise tasks map 1:1 to the CLI subcommands.
 ## Test
 
 ```
-swift test --package-path Projects/tools/Armador
+mise run test-armador   # the task: swift test + xcsift, with the scratch path below
 ```
+
+Run it through the task. The raw form needs `--scratch-path Projects/tools/Armador/.build/tests`: SwiftPM
+shares one scratch tree between configurations, so a DEBUG `swift test` in `.build` invalidates the
+RELEASE products `mise install`'s hook builds, and the next install pays a ~100 s rebuild instead of
+~0.6 s (measured 2026-09-20 —
+[`reference/gotchas.md`](../../../documentation/reference/gotchas.md) § *A debug `swift test` in
+armador's shared `.build` invalidates the release binary*).
 
 `ReleaseCore` is fully unit-tested (Swift Testing). The `Process`-invoking subcommands drive
 `tuist`/`xcodebuild`/`altool`/`gh` and are exercised by a real end-to-end release run — they need signing
