@@ -41,8 +41,9 @@ shipowner who fits out a ship and sends it off. The package directs Apple's mach
 - **`ArmadorCore`** — pure, unit-tested logic for the migrated task families: `BuildDestination` /
   `BuildInvocation` (build), `TestInvocation` / `WorkerCap` / `ReplayForwarding` /
   `TestResultsSummary` (test), `SimulatorList` / `AppLocator` (run/shot), `SimulatorHostResetPlan`
-  (the sim-restart-core sequence), `DeveloperDirectory` (the REQUIRED `DEVELOPER_DIR` preamble) and
-  `XcodeInstallations` (the locator that DERIVES it from the `XCODE_VERSION` pin).
+  (the sim-restart-core sequence), `DeveloperDirectory` (the REQUIRED `DEVELOPER_DIR` preamble),
+  `XcodeInstallations` (the locator that DERIVES it from the `XCODE_VERSION` pin) and `EnvLocalPin`
+  (the minimal, idempotent `.env.local` rewrite that stores the result).
   Reads the mise `[env]` single source of truth (DEST_* / SIM_* / *_BUNDLE_ID).
 - **`armador`** — the `swift-argument-parser` executable: `build <platform> [scheme]`,
   `test <platform> [scheme] [--label L] [xcodebuild args…]`,
@@ -52,10 +53,14 @@ shipowner who fits out a ship and sends it off. The package directs Apple's mach
   GUI (2026-09-19) — and pre-grant privacy, the visionOS UITest precondition) / `sim-restart-core`
   (`simctl shutdown all` + a graceful CoreSimulatorService stop — the TC-34 drawable-starvation
   mitigation the device erase cannot do, never measured to help, and it quits no GUI; no platform
-  argument, there is one world per host), `xcode-locate <version>` (the developer directory of the
-  Xcode with EXACTLY that version — called by `mise.toml` `[env]` to derive `DEVELOPER_DIR` from the
-  `XCODE_VERSION` pin; stdout is the path and nothing else, and it is the one subcommand that does not
-  require `DEVELOPER_DIR`, since it produces it), and the delivery
+  argument, there is one world per host), `xcode-locate <version>` (READ-ONLY: the developer directory
+  of the Xcode with EXACTLY that version; stdout is the path and nothing else),
+  `xcode-pin` (WRITE: resolve `XCODE_VERSION` through that same locator and store
+  `DEVELOPER_DIR=<path>` in the untracked `.env.local` — called by `mise.toml` `[hooks] postinstall`,
+  so the pin is derived ONCE per `mise install` rather than on every mise invocation; the rewrite
+  replaces an existing uncommented assignment in place, appends one when there is none, creates the
+  file when missing, and leaves every other byte alone). Those two are the only subcommands that do
+  not require `DEVELOPER_DIR`, since they produce it. Plus the delivery
   subcommands `version`, `archive`, `export`, `validate`, `retain`,
   `upload`, `status`, plus the `release-all` / `upload-all` orchestrators.
 

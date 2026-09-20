@@ -13,7 +13,8 @@ import Foundation
 /// Both cases point at the ONE place the version is pinned. armador chooses no Xcode and has no
 /// fallback to offer, so the message says where the value comes from rather than how to override it.
 public enum DeveloperDirectoryError: Error, CustomStringConvertible, Equatable {
-    /// `DEVELOPER_DIR` is missing or empty — almost always "this was run outside `mise`".
+    /// `DEVELOPER_DIR` is missing or empty — either "this was run outside `mise`", or a checkout
+    /// whose `.env.local` has not been written yet because `mise install` has not run in it.
     case notSet
 
     /// It names a path with no `usr/bin/xcodebuild` under it, so it is not a toolchain: a stale
@@ -30,9 +31,9 @@ public enum DeveloperDirectoryError: Error, CustomStringConvertible, Equatable {
         switch self {
         case .notSet:
             """
-            \(DeveloperDirectory.variableName) is not set — armador runs under `mise run` / \
-            `mise exec`, which derives it from \(DeveloperDirectory.versionVariableName) in \
-            mise.toml [env] (`armador xcode-locate`). \(Self.thePinIsTheContract)
+            \(DeveloperDirectory.variableName) is not set — run `mise install`, whose postinstall \
+            hook writes it into .env.local via `armador xcode-pin`, and run armador under \
+            `mise run` / `mise exec` so that file is loaded. \(Self.thePinIsTheContract)
             """
         case let .notADeveloperDirectory(path, probedPath):
             """
