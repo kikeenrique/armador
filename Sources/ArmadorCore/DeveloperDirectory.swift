@@ -81,7 +81,8 @@ public struct DeveloperDirectory: Sendable, Equatable {
     /// Normalise a raw value: whitespace and newlines trimmed, trailing slashes dropped, and a
     /// `…/Xcode.app` BUNDLE path given the `Contents/Developer` it is missing.
     ///
-    /// > Important: a leading `~` is **not** expanded. The locator behind `[env]` emits an absolute
+    /// > Important: a leading `~` is **not** expanded. The locator behind `[env]`
+    /// > (``XcodeInstallations``, run as `armador xcode-locate`) emits an absolute
     /// > path, so a `~` here came from something hand-set; it is passed through unchanged so the
     /// > error names the literal value that failed rather than a guess about what it meant.
     ///

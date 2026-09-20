@@ -32,7 +32,7 @@ public enum DeveloperDirectoryError: Error, CustomStringConvertible, Equatable {
             """
             \(DeveloperDirectory.variableName) is not set — armador runs under `mise run` / \
             `mise exec`, which derives it from \(DeveloperDirectory.versionVariableName) in \
-            mise.toml [env] (scripts/xcode-locate.sh). \(Self.thePinIsTheContract)
+            mise.toml [env] (`armador xcode-locate`). \(Self.thePinIsTheContract)
             """
         case let .notADeveloperDirectory(path, probedPath):
             """
