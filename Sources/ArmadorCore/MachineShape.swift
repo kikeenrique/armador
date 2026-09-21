@@ -37,11 +37,13 @@ public struct MachineShape: Sendable, Codable, Equatable {
     public let physicalMemoryGB: Int
     /// Host OS version as `major.minor.patch`, e.g. `26.0.1`.
     public let operatingSystemVersion: String
-    /// `DEVELOPER_DIR` when the environment sets it, else `nil`.
+    /// `DEVELOPER_DIR` when the environment sets it, else `nil`. Under `mise run` it is always set:
+    /// `mise.toml` `[env]` derives it from the branch's `XCODE_VERSION` pin.
     ///
-    /// > Important: the Xcode in use is deliberately NOT probed. `xcode-select -p` is a shell-out and
-    /// > this command must stay a cheap read of the host, so an unset `DEVELOPER_DIR` is reported as
-    /// > "not set" rather than resolved.
+    /// > Important: the SHAPE stays a pure in-process read — nothing here shells out, so an absent
+    /// > variable is reported as "not set" rather than resolved. Whether the pin and the toolchain
+    /// > that answers AGREE is a separate question, asked by `armador machine`'s pin check
+    /// > (``ToolchainPinCheck``) right after this report is printed.
     public let developerDirectory: String?
     /// The worker cap for a simulator lane, together with the inputs it was computed from.
     public let workerCap: WorkerCap.Resolution
@@ -60,7 +62,7 @@ public struct MachineShape: Sendable, Codable, Equatable {
             ("cores", "\(totalCores) (\(performanceCores) performance)"),
             ("memory", "\(physicalMemoryGB) GB"),
             ("macOS", operatingSystemVersion),
-            ("DEVELOPER_DIR", developerDirectory ?? "not set (Xcode not probed — `xcode-select -p` is a shell-out)"),
+            ("DEVELOPER_DIR", developerDirectory ?? "not set (run under `mise run` / `mise exec`)"),
             ("--max-workers", workerCap.override.map(String.init) ?? "none"),
             ("worker cap", workerSummary)
         ]

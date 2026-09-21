@@ -63,8 +63,13 @@ public struct HostDiagnosticsPlan: Sendable, Equatable {
     public static let captureTimeout: TimeInterval = 20
 
     /// Process names worth keeping out of a full `ps` listing.
+    ///
+    /// Both simulator host GUIs are listed: `Simulator` up to Xcode 26, `DeviceHub` from 27. armador
+    /// opens neither (it boots headless through `simctl`, 2026-09-19), but a human's own open GUI holds
+    /// the render server — a capture that named only the old one would drop the very process to blame.
     public static let processKeywords = [
-        "xcodebuild", "xctest", "Simulator", "testmanagerd", "launchd_sim", "CoreSimulator", "SurfBoard"
+        "xcodebuild", "xctest", "Simulator", "DeviceHub", "testmanagerd", "launchd_sim", "CoreSimulator",
+        "SurfBoard"
     ]
 
     /// The booted devices of the DEFAULT set — what `armador run`/`shot` and a developer's Simulator

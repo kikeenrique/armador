@@ -12,6 +12,10 @@
 //  documentation/reference/gotchas.md § visionOS. `--no-build` reuses the last build+install for a
 //  second capture of the same binary (e.g. detail screen then 3D volume).
 //
+//  No simulator GUI is opened (2026-09-19): `simctl io … screenshot` reads the device's framebuffer,
+//  so the capture needs no window on screen. A human who wants to watch opens Device Hub themselves
+//  (Xcode ▸ Open Developer Tool ▸ Device Hub).
+//
 
 import ArgumentParser
 import ArmadorCore
@@ -21,7 +25,7 @@ import ReleaseCore
 struct ShotCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "shot",
-        abstract: "Build, launch, settle, and screenshot the simulator's composited scene to a PNG."
+        abstract: "Build, launch, settle, and screenshot the headless simulator's composited scene to a PNG (no GUI needed)."
     )
 
     @Argument(help: "Platform to shoot on: ios | visionos (macOS has no simulator).")
@@ -49,10 +53,13 @@ struct ShotCommand: ParsableCommand {
     var launchArguments: [String] = []
 
     func run() throws {
+        // One Xcode for the build, the boot, the install and the `simctl io` capture.
+        let (developerDirectory, environment) = try ToolchainEnvironment.resolve()
         let flow = try AppRunFlow.make(platform: platform,
                                        scheme: scheme,
                                        layout: ReleaseLayout.fromEnvironment(),
-                                       environment: ProcessInfo.processInfo.environment)
+                                       environment: environment,
+                                       developerDirectory: developerDirectory)
         let bundleID = try flow.bundleID(explicit: bundleId)
 
         if !noBuild {

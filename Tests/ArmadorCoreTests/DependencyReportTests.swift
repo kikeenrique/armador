@@ -95,15 +95,23 @@ struct DependencyReportTests {
 
     // MARK: other pins
 
-    @Test("other pins pull the sim runtime and CI Xcode version")
+    @Test("other pins read BOTH toolchain versions out of mise.toml, the one place they live")
     func otherPins() {
-        let toml = "SIM_OS_VERSION = \"{{ env.SIM_OS_VERSION | default(value='26.5') }}\""
-        let workflow = "env:\n  XCODE_VERSION: '26.5'"
-        let rows = DependencyReport.otherPins(miseTOML: toml, projectWorkflow: workflow)
-        #expect(rows.map(\.name) == ["SIM_OS_VERSION (mise.toml)", "XCODE_VERSION (CI workflow)"])
-        #expect(rows[0].current == "26.5")
+        // Given: the `[env]` block's two toolchain pins, in the template shape mise.toml writes them.
+        let toml = """
+        XCODE_VERSION = "{{ env.XCODE_VERSION | default(value='26.6') }}"
+        SIM_OS_VERSION = "{{ env.SIM_OS_VERSION | default(value='26.5') }}"
+        """
+
+        // When: the informational pin rows are built.
+        let rows = DependencyReport.otherPins(miseTOML: toml)
+
+        // Then: the Xcode pin first, then the runtime — and no workflow is consulted, because since
+        // 2026-09-19 no workflow carries an XCODE_VERSION literal to disagree with this one.
+        #expect(rows.map(\.name) == ["XCODE_VERSION (mise.toml)", "SIM_OS_VERSION (mise.toml)"])
+        #expect(rows[0].current == "26.6")
         #expect(rows[1].current == "26.5")
-        #expect(DependencyReport.otherPins(miseTOML: nil, projectWorkflow: nil).isEmpty)
+        #expect(DependencyReport.otherPins(miseTOML: nil).isEmpty)
     }
 
     // MARK: rendering

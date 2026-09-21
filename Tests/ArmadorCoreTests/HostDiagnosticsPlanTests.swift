@@ -195,6 +195,24 @@ struct HostDiagnosticsPlanTests {
         #expect(!lines.contains { $0.contains("ps -Ao") })
     }
 
+    @Test("the ps listing keeps Device Hub too — Xcode 27's simulator host GUI")
+    func deviceHubIsKept() {
+        // Given: a listing from a host on Xcode 27, where no process is named `Simulator`.
+        let output = """
+          PID  PPID  PGID STAT     ELAPSED COMMAND
+          511     1   511 S       01:02:03 /Applications/Xcode-27.0.0.app/…/DeviceHub.app/Contents/MacOS/DeviceHub
+          931     1   931 S       00:31:00 /usr/sbin/cupsd -l
+        """
+
+        // When: the plan filters it.
+        let lines = HostDiagnosticsPlan.relevantProcessLines(from: output)
+
+        // Then: the GUI holding the render server survives the filter; the unrelated daemon does not.
+        #expect(lines.count == 2)
+        #expect(lines.contains { $0.contains("DeviceHub") })
+        #expect(!lines.contains { $0.contains("cupsd") })
+    }
+
     @Test("an empty ps listing yields nothing rather than a crash")
     func emptyProcessListing() {
         // Given/When/Then: the collector runs on a host that is already misbehaving; it must not throw.
