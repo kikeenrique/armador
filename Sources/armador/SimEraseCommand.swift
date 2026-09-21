@@ -29,7 +29,9 @@ struct SimEraseCommand: ParsableCommand {
     var platform: Platform
 
     func run() throws {
-        let environment = ProcessInfo.processInfo.environment
+        // Same reason as `sim-ensure`: the device belongs to an Xcode's CoreSimulator world, so the
+        // erase has to be issued by the Xcode the suite will run on.
+        let (_, environment) = try ToolchainEnvironment.resolve()
         let target = try SimulatorList.target(for: platform, environment: environment)
         guard let udid = try SimulatorEnsure.udid(for: platform, environment: environment) else {
             throw ValidationError("\(platform.rawValue) has no simulator — nothing to erase")

@@ -120,10 +120,11 @@ struct TestCommand: ParsableCommand {
             help: "Record Replay HAR fixtures: none | once | rewrite. Sets the tool's variable internally.")
     var recordReplays: ReplayRecordMode?
 
-    /// The visionOS XCUITest suites need this: parallel testing runs on a HEADLESS clone of the
-    /// destination device, and the visionOS test runner only bootstraps against a rendered display
-    /// (see reference/gotchas.md § visionOS XCUITest) — the clone dies with "Test crashed with signal
-    /// kill … never finished bootstrapping". Direct-on-device (no clone) is how the pre-ADR-0022
+    /// The visionOS XCUITest suites need this: parallel testing runs on a CLONE of the destination
+    /// device, and the clone dies with "Test crashed with signal kill … never finished bootstrapping"
+    /// (see reference/gotchas.md § visionOS XCUITest). What about a clone breaks it was never isolated
+    /// — armador opens no simulator GUI at all since 2026-09-19, so "it needs a rendered display" is
+    /// not the standing explanation (TC-78). Direct-on-device (no clone) is how the pre-ADR-0022
     /// `run_uitest_visionos` / `armador uitest` always ran them.
     @Flag(name: .customLong("no-parallel"), help: "Test directly on the destination device (no simulator clones).")
     var noParallel: Bool = false
@@ -169,7 +170,13 @@ struct TestCommand: ParsableCommand {
 
     func run() throws {
         let layout = ReleaseLayout.fromEnvironment()
-        let environment = ProcessInfo.processInfo.environment
+        // The Xcode comes first of everything: `xcodebuild`, the `simctl` behind the destination and
+        // `xcresulttool` are all one toolchain's because the branch pins it in mise.toml [env] and
+        // every child inherits it. Printed as the first banner line, beside the machine shape — which
+        // Xcode rendered a lane is as much a fact about the run as which VM did. (The pin itself is
+        // VERIFIED against what that Xcode reports by `armador machine`, the preamble step both CI
+        // services run before this one.)
+        let (_, environment) = try ToolchainEnvironment.resolve()
         // Create this worktree's own device if it isn't there yet (TASK-0025) and address it BY UDID
         // (TC-70) — a name-based -destination is ambiguous the moment two devices share the name, and
         // xcodebuild then refuses to start before a single test runs.

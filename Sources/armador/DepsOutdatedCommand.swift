@@ -161,9 +161,10 @@ struct DepsOutdatedCommand: ParsableCommand {
     // MARK: Section 4 — other pins
 
     private func otherPins(root: String) -> [DependencyRow] {
+        // One file, because there is one place the toolchain is pinned (mise.toml [env]) since
+        // 2026-09-19 — the workflows carry no XCODE_VERSION literal any more.
         DependencyReport.otherPins(
-            miseTOML: try? String(contentsOfFile: "\(root)/mise.toml", encoding: .utf8),
-            projectWorkflow: try? String(contentsOfFile: "\(root)/.github/workflows/project.yml", encoding: .utf8)
+            miseTOML: try? String(contentsOfFile: "\(root)/mise.toml", encoding: .utf8)
         )
     }
 }

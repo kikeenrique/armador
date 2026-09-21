@@ -5,8 +5,32 @@ Standalone Swift package: the single entry point for project tooling
 run/screenshot, and visionOS-XCUITest families, plus the local-first TestFlight delivery pipeline
 ([ADR-0020](../../../documentation/decisions/0020-testflight-delivery-architecture.md)). The migration
 is complete: `mise/lib/` is gone and every platform task shims this CLI. Decoupled from the Tuist app
-graph, built with `swift build`. Invoked by thin `mise` task shims — you normally run the
-`mise run …` tasks, not this binary directly.
+graph. Invoked by thin `mise` task shims — you normally run the `mise run …` tasks, not this binary
+directly.
+
+## How it is built and invoked
+
+`armador` is a **command on PATH**, built by `mise install` (2026-09-20). It is a dependency of the repo
+that merely lives inside it, so the repo's `mise.toml` builds it where mise installs dependencies:
+
+```toml
+[hooks]
+postinstall = "swift build -c release --package-path Projects/tools/Armador && Projects/tools/Armador/.build/release/armador xcode-pin"
+```
+
+The hook's second half pins the toolchain with the binary it just built: `armador xcode-pin` resolves
+`XCODE_VERSION` and writes `DEVELOPER_DIR` into the untracked `.env.local` (see `xcode-pin` under
+*Layout* below), so the pin is derived once per `mise install` rather than on every mise invocation.
+
+and `[env]`'s `_.path` puts `Projects/tools/Armador/.build/release` on PATH. All 27 task shims therefore
+call `armador <cmd> "$@"`. The former `swift run --package-path Projects/tools/Armador armador <cmd>`
+form is gone: SwiftPM re-resolved and re-checked the package on every call (measured 2.1 s warm, 6.6 s
+cold, per invocation) and the first task of any lane silently compiled the tool. `mise install` is the
+bootstrap — in a fresh checkout, a task run before it fails with `command not found: armador`.
+`.build/` is gitignored; the binary is never committed. Rationale, including why mise's `spm:` backend
+cannot be used (it takes no local path):
+[`reference/commands.md`](../../../documentation/reference/commands.md) § *armador is installed by
+`mise install`*.
 
 *Armador* — Spanish for the playmaker ("repartidor de juego") who assembles the play, and the
 shipowner who fits out a ship and sends it off. The package directs Apple's machinery
@@ -21,15 +45,27 @@ shipowner who fits out a ship and sends it off. The package directs Apple's mach
 - **`ArmadorCore`** — pure, unit-tested logic for the migrated task families: `BuildDestination` /
   `BuildInvocation` (build), `TestInvocation` / `WorkerCap` / `ReplayForwarding` /
   `TestResultsSummary` (test), `SimulatorList` / `AppLocator` (run/shot), `SimulatorHostResetPlan`
-  (the sim-restart-core sequence).
+  (the sim-restart-core sequence), `DeveloperDirectory` (the REQUIRED `DEVELOPER_DIR` preamble),
+  `XcodeInstallations` (the locator that DERIVES it from the `XCODE_VERSION` pin) and `EnvLocalPin`
+  (the minimal, idempotent `.env.local` rewrite that stores the result).
   Reads the mise `[env]` single source of truth (DEST_* / SIM_* / *_BUNDLE_ID).
 - **`armador`** — the `swift-argument-parser` executable: `build <platform> [scheme]`,
   `test <platform> [scheme] [--label L] [xcodebuild args…]`,
   `snapshot-record <Module> [--visionos|--macos]` (record missing refs on that slice — ADR-0019 T3.6:
   always the host-less `ExampleApp-Snapshot` scheme scoped by `-only-testing`), `run` / `shot` /
-  `sim-erase` / `sim-prep` (boot the pinned sim GUI-open + pre-grant privacy — the visionOS UITest
-  precondition) / `sim-restart-core` (restart the HOST CoreSimulator world — the TC-34 drawable-starvation
-  reset the device erase cannot do; no platform argument, there is one world per host), and the delivery
+  `sim-erase` / `sim-prep` (boot the pinned sim **headless**, via `simctl` — armador opens no simulator
+  GUI (2026-09-19) — and pre-grant privacy, the visionOS UITest precondition) / `sim-restart-core`
+  (`simctl shutdown all` + a graceful CoreSimulatorService stop — the TC-34 drawable-starvation
+  mitigation the device erase cannot do, never measured to help, and it quits no GUI; no platform
+  argument, there is one world per host. **Hand-run only since 2026-09-20**: no task and no CI lane
+  calls it), `xcode-locate <version>` (READ-ONLY: the developer directory
+  of the Xcode with EXACTLY that version; stdout is the path and nothing else),
+  `xcode-pin` (WRITE: resolve `XCODE_VERSION` through that same locator and store
+  `DEVELOPER_DIR=<path>` in the untracked `.env.local` — called by `mise.toml` `[hooks] postinstall`,
+  so the pin is derived ONCE per `mise install` rather than on every mise invocation; the rewrite
+  replaces an existing uncommented assignment in place, appends one when there is none, creates the
+  file when missing, and leaves every other byte alone). Those two are the only subcommands that do
+  not require `DEVELOPER_DIR`, since they produce it. Plus the delivery
   subcommands `version`, `archive`, `export`, `validate`, `retain`,
   `upload`, `status`, plus the `release-all` / `upload-all` orchestrators.
 
@@ -51,8 +87,15 @@ so the mise tasks map 1:1 to the CLI subcommands.
 ## Test
 
 ```
-swift test --package-path Projects/tools/Armador
+mise run test-armador   # the task: swift test + xcsift, with the scratch path below
 ```
+
+Run it through the task. The raw form needs `--scratch-path Projects/tools/Armador/.build/tests`: SwiftPM
+shares one scratch tree between configurations, so a DEBUG `swift test` in `.build` invalidates the
+RELEASE products `mise install`'s hook builds, and the next install pays a ~100 s rebuild instead of
+~0.6 s (measured 2026-09-20 —
+[`reference/gotchas.md`](../../../documentation/reference/gotchas.md) § *A debug `swift test` in
+armador's shared `.build` invalidates the release binary*).
 
 `ReleaseCore` is fully unit-tested (Swift Testing). The `Process`-invoking subcommands drive
 `tuist`/`xcodebuild`/`altool`/`gh` and are exercised by a real end-to-end release run — they need signing
