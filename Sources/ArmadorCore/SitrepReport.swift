@@ -6,7 +6,7 @@
 //
 
 //  The half of `armador measures` that comes from someone else's tool: `sitrep --format json`
-//  (Homebrew `twostraws/brew/sitrep`). sitrep knows what a Swift *type* is — structs, classes, enums,
+//  (Homebrew `kikeenrique/tap/sitrep`). sitrep knows what a Swift *type* is — structs, classes, enums,
 //  protocols, extensions, and which types inherit `SwiftUI.View` — which no amount of `git ls-files`
 //  can tell us. It does not know what a *target* is, which is why the production/tests/tooling split
 //  is computed natively from git instead (``SwiftFileCategory``).
