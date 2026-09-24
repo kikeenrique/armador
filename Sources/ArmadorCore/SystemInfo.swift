@@ -11,6 +11,12 @@
 //  here is an in-process `sysctlbyname`/`ProcessInfo` read — never a shell-out, so `armador machine`
 //  costs nothing worth measuring.
 //
+//  `sysctlbyname` is Darwin-only (it arrives through Foundation on Apple platforms, with no explicit
+//  `import Darwin`, which is why an import audit cannot see it). The package must still COMPILE on
+//  Linux, where the measures CI lane builds it, so the two sysctl readers return `nil` off Darwin and
+//  the public properties take their existing fallbacks. Nothing that reads these values runs on Linux:
+//  the worker cap and `armador machine` both exist to drive xcodebuild.
+//
 
 import Foundation
 
@@ -41,24 +47,32 @@ public enum SystemInfo {
     }
 
     private static func sysctlString(_ name: String) -> String? {
-        var size = 0
-        guard sysctlbyname(name, nil, &size, nil, 0) == 0, size > 0 else {
+        #if canImport(Darwin)
+            var size = 0
+            guard sysctlbyname(name, nil, &size, nil, 0) == 0, size > 0 else {
+                return nil
+            }
+            var buffer = [CChar](repeating: 0, count: size)
+            guard sysctlbyname(name, &buffer, &size, nil, 0) == 0 else {
+                return nil
+            }
+            let value = String(cString: buffer).trimmingCharacters(in: .whitespacesAndNewlines)
+            return value.isEmpty ? nil : value
+        #else
             return nil
-        }
-        var buffer = [CChar](repeating: 0, count: size)
-        guard sysctlbyname(name, &buffer, &size, nil, 0) == 0 else {
-            return nil
-        }
-        let value = String(cString: buffer).trimmingCharacters(in: .whitespacesAndNewlines)
-        return value.isEmpty ? nil : value
+        #endif
     }
 
     private static func sysctlInt(_ name: String) -> Int? {
-        var value: Int32 = 0
-        var size = MemoryLayout<Int32>.size
-        guard sysctlbyname(name, &value, &size, nil, 0) == 0, value > 0 else {
+        #if canImport(Darwin)
+            var value: Int32 = 0
+            var size = MemoryLayout<Int32>.size
+            guard sysctlbyname(name, &value, &size, nil, 0) == 0, value > 0 else {
+                return nil
+            }
+            return Int(value)
+        #else
             return nil
-        }
-        return Int(value)
+        #endif
     }
 }
