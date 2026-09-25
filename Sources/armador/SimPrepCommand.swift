@@ -9,7 +9,7 @@
 //  test-ready: boot it on the pinned runtime, wait for the boot to finish, and pre-grant privacy
 //  permissions. `simctl` only — NO simulator GUI is opened (owner's decision 2026-09-19: every
 //  `xcodebuild`/`simctl` command boots the device it needs by itself, and the "the visionOS runner
-//  only bootstraps against a rendered display" claim was never measured — TC-78). A human who wants
+//  only bootstraps against a rendered display" claim was never measured — TC-96). A human who wants
 //  to watch opens Device Hub themselves (Xcode ▸ Open Developer Tool ▸ Device Hub). The grant is what keeps UI-test runs
 //  deterministic on a fresh device: `sim-erase`/recreation resets the TCC database, so the app's
 //  CoreLocation prompt would otherwise float permanently over the spatial scene (no test answers it —
