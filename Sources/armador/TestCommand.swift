@@ -16,6 +16,10 @@
 //  still prints nothing before the end, re-verified on 1.4.2 — so piping it live would show nothing until
 //  the run finished: the blind spot that once made a 54-minute CI hang invisible).
 //
+//  After the run, on every path — green, red, killed — a second, silent xcsift pass (`-f json`) feeds
+//  the timing line, the near-allowance warning and the Markdown run summary (`build/TestSummary-<label>.md`,
+//  plus `$GITHUB_STEP_SUMMARY` on GitHub). None of the three can change the exit code (TC-75).
+//
 
 import ArgumentParser
 import ArmadorCore
@@ -169,6 +173,11 @@ struct TestCommand: ParsableCommand {
     }
 
     func run() throws {
+        // The wall time the timing line reports is the WHOLE invocation's — simulator resolution, the
+        // build, the tests, every retry iteration xcodebuild runs inside this call, and the xcsift
+        // passes — measured on a monotonic clock so a wall-clock adjustment cannot move it.
+        let clock = ContinuousClock()
+        let invocationStart = clock.now
         let layout = ReleaseLayout.fromEnvironment()
         // The Xcode comes first of everything: `xcodebuild`, the `simctl` behind the destination and
         // `xcresulttool` are all one toolchain's because the branch pins it in mise.toml [env] and
@@ -254,6 +263,10 @@ struct TestCommand: ParsableCommand {
         // `xcodebuild … 2>&1 | tee <raw>` — capture the exit code but keep going, exactly like the
         // shell's `set +e` section: xcsift still summarizes a failed run.
         var xcodebuildFailure: CommandError?
+        // Anything the pipeline throws that is NOT a child's exit code (it could not be spawned). Held,
+        // not thrown here, so the run summary below is still written before it propagates — nothing
+        // between here and the end of this method exits early (TC-75).
+        var pipelineError: (any Error)?
         let watchdog = TestWatchdog(plan: watchdogPlan,
                                     label: label,
                                     buildDir: layout.buildDir,
@@ -266,6 +279,8 @@ struct TestCommand: ParsableCommand {
                            supervisor: watchdog.supervisor)
         } catch let error as CommandError {
             xcodebuildFailure = error
+        } catch {
+            pipelineError = error
         }
         watchdog.stop()
 
@@ -275,7 +290,23 @@ struct TestCommand: ParsableCommand {
             try Shell.pipe("cat", [rawLog.path], into: "xcsift", invocation.xcsiftArguments, echo: false)
         } catch let error as CommandError {
             xcsiftFailure = error
+        } catch {
+            pipelineError = pipelineError ?? error
         }
+        // The second, internal pass: the same saved log as a JSON document, read as DATA for the timing
+        // line, the near-allowance warning and the run summary. Its output is never printed.
+        let report = XcsiftSummaryPass.read(rawLog: rawLog, arguments: invocation.xcsiftSummaryArguments)
+
+        // The timing line and the near-allowance warning (testing plan items 1 and 3): printed on every
+        // run, and neither can change the exit code.
+        let elapsed = (clock.now - invocationStart).components
+        let timing = TestLaneTiming(label: label,
+                                    platform: platform.rawValue,
+                                    testTime: report?.testTime,
+                                    wallTime: Double(elapsed.seconds) + Double(elapsed.attoseconds) / 1e18)
+        FileHandle.standardError.write(Data("⏱ timing: \(timing.line)\n".utf8))
+        let warning = invocation.nearAllowanceCheck.warningLines(for: report).joined(separator: "\n")
+        FileHandle.standardError.write(Data("\(warning)\n".utf8))
 
         // Runner-local archive of THIS run's bundle + log (TC-50) — before any exit path, so a red run
         // is archived too; best-effort, it can never change the exit code below. It also runs BEFORE the
@@ -294,34 +325,87 @@ struct TestCommand: ParsableCommand {
             now: Date()
         ))
 
+        let (exitCode, watchdogFired) = verdict(watchdog: watchdog,
+                                                xcodebuildFailure: xcodebuildFailure,
+                                                pipelineError: pipelineError,
+                                                xcsiftFailure: xcsiftFailure,
+                                                invocation: invocation)
+        publishSummary(timing: timing,
+                       invocation: invocation,
+                       report: report,
+                       status: TestLaneStatus(watchdogFired: watchdogFired, exitCode: exitCode),
+                       layout: layout)
+
+        if let pipelineError, !watchdogFired, xcodebuildFailure == nil {
+            throw pipelineError
+        }
+        if let exitCode {
+            throw ExitCode(exitCode)
+        }
+        print("✓ tests OK: \(platform.rawValue) \(invocation.scheme)")
+    }
+
+    /// The exit code this run ends with, and whether the watchdog is the reason — DECIDED here and thrown
+    /// by ``run()`` only after the run summary is written, so a red or killed run publishes its summary
+    /// too (TC-75). The order of the checks is the one `run()` always had.
+    private func verdict(watchdog: TestWatchdog,
+                         xcodebuildFailure: CommandError?,
+                         pipelineError: (any Error)?,
+                         xcsiftFailure: CommandError?,
+                         invocation: TestInvocation) -> (exitCode: Int32?, watchdogFired: Bool) {
         // The WATCHDOG comes first of all (TC-71). Killing xcodebuild leaves a signal-shaped exit code
         // and a truncated log, so every classification below would be a downstream lie: `65` would read
         // as "tests failed" and the 0-test tripwire as "your -only-testing filter is wrong". The
         // distinct code says what actually happened — the host stopped responding — and the evidence
         // for it is already in `build/host-diagnostics-<label>/`.
-        if let verdict = watchdog.firedVerdict, let line = verdict.failureLine {
+        if let fired = watchdog.firedVerdict, let line = fired.failureLine {
             FileHandle.standardError.write(Data("\(line) (exit \(InactivityWatchdogPlan.exitCode))\n".utf8))
-            throw ExitCode(InactivityWatchdogPlan.exitCode)
+            return (InactivityWatchdogPlan.exitCode, true)
         }
         // The xcodebuild failure comes next. The 0-test tripwire is about a vacuous exit-0 success
-        // (see `verifySomethingRan`), and a failed run has a much better explanation to offer: an
+        // (see `somethingRan`), and a failed run has a much better explanation to offer: an
         // `-only-testing` run whose target does not compile writes no `.xcresult` at all, so checking
         // the tripwire first told CI "-only-testing matched 0 tests (filter identifier wrong?)" and
         // buried the compile error — e.g. a broken ApplicationUITests during `test-uitests` pass 1b.
         if let xcodebuildFailure {
-            throw ExitCode(xcodebuildFailure.exitCode)
+            return (xcodebuildFailure.exitCode, false)
         }
-        if invocation.scopesWithOnlyTesting {
-            try verifySomethingRan(bundle: invocation.resultBundle)
+        // A pipeline that could not even be spawned: `run()` rethrows the error itself; the `1` is only
+        // what the summary's status is computed from.
+        if pipelineError != nil {
+            return (1, false)
+        }
+        if invocation.scopesWithOnlyTesting, !somethingRan(bundle: invocation.resultBundle) {
+            return (3, false)
         }
         // Last, and it reports xcsift ITSELF failing — not a red suite. The post-pass carries no `-E`, so
         // xcsift exits 0 on a log full of failed tests (verified); the suite's verdict is xcodebuild's
-        // `65`, already thrown above. That division is deliberate and stays: what makes a lane red is one
-        // process's exit code, so no change to xcsift's parsing can ever move a lane's colour.
-        if let xcsiftFailure {
-            throw ExitCode(xcsiftFailure.exitCode)
-        }
-        print("✓ tests OK: \(platform.rawValue) \(invocation.scheme)")
+        // `65`, already decided above. That division is deliberate and stays: what makes a lane red is one
+        // process's exit code, so no change to xcsift's parsing can ever move a lane's colour — the run
+        // summary included, whose status is this same verdict.
+        return (xcsiftFailure?.exitCode, false)
+    }
+
+    /// Renders the run summary and writes it to `build/TestSummary-<label>.md`, plus the GitHub step
+    /// summary when the runner set one (TC-75). Best-effort: it cannot change the exit code.
+    private func publishSummary(timing: TestLaneTiming,
+                                invocation: TestInvocation,
+                                report: XcsiftTestReport?,
+                                status: TestLaneStatus,
+                                layout: ReleaseLayout) {
+        let summary = TestRunSummary(timing: timing,
+                                     scheme: invocation.scheme,
+                                     status: status,
+                                     report: report,
+                                     nearAllowance: invocation.nearAllowanceCheck,
+                                     slowThreshold: invocation.slowThreshold,
+                                     repositoryRoot: layout.root.path)
+        // `GITHUB_STEP_SUMMARY` is the one variable read here, and it is a delivery address GitHub's
+        // runner sets per step, not a switch anyone exports (see `TestRunSummaryDestinations`).
+        let destinations = TestRunSummaryDestinations(label: label,
+                                                      buildDir: layout.buildDir,
+                                                      environment: ProcessInfo.processInfo.environment)
+        TestRunSummaryPublisher.publish(summary.markdown, to: destinations)
     }
 
     /// The cap plus the machine shape it came from. Native macOS tests run in-process — no simulator
@@ -366,8 +450,9 @@ struct TestCommand: ParsableCommand {
     }
 
     /// Tripwire: an `-only-testing` run that executed 0 tests means the filter matched nothing — a
-    /// vacuous exit-0 "success" (the Swift-Testing nested-suite identifier trap). Exit 3, like the shell.
-    private func verifySomethingRan(bundle: URL) throws {
+    /// vacuous exit-0 "success" (the Swift-Testing nested-suite identifier trap). Exit 3, like the shell
+    /// — decided by the caller, which writes the run summary before it exits.
+    private func somethingRan(bundle: URL) -> Bool {
         let summary = try? Shell.run("xcrun",
                                      ["xcresulttool", "get", "test-results", "summary", "--path", bundle.path],
                                      echo: false)
@@ -376,7 +461,8 @@ struct TestCommand: ParsableCommand {
             FileHandle.standardError.write(Data(
                 "❌ -only-testing matched 0 tests — nothing ran (filter identifier wrong?).\n".utf8
             ))
-            throw ExitCode(3)
+            return false
         }
+        return true
     }
 }

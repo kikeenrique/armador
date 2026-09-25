@@ -156,6 +156,27 @@ public struct TestInvocation: Sendable {
         return arguments
     }
 
+    /// The near-allowance warning for this run's default per-test allowance (testing plan item 3).
+    public var nearAllowanceCheck: NearAllowanceCheck {
+        NearAllowanceCheck(defaultAllowance: defaultAllowance)
+    }
+
+    /// Arguments for the SECOND, internal xcsift pass over the saved raw log: the `-f json` document
+    /// the run summary and the near-allowance warning read (TC-75). The TOON pass above is untouched.
+    ///
+    /// Its `--slow-threshold` is its own and changes nothing the user sees: xcsift's only per-test
+    /// durations are `slow_tests`, so this pass asks for every test above the LOWER of the user's
+    /// `--slow-threshold` and the near-allowance threshold, and the summary filters each list back to
+    /// its own threshold. When both are off it carries none and the document has no `slow_tests`.
+    public var xcsiftSummaryArguments: [String] {
+        let arguments = ["--xcbeautify", "-f", "json"]
+        let thresholds = [slowThreshold, nearAllowanceCheck.threshold ?? 0].filter { $0 > 0 }
+        guard let lowest = thresholds.min() else {
+            return arguments
+        }
+        return arguments + ["--slow-threshold", Self.secondsText(lowest)]
+    }
+
     /// The pre-run line, printed beside the worker cap and the watchdog so one log records every bound
     /// and every signal the run was asked for.
     ///
@@ -237,5 +258,11 @@ public struct TestInvocation: Sendable {
     /// showing exactly where it stalled; xcsift post-processes this same file for the summary.
     public static func rawLogURL(label: String, buildDir: URL) -> URL {
         buildDir.appendingPathComponent(label.isEmpty ? "xcodebuild.log" : "xcodebuild-\(label).log")
+    }
+
+    /// The run's Markdown summary (TC-75), named like its two siblings: `build/TestSummary-<label>.md`,
+    /// or `build/TestSummary.md` for the unlabelled run. Written on every run, red and killed included.
+    public static func summaryURL(label: String, buildDir: URL) -> URL {
+        buildDir.appendingPathComponent(label.isEmpty ? "TestSummary.md" : "TestSummary-\(label).md")
     }
 }

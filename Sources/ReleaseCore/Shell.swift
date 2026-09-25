@@ -30,6 +30,11 @@ public enum Shell {
     /// watchdog's diagnostics collection (TC-71), which runs on a host where something is by
     /// definition already wedged — `simctl` there can block on the very `CoreSimulatorService` that
     /// is hanging, and a collector that inherits the hang would defeat the watchdog.
+    ///
+    /// Pass `input` to feed a file to the command's stdin — `armador test`'s second xcsift pass reads
+    /// the saved raw log this way and keeps its JSON as data (`stream: false`), where ``pipe(_:_:into:_:echo:supervisor:)``
+    /// would echo the whole document into the lane's log. `nil` (the default) leaves stdin inherited,
+    /// exactly as before the parameter existed.
     @discardableResult
     public static func run(_ executable: String,
                            _ arguments: [String],
@@ -37,7 +42,8 @@ public enum Shell {
                            echo: Bool = true,
                            stream: Bool = true,
                            mergeStandardError: Bool = true,
-                           timeout: TimeInterval? = nil) throws -> String {
+                           timeout: TimeInterval? = nil,
+                           input: URL? = nil) throws -> String {
         if echo {
             FileHandle.standardError.write(Data("→ \(executable) \(arguments.joined(separator: " "))\n".utf8))
         }
@@ -47,6 +53,10 @@ public enum Shell {
         process.arguments = [executable] + arguments
         if !environment.isEmpty {
             process.environment = ProcessInfo.processInfo.environment.merging(environment) { _, new in new }
+        }
+
+        if let input {
+            process.standardInput = try FileHandle(forReadingFrom: input)
         }
 
         let pipe = Pipe()
