@@ -22,8 +22,8 @@ The hook's second half pins the toolchain with the binary it just built: `armado
 `XCODE_VERSION` and writes `DEVELOPER_DIR` into the untracked `.env.local` (see `xcode-pin` under
 *Layout* below), so the pin is derived once per `mise install` rather than on every mise invocation.
 
-and `[env]`'s `_.path` puts `Projects/tools/Armador/.build/release` on PATH. All 27 task shims therefore
-call `armador <cmd> "$@"`. The former `swift run --package-path Projects/tools/Armador armador <cmd>`
+and `[env]`'s `_.path` puts `Projects/tools/Armador/.build/release` on PATH. Every task shim therefore
+calls `armador <cmd> "$@"`. The former `swift run --package-path Projects/tools/Armador armador <cmd>`
 form is gone: SwiftPM re-resolved and re-checked the package on every call (measured 2.1 s warm, 6.6 s
 cold, per invocation) and the first task of any lane silently compiled the tool. `mise install` is the
 bootstrap — in a fresh checkout, a task run before it fails with `command not found: armador`.
@@ -44,8 +44,15 @@ shipowner who fits out a ship and sends it off. The package directs Apple's mach
   dependency.
 - **`ArmadorCore`** — pure, unit-tested logic for the migrated task families: `BuildDestination` /
   `BuildInvocation` (build), `TestInvocation` / `WorkerCap` / `ReplayForwarding` /
-  `TestResultsSummary` (test), `SimulatorList` / `AppLocator` (run/shot), `SimulatorHostResetPlan`
-  (the sim-restart-core sequence), `DeveloperDirectory` (the REQUIRED `DEVELOPER_DIR` preamble),
+  `TestResultsSummary` (test), the run summary every `armador test` writes after every run
+  (`TestRunSummary` renders the Markdown; `TestLaneTiming` is the test-time-against-wall-time line;
+  `TestLaneStatus` is armador's own verdict from its exit code, never xcsift's `status`;
+  `XcsiftTestReport` decodes a second, internal `xcsift -f json` pass over the saved raw log;
+  `NearAllowanceCheck` lists passing tests above 70 % of the default per-test allowance, a warning that
+  never changes the exit code; `TestRunSummaryDestinations` resolves `build/TestSummary-<label>.md` and
+  `$GITHUB_STEP_SUMMARY`, and the executable's best-effort `TestRunSummaryPublisher` writes them),
+  `SimulatorList` / `AppLocator` (run/shot), `SimulatorHostResetPlan` (the `sim-restart-core`
+  sequence — the hand-run reset that no lane calls), `DeveloperDirectory` (the REQUIRED `DEVELOPER_DIR` preamble),
   `XcodeInstallations` (the locator that DERIVES it from the `XCODE_VERSION` pin) and `EnvLocalPin`
   (the minimal, idempotent `.env.local` rewrite that stores the result).
   Reads the mise `[env]` single source of truth (DEST_* / SIM_* / *_BUNDLE_ID).
