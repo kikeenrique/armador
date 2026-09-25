@@ -120,7 +120,7 @@ struct MeasuresCommand: ParsableCommand {
             output = try Shell.run("sitrep", arguments, echo: false, stream: false)
         } catch {
             FileHandle.standardError
-                .write(Data("✗ sitrep not found — brew install twostraws/brew/sitrep\n".utf8))
+                .write(Data("✗ sitrep not found — brew install kikeenrique/tap/sitrep\n".utf8))
             skipped.append("sitrep: not available — every type count reads `?`")
             return nil
         }

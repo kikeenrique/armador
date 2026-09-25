@@ -20,6 +20,12 @@ import Bagbutik_AppStore
 import Bagbutik_Core
 import Bagbutik_Models
 import Foundation
+
+// On Linux `URLSession` lives in FoundationNetworking, not Foundation; the package compiles there for
+// the measures CI lane (.github/workflows/measures.yml). `status` itself only ever runs on macOS.
+#if canImport(FoundationNetworking)
+    import FoundationNetworking
+#endif
 import ReleaseCore
 
 struct StatusCommand: AsyncParsableCommand {

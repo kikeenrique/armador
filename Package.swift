@@ -19,6 +19,16 @@
 
 import PackageDescription
 
+// ─── Linux support (measures CI lane) ────────────────────────────────────────────────────────────
+// `armador measures` runs on ubuntu in a Swift container (.github/workflows/measures.yml), so the one
+// executable — ReleaseCore included — must COMPILE on Linux. CryptoKit is Apple-only
+// (ReleaseCore/Checksum.swift); swift-crypto's `Crypto` module has the identical SHA256 API. The
+// package is declared unconditionally — it is already in the graph through Bagbutik, so the resolved
+// pins do not change — and ReleaseCore links the product only `.when(platforms: [.linux])`, so macOS
+// builds exactly what they did before. NOT `#if os(Linux)` around the declaration: a manifest's `#if`
+// tests the HOST evaluating it, not the target, so a cross-compile from a Mac with the Static Linux
+// SDK silently dropped the dependency and failed with "no such module 'Crypto'".
+
 let package = Package(
     name: "Armador",
     platforms: [.macOS(.v14)],
@@ -31,12 +41,15 @@ let package = Package(
         .package(url: "https://github.com/apple/swift-argument-parser", from: "1.5.0"),
         // ASC API client for the `status` command (build processing state) — altool only uploads, it
         // can't query. Bagbutik is generated from Apple's OpenAPI spec, so endpoint coverage stays current.
-        .package(url: "https://github.com/MortenGregersen/Bagbutik", from: "22.0.0")
+        .package(url: "https://github.com/MortenGregersen/Bagbutik", from: "22.0.0"),
+        .package(url: "https://github.com/apple/swift-crypto", from: "3.0.0")
     ],
     targets: [
         // Pure, testable core: version computation, ExportOptions templating, the Codable manifest,
         // checksums, and the process runner. No ArgumentParser dependency so it stays trivially unit-testable.
-        .target(name: "ReleaseCore"),
+        .target(name: "ReleaseCore", dependencies: [
+            .product(name: "Crypto", package: "swift-crypto", condition: .when(platforms: [.linux]))
+        ]),
         // Testable logic for the migrated mise tasks (ADR-0022): build/test destination resolution and
         // invocation assembly. Release-domain logic stays in ReleaseCore; this reuses its Shell/Platform.
         .target(name: "ArmadorCore", dependencies: ["ReleaseCore"]),
