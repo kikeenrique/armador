@@ -14,12 +14,12 @@
 //  path's contract is asserted by a test instead of inlined at the call site. Pure and unit-testable.
 //
 //  Every number here is a CONSTANT plus an `armador test` option — never an environment variable. The
-//  seven `TEST_*` knobs the test path used to read (`TEST_MAX_WORKERS`, `TEST_DEFAULT_ALLOWANCE`,
-//  `TEST_MAX_ALLOWANCE`, and the four watchdog thresholds in ``InactivityWatchdogPlan``) were retired
-//  on 2026-09-10 for `--max-workers`, `--default-allowance`, `--max-allowance`,
-//  `--inactivity-timeout`, `--inactivity-build-timeout`, `--inactivity-collector-timeout` and
-//  `--wall-timeout`: an env knob is forgettable configuration that a lane can silently be missing,
+//  `TEST_*` knobs the test path used to read (`TEST_MAX_WORKERS`, `TEST_DEFAULT_ALLOWANCE`,
+//  `TEST_MAX_ALLOWANCE`) were retired on 2026-09-10 for `--max-workers`, `--default-allowance` and
+//  `--max-allowance`: an env knob is forgettable configuration that a lane can silently be missing,
 //  whereas an option appears in `armador test --help` with its default and is printed before the run.
+//  (The four watchdog knobs retired the same day went further on 2026-09-26: the inactivity watchdog
+//  itself was removed, and a run that never exits is bounded by the CI service's own timeout.)
 //
 
 import Foundation
@@ -56,10 +56,7 @@ public struct TestInvocation: Sendable {
     public static let defaultAllowanceSeconds: TimeInterval = 120
 
     /// `-maximum-test-execution-time-allowance` in seconds — the default of
-    /// `armador test --max-allowance`, and the ceiling
-    /// ``InactivityWatchdogPlan/defaultTestingTimeout`` is deliberately pinned to so xcodebuild's own
-    /// per-test timeout always fires before the watchdog does. Retired variable:
-    /// `TEST_MAX_ALLOWANCE` (2026-09-10).
+    /// `armador test --max-allowance`. Retired variable: `TEST_MAX_ALLOWANCE` (2026-09-10).
     public static let maximumAllowanceSeconds: TimeInterval = 300
 
     public let scheme: String
@@ -100,8 +97,7 @@ public struct TestInvocation: Sendable {
     /// 186 s, then the same wait) — about 40 minutes of a ~75-minute run spent waiting for a bundle that
     /// never arrives.
     ///
-    /// Nothing diagnostic is lost. armador already collects its own host diagnostics on a red
-    /// (`build/host-diagnostics-<label>/`), and the `.xcresult` attachments a red test leaves behind —
+    /// Nothing diagnostic is lost. The `.xcresult` attachments a red test leaves behind —
     /// screenshots, the UI hierarchy, per-activity logs — are written by the test runner, not by this
     /// switch: per the flag's description it governs "whether or not testing collects verbose
     /// diagnostics (like a sysdiagnose) when encountering a failure", which is the extra device-side
@@ -187,7 +183,7 @@ public struct TestInvocation: Sendable {
         return arguments + ["--slow-threshold", Self.secondsText(lowest)]
     }
 
-    /// The pre-run line, printed beside the worker cap and the watchdog so one log records every bound
+    /// The pre-run line, printed beside the worker cap and the allowances so one log records every bound
     /// and every signal the run was asked for.
     ///
     /// e.g. `listing tests slower than 1.0 s`, or `off (--slow-threshold 0)`.
@@ -198,9 +194,9 @@ public struct TestInvocation: Sendable {
         return "listing tests slower than \(Self.secondsText(slowThreshold)) s"
     }
 
-    /// The pre-run line for the per-test allowances, printed beside the worker cap and the watchdog so
-    /// one log carries every bound the run has — including the two that are not the watchdog's and are
-    /// the ones that bite while a test is actually EXECUTING.
+    /// The pre-run line for the per-test allowances, printed beside the worker cap so one log carries
+    /// every bound armador applies — the two that bite while a test is actually EXECUTING. A run that
+    /// never gets that far is bounded by the CI service's own timeout, not by armador.
     ///
     /// e.g. `default 120 s · max 300 s`, or `off (--default-allowance 0 --max-allowance 0)`.
     public var allowanceSummary: String {

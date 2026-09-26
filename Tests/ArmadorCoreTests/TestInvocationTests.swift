@@ -238,11 +238,9 @@ struct TestInvocationTests {
     func allowanceConstants() {
         // Given/When/Then: 120/300 are what `TEST_DEFAULT_ALLOWANCE ?? "120"` and
         // `TEST_MAX_ALLOWANCE ?? "300"` produced until 2026-09-10 — same numbers, now discoverable in
-        // `armador test --help` instead of hidden in a `??`. The maximum is also the value
-        // `InactivityWatchdogPlan.defaultTestingTimeout` is pinned to.
+        // `armador test --help` instead of hidden in a `??`.
         #expect(TestInvocation.defaultAllowanceSeconds == 120)
         #expect(TestInvocation.maximumAllowanceSeconds == 300)
-        #expect(TestInvocation.maximumAllowanceSeconds == InactivityWatchdogPlan.defaultTestingTimeout)
     }
 
     @Test("an explicit allowance pair reaches xcodebuild as whole seconds")

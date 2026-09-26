@@ -110,7 +110,7 @@ public enum TestProcessVariables {
     /// The pre-run `▶ recording:` line — which re-record mode, if any, this run asked the test process
     /// for.
     ///
-    /// Printed for the same reason as the worker cap and the watchdog bounds beside it: a run that may
+    /// Printed for the same reason as the worker cap and the allowances beside it: a run that may
     /// WRITE into the repository has to say so before it does, and a run that only verifies has to say
     /// that too, so a reader never has to infer it from a diff afterwards. The no-flag wording states
     /// the libraries' actual unset defaults — swift-snapshot-testing records a MISSING reference rather

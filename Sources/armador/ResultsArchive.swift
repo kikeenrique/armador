@@ -5,10 +5,10 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The thin filesystem half of ``ResultsArchivePlan`` (TC-50): copy this run's `.xcresult`, raw log and
-//  — when the watchdog left one — its `host-diagnostics-<label>/` directory to the runner-local archive,
-//  then prune run directories past the retention window. All decisions live in the plan; this file only
-//  calls `FileManager`. `copyItem` is recursive, so the diagnostics directory needs no special case.
+//  The thin filesystem half of ``ResultsArchivePlan`` (TC-50): copy this run's `.xcresult` and raw log
+//  to the runner-local archive, then prune run directories past the retention window. All decisions
+//  live in the plan; this file only calls `FileManager`. `copyItem` is recursive, so the `.xcresult`
+//  bundle directory needs no special case.
 //
 //  BEST-EFFORT BY CONTRACT. The tests' exit code is the only thing `armador test` promises, so nothing
 //  here can fail a run: every step is wrapped, a failure prints one `⚠︎` line and the run continues —

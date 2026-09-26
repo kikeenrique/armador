@@ -5,10 +5,10 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The short Markdown summary `armador test` writes after EVERY run — green, red, or stopped by the
-//  inactivity watchdog (TC-75): lane, platform, status, counts, the timing line, the failed tests with
-//  their message and file:line, the flaky tests (a retried-and-rescued test is a finding, AGENTS.md
-//  § CI/CD), the slow tests and the near-allowance list. ``TestRunSummaryDestinations`` says where it
+//  The short Markdown summary `armador test` writes after EVERY run that reaches its end — green or
+//  red (TC-75): lane, platform, status, counts, the timing line, the failed tests with their message
+//  and file:line, the flaky tests (a retried-and-rescued test is a finding, AGENTS.md § CI/CD), the
+//  slow tests and the near-allowance list. ``TestRunSummaryDestinations`` says where it
 //  goes.
 //
 //  THE INDEX, NEVER THE EVIDENCE. Everything here is xcsift's reading of the raw log (TC-82 is a live
@@ -53,7 +53,6 @@ public struct TestRunSummary: Sendable, Equatable {
     public var markdown: String {
         var lines = ["### \(status.heading) — \(timing.laneName) · \(timing.platform)", ""]
         lines += overviewLines
-        lines += statusNoteLines
         lines += failedTestLines
         lines += flakyTestLines
         lines += nearAllowanceLines
@@ -75,19 +74,6 @@ public struct TestRunSummary: Sendable, Equatable {
             "Scheme `\(scheme)` — \(counts)",
             "",
             "Timing: \(timing.figures)",
-            ""
-        ]
-    }
-
-    var statusNoteLines: [String] {
-        guard status == .incomplete else {
-            return []
-        }
-        let diagnostics = HostDiagnosticsPlan.directoryURL(label: timing.label,
-                                                           buildDir: URL(fileURLWithPath: "build"))
-        return [
-            "The inactivity watchdog stopped xcodebuild: the counts are what the partial log shows, "
-                + "not the lane's. Host evidence: `build/\(diagnostics.lastPathComponent)/`.",
             ""
         ]
     }

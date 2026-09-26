@@ -51,11 +51,15 @@ struct TestCommand: ParsableCommand {
 
     // MARK: - Machine + timeout options (were the `TEST_*` environment knobs until 2026-09-10)
 
-    // Each of the seven options below replaces an environment variable of the same meaning (owner
+    // Each of the three options below replaces an environment variable of the same meaning (owner
     // decision: "env vars go always tied to hidden forgettable problems"). They are all OPTIONAL with
-    // no default value, so the constant default lives in one place — `TestInvocation` /
-    // `InactivityWatchdogPlan` — and the banner can say which numbers a flag moved and which are the
-    // constants. `0` keeps the semantics the retired variables had: auto-size, or disarm.
+    // no default value, so the constant default lives in one place — `TestInvocation` — and the banner
+    // can say which numbers a flag moved and which are the constants. `0` keeps the semantics the
+    // retired variables had: auto-size, or disarm.
+    //
+    // There is no whole-run bound here any more: the inactivity watchdog and its `--inactivity-*` /
+    // `--wall-timeout` options were removed (owner decision, 2026-09-26 — TC-97), and a lane that never
+    // exits is bounded by each CI service's own step/workflow timeout instead.
 
     /// Replaces `TEST_MAX_WORKERS`. `0` lets xcodebuild auto-size (no
     /// `-maximum-parallel-testing-workers` flag); unpassed resolves the memory-aware cap in
@@ -73,27 +77,6 @@ struct TestCommand: ParsableCommand {
     @Option(name: .customLong("max-allowance"),
             help: "Seconds for -maximum-test-execution-time-allowance; 0 omits it. Default: 300.")
     var maxAllowance: Double?
-
-    /// Replaces `TEST_INACTIVITY_TIMEOUT`. `0` disables the WHOLE watchdog — build arm and wall cap
-    /// included, exactly as the variable did.
-    @Option(name: .customLong("inactivity-timeout"),
-            help: "Seconds of silence tolerated once testing started; 0 disables the whole watchdog. Default: 300.")
-    var inactivityTimeout: Double?
-
-    /// Replaces `TEST_INACTIVITY_BUILD_TIMEOUT`. `0` disables that arm alone.
-    @Option(name: .customLong("inactivity-build-timeout"),
-            help: "Seconds of silence tolerated while compiling; 0 disables that arm. Default: 180.")
-    var inactivityBuildTimeout: Double?
-
-    /// Replaces `TEST_INACTIVITY_COLLECTOR_TIMEOUT`. `0` never defers to a running collector.
-    @Option(name: .customLong("inactivity-collector-timeout"),
-            help: "Seconds of silence tolerated while a known collector runs; 0 never defers. Default: 660.")
-    var inactivityCollectorTimeout: Double?
-
-    /// Replaces `TEST_WALL_TIMEOUT`. Off by default; `0` also means off.
-    @Option(name: .customLong("wall-timeout"),
-            help: "Total seconds the invocation may run; 0 or unpassed means uncapped. Default: off.")
-    var wallTimeout: Double?
 
     // MARK: - Recording
 
@@ -146,13 +129,11 @@ struct TestCommand: ParsableCommand {
 
     /// Every numeric option rejects a negative value, loudly, before the run starts.
     ///
-    /// `InactivityWatchdogPlan` already argued the case for its own bounds — "a typo must not be the
-    /// reason a hang went unbounded" — but it answered a negative by silently taking the constant, while
-    /// `--max-workers=-1` silently dropped the memory-aware cap and `--default-allowance=-5
+    /// `--max-workers=-1` used to silently drop the memory-aware cap and `--default-allowance=-5
     /// --max-allowance=-5` silently produced `-test-timeouts-enabled NO`, which is the shape of the
-    /// 2026-07-07 CI outage. One rule for all eight (review finding 9.5): a negative is a typo, and a
-    /// typo fails the invocation instead of disarming a bound. `0` keeps its documented meaning on each
-    /// option — auto-size, or deliberately off.
+    /// 2026-07-07 CI outage. One rule for every numeric option (review finding 9.5): a negative is a
+    /// typo, and a typo fails the invocation instead of disarming a bound. `0` keeps its documented
+    /// meaning on each option — auto-size, or deliberately off.
     ///
     /// Only the `--flag=-1` spelling ever reached here; `--flag -1` fails inside ArgumentParser as a
     /// missing value.
@@ -161,11 +142,7 @@ struct TestCommand: ParsableCommand {
             (flag: "--slow-threshold", value: slowThreshold),
             (flag: "--max-workers", value: maxWorkers.map(Double.init)),
             (flag: "--default-allowance", value: defaultAllowance),
-            (flag: "--max-allowance", value: maxAllowance),
-            (flag: "--inactivity-timeout", value: inactivityTimeout),
-            (flag: "--inactivity-build-timeout", value: inactivityBuildTimeout),
-            (flag: "--inactivity-collector-timeout", value: inactivityCollectorTimeout),
-            (flag: "--wall-timeout", value: wallTimeout)
+            (flag: "--max-allowance", value: maxAllowance)
         ])
         if let message {
             throw ValidationError(message)
@@ -201,9 +178,9 @@ struct TestCommand: ParsableCommand {
         // (TC-74): `-parallel-testing-enabled YES -maximum-parallel-testing-workers 1` runs the same
         // tests serially anyway, so the clone buys nothing — and it is the clone that costs. Creating
         // one makes the lane wait for a fresh device to become ready, which under host load is the
-        // stall the watchdog's build arm was killing as a hang (TC-73: the killed clone's
-        // `MobileInstallation` log was EMPTY, i.e. it never reached install; on an idle host the same
-        // path takes 3 s). It also costs the live output stream, because the clone buffers every test
+        // stall the (since removed) inactivity watchdog's build arm used to kill as a hang (TC-73: the
+        // killed clone's `MobileInstallation` log was EMPTY, i.e. it never reached install; on an idle
+        // host the same path takes 3 s). It also costs the live output stream, because the clone buffers every test
         // line to the end of the session. Dropping the flags removes both. `--max-workers=0`
         // (auto-size) and 2+ still get clones — and boot them in seconds.
         let requestsParallel = platform != .macOS && !noParallel
@@ -214,22 +191,14 @@ struct TestCommand: ParsableCommand {
                                          workerCap: runsDirect ? WorkerCap.directOnDevice(resolvedCap) : resolvedCap)
         FileHandle.standardError.write(Data("▶ machine: \(shape.workerSummary)\n".utf8))
 
-        // The other bound this run has, printed beside the worker cap so one log line pair records
-        // both (TC-71): the per-test allowances below only bite once a test is EXECUTING, and the
-        // failure that costs whole CI builds is an xcodebuild that never gets that far and never exits.
-        let watchdogPlan = InactivityWatchdogPlan.resolved(testingTimeout: inactivityTimeout,
-                                                           buildingTimeout: inactivityBuildTimeout,
-                                                           wallTimeout: wallTimeout,
-                                                           collectorTimeout: inactivityCollectorTimeout)
-        FileHandle.standardError.write(Data("▶ watchdog: \(watchdogPlan.summary)\n".utf8))
-
         let invocation = makeInvocation(layout: layout,
                                         destination: destination,
                                         parallel: parallel,
                                         workers: shape.workerCap.workers)
         // The per-test allowances, which bound a test that is EXECUTING rather than a silent host.
-        // Printed for the same reason as the two lines above: a bound nobody can read off the log is a
-        // bound that gets rediscovered from a red build instead of looked up.
+        // Printed for the same reason as the machine line above: a bound nobody can read off the log is
+        // a bound that gets rediscovered from a red build instead of looked up. These bound only a test
+        // that is executing; a run that never gets that far is bounded by the CI service's own timeout.
         FileHandle.standardError.write(Data("▶ allowances: \(invocation.allowanceSummary)\n".utf8))
         // The third pre-run line: which per-test cost signal this run asked for. Per-test time is
         // reconstructed nowhere else — `armador machine` says WHICH box you got and CI records the lane's
@@ -267,22 +236,16 @@ struct TestCommand: ParsableCommand {
         // not thrown here, so the run summary below is still written before it propagates — nothing
         // between here and the end of this method exits early (TC-75).
         var pipelineError: (any Error)?
-        let watchdog = TestWatchdog(plan: watchdogPlan,
-                                    label: label,
-                                    buildDir: layout.buildDir,
-                                    startedAt: Date())
         do {
             try Shell.pipe("xcodebuild",
                            invocation.xcodebuildArguments,
                            into: "tee",
-                           [rawLog.path],
-                           supervisor: watchdog.supervisor)
+                           [rawLog.path])
         } catch let error as CommandError {
             xcodebuildFailure = error
         } catch {
             pipelineError = error
         }
-        watchdog.stop()
 
         // Structured summary from the saved log (same input as piping live, minus the blind spot).
         var xcsiftFailure: CommandError?
@@ -309,34 +272,27 @@ struct TestCommand: ParsableCommand {
         FileHandle.standardError.write(Data("\(warning)\n".utf8))
 
         // Runner-local archive of THIS run's bundle + log (TC-50) — before any exit path, so a red run
-        // is archived too; best-effort, it can never change the exit code below. It also runs BEFORE the
-        // watchdog's `throw` below, which is what makes the exit-4 path archive: `HostDiagnostics` has
-        // already written `build/host-diagnostics-<label>/` by the time the poll returns, so the
-        // existence check here sees it and the evidence lands beside the run's `.xcresult` instead of
-        // living only on the runner's `build/` (owner decision, 2026-09-08).
-        let diagnosticsDirectory = HostDiagnosticsPlan.directoryURL(label: label, buildDir: layout.buildDir)
+        // is archived too; best-effort, it can never change the exit code below.
         ResultsArchive.perform(ResultsArchivePlan(
             requested: archiveResults,
             environment: environment,
             label: label,
             buildDir: layout.buildDir,
             homeDirectory: FileManager.default.homeDirectoryForCurrentUser,
-            hostDiagnosticsExists: FileManager.default.fileExists(atPath: diagnosticsDirectory.path),
             now: Date()
         ))
 
-        let (exitCode, watchdogFired) = verdict(watchdog: watchdog,
-                                                xcodebuildFailure: xcodebuildFailure,
-                                                pipelineError: pipelineError,
-                                                xcsiftFailure: xcsiftFailure,
-                                                invocation: invocation)
+        let exitCode = verdict(xcodebuildFailure: xcodebuildFailure,
+                               pipelineError: pipelineError,
+                               xcsiftFailure: xcsiftFailure,
+                               invocation: invocation)
         publishSummary(timing: timing,
                        invocation: invocation,
                        report: report,
-                       status: TestLaneStatus(watchdogFired: watchdogFired, exitCode: exitCode),
+                       status: TestLaneStatus(exitCode: exitCode),
                        layout: layout)
 
-        if let pipelineError, !watchdogFired, xcodebuildFailure == nil {
+        if let pipelineError, xcodebuildFailure == nil {
             throw pipelineError
         }
         if let exitCode {
@@ -345,45 +301,35 @@ struct TestCommand: ParsableCommand {
         print("✓ tests OK: \(platform.rawValue) \(invocation.scheme)")
     }
 
-    /// The exit code this run ends with, and whether the watchdog is the reason — DECIDED here and thrown
-    /// by ``run()`` only after the run summary is written, so a red or killed run publishes its summary
-    /// too (TC-75). The order of the checks is the one `run()` always had.
-    private func verdict(watchdog: TestWatchdog,
-                         xcodebuildFailure: CommandError?,
+    /// The exit code this run ends with — DECIDED here and thrown by ``run()`` only after the run
+    /// summary is written, so a red run publishes its summary too (TC-75). The order of the checks is
+    /// the one `run()` always had.
+    private func verdict(xcodebuildFailure: CommandError?,
                          pipelineError: (any Error)?,
                          xcsiftFailure: CommandError?,
-                         invocation: TestInvocation) -> (exitCode: Int32?, watchdogFired: Bool) {
-        // The WATCHDOG comes first of all (TC-71). Killing xcodebuild leaves a signal-shaped exit code
-        // and a truncated log, so every classification below would be a downstream lie: `65` would read
-        // as "tests failed" and the 0-test tripwire as "your -only-testing filter is wrong". The
-        // distinct code says what actually happened — the host stopped responding — and the evidence
-        // for it is already in `build/host-diagnostics-<label>/`.
-        if let fired = watchdog.firedVerdict, let line = fired.failureLine {
-            FileHandle.standardError.write(Data("\(line) (exit \(InactivityWatchdogPlan.exitCode))\n".utf8))
-            return (InactivityWatchdogPlan.exitCode, true)
-        }
-        // The xcodebuild failure comes next. The 0-test tripwire is about a vacuous exit-0 success
+                         invocation: TestInvocation) -> Int32? {
+        // The xcodebuild failure comes first. The 0-test tripwire is about a vacuous exit-0 success
         // (see `somethingRan`), and a failed run has a much better explanation to offer: an
         // `-only-testing` run whose target does not compile writes no `.xcresult` at all, so checking
         // the tripwire first told CI "-only-testing matched 0 tests (filter identifier wrong?)" and
         // buried the compile error — e.g. a broken ApplicationUITests during `test-uitests` pass 1b.
         if let xcodebuildFailure {
-            return (xcodebuildFailure.exitCode, false)
+            return xcodebuildFailure.exitCode
         }
         // A pipeline that could not even be spawned: `run()` rethrows the error itself; the `1` is only
         // what the summary's status is computed from.
         if pipelineError != nil {
-            return (1, false)
+            return 1
         }
         if invocation.scopesWithOnlyTesting, !somethingRan(bundle: invocation.resultBundle) {
-            return (3, false)
+            return 3
         }
         // Last, and it reports xcsift ITSELF failing — not a red suite. The post-pass carries no `-E`, so
         // xcsift exits 0 on a log full of failed tests (verified); the suite's verdict is xcodebuild's
         // `65`, already decided above. That division is deliberate and stays: what makes a lane red is one
         // process's exit code, so no change to xcsift's parsing can ever move a lane's colour — the run
         // summary included, whose status is this same verdict.
-        return (xcsiftFailure?.exitCode, false)
+        return xcsiftFailure?.exitCode
     }
 
     /// Renders the run summary and writes it to `build/TestSummary-<label>.md`, plus the GitHub step

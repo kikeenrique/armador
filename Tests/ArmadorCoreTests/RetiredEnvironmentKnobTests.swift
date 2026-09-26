@@ -20,9 +20,10 @@ import Testing
 
 @Suite("Retired environment knobs")
 struct RetiredEnvironmentKnobTests {
-    /// The seven variables `armador test` read until 2026-09-10, each now an option of the same
-    /// meaning: `--max-workers`, `--default-allowance`, `--max-allowance`, `--inactivity-timeout`,
-    /// `--inactivity-build-timeout`, `--inactivity-collector-timeout`, `--wall-timeout`.
+    /// The seven variables `armador test` read until 2026-09-10. The first three are now options of the
+    /// same meaning (`--max-workers`, `--default-allowance`, `--max-allowance`); the four watchdog
+    /// thresholds became options that day and were removed outright with the inactivity watchdog on
+    /// 2026-09-26. All seven stay on this list: none may ever be read again.
     private static let retired = [
         "TEST_MAX_WORKERS",
         "TEST_DEFAULT_ALLOWANCE",

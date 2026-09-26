@@ -20,7 +20,7 @@
 //  - `summary.test_time` is a string (`"18.335s"`) and is ABSENT on some lanes that ran on simulator
 //    clones (the iOS unit and accessibility logs carry none) — so it is optional here.
 //  - `status` says `failed` for a retry-rescued run xcodebuild itself called green, and `success` for a
-//    log the watchdog truncated, so the summary never takes its verdict from this field
+//    truncated log (a killed run), so the summary never takes its verdict from this field
 //    (``TestLaneStatus``).
 //  - With `GITHUB_ACTIONS` set, xcsift appends `::error`/`::notice` workflow-command lines AFTER the
 //    JSON document, which is why ``parse(_:)`` drops those lines before decoding.

@@ -68,20 +68,18 @@ struct TestRunSummaryTests {
         ))
     }
 
-    @Test("A watchdog-killed run is incomplete, says the counts are partial, and names the host evidence")
-    func incompleteRun() {
-        // Given: the watchdog stopped xcodebuild and the partial log gave no xcsift document at all.
-        let killed = TestLaneTiming(label: "UITests", platform: "ios", testTime: nil, wallTime: 900)
+    @Test("A red run with no xcsift document says so, reports test time as unknown, and makes no allowance claim")
+    func runWithoutDocument() {
+        // Given: a failed run whose raw log gave no xcsift document at all.
+        let empty = TestLaneTiming(label: "UITests", platform: "ios", testTime: nil, wallTime: 900)
 
         // When: it is rendered.
-        let markdown = summary(status: .incomplete, report: nil, timing: killed).markdown
+        let markdown = summary(status: .failed, report: nil, timing: empty).markdown
 
-        // Then: the status, the missing summary, the unknown test time and the diagnostics path are all stated.
-        #expect(markdown.hasPrefix("### ⚠︎ incomplete — UITests · ios\n"))
+        // Then: the status, the missing summary and the unknown test time are all stated.
+        #expect(markdown.hasPrefix("### ❌ failed — UITests · ios\n"))
         #expect(markdown.contains("**no xcsift summary** — the raw log was empty or unreadable"))
         #expect(markdown.contains("Timing: tests n/a (xcsift reported no test_time) · wall 900.0 s · outside tests n/a"))
-        #expect(markdown.contains("The inactivity watchdog stopped xcodebuild"))
-        #expect(markdown.contains("`build/host-diagnostics-UITests/`"))
         #expect(!markdown.contains("Near the per-test allowance"), "no document, so no near-allowance claim either way")
     }
 

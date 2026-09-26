@@ -17,8 +17,8 @@
 //  `slow_tests[]` — the tests above `--slow-threshold` — so the internal JSON pass is given a threshold
 //  no higher than this one (``TestInvocation/xcsiftSummaryArguments``) and this type filters. The
 //  `.xcresult` was the alternative and was rejected as the source: it is unreadable on exactly the
-//  watchdog-kill path this warning is most useful on (`reference/commands.md` § triage order), whereas
-//  the tee'd raw log exists up to the moment the run died.
+//  killed-run path this warning is most useful on (a run a CI timeout stopped — `reference/commands.md`
+//  § triage order), whereas the tee'd raw log exists up to the moment the run died.
 //
 //  "Passing" is decided from the same document: a name in `failed_tests` is excluded UNLESS it is also
 //  in `flaky_tests` — a test rescued by a retry did pass, and a rescued test at 100 s is the drift this

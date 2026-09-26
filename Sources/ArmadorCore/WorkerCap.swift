@@ -24,7 +24,7 @@
 //  parallelism and costs twice — the lane waits for a freshly created device to become ready (under
 //  host load, the TC-73 stall: a clone that should take 3 s never even reached install), and the clone
 //  buffers every test line to the end of the session. Same tests, same order, same serial execution —
-//  no clone, a live log, and a phase marker the inactivity watchdog can see.
+//  no clone, and a live log.
 //
 //  `resolution(…)` carries the INPUTS beside the answer so the machine shape can be printed on every
 //  run (TC-69): a hosted VM label like `mac_mini_m2` can hide two different machines, and until the
@@ -152,13 +152,12 @@ public enum WorkerCap {
     /// machine; what differs is whether a clone is created at all. With the flag, xcodebuild clones the
     /// destination device and must wait for that fresh device to become ready — 3 s on an idle host
     /// (`Boot requested` → `Requesting install` → `Requesting launch` in the CoreSimulator service
-    /// log), but unbounded under load, which is the TC-73 stall the build arm was killing as a host
-    /// death. The clone also **buffers every test line to the end of the session**: measured on the
-    /// green run `34267782696`, all 298 `Test case … passed` lines of the iOS Snapshot and
-    /// Accessibility lanes were flushed *after* `** TEST SUCCEEDED **`. Without the flag there is no
-    /// clone and the same suites stream live, which is what gives
-    /// ``InactivityWatchdogPlan/leavesBuildPhase(_:)`` a line to switch phase on. `0` (auto-size) and
-    /// 2+ keep the flags: those genuinely need clones, and boot them in seconds.
+    /// log), but unbounded under load, which is the TC-73 stall the (since removed) inactivity
+    /// watchdog's build arm was killing as a host death. The clone also **buffers every test line to
+    /// the end of the session**: measured on the green run `34267782696`, all 298 `Test case … passed`
+    /// lines of the iOS Snapshot and Accessibility lanes were flushed *after* `** TEST SUCCEEDED **`.
+    /// Without the flag there is no clone and the same suites stream live. `0` (auto-size) and 2+ keep
+    /// the flags: those genuinely need clones, and boot them in seconds.
     public static func runsDirectOnDevice(workers: Int?) -> Bool {
         workers == 1
     }

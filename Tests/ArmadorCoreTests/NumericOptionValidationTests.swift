@@ -11,16 +11,12 @@ import Testing
 
 @Suite("Numeric option validation")
 struct NumericOptionValidationTests {
-    /// The eight numeric `armador test` options, in `--help` order.
+    /// The four numeric `armador test` options, in `--help` order.
     private static let flags = [
         "--slow-threshold",
         "--max-workers",
         "--default-allowance",
-        "--max-allowance",
-        "--inactivity-timeout",
-        "--inactivity-build-timeout",
-        "--inactivity-collector-timeout",
-        "--wall-timeout"
+        "--max-allowance"
     ]
 
     @Test("an unpassed option is accepted", arguments: flags)
@@ -36,7 +32,7 @@ struct NumericOptionValidationTests {
     @Test("zero is accepted on every option", arguments: flags)
     func zeroIsAccepted(flag: String) {
         // Given/When: the documented `0`, which each option gives its own meaning (auto-size the
-        // workers, omit an allowance flag, disarm one watchdog arm, omit the slow-tests table).
+        // workers, omit an allowance flag, omit the slow-tests table).
         let message = NumericOptionValidation.negativeValueMessage(flag: flag, value: 0)
 
         // Then: accepted. `0` is a deliberate mode and stays one; only a NEGATIVE is a typo.
@@ -52,7 +48,7 @@ struct NumericOptionValidationTests {
         // Then: a refusal naming the flag and echoing the value as typed, and pointing at the two
         // legitimate ways to get a non-default bound. Before this, `--max-workers=-1` silently dropped
         // the memory-aware cap and `--default-allowance=-5 --max-allowance=-5` silently produced
-        // `-test-timeouts-enabled NO`, while the watchdog's own options quietly took their constants.
+        // `-test-timeouts-enabled NO`.
         #expect(message?.contains(flag) == true)
         #expect(message?.contains("(got -1)") == true, "the value echoes as typed, not as -1.0")
         #expect(message?.contains("must not be negative") == true)
@@ -90,7 +86,7 @@ struct NumericOptionValidationTests {
         let message = NumericOptionValidation.firstNegativeValueMessage([
             (flag: "--max-workers", value: 2),
             (flag: "--default-allowance", value: 0),
-            (flag: "--wall-timeout", value: nil)
+            (flag: "--max-allowance", value: nil)
         ])
 
         // Then: nothing is refused.
