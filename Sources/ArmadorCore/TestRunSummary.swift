@@ -6,7 +6,8 @@
 //
 
 //  The short Markdown summary `armador test` writes after EVERY run that reaches its end — green or
-//  red (TC-75): lane, platform, status, counts, the timing line, the failed tests with their message
+//  red (TC-75): lane, platform, status, counts, the timing line, the build errors of a run that did not
+//  compile (a red build otherwise reads `0 passed · 0 failed` with no reason), the failed tests with their message
 //  and file:line, the flaky tests (a retried-and-rescued test is a finding, AGENTS.md § CI/CD), the
 //  slow tests and the near-allowance list. ``TestRunSummaryDestinations`` says where it
 //  goes.
@@ -26,6 +27,10 @@ public struct TestRunSummary: Sendable, Equatable {
     /// At most this many slow tests are tabled — the iOS unit lane lists ~280 at the 1 s default, and
     /// the run page wants the head of that series, not all of it. The count of the rest is stated.
     public static let slowTestLimit = 20
+
+    /// At most this many build errors are tabled — the first errors are the ones that explain the
+    /// break, and a cascade after them is noise on a run page. The count of the rest is stated.
+    public static let buildErrorLimit = 20
 
     public let timing: TestLaneTiming
     public let scheme: String
@@ -53,6 +58,7 @@ public struct TestRunSummary: Sendable, Equatable {
     public var markdown: String {
         var lines = ["### \(status.heading) — \(timing.laneName) · \(timing.platform)", ""]
         lines += overviewLines
+        lines += buildErrorLines
         lines += failedTestLines
         lines += flakyTestLines
         lines += nearAllowanceLines
@@ -78,12 +84,29 @@ public struct TestRunSummary: Sendable, Equatable {
         ]
     }
 
+    var buildErrorLines: [String] {
+        guard let errors = report?.buildErrors, !errors.isEmpty else {
+            return []
+        }
+        let shown = errors.prefix(Self.buildErrorLimit)
+        let rest = errors.count - shown.count
+        return ["**Build errors (\(errors.count))**", "", "| Message | Location |", "|---|---|"]
+            + shown.map { error in
+                "| \(Self.cell(error.message ?? "")) | \(Self.cell(location(file: error.file, line: error.line))) |"
+            }
+            + (rest > 0 ? ["", "+\(rest) more — the full list is in the raw log"] : [])
+            + [""]
+    }
+
     var failedTestLines: [String] {
         guard let failed = report?.failedTests, !failed.isEmpty else {
             return []
         }
         return ["**Failed tests (\(failed.count))**", "", "| Test | Message | Location |", "|---|---|---|"]
-            + failed.map { "| \(Self.cell($0.test)) | \(Self.cell($0.message ?? "")) | \(Self.cell(location(of: $0))) |" }
+            + failed.map { test in
+                let place = location(file: test.file, line: test.line)
+                return "| \(Self.cell(test.test)) | \(Self.cell(test.message ?? "")) | \(Self.cell(place)) |"
+            }
             + [""]
     }
 
@@ -146,13 +169,14 @@ public struct TestRunSummary: Sendable, Equatable {
             .replacingOccurrences(of: "\n", with: " ")
     }
 
-    /// `Projects/Module/Tests/X.swift:42` — the root stripped when it prefixes the path.
-    func location(of test: XcsiftTestReport.FailedTest) -> String {
-        guard let file = test.file, !file.isEmpty else {
+    /// `Projects/Module/Tests/X.swift:42` — the root stripped when it prefixes the path. Shared by the
+    /// failed-tests and build-errors tables.
+    func location(file: String?, line: Int?) -> String {
+        guard let file, !file.isEmpty else {
             return ""
         }
         let prefix = repositoryRoot.hasSuffix("/") ? repositoryRoot : repositoryRoot + "/"
         let relative = !repositoryRoot.isEmpty && file.hasPrefix(prefix) ? String(file.dropFirst(prefix.count)) : file
-        return test.line.map { "\(relative):\($0)" } ?? relative
+        return line.map { "\(relative):\($0)" } ?? relative
     }
 }

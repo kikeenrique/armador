@@ -6,7 +6,7 @@
 //
 
 //  The part of xcsift's `-f json` document that `armador test`'s run summary reads (TC-75): the pass
-//  and fail counts, `test_time`, `failed_tests`, `flaky_tests` and `slow_tests`. Decoded from the
+//  and fail counts, `test_time`, `failed_tests`, `flaky_tests`, `slow_tests` and the build `errors`. Decoded from the
 //  SECOND, internal xcsift pass over the saved raw log — the first pass, the TOON one the lane log
 //  shows, is unchanged.
 //
@@ -22,6 +22,11 @@
 //  - `status` says `failed` for a retry-rescued run xcodebuild itself called green, and `success` for a
 //    truncated log (a killed run), so the summary never takes its verdict from this field
 //    (``TestLaneStatus``).
+//  - A build that fails to compile carries `errors[]{file,message,line}` (measured 2026-09-26 on a raw
+//  xcodebuild excerpt with two `file.swift:L:C: error:` lines and `** TEST FAILED **`): `file` is the
+//  absolute path, the column is dropped, and warnings are counted but not listed (the pass has no
+//  `-w`). An error with no source location keeps the TOOL's name in `file` (`xcodebuild`, `clang`) and
+//  has no `line` — so both are optional here.
 //  - With `GITHUB_ACTIONS` set, xcsift appends `::error`/`::notice` workflow-command lines AFTER the
 //    JSON document, which is why ``parse(_:)`` drops those lines before decoding.
 //
@@ -53,6 +58,20 @@ public struct XcsiftTestReport: Sendable, Equatable, Decodable {
         }
     }
 
+    /// One `errors[]` entry — a compiler or build-system error. `file` is a path for a compiler error
+    /// and the tool's name (`xcodebuild`, `clang`) for one with no source location, which has no `line`.
+    public struct BuildError: Sendable, Equatable, Decodable {
+        public let message: String?
+        public let file: String?
+        public let line: Int?
+
+        public init(message: String? = nil, file: String? = nil, line: Int? = nil) {
+            self.message = message
+            self.file = file
+            self.line = line
+        }
+    }
+
     /// One `slow_tests[]` entry — a test name and its duration in seconds.
     public struct TimedTest: Sendable, Equatable, Decodable {
         public let test: String
@@ -77,6 +96,7 @@ public struct XcsiftTestReport: Sendable, Equatable, Decodable {
         case failedTests
         case flakyTests
         case slowTests
+        case errors
     }
 
     public let passedCount: Int
@@ -86,19 +106,23 @@ public struct XcsiftTestReport: Sendable, Equatable, Decodable {
     public let failedTests: [FailedTest]
     public let flakyTests: [String]
     public let slowTests: [TimedTest]
+    /// The build's errors — non-empty when the run failed before (or instead of) running tests.
+    public let buildErrors: [BuildError]
 
     public init(passedCount: Int = 0,
                 failedCount: Int = 0,
                 testTime: TimeInterval? = nil,
                 failedTests: [FailedTest] = [],
                 flakyTests: [String] = [],
-                slowTests: [TimedTest] = []) {
+                slowTests: [TimedTest] = [],
+                buildErrors: [BuildError] = []) {
         self.passedCount = passedCount
         self.failedCount = failedCount
         self.testTime = testTime
         self.failedTests = failedTests
         self.flakyTests = flakyTests
         self.slowTests = slowTests
+        self.buildErrors = buildErrors
     }
 
     public init(from decoder: any Decoder) throws {
@@ -109,7 +133,8 @@ public struct XcsiftTestReport: Sendable, Equatable, Decodable {
                       testTime: counters?.testTime.flatMap(Self.seconds(fromTestTime:)),
                       failedTests: container.decodeIfPresent([FailedTest].self, forKey: .failedTests) ?? [],
                       flakyTests: container.decodeIfPresent([String].self, forKey: .flakyTests) ?? [],
-                      slowTests: container.decodeIfPresent([TimedTest].self, forKey: .slowTests) ?? [])
+                      slowTests: container.decodeIfPresent([TimedTest].self, forKey: .slowTests) ?? [],
+                      buildErrors: container.decodeIfPresent([BuildError].self, forKey: .errors) ?? [])
     }
 
     /// Decodes xcsift's `-f json` output, or `nil` when it is not a readable document (an empty log

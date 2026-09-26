@@ -120,7 +120,7 @@ struct TestCommand: ParsableCommand {
     /// destination knob: who archives, and where, is readable off the command line plus this help
     /// text. The mise suite shims forward the token; the CI workflows pass it explicitly.
     @Flag(name: .customLong("archive-results"),
-          help: "Archive this run's TestResults-<label>.xcresult + log to ~/ci-results/exampleapp (7-day retention).")
+          help: "Archive this run's TestResults-<label>.xcresult, log and summary to ~/ci-results/exampleapp (7-day retention).")
     var archiveResults: Bool = false
 
     @Argument(parsing: .allUnrecognized,
@@ -271,17 +271,6 @@ struct TestCommand: ParsableCommand {
         let warning = invocation.nearAllowanceCheck.warningLines(for: report).joined(separator: "\n")
         FileHandle.standardError.write(Data("\(warning)\n".utf8))
 
-        // Runner-local archive of THIS run's bundle + log (TC-50) — before any exit path, so a red run
-        // is archived too; best-effort, it can never change the exit code below.
-        ResultsArchive.perform(ResultsArchivePlan(
-            requested: archiveResults,
-            environment: environment,
-            label: label,
-            buildDir: layout.buildDir,
-            homeDirectory: FileManager.default.homeDirectoryForCurrentUser,
-            now: Date()
-        ))
-
         let exitCode = verdict(xcodebuildFailure: xcodebuildFailure,
                                pipelineError: pipelineError,
                                xcsiftFailure: xcsiftFailure,
@@ -291,6 +280,18 @@ struct TestCommand: ParsableCommand {
                        report: report,
                        status: TestLaneStatus(exitCode: exitCode),
                        layout: layout)
+
+        // Runner-local archive of THIS run's bundle, log and summary (TC-50, TC-75) — AFTER the summary
+        // is written, so the archive holds this run's summary and not the previous one's, and before any
+        // exit path, so a red run is archived too; best-effort, it can never change the exit code below.
+        ResultsArchive.perform(ResultsArchivePlan(
+            requested: archiveResults,
+            environment: environment,
+            label: label,
+            buildDir: layout.buildDir,
+            homeDirectory: FileManager.default.homeDirectoryForCurrentUser,
+            now: Date()
+        ))
 
         if let pipelineError, xcodebuildFailure == nil {
             throw pipelineError

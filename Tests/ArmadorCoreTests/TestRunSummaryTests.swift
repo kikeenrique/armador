@@ -83,6 +83,58 @@ struct TestRunSummaryTests {
         #expect(!markdown.contains("Near the per-test allowance"), "no document, so no near-allowance claim either way")
     }
 
+    @Test("A red build tables its compiler errors with a repository-relative file:line, before any test list")
+    func buildErrorsListed() {
+        // Given: a compile failure — no test ran — with one compiler error and one tool error with no location.
+        let report = XcsiftTestReport(buildErrors: [
+            .init(message: "cannot find 'undefinedThing' in scope",
+                  file: "/repo/Projects/SampleCoreKit/Sources/Widget.swift",
+                  line: 10),
+            .init(message: "linker command failed | exit 1", file: "clang")
+        ])
+
+        // When: it is rendered.
+        let markdown = summary(status: .failed, report: report).markdown
+
+        // Then: the counts still say nothing ran, and the section right after them says why.
+        #expect(markdown.contains(
+            "**0 passed · 0 failed**\n\nTiming: tests 18.3 s · wall 312.4 s · outside tests 294.1 s\n\n"
+                + "**Build errors (2)**\n\n| Message | Location |\n|---|---|\n"
+                + "| cannot find 'undefinedThing' in scope | Projects/SampleCoreKit/Sources/Widget.swift:10 |\n"
+                + "| linker command failed \\| exit 1 | clang |\n\n"
+        ))
+        #expect(!markdown.contains("more — the full list is in the raw log"), "two errors are under the cap")
+    }
+
+    @Test("A run with no build errors renders no build-errors section")
+    func noBuildErrorsNoSection() {
+        // Given: a red run whose failures are test failures, not build errors.
+        let report = XcsiftTestReport(passedCount: 3, failedCount: 1, failedTests: [.init(test: "Mod.Suite testX")])
+
+        // When: it is rendered.
+        let markdown = summary(status: .failed, report: report).markdown
+
+        // Then: there is no build-errors heading.
+        #expect(!markdown.contains("Build errors"))
+    }
+
+    @Test("More build errors than the cap are truncated to the first twenty, with the rest counted")
+    func buildErrorsCapped() {
+        // Given: 23 compiler errors, one per line of one file.
+        let errors = (1 ... 23).map { (index: Int) in
+            XcsiftTestReport.BuildError(message: "error \(index)", file: "/repo/Projects/M/Sources/F.swift", line: index)
+        }
+
+        // When: it is rendered.
+        let markdown = summary(status: .failed, report: XcsiftTestReport(buildErrors: errors)).markdown
+
+        // Then: the heading counts all 23, the table stops at the 20th, and a line states the 3 left out.
+        #expect(TestRunSummary.buildErrorLimit == 20)
+        #expect(markdown.contains("**Build errors (23)**"))
+        #expect(markdown.contains("| error 20 | Projects/M/Sources/F.swift:20 |\n\n+3 more — the full list is in the raw log\n"))
+        #expect(!markdown.contains("| error 21 |"), "the 21st error is past the cap")
+    }
+
     @Test("Flaky tests are listed as a finding even on a green run")
     func flakyTestsListed() {
         // Given: a green run whose one failure was rescued by a retry.

@@ -83,27 +83,51 @@ struct ResultsArchivePlanTests {
 
     // MARK: - Files
 
-    @Test("archives exactly this run's own bundle + log, named by label — no globs, no other suite")
+    @Test("archives exactly this run's own bundle, log and summary, named by label — no globs, no other suite")
     func sources() {
+        // Given / When: an archiving plan for one labelled suite.
         let plan = plan(label: "UITests-3D-orbit")
+
+        // Then: its three sources are that label's bundle, raw log and Markdown summary, in that order.
         #expect(plan?.sources == [
             URL(fileURLWithPath: "/repo/build/TestResults-UITests-3D-orbit.xcresult"),
-            URL(fileURLWithPath: "/repo/build/xcodebuild-UITests-3D-orbit.log")
+            URL(fileURLWithPath: "/repo/build/xcodebuild-UITests-3D-orbit.log"),
+            URL(fileURLWithPath: "/repo/build/TestSummary-UITests-3D-orbit.md")
         ])
+    }
+
+    @Test("the run summary is archived at the same path the summary writer uses (TC-75)")
+    func archivesTheRunSummary() {
+        // Given: the path `armador test` writes the Markdown summary to for this label.
+        let written = TestRunSummaryDestinations(label: "Unit-macOS", buildDir: buildDir, environment: [:]).file
+
+        // When: the archive plan for the same label is built.
+        let plan = plan(["GITHUB_RUN_NUMBER": "5", "GITHUB_RUN_ATTEMPT": "1"], label: "Unit-macOS")
+
+        // Then: that file is a source, and it lands in the run directory under its own name.
+        #expect(plan?.sources.contains(written) == true, "the summary writer's file must be archived")
+        #expect(plan?.destination(for: written) == root.appendingPathComponent("5-1/TestSummary-Unit-macOS.md"))
     }
 
     @Test("the empty label maps to the unlabelled full-run names")
     func sourcesForEmptyLabel() {
+        // Given / When: an archiving plan for the unlabelled full run.
         let plan = plan(label: "")
-        #expect(plan?.sources.map(\.lastPathComponent) == ["TestResults.xcresult", "xcodebuild.log"])
+
+        // Then: the three unlabelled names.
+        #expect(plan?.sources.map(\.lastPathComponent) == ["TestResults.xcresult", "xcodebuild.log", "TestSummary.md"])
     }
 
     @Test("destinations keep the file name in the run dir — a re-run replaces, never accumulates")
     func destinations() {
+        // Given / When: an archiving plan for run 5-1's Snapshot suite.
         let plan = plan(["GITHUB_RUN_NUMBER": "5", "GITHUB_RUN_ATTEMPT": "1"], label: "Snapshot")
+
+        // Then: every source keeps its file name directly under the run directory.
         #expect(plan?.destinations == [
             root.appendingPathComponent("5-1/TestResults-Snapshot.xcresult"),
-            root.appendingPathComponent("5-1/xcodebuild-Snapshot.log")
+            root.appendingPathComponent("5-1/xcodebuild-Snapshot.log"),
+            root.appendingPathComponent("5-1/TestSummary-Snapshot.md")
         ])
     }
 

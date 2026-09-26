@@ -80,6 +80,36 @@ struct XcsiftTestReportTests {
         #expect(report.passedCount == 1696)
         #expect(report.testTime == nil)
         #expect(report.failedTests.isEmpty && report.flakyTests.isEmpty && report.slowTests.isEmpty)
+        #expect(report.buildErrors.isEmpty)
+    }
+
+    @Test("A compile failure's errors decode with file and line, and a tool error with neither a path nor a line")
+    func decodesBuildErrors() throws {
+        // Given: xcsift 1.5.0's `-f json` output, observed 2026-09-26, over a raw xcodebuild excerpt with one
+        // `file.swift:10:5: error:` line and `** TEST FAILED **`, plus a tool error with no source location.
+        let output = """
+        {
+          "status" : "failed",
+          "summary" : { "failed_tests" : 0, "linker_errors" : 0, "warnings" : 1, "errors" : 2 },
+          "errors" : [
+            { "file" : "/repo/Projects/SampleCoreKit/Sources/Widget.swift",
+              "message" : "cannot find 'undefinedThing' in scope", "line" : 10 },
+            { "file" : "xcodebuild", "message" : "Unable to find a device matching the provided destination specifier:" }
+          ]
+        }
+        """
+
+        // When: it is parsed.
+        let report = try #require(XcsiftTestReport.parse(output))
+
+        // Then: both errors are read in order, the tool error with no line; no test ran.
+        #expect(report.buildErrors == [
+            .init(message: "cannot find 'undefinedThing' in scope",
+                  file: "/repo/Projects/SampleCoreKit/Sources/Widget.swift",
+                  line: 10),
+            .init(message: "Unable to find a device matching the provided destination specifier:", file: "xcodebuild")
+        ])
+        #expect(report.passedCount == 0 && report.failedTests.isEmpty)
     }
 
     @Test("xcsift's usage error on an empty log is not a document")

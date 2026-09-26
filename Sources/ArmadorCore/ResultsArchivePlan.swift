@@ -5,10 +5,11 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  Where a finished `armador test` run parks its own result bundle and raw log, on the RUNNER'S OWN
-//  DISK (TC-50). GitHub bills artifact storage as GB-hours and the account's quota was burned, so the
-//  workflow uploads are failure()-only — a green run's `.xcresult` would otherwise evaporate with the
-//  job. This archive keeps it, browsable in Finder/Xcode on the self-hosted runner.
+//  Where a finished `armador test` run parks its own result bundle, raw log and run summary (TC-75),
+//  on the RUNNER'S OWN DISK (TC-50). GitHub bills artifact storage as GB-hours and the account's
+//  quota was burned, so the workflow uploads are failure()-only — a green run's `.xcresult` would
+//  otherwise evaporate with the job. This archive keeps it, browsable in Finder/Xcode on the
+//  self-hosted runner.
 //
 //  It lives HERE, in the CLI, and not in workflow YAML (ADR-0022): `armador test` is the single
 //  `xcodebuild test` chokepoint and already OWNS the result naming (``TestInvocation/resultBundleURL``
@@ -58,7 +59,8 @@ public struct ResultsArchivePlan: Sendable {
     /// invocations coexist in it.
     public let runDirectory: URL
 
-    /// What this run contributes: its own result bundle and its own raw xcodebuild log.
+    /// What this run contributes: its own result bundle, its own raw xcodebuild log and its own Markdown
+    /// run summary (TC-75) — the index beside the evidence it indexes.
     public let sources: [URL]
 
     private let now: Date
@@ -87,7 +89,8 @@ public struct ResultsArchivePlan: Sendable {
         )
         sources = [
             TestInvocation.resultBundleURL(label: label, buildDir: buildDir),
-            TestInvocation.rawLogURL(label: label, buildDir: buildDir)
+            TestInvocation.rawLogURL(label: label, buildDir: buildDir),
+            TestInvocation.summaryURL(label: label, buildDir: buildDir)
         ]
         self.now = now
     }
