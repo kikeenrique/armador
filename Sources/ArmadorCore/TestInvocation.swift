@@ -148,8 +148,15 @@ public struct TestInvocation: Sendable {
     ///   not have; pointing `--coverage-path` at the DerivedData `ProfileData` directory or at the
     ///   `.xcresult` produced nothing either. The xcodebuild-side instrument is
     ///   `xcrun xccov view --report --json <bundle>.xcresult`, which xcsift does not touch.
+    /// - No `--xcbeautify` (TC-82), unlike the build path: armador tees **raw** xcodebuild output,
+    ///   while `tuist xcodebuild build` is formatted by Tuist's xcbeautify. In that mode xcsift 1.5.0
+    ///   claims every line starting `✔ ` as an xcbeautify pass — Swift Testing's own
+    ///   `✔ Test "…" passed after …` included — so the pass never clears its last-started-test slot:
+    ///   on any log with `** TEST FAILED **` the last Swift Testing test to start is reported as
+    ///   "Test did not complete", and `passed_tests` over-counts on green runs too. Without the flag the
+    ///   counts match the `.xcresult`. ``xcsiftSummaryArguments`` omits it for the same reason.
     public var xcsiftArguments: [String] {
-        var arguments = ["--xcbeautify", "-w", "-f", "toon"]
+        var arguments = ["-w", "-f", "toon"]
         if slowThreshold > 0 {
             arguments += ["--slow-threshold", Self.secondsText(slowThreshold)]
         }
@@ -168,8 +175,11 @@ public struct TestInvocation: Sendable {
     /// durations are `slow_tests`, so this pass asks for every test above the LOWER of the user's
     /// `--slow-threshold` and the near-allowance threshold, and the summary filters each list back to
     /// its own threshold. When both are off it carries none and the document has no `slow_tests`.
+    ///
+    /// No `--xcbeautify`, as in ``xcsiftArguments``: the input is raw xcodebuild output, and the flag
+    /// makes xcsift invent a "did not complete" failure the run summary's Failed-tests table would list.
     public var xcsiftSummaryArguments: [String] {
-        let arguments = ["--xcbeautify", "-f", "json"]
+        let arguments = ["-f", "json"]
         let thresholds = [slowThreshold, nearAllowanceCheck.threshold ?? 0].filter { $0 > 0 }
         guard let lowest = thresholds.min() else {
             return arguments

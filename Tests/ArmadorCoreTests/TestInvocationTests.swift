@@ -162,7 +162,7 @@ struct TestInvocationTests {
     @Test("xcsift post-pass flags: the default set lists slow tests at the default threshold")
     func xcsiftArgumentsDefault() {
         #expect(makeInvocation().xcsiftArguments == [
-            "--xcbeautify", "-w", "-f", "toon", "--slow-threshold", "1.0"
+            "-w", "-f", "toon", "--slow-threshold", "1.0"
         ])
     }
 
@@ -175,8 +175,29 @@ struct TestInvocationTests {
     @Test("xcsift post-pass flags: --slow-threshold 0 omits the flag entirely")
     func xcsiftArgumentsThresholdDisabled() {
         let arguments = makeInvocation(slowThreshold: 0).xcsiftArguments
-        #expect(arguments == ["--xcbeautify", "-w", "-f", "toon"])
+        #expect(arguments == ["-w", "-f", "toon"])
         #expect(!arguments.contains("--slow-threshold"))
+    }
+
+    @Test("xcsift post-passes: never --xcbeautify — the input is armador's RAW xcodebuild tee (TC-82)")
+    func xcsiftPassesNeverParseAsXcbeautify() {
+        // Given: every shape the two passes take — slow listing on, off, custom; allowance on and off.
+        let invocations = [TimeInterval(0), 1.0, 2.5].flatMap { threshold in
+            [TimeInterval(0), TestInvocation.defaultAllowanceSeconds].map { allowance in
+                makeInvocation(defaultAllowance: allowance, slowThreshold: threshold)
+            }
+        }
+
+        for invocation in invocations {
+            // When: the TOON pass and the summary pass arguments are built.
+            let passes = [invocation.xcsiftArguments, invocation.xcsiftSummaryArguments]
+
+            // Then: neither asks for xcbeautify parsing, which takes Swift Testing's `✔ Test "…" passed`
+            // for an xcbeautify pass and reports the last started test as "did not complete".
+            for arguments in passes {
+                #expect(!arguments.contains("--xcbeautify"), "xcsift pass \(arguments) parses raw output")
+            }
+        }
     }
 
     @Test("xcsift post-pass flags: never -c (coverage is SwiftPM-only and cost ~14 s per suite)")

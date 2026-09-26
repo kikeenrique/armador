@@ -31,8 +31,8 @@ struct TestInvocationSummaryPassTests {
         let raised = invocation(slowThreshold: 200).xcsiftSummaryArguments
 
         // Then: each pass asks for the lower of the two, so both lists can be filtered from it.
-        #expect(defaults == ["--xcbeautify", "-f", "json", "--slow-threshold", "1.0"])
-        #expect(raised == ["--xcbeautify", "-f", "json", "--slow-threshold", "84.0"])
+        #expect(defaults == ["-f", "json", "--slow-threshold", "1.0"])
+        #expect(raised == ["-f", "json", "--slow-threshold", "84.0"])
     }
 
     @Test("With the slow listing and the allowance both off, the pass carries no threshold")
@@ -41,7 +41,7 @@ struct TestInvocationSummaryPassTests {
         let arguments = invocation(defaultAllowance: 0, slowThreshold: 0).xcsiftSummaryArguments
 
         // Then: a plain JSON pass.
-        #expect(arguments == ["--xcbeautify", "-f", "json"])
+        #expect(arguments == ["-f", "json"])
     }
 
     @Test("The user-facing TOON pass is unchanged by the summary pass")
@@ -50,7 +50,7 @@ struct TestInvocationSummaryPassTests {
         let arguments = invocation().xcsiftArguments
 
         // Then: `--slow-threshold` keeps its meaning on the pass the lane log shows.
-        #expect(arguments == ["--xcbeautify", "-w", "-f", "toon", "--slow-threshold", "1.0"])
+        #expect(arguments == ["-w", "-f", "toon", "--slow-threshold", "1.0"])
     }
 
     @Test("The near-allowance check follows --default-allowance")

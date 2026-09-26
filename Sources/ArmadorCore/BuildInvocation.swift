@@ -18,6 +18,10 @@ import ReleaseCore
 public struct BuildInvocation: Sendable {
     /// The xcsift flags every build/run/shot task uses verbatim (`-q` is silent on success, so a clean
     /// build prints nothing and the caller's "✓ …" line is the only output).
+    ///
+    /// `--xcbeautify` is right HERE and wrong on the test path (TC-82): `tuist xcodebuild build` runs
+    /// every xcodebuild line through Tuist's xcbeautify formatter unless `--verbose` is passed, so xcsift
+    /// reads xcbeautify-formatted input. ``TestInvocation/xcsiftArguments`` reads armador's raw tee.
     public static let xcsiftArguments = ["--xcbeautify", "-w", "-W", "-E", "-f", "toon", "-q"]
 
     public let scheme: String
