@@ -11,7 +11,9 @@
 //  crossing sessions, lane measurements contaminating each other). The price of a derived name is
 //  that the device may simply not be there, so every arm that targets a simulator calls this first:
 //  it creates the device from `SIM_DEVICE_TYPE_*` on the pinned `SIM_OS_VERSION` runtime when
-//  missing, and is a fast no-op (one `simctl list`) once it exists.
+//  missing, and is a fast no-op (one `simctl list`) once it exists. It never creates a SECOND device
+//  with the name (TC-80): a miss is re-checked without the `available` filter, and a same-named
+//  device that exists but is unavailable — or two devices sharing the name — is a loud error.
 //
 //  Called from the arms, not from the mise tasks: `armador` is the single chokepoint for build/test
 //  (ADR-0022), so a new task shim can't forget the preamble. CI gets it for the same reason — one
@@ -44,18 +46,34 @@ enum SimulatorEnsure {
         }
         let target = try SimulatorList.target(for: platform, environment: environment)
 
-        let devices = try Shell.run("xcrun", ["simctl", "list", "devices", "available"], echo: false, stream: false)
-        if let existing = SimulatorList.udid(ofDevice: target.device,
-                                             heading: target.heading,
-                                             osVersion: target.osVersion,
-                                             inListOutput: devices) {
+        // TC-80: the `available` list is the fast path; a miss there is re-checked UNFILTERED before
+        // anything is created, and a duplicate or unavailable same-named device fails loudly
+        // (`SimulatorEnsurePlan`) instead of `simctl create` silently adding a second one.
+        var decision = try SimulatorEnsurePlan.decide(device: target.device,
+                                                      availableDevices: listDevices(target, filter: ["available"]))
+        if decision == .recheckUnfiltered {
+            decision = try SimulatorEnsurePlan.decideAfterRecheck(device: target.device,
+                                                                  allDevices: listDevices(target, filter: []))
+        }
+
+        switch decision {
+        case let .use(existing):
             if announceNoOp {
                 print("✓ sim present: \(target.device) (\(target.heading) \(target.osVersion), \(existing))")
             }
             return existing
+        case .create:
+            return try create(target)
+        case .recheckUnfiltered:
+            // Unreachable: `decideAfterRecheck` never asks for another re-check.
+            throw ValidationError("internal: SimulatorEnsurePlan asked for a second unfiltered re-check")
         }
+    }
 
-        return try create(target)
+    /// The pinned-runtime section of `simctl list devices [filter…]`, parsed.
+    private static func listDevices(_ target: SimulatorTarget, filter: [String]) throws -> [SimulatorDevice] {
+        let output = try Shell.run("xcrun", ["simctl", "list", "devices"] + filter, echo: false, stream: false)
+        return SimulatorList.devices(heading: target.heading, osVersion: target.osVersion, inListOutput: output)
     }
 
     /// The `-destination` to build/test `platform` on, plus the simulator UDID behind it (nil for
