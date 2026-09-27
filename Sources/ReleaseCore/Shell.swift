@@ -31,9 +31,10 @@ public enum Shell {
     /// exactly as before the parameter existed.
     ///
     /// Pass `timeout` (seconds) to bound a best-effort read: a command still running at the deadline is
-    /// sent SIGTERM and the call throws `CommandError` like any other non-zero exit. `nil` (the default)
-    /// waits for as long as the command runs. The first user is the timing line's `.xcresult` read,
-    /// which must never hold up — or change the colour of — a finished test lane (TC-75).
+    /// sent SIGTERM (SIGKILL if it is still alive 5 s later) and the call throws `CommandError` with
+    /// ``CommandError/timedOutAfter`` set. `nil` (the default) waits for as long as the command runs.
+    /// The first user is the timing line's `.xcresult` read, which must never hold up — or change the
+    /// colour of — a finished test lane (TC-75); the simulator boot wait is bounded the same way (TC-114).
     @discardableResult
     public static func run(_ executable: String,
                            _ arguments: [String],
@@ -90,14 +91,9 @@ public enum Shell {
         }
 
         try process.run()
+        var timedOut = false
         if let timeout {
-            let deadline = Date().addingTimeInterval(timeout)
-            while process.isRunning, Date() < deadline {
-                Thread.sleep(forTimeInterval: 0.05)
-            }
-            if process.isRunning {
-                process.terminate()
-            }
+            timedOut = stop(process, after: timeout)
         }
         process.waitUntilExit()
         handle.readabilityHandler = nil
@@ -114,15 +110,40 @@ public enum Shell {
         }
 
         let output = String(data: collector.data, encoding: .utf8) ?? ""
-        guard process.terminationStatus == 0 else {
+        guard process.terminationStatus == 0, !timedOut else {
             throw CommandError(
                 executable: executable,
                 arguments: arguments,
                 exitCode: process.terminationStatus,
-                output: output
+                output: output,
+                timedOutAfter: timedOut ? timeout : nil
             )
         }
         return output
+    }
+
+    /// Wait up to `timeout` seconds for `process` to exit; if it is still running then, send SIGTERM,
+    /// and SIGKILL if it outlives a short grace period — a command that ignores SIGTERM must not turn
+    /// the bound back into an unbounded `waitUntilExit()`. Returns whether the bound was hit.
+    /// Internal to `Shell`; split out of ``run(_:_:environment:echo:stream:mergeStandardError:input:timeout:)``
+    /// only to keep that body readable.
+    static func stop(_ process: Process, after timeout: TimeInterval) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while process.isRunning, Date() < deadline {
+            Thread.sleep(forTimeInterval: 0.05)
+        }
+        guard process.isRunning else {
+            return false
+        }
+        process.terminate()
+        let grace = Date().addingTimeInterval(5)
+        while process.isRunning, Date() < grace {
+            Thread.sleep(forTimeInterval: 0.05)
+        }
+        if process.isRunning {
+            kill(process.processIdentifier, SIGKILL)
+        }
+        return true
     }
 
     /// Run `first 2>&1 | second` with pipefail semantics: `first`'s combined stdout+stderr feeds

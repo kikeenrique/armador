@@ -26,6 +26,8 @@
 //
 //  The flow opens NO simulator GUI (owner's decision, 2026-09-19): every `xcodebuild`/`simctl` command
 //  boots the device it needs by itself, so `simctl boot` is the whole of it and the lanes run headless.
+//  The boot and the wait for it go through `SimulatorBoot` (TC-114): bounded, and fatal on any
+//  failure but "already booted".
 //  A human who wants to watch opens Device Hub (Xcode ▸ Open Developer Tool ▸ Device Hub) themselves;
 //  `armador shot` reads the framebuffer through `simctl io`, which needs no window at all.
 //
@@ -90,18 +92,20 @@ struct AppRunFlow {
         guard let udid = try SimulatorEnsure.udid(for: platform, environment: environment) else {
             throw ValidationError("\(platform.rawValue) has no simulator — nothing to boot")
         }
-        boot(udid: udid, developerDirectory: developerDirectory)
+        try boot(platform: platform, environment: environment, udid: udid, developerDirectory: developerDirectory)
         announceBoot(platform: platform, environment: environment, udid: udid)
         return udid
     }
 
-    /// `simctl boot`, tolerating the already-booted case (`simctl` exits non-zero for it, and a device
-    /// this run did not have to boot is exactly the success we want).
-    private static func boot(udid: String, developerDirectory: DeveloperDirectory) {
-        _ = try? Shell.run("xcrun",
-                           ["simctl", "boot", udid],
-                           environment: developerDirectory.environmentOverride,
-                           echo: false)
+    /// Boot `udid` and wait for the boot to finish, bounded — ``SimulatorBoot`` (TC-114): only the
+    /// already-booted refusal is tolerated, and a device that does not come up fails the run with its
+    /// state instead of hanging it.
+    private static func boot(platform: Platform,
+                             environment: [String: String],
+                             udid: String,
+                             developerDirectory: DeveloperDirectory) throws {
+        let target = try SimulatorList.target(for: platform, environment: environment)
+        try SimulatorBoot.bootAndWait(udid: udid, target: target, developerDirectory: developerDirectory)
     }
 
     /// One line naming the device this run booted — name, runtime and UDID — so a log still states what
@@ -147,7 +151,10 @@ struct AppRunFlow {
         guard let simulatorUDID else {
             throw ValidationError("\(platform.rawValue) has no simulator — nothing to boot")
         }
-        Self.boot(udid: simulatorUDID, developerDirectory: developerDirectory)
+        try Self.boot(platform: platform,
+                      environment: environment,
+                      udid: simulatorUDID,
+                      developerDirectory: developerDirectory)
         Self.announceBoot(platform: platform, environment: environment, udid: simulatorUDID)
         return simulatorUDID
     }

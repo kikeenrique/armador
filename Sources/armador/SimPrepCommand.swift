@@ -41,10 +41,14 @@ struct SimPrepCommand: ParsableCommand {
         let udid = try AppRunFlow.bootSimulator(platform: platform,
                                                 environment: environment,
                                                 developerDirectory: developerDirectory)
-        // Block until the boot actually finishes — a TCC grant against a mid-boot device can be lost.
-        _ = try Shell.run("xcrun", ["simctl", "bootstatus", udid], echo: false)
+        // `bootSimulator` has already waited for the boot to finish (bounded — `SimulatorBoot`,
+        // TC-114): a TCC grant against a mid-boot device can be lost. The grant takes a second on a
+        // booted device; it carries the same bound only so no step of sim-prep can wait forever.
         for bundleID in grantLocation {
-            try Shell.run("xcrun", ["simctl", "privacy", udid, "grant", "location", bundleID])
+            try Shell.run("xcrun",
+                          ["simctl", "privacy", udid, "grant", "location", bundleID],
+                          environment: developerDirectory.environmentOverride,
+                          timeout: SimulatorBootPlan.bootWaitLimit)
         }
         print(
             "✓ sim ready: \(udid)\(grantLocation.isEmpty ? "" : " (location granted: \(grantLocation.joined(separator: ", ")))")"

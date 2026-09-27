@@ -25,6 +25,23 @@ struct ShellRunTimeoutTests {
         #expect(Date().timeIntervalSince(start) < 10, "the timeout must stop the command")
     }
 
+    @Test("A command stopped at the bound says so in its error; one that fails by itself does not")
+    func timeoutIsDistinguishable() {
+        // Given: one command that outlives its bound and one that fails at once.
+        // When: both run.
+        let stopped = #expect(throws: CommandError.self) {
+            try Shell.run("sleep", ["30"], echo: false, stream: false, timeout: 0.5)
+        }
+        let failed = #expect(throws: CommandError.self) {
+            try Shell.run("false", [], echo: false, stream: false, timeout: 10)
+        }
+
+        // Then: only the stopped one carries the bound, so a caller can report a hang as a hang (TC-114).
+        #expect(stopped?.timedOutAfter == 0.5)
+        #expect(stopped?.description.contains("stopped after") == true)
+        #expect(failed?.timedOutAfter == nil)
+    }
+
     @Test("A command that finishes inside the bound returns its output as usual")
     func fastCommandSucceeds() throws {
         // Given / When: a quick command with a generous bound.
