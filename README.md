@@ -49,11 +49,16 @@ shipowner who fits out a ship and sends it off. The package directs Apple's mach
   `TestLaneStatus` is armador's own verdict from its exit code, never xcsift's `status`;
   `TestRunResults` renders the counts, Failed table and expected failures from the `.xcresult`'s
   `XcresultTestCases` / `XcresultTestCounts`, xcsift's only as a marked fallback;
+  `XcresultTestSpan` is the bundle's test time for that line; `TestRunBuildErrors` decides from the
+  bundle whether the Build errors section appears at all (only for a build that failed);
+  `FlakyTestReconciliation` checks xcsift's flaky list against the bundle's attempts, and `RePressScan`
+  reads the UI tests' held-press activities into the re-pressed lines;
   `XcsiftTestReport` decodes a second, internal `xcsift -f json` pass over the saved raw log;
   `NearAllowanceCheck` lists passing tests above 70 % of the default per-test allowance, a warning that
   never changes the exit code; `TestRunSummaryDestinations` resolves `build/TestSummary-<label>.md` and
   `$GITHUB_STEP_SUMMARY`, and the executable's best-effort `TestRunSummaryPublisher` writes them),
-  `SimulatorList` / `AppLocator` (run/shot), `SimulatorHostResetPlan` (the `sim-restart-core`
+  `SimulatorList` / `AppLocator` (run/shot), `SimulatorEnsurePlan` (find-or-create the worktree's
+  device, failing loudly on a present-but-unavailable or duplicate one), `SimulatorHostResetPlan` (the `sim-restart-core`
   sequence — the hand-run reset that no lane calls), `DeveloperDirectory` (the REQUIRED `DEVELOPER_DIR` preamble),
   `XcodeInstallations` (the locator that DERIVES it from the `XCODE_VERSION` pin) and `EnvLocalPin`
   (the minimal, idempotent `.env.local` rewrite that stores the result).
@@ -65,8 +70,8 @@ shipowner who fits out a ship and sends it off. The package directs Apple's mach
   `-only-testing`), `run` / `shot` /
   `sim-erase` / `sim-prep` (boot the pinned sim **headless**, via `simctl` — armador opens no simulator
   GUI (2026-09-19) — and pre-grant privacy, the visionOS UITest precondition) / `sim-restart-core`
-  (`simctl shutdown all` + a graceful CoreSimulatorService stop — the TC-34 drawable-starvation
-  mitigation the device erase cannot do, never measured to help, and it quits no GUI; no platform
+  (`simctl shutdown all` + a graceful CoreSimulatorService stop — the TC-34 mitigation the device erase
+  cannot do, written against the drawable starvation TC-34 was then diagnosed as; never measured to help, and it quits no GUI; no platform
   argument, there is one world per host. **Hand-run only since 2026-09-20**: no task and no CI lane
   calls it), `xcode-locate <version>` (READ-ONLY: the developer directory
   of the Xcode with EXACTLY that version; stdout is the path and nothing else),
