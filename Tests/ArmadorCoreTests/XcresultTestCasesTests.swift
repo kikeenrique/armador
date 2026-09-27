@@ -79,6 +79,72 @@ struct XcresultTestCasesTests {
         ]))
     }
 
+    @Test("TC-106: failure messages with locations, expected-failure reasons and durations are read at any depth")
+    func issuesAndDurationsRead() throws {
+        // Given: the scratch package's real red bundle.
+        let cases = try read(XcresultResultFixtures.redProbeLane)
+
+        // When: the failing, parameterized, expected and disabled tests are looked up.
+        let twoFailures = try #require(cases.first { $0.name == "testTwoFailures()" })
+        let parameterized = try #require(cases.first { $0.name == "parameterized" })
+        let knownIssue = try #require(cases.first { $0.name == "known issue" })
+        let disabled = try #require(cases.first { $0.name == "disabled" })
+
+        // Then: both direct failures, the one under an Arguments child, the reason, and a missing duration.
+        #expect(twoFailures.failureMessages == [
+            XcresultFailureMessage(message: "failed - first failure",
+                                   file: "/repo/FailProbe/Tests/FailProbeTests/XCTestProbe.swift",
+                                   line: 13),
+            XcresultFailureMessage(message: "failed - second failure",
+                                   file: "/repo/FailProbe/Tests/FailProbeTests/XCTestProbe.swift",
+                                   line: 14)
+        ])
+        let duration = try #require(twoFailures.duration)
+        #expect(abs(duration - 0.001701951) < 1e-9, "durationInSeconds, read as a number")
+        #expect(parameterized.failureMessages.map(\.line) == [28])
+        #expect(knownIssue.expectedFailureReasons == ["tracked elsewhere"])
+        #expect(knownIssue.failureMessages.isEmpty, "an expected failure is not a failure message")
+        #expect(disabled.duration == nil)
+    }
+
+    @Test("TC-106: the counts by final result equal the bundle summary's top-level counts")
+    func countsMatchSummary() throws {
+        // Given: the red probe (summary 2 / 4 / 2 / 2 of 10) and the 3D UI pass (summary 11 / 0 / 0 / 1 of 12).
+        let probe = try #require(XcresultTestCases(testsJSON: Data(XcresultResultFixtures.redProbeLane.utf8)))
+        let uiLane = try #require(XcresultTestCases(testsJSON: Data(XcresultResultFixtures.uiLane3D.utf8)))
+
+        // When: each is counted.
+        let probeCounts = XcresultTestCounts(probe)
+        let uiCounts = XcresultTestCounts(uiLane)
+
+        // Then: each equals its xcresulttool summary.
+        let probeFigures: [Int] = [probeCounts.passed, probeCounts.failed, probeCounts.skipped, probeCounts.expectedFailures]
+        let uiFigures: [Int] = [uiCounts.passed, uiCounts.failed, uiCounts.skipped, uiCounts.expectedFailures]
+        #expect(probeFigures == [2, 4, 2, 2])
+        #expect(probeCounts.total == 10)
+        #expect(uiFigures == [11, 0, 0, 1])
+        #expect(uiCounts.total == 12)
+    }
+
+    @Test("A retried test's repeated failure message is kept once")
+    func repeatedFailureKeptOnce() throws {
+        // Given: a test whose two failed attempts recorded the same failure at the same line.
+        let attempt = #"""
+        {"children":[{"name":"always","nodeType":"Failure Message",
+                      "sourceLocation":{"filePath":"/repo/T.swift","lineNumber":3}}],
+         "name":"First Run","nodeType":"Repetition","result":"Failed"}
+        """#
+        let json = #"{"testNodes":[{"children":["# + attempt + "," + attempt
+            + #"],"name":"testAlwaysFails()","nodeType":"Test Case","result":"Failed"}]}"#
+
+        // When: it is read.
+        let testCase = try #require(read(json).first)
+
+        // Then: one message, and the two attempts are both recorded.
+        #expect(testCase.failureMessages == [XcresultFailureMessage(message: "always", file: "/repo/T.swift", line: 3)])
+        #expect(testCase.attemptResults == ["Failed", "Failed"])
+    }
+
     @Test("Not a test tree reads as nil", arguments: [
         #"{"devices": []}"#,
         "Error: the bundle could not be opened",

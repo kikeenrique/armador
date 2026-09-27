@@ -21,7 +21,9 @@
 //  plus `$GITHUB_STEP_SUMMARY` on GitHub). The timing line's test time is read from the `.xcresult`
 //  first (`XcresultTestSpanPass`), xcsift's `test_time` only as the fallback. xcsift's `flaky_tests` is
 //  checked against the bundle's attempts (`XcresultTestCasesPass`, TC-104) and the UI tests' TC-89
-//  re-press activities are listed (`RePressScanPass`). None of these can change the exit code (TC-75).
+//  re-press activities are listed (`RePressScanPass`). The summary's counts and Failed table come from
+//  that same bundle read (TC-106), xcsift's only when the bundle is unreadable, marked as such; the
+//  build-error list stays xcsift's. None of these can change the exit code (TC-75).
 //
 
 import ArgumentParser
@@ -350,6 +352,8 @@ struct TestCommand: ParsableCommand {
         // The bundle's own record of attempts and activities: xcsift's `flaky_tests` checked against
         // it (TC-104 — an expected failure is not a retry), and the TC-89 re-press activities of the UI
         // tests. Both reads are bounded and best-effort, and print only when there is something to say.
+        // The same one tree read gives the summary its counts and Failed table (TC-106); `nil` falls
+        // back to xcsift's, marked as such.
         let bundleTestCases = XcresultTestCasesPass.read(bundle: invocation.resultBundle)
         let flaky = FlakyTestReconciliation(xcsiftFlakyTests: report?.flakyTests ?? [], bundle: bundleTestCases)
         let rePressScan = RePressScanPass.scan(bundle: invocation.resultBundle, testCases: bundleTestCases)
@@ -364,7 +368,8 @@ struct TestCommand: ParsableCommand {
                                      slowThreshold: invocation.slowThreshold,
                                      repositoryRoot: layout.root.path,
                                      flaky: flaky,
-                                     rePressScan: rePressScan)
+                                     rePressScan: rePressScan,
+                                     bundle: bundleTestCases)
         // `GITHUB_STEP_SUMMARY` is the one variable read here, and it is a delivery address GitHub's
         // runner sets per step, not a switch anyone exports (see `TestRunSummaryDestinations`).
         let destinations = TestRunSummaryDestinations(label: label,

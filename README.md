@@ -47,6 +47,8 @@ shipowner who fits out a ship and sends it off. The package directs Apple's mach
   `TestResultsSummary` (test), the run summary every `armador test` writes after every run
   (`TestRunSummary` renders the Markdown; `TestLaneTiming` is the test-time-against-wall-time line;
   `TestLaneStatus` is armador's own verdict from its exit code, never xcsift's `status`;
+  `TestRunResults` renders the counts, Failed table and expected failures from the `.xcresult`'s
+  `XcresultTestCases` / `XcresultTestCounts`, xcsift's only as a marked fallback;
   `XcsiftTestReport` decodes a second, internal `xcsift -f json` pass over the saved raw log;
   `NearAllowanceCheck` lists passing tests above 70 % of the default per-test allowance, a warning that
   never changes the exit code; `TestRunSummaryDestinations` resolves `build/TestSummary-<label>.md` and

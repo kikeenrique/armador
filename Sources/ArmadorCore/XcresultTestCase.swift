@@ -19,12 +19,28 @@
 //    pinned `xcodebuild`); under `-test-iterations N` they are `Repetition 1` … `Repetition N` (the
 //    `TestResults-TC89-*.xcresult` bundles). Both shapes are read the same way here.
 //
+//  What the run summary reads for its counts and Failed table (TC-106), same scratch package: the final
+//  `result` is one of `Passed`, `Failed`, `Skipped` (an `XCTSkip` or a `.disabled` Swift Testing test,
+//  with a `Skip Message` child) or `Expected Failure` (an `XCTExpectFailure` block or `withKnownIssue`,
+//  with an `Expected Failure` child whose `name` is the reason); `durationInSeconds` is the test's
+//  duration (absent on a disabled Swift Testing test — the `duration` string beside it is
+//  locale-formatted, `0,58s`, so it is not read); `Failure Message` children carry the failures.
+//  Counting final results reproduces `get test-results summary`'s top-level counts on every readable
+//  bundle this repo's `build/` held that day (28, unit, snapshot, UI and live lanes) and on two scratch
+//  probes (``XcresultTestCounts``).
+//
 
 import Foundation
 
 public struct XcresultTestCase: Sendable, Equatable {
     /// The `result` string xcresulttool uses for a failed test or attempt.
     public static let failedResult = "Failed"
+    /// The `result` string for a passed test.
+    public static let passedResult = "Passed"
+    /// The `result` string for a skipped test (`XCTSkip`, a disabled Swift Testing test).
+    public static let skippedResult = "Skipped"
+    /// The `result` string for an `XCTExpectFailure` / `withKnownIssue` test — NOT a failure.
+    public static let expectedFailureResult = "Expected Failure"
 
     /// `test://com.apple.xcode/<Project>/<Target>/<Class>/<method>`.
     public let identifierURL: String
@@ -39,6 +55,12 @@ public struct XcresultTestCase: Sendable, Equatable {
     /// Whether the test sits under a `UI test bundle` node (the only tests that can record a TC-89
     /// re-press activity).
     public let isUITest: Bool
+    /// `durationInSeconds`, or `nil` when the bundle recorded none (a disabled Swift Testing test).
+    public let duration: TimeInterval?
+    /// Every distinct `Failure Message` under the test, attempts and arguments included, in order.
+    public let failureMessages: [XcresultFailureMessage]
+    /// The reason of every distinct `Expected Failure` under the test, in order.
+    public let expectedFailureReasons: [String]
 
     /// Flaky in the bundle's own words: more than one attempt, at least one of them `Failed` and at
     /// least one not (`Passed`, `Expected Failure`). A single attempt is never flaky, whatever it
@@ -89,13 +111,19 @@ public struct XcresultTestCase: Sendable, Equatable {
                 name: String,
                 result: String,
                 attemptResults: [String] = [],
-                isUITest: Bool = false) {
+                isUITest: Bool = false,
+                duration: TimeInterval? = nil,
+                failureMessages: [XcresultFailureMessage] = [],
+                expectedFailureReasons: [String] = []) {
         self.identifierURL = identifierURL
         self.identifier = identifier
         self.name = name
         self.result = result
         self.attemptResults = attemptResults
         self.isUITest = isUITest
+        self.duration = duration
+        self.failureMessages = failureMessages
+        self.expectedFailureReasons = expectedFailureReasons
     }
 
     static func droppingParentheses(_ text: String) -> String {

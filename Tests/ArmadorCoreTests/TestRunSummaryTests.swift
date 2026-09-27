@@ -16,39 +16,69 @@ struct TestRunSummaryTests {
     private func summary(status: TestLaneStatus,
                          report: XcsiftTestReport?,
                          slowThreshold: Double = 1,
-                         timing: TestLaneTiming? = nil) -> TestRunSummary {
+                         timing: TestLaneTiming? = nil,
+                         bundle: XcresultTestCases? = nil) -> TestRunSummary {
         TestRunSummary(timing: timing ?? self.timing,
                        scheme: "ExampleApp-Tests",
                        status: status,
                        report: report,
                        nearAllowance: NearAllowanceCheck(defaultAllowance: 120),
                        slowThreshold: slowThreshold,
-                       repositoryRoot: "/repo")
+                       repositoryRoot: "/repo",
+                       bundle: bundle)
     }
 
-    @Test("A green run with nothing to report: heading, counts, timing, the no-near-allowance line, the evidence")
-    func emptyGreenRun() {
-        // Given: a green run whose xcsift document lists no failures, flaky or slow tests.
-        let markdown = summary(status: .success, report: XcsiftTestReport(passedCount: 1694, testTime: 18.335)).markdown
+    @Test("A green run with nothing to report: heading, the bundle's counts, timing, the no-near-allowance line, the evidence")
+    func emptyGreenRun() throws {
+        // Given: a green run whose bundle holds three passes and whose xcsift document lists nothing else.
+        let bundle = try #require(XcresultTestCases(testsJSON: Data(XcresultResultFixtures.greenUnitLane.utf8)))
+        let report = XcsiftTestReport(passedCount: 3, testTime: 18.335)
 
-        // When / Then: the whole document is the short form, with no empty sections.
+        // When: it is rendered.
+        let markdown = summary(status: .success, report: report, bundle: bundle).markdown
+
+        // Then: the whole document is the short form, with no empty sections and xcsift's figures marked.
         #expect(markdown == """
         ### ✓ success — Unit-macOS · macos
 
-        Scheme `ExampleApp-Tests` — **1694 passed · 0 failed**
+        Scheme `ExampleApp-Tests` — **3 passed · 0 failed** · 0 skipped · 0 expected failures
 
         Timing: tests 18.3 s · wall 312.4 s · outside tests 294.1 s
 
-        Near the per-test allowance: none (no passing test over 84 s (70 % of the 120 s default allowance)).
+        Near the per-test allowance: none (no passing test over 84 s (70 % of the 120 s default allowance)) — \
+        from xcsift's reading of the raw log.
 
         _The index, not the evidence: triage from `build/TestResults-Unit-macOS.xcresult` and `build/xcodebuild-Unit-macOS.log`._
 
         """)
     }
 
-    @Test("A red run tables every failure with its message and a repository-relative file:line")
-    func redRun() {
-        // Given: a failed run with one assertion failure whose message carries a pipe and a newline.
+    @Test("TC-106: over the whole 3D UI bundle the expected failure is not in the Failed table, though xcsift counted it")
+    func uiLane3DExpectedFailureNotFailed() throws {
+        // Given: the real 3D UI pass's twelve-test tree, and xcsift's reading of that run (2 failed, TC-104).
+        let bundle = try #require(XcresultTestCases(testsJSON: Data(XcresultResultFixtures.uiLane3D.utf8)))
+        let name = XcresultFixtures.cascadeXcsiftName
+        let report = XcsiftTestReport(passedCount: 10,
+                                      failedCount: 2,
+                                      failedTests: [.init(test: name), .init(test: name)],
+                                      flakyTests: [name])
+
+        // When: the summary is rendered from the bundle.
+        let markdown = summary(status: .success, report: report, bundle: bundle).markdown
+
+        // Then: the bundle summary's counts (11 / 0 / 0 / 1), no Failed table, the test listed as expected.
+        #expect(markdown.contains("Scheme `ExampleApp-Tests` — **11 passed · 0 failed** · 0 skipped · 1 expected failure\n"))
+        #expect(!markdown.contains("**Failed tests"))
+        #expect(markdown.contains(
+            "**Expected failures (1)** — an `XCTExpectFailure` / `withKnownIssue` issue, not a failure\n\n"
+                + "- \(name) — iOS 27: XCUITest delivers only the first .menu Picker activation per run — TC-87\n"
+        ))
+        #expect(!markdown.contains("from the log — result bundle unreadable"), "every figure came from the bundle")
+    }
+
+    @Test("Bundle unreadable: xcsift's failed list is tabled, marked, with message and a repository-relative file:line")
+    func redRunWithoutBundle() {
+        // Given: a failed run with no readable bundle and one xcsift failure whose message carries a pipe and a newline.
         let report = XcsiftTestReport(passedCount: 10,
                                       failedCount: 1,
                                       failedTests: [.init(test: "ApplicationUITests.DetailWindowUITests test3DTab",
@@ -59,27 +89,28 @@ struct TestRunSummaryTests {
         // When: it is rendered.
         let markdown = summary(status: .failed, report: report).markdown
 
-        // Then: the heading says failed, and the row is escaped so it cannot break the table.
+        // Then: the heading says failed, both figures are marked as the log's, and the row is escaped.
         #expect(markdown.hasPrefix("### ❌ failed — Unit-macOS · macos\n"))
-        #expect(markdown.contains("**10 passed · 1 failed**"))
-        #expect(markdown.contains("**Failed tests (1)**\n\n| Test | Message | Location |\n|---|---|---|\n"))
+        #expect(markdown.contains("**10 passed · 1 failed** (from the log — result bundle unreadable)"))
+        #expect(markdown.contains("**Failed tests (1)** (from the log — result bundle unreadable)\n\n"
+                + "| Test | Message | Location | Duration |\n|---|---|---|---|\n"))
         #expect(markdown.contains(
             "| ApplicationUITests.DetailWindowUITests test3DTab | audit found 72 issue(s) \\| first: label "
-                + "| Projects/Application/UITests/X.swift:296 |"
+                + "| Projects/Application/UITests/X.swift:296 |  |"
         ))
     }
 
-    @Test("A red run with no xcsift document says so, reports test time as unknown, and makes no allowance claim")
+    @Test("A red run with neither a bundle nor an xcsift document says so, test time unknown, no allowance claim")
     func runWithoutDocument() {
-        // Given: a failed run whose raw log gave no xcsift document at all.
+        // Given: a failed run whose raw log gave no xcsift document at all, and no readable bundle.
         let empty = TestLaneTiming(label: "UITests", platform: "ios", testTime: nil, wallTime: 900)
 
         // When: it is rendered.
         let markdown = summary(status: .failed, report: nil, timing: empty).markdown
 
-        // Then: the status, the missing summary and the unknown test time are all stated.
+        // Then: the status, the missing results and the unknown test time are all stated.
         #expect(markdown.hasPrefix("### ❌ failed — UITests · ios\n"))
-        #expect(markdown.contains("**no xcsift summary** — the raw log was empty or unreadable"))
+        #expect(markdown.contains("**no test results** — the `.xcresult` was unreadable and the raw log gave no xcsift summary"))
         #expect(markdown.contains(
             "Timing: tests n/a (no .xcresult test time, and xcsift reported no test_time) · wall 900.0 s · outside tests n/a"
         ))
@@ -99,10 +130,11 @@ struct TestRunSummaryTests {
         // When: it is rendered.
         let markdown = summary(status: .failed, report: report).markdown
 
-        // Then: the counts still say nothing ran, and the section right after them says why.
+        // Then: the counts still say nothing ran, and the section right after them says why, from the log.
         #expect(markdown.contains(
-            "**0 passed · 0 failed**\n\nTiming: tests 18.3 s · wall 312.4 s · outside tests 294.1 s\n\n"
-                + "**Build errors (2)**\n\n| Message | Location |\n|---|---|\n"
+            "**0 passed · 0 failed** (from the log — result bundle unreadable)\n\n"
+                + "Timing: tests 18.3 s · wall 312.4 s · outside tests 294.1 s\n\n"
+                + "**Build errors (2)** — from xcsift's reading of the raw log\n\n| Message | Location |\n|---|---|\n"
                 + "| cannot find 'undefinedThing' in scope | Projects/SampleCoreKit/Sources/Widget.swift:10 |\n"
                 + "| linker command failed \\| exit 1 | clang |\n\n"
         ))
@@ -209,7 +241,8 @@ struct TestRunSummaryTests {
 
         // Then: the test appears under the near-allowance heading.
         #expect(markdown.contains(
-            "**Near the per-test allowance (1)** — passing tests over 84 s (70 % of the 120 s default allowance)\n\n"
+            "**Near the per-test allowance (1)** — passing tests over 84 s (70 % of the 120 s default allowance), "
+                + "from xcsift's reading of the raw log\n\n"
                 + "- Suite testSlow — 101.2 s, 84 % of the allowance\n"
         ))
     }
@@ -226,7 +259,7 @@ struct TestRunSummaryTests {
 
         // Then: the 0.5 s test is not slow at 1 s, and the table shows the 20 slowest of 25.
         #expect(rendered.slowTests.count == 25)
-        #expect(markdown.contains("**Slow tests** — the 20 slowest of 25 over 1.0 s"))
+        #expect(markdown.contains("**Slow tests** — the 20 slowest of 25 over 1.0 s, from xcsift's reading of the raw log"))
         #expect(markdown.contains("| t25 | 25.5 s |"))
         #expect(!markdown.contains("| t5 | 5.5 s |"), "the 21st slowest is past the cap")
         #expect(!markdown.contains("| fast |"))
