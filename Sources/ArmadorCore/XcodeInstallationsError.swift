@@ -16,8 +16,10 @@ public enum XcodeInstallationsError: Error, CustomStringConvertible, Equatable {
     /// No installed Xcode reports that version — a pin ahead of (or behind) this host's installs.
     case notInstalled(version: String, roots: [String])
 
-    /// Several do. Refused rather than resolved: picking one silently is how a lane renders snapshot
-    /// references from an Xcode nobody chose.
+    /// Several distinct bundles do. Refused rather than resolved: picking one silently is how a lane
+    /// renders snapshot references from an Xcode nobody chose. Symbolic-link aliases of one bundle are
+    /// collapsed before this is counted, so `paths` holds canonical (link-resolved) bundle paths — real
+    /// copies only.
     case ambiguous(version: String, paths: [String])
 
     public var description: String {
