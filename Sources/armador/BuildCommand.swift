@@ -46,7 +46,8 @@ struct BuildCommand: ParsableCommand {
         try Shell.pipe("tuist",
                        invocation.tuistArguments,
                        into: "xcsift",
-                       BuildInvocation.xcsiftArguments)
+                       BuildInvocation.xcsiftArguments,
+                       producerEnvironment: BuildInvocation.producerEnvironment(from: ProcessInfo.processInfo.environment))
         print("✓ build OK: \(platform.rawValue) \(scheme)")
     }
 }

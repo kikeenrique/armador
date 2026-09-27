@@ -32,12 +32,46 @@ struct TestLaneTimingTests {
 
     @Test("An unknown test time says so instead of inventing a number")
     func unknownTestTime() {
-        // Given: a lane xcsift reported no `test_time` for (clone-parallel, or killed before any test).
-        let timing = TestLaneTiming(label: "Accessibility", platform: "ios", testTime: nil, wallTime: 61)
+        // Given: a lane with no readable `.xcresult` and no xcsift `test_time` (stopped before any test).
+        let timing = TestLaneTiming(label: "Accessibility",
+                                    platform: "ios",
+                                    xcresultTestTime: nil,
+                                    xcsiftTestTime: nil,
+                                    wallTime: 61)
 
-        // When / Then: no difference can be computed, and the line states both gaps.
+        // When / Then: no difference can be computed, no source is claimed, and the line states both gaps.
         #expect(timing.outsideTests == nil)
-        #expect(timing.line == "Accessibility · ios · tests n/a (xcsift reported no test_time) · wall 61.0 s · outside tests n/a")
+        #expect(timing.testTimeSource == nil)
+        #expect(timing.line == "Accessibility · ios · tests n/a (no .xcresult test time, and xcsift reported no test_time)"
+            + " · wall 61.0 s · outside tests n/a")
+    }
+
+    @Test("The .xcresult's test time wins over xcsift's and is printed unmarked (TC-75 gap 4)")
+    func xcresultWins() {
+        // Given: both sources reported — the bundle's testing span and xcsift's summed test runs.
+        let timing = TestLaneTiming(label: "Unit-macOS",
+                                    platform: "macos",
+                                    xcresultTestTime: 39.46,
+                                    xcsiftTestTime: 18.8,
+                                    wallTime: 83.8)
+
+        // When / Then: the bundle's number is used, and the difference is taken from it.
+        #expect(timing.testTimeSource == .xcresult)
+        #expect(timing.figures == "tests 39.5 s · wall 83.8 s · outside tests 44.3 s")
+    }
+
+    @Test("Without an .xcresult time, xcsift's test_time is the fallback and the line names it")
+    func xcsiftFallback() {
+        // Given: an unreadable bundle, and an xcsift `test_time`.
+        let timing = TestLaneTiming(label: "Unit",
+                                    platform: "ios",
+                                    xcresultTestTime: nil,
+                                    xcsiftTestTime: 18.8,
+                                    wallTime: 120)
+
+        // When / Then: the fallback's number is used and its source is stated on the line.
+        #expect(timing.testTimeSource == .xcsift)
+        #expect(timing.figures == "tests 18.8 s (xcsift test_time) · wall 120.0 s · outside tests 101.2 s")
     }
 
     @Test("The unlabelled full-workspace run is named, never an empty field")

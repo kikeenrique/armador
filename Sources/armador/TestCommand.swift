@@ -18,7 +18,9 @@
 //
 //  After the run, on every path — green, red, killed — a second, silent xcsift pass (`-f json`) feeds
 //  the timing line, the near-allowance warning and the Markdown run summary (`build/TestSummary-<label>.md`,
-//  plus `$GITHUB_STEP_SUMMARY` on GitHub). None of the three can change the exit code (TC-75).
+//  plus `$GITHUB_STEP_SUMMARY` on GitHub). The timing line's test time is read from the `.xcresult`
+//  first (`XcresultTestSpanPass`), xcsift's `test_time` only as the fallback. None of these can change
+//  the exit code (TC-75).
 //
 
 import ArgumentParser
@@ -263,9 +265,12 @@ struct TestCommand: ParsableCommand {
         // The timing line and the near-allowance warning (testing plan items 1 and 3): printed on every
         // run, and neither can change the exit code.
         let elapsed = (clock.now - invocationStart).components
+        // Test time: the `.xcresult`'s testing span first, xcsift's `test_time` as the fallback (TC-75
+        // gap 4 — on CI xcsift reported none). The read is bounded and best-effort; see the pass.
         let timing = TestLaneTiming(label: label,
                                     platform: platform.rawValue,
-                                    testTime: report?.testTime,
+                                    xcresultTestTime: XcresultTestSpanPass.read(bundle: invocation.resultBundle),
+                                    xcsiftTestTime: report?.testTime,
                                     wallTime: Double(elapsed.seconds) + Double(elapsed.attoseconds) / 1e18)
         FileHandle.standardError.write(Data("⏱ timing: \(timing.line)\n".utf8))
         let warning = invocation.nearAllowanceCheck.warningLines(for: report).joined(separator: "\n")

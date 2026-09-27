@@ -29,6 +29,11 @@ public enum Shell {
     /// the saved raw log this way and keeps its JSON as data (`stream: false`), where ``pipe(_:_:into:_:echo:)``
     /// would echo the whole document into the lane's log. `nil` (the default) leaves stdin inherited,
     /// exactly as before the parameter existed.
+    ///
+    /// Pass `timeout` (seconds) to bound a best-effort read: a command still running at the deadline is
+    /// sent SIGTERM and the call throws `CommandError` like any other non-zero exit. `nil` (the default)
+    /// waits for as long as the command runs. The first user is the timing line's `.xcresult` read,
+    /// which must never hold up — or change the colour of — a finished test lane (TC-75).
     @discardableResult
     public static func run(_ executable: String,
                            _ arguments: [String],
@@ -36,7 +41,8 @@ public enum Shell {
                            echo: Bool = true,
                            stream: Bool = true,
                            mergeStandardError: Bool = true,
-                           input: URL? = nil) throws -> String {
+                           input: URL? = nil,
+                           timeout: TimeInterval? = nil) throws -> String {
         if echo {
             FileHandle.standardError.write(Data("→ \(executable) \(arguments.joined(separator: " "))\n".utf8))
         }
@@ -84,6 +90,15 @@ public enum Shell {
         }
 
         try process.run()
+        if let timeout {
+            let deadline = Date().addingTimeInterval(timeout)
+            while process.isRunning, Date() < deadline {
+                Thread.sleep(forTimeInterval: 0.05)
+            }
+            if process.isRunning {
+                process.terminate()
+            }
+        }
         process.waitUntilExit()
         handle.readabilityHandler = nil
         if !mergeStandardError {
@@ -114,11 +129,18 @@ public enum Shell {
     /// `second`'s stdin; `second`'s combined output streams to this process's stderr and is returned.
     /// Throws `CommandError` for whichever process exits non-zero (`first` checked first). This is the
     /// `tuist xcodebuild … | xcsift` contract the build/test tasks rely on (ADR-0022).
+    ///
+    /// A non-empty `producerEnvironment` REPLACES `first`'s whole environment (build it from
+    /// ``EnvironmentVariables/removing(_:from:)``); empty, the default, inherits this process's, as
+    /// before the parameter existed (the empty-means-inherit convention of `run`'s `environment`).
+    /// `second` always inherits this process's environment — the build path strips `GITHUB_ACTIONS`
+    /// from the Tuist producer only, and xcsift keeps it (TC-103).
     @discardableResult
     public static func pipe(_ first: String,
                             _ firstArguments: [String],
                             into second: String,
                             _ secondArguments: [String],
+                            producerEnvironment: [String: String] = [:],
                             echo: Bool = true) throws -> String {
         if echo {
             let line = "→ \(first) \(firstArguments.joined(separator: " ")) | \(second) \(secondArguments.joined(separator: " "))\n"
@@ -128,6 +150,9 @@ public enum Shell {
         let producer = Process()
         producer.executableURL = URL(fileURLWithPath: "/usr/bin/env")
         producer.arguments = [first] + firstArguments
+        if !producerEnvironment.isEmpty {
+            producer.environment = producerEnvironment
+        }
 
         let consumer = Process()
         consumer.executableURL = URL(fileURLWithPath: "/usr/bin/env")

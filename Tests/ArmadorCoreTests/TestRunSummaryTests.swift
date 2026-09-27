@@ -79,7 +79,9 @@ struct TestRunSummaryTests {
         // Then: the status, the missing summary and the unknown test time are all stated.
         #expect(markdown.hasPrefix("### ❌ failed — UITests · ios\n"))
         #expect(markdown.contains("**no xcsift summary** — the raw log was empty or unreadable"))
-        #expect(markdown.contains("Timing: tests n/a (xcsift reported no test_time) · wall 900.0 s · outside tests n/a"))
+        #expect(markdown.contains(
+            "Timing: tests n/a (no .xcresult test time, and xcsift reported no test_time) · wall 900.0 s · outside tests n/a"
+        ))
         #expect(!markdown.contains("Near the per-test allowance"), "no document, so no near-allowance claim either way")
     }
 

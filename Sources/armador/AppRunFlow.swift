@@ -120,7 +120,8 @@ struct AppRunFlow {
         try Shell.pipe("tuist",
                        buildInvocation.tuistArguments,
                        into: "xcsift",
-                       BuildInvocation.xcsiftArguments)
+                       BuildInvocation.xcsiftArguments,
+                       producerEnvironment: BuildInvocation.producerEnvironment(from: ProcessInfo.processInfo.environment))
     }
 
     /// The freshly-built .app, resolved from the same container ``build()`` used (see header).
