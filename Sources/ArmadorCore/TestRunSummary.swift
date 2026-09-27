@@ -18,7 +18,8 @@
 //  directions (TC-82, TC-104) — and fall back to xcsift, marked "(from the log — result bundle
 //  unreadable)", only when the bundle could not be read. The build errors (a failed compile writes no
 //  test results), the slow tests and the near-allowance list are xcsift's reading of the raw log and say
-//  so; the timing line marks its own fallback. The bundle's figures are unmarked. Still the index, never
+//  so; the build errors are shown only when the bundle records no test, and never list a test assertion
+//  (``TestRunBuildErrors``). The timing line marks its own fallback. The bundle's figures are unmarked. Still the index, never
 //  the evidence: the summary ends by naming the `.xcresult` and the raw log, and triage starts from
 //  those. Its status is armador's own verdict (``TestLaneStatus``), never xcsift's `status` field.
 //
@@ -98,20 +99,9 @@ public struct TestRunSummary: Sendable, Equatable {
         ]
     }
 
-    /// From the raw log whatever the bundle says: a failed compile writes no test results.
+    /// From the raw log, and only for a build that failed — ``TestRunBuildErrors`` says when.
     var buildErrorLines: [String] {
-        guard let errors = report?.buildErrors, !errors.isEmpty else {
-            return []
-        }
-        let shown = errors.prefix(Self.buildErrorLimit)
-        let rest = errors.count - shown.count
-        let heading = "**Build errors (\(errors.count))** — \(Self.xcsiftSourceNote)"
-        return [heading, "", "| Message | Location |", "|---|---|"]
-            + shown.map { error in
-                "| \(Self.cell(error.message ?? "")) | \(Self.cell(location(file: error.file, line: error.line))) |"
-            }
-            + (rest > 0 ? ["", "+\(rest) more — the full list is in the raw log"] : [])
-            + [""]
+        TestRunBuildErrors(bundle: results.bundle, report: report, repositoryRoot: repositoryRoot).lines
     }
 
     /// xcsift's `flaky_tests` as reconciled with the `.xcresult` (TC-104): the confirmed and the
@@ -204,7 +194,7 @@ public struct TestRunSummary: Sendable, Equatable {
     }
 
     /// `Projects/Module/Tests/X.swift:42` — the root stripped when it prefixes the path. Shared by the
-    /// failed-tests (``TestRunResults``) and build-errors tables.
+    /// failed-tests (``TestRunResults``) and build-errors (``TestRunBuildErrors``) tables.
     static func location(file: String?, line: Int?, repositoryRoot: String) -> String {
         guard let file, !file.isEmpty else {
             return ""
@@ -212,9 +202,5 @@ public struct TestRunSummary: Sendable, Equatable {
         let prefix = repositoryRoot.hasSuffix("/") ? repositoryRoot : repositoryRoot + "/"
         let relative = !repositoryRoot.isEmpty && file.hasPrefix(prefix) ? String(file.dropFirst(prefix.count)) : file
         return line.map { "\(relative):\($0)" } ?? relative
-    }
-
-    func location(file: String?, line: Int?) -> String {
-        Self.location(file: file, line: line, repositoryRoot: repositoryRoot)
     }
 }

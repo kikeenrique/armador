@@ -130,14 +130,18 @@ struct TestRunSummaryTests {
         // When: it is rendered.
         let markdown = summary(status: .failed, report: report).markdown
 
-        // Then: the counts still say nothing ran, and the section right after them says why, from the log.
-        #expect(markdown.contains(
-            "**0 passed · 0 failed** (from the log — result bundle unreadable)\n\n"
-                + "Timing: tests 18.3 s · wall 312.4 s · outside tests 294.1 s\n\n"
-                + "**Build errors (2)** — from xcsift's reading of the raw log\n\n| Message | Location |\n|---|---|\n"
-                + "| cannot find 'undefinedThing' in scope | Projects/SampleCoreKit/Sources/Widget.swift:10 |\n"
-                + "| linker command failed \\| exit 1 | clang |\n\n"
-        ))
+        // Then: the counts still say nothing ran, and the section right after them says why, from the log,
+        // labelled as the unreadable-bundle fallback.
+        let expected = [
+            "**0 passed · 0 failed** (from the log — result bundle unreadable)\n\n",
+            "Timing: tests 18.3 s · wall 312.4 s · outside tests 294.1 s\n\n",
+            "**Build errors (2)** — from xcsift's reading of the raw log; ",
+            "result bundle unreadable, so the failed build is inferred from the log\n\n",
+            "| Message | Location |\n|---|---|\n",
+            "| cannot find 'undefinedThing' in scope | Projects/SampleCoreKit/Sources/Widget.swift:10 |\n",
+            "| linker command failed \\| exit 1 | clang |\n\n"
+        ].joined()
+        #expect(markdown.contains(expected))
         #expect(!markdown.contains("more — the full list is in the raw log"), "two errors are under the cap")
     }
 
@@ -168,6 +172,82 @@ struct TestRunSummaryTests {
         #expect(markdown.contains("**Build errors (23)**"))
         #expect(markdown.contains("| error 20 | Projects/M/Sources/F.swift:20 |\n\n+3 more — the full list is in the raw log\n"))
         #expect(!markdown.contains("| error 21 |"), "the 21st error is past the cap")
+    }
+
+    @Test("A green build with one failed UI test: the assertion is in the Failed table and there is no Build errors section")
+    func greenBuildFailedTestNoBuildErrors() {
+        // Given: the real visionOS UI-lane shape — the bundle records a pass and the failed test, and xcsift
+        // listed that test's XCTest assertion line under errors[] as well.
+        let assertion = BuildErrorFixtures.assertionMessage
+        let report = XcsiftTestReport(passedCount: 1,
+                                      failedCount: 1,
+                                      buildErrors: [.init(message: BuildErrorFixtures.xcsiftErrorMessage,
+                                                          file: BuildErrorFixtures.file,
+                                                          line: 531)])
+        let bundle = XcresultTestCases([
+            XcresultTestCase(identifierURL: "",
+                             identifier: "AppLaunchUITests/testAppLaunchesAndShowsEntry()",
+                             name: "testAppLaunchesAndShowsEntry()",
+                             result: XcresultTestCase.passedResult,
+                             isUITest: true),
+            XcresultTestCase(identifierURL: "",
+                             identifier: "DetailWindowUITests/\(BuildErrorFixtures.testMethod)()",
+                             name: "\(BuildErrorFixtures.testMethod)()",
+                             result: XcresultTestCase.failedResult,
+                             isUITest: true,
+                             duration: 30.2,
+                             failureMessages: [.init(message: assertion, file: BuildErrorFixtures.file, line: 531)])
+        ])
+
+        // When: it is rendered.
+        let markdown = summary(status: .failed, report: report, bundle: bundle).markdown
+
+        // Then: the failure is tabled once, as a failed test, and never as a build error.
+        #expect(!markdown.contains("Build errors"), "the bundle records tests, so the build compiled")
+        #expect(markdown.contains("**Failed tests (1)**\n"))
+        #expect(markdown.components(separatedBy: "XCTAssertGreaterThan failed").count == 2, "the assertion appears once")
+    }
+
+    @Test("A compile failure — a readable bundle with no tests — shows its build errors, marked as a failed build")
+    func compileFailureShowsBuildErrors() {
+        // Given: a bundle that recorded no test, and xcsift's one compiler error.
+        let report = XcsiftTestReport(buildErrors: [
+            .init(message: "cannot find 'undefinedThing' in scope",
+                  file: "/repo/Projects/SampleCoreKit/Sources/Widget.swift",
+                  line: 10)
+        ])
+
+        // When: it is rendered.
+        let markdown = summary(status: .failed, report: report, bundle: XcresultTestCases([])).markdown
+
+        // Then: the section lists the error, saying the bundle confirms the build failed.
+        let expected = [
+            "**Build errors (1)** — from xcsift's reading of the raw log; the result bundle records no test, ",
+            "so the build failed\n\n| Message | Location |\n|---|---|\n",
+            "| cannot find 'undefinedThing' in scope | Projects/SampleCoreKit/Sources/Widget.swift:10 |\n\n"
+        ].joined()
+        #expect(markdown.contains(expected))
+    }
+
+    @Test("Bundle unreadable: the build errors are shown, labelled as inferred from the log, without the test assertion")
+    func unreadableBundleLabelledFallback() {
+        // Given: no readable bundle, and xcsift's errors[] holding a compiler error and a test's XCTest assertion.
+        let report = XcsiftTestReport(buildErrors: [
+            .init(message: BuildErrorFixtures.xcsiftErrorMessage, file: BuildErrorFixtures.file, line: 531),
+            .init(message: "linker command failed with exit code 1", file: "clang")
+        ])
+
+        // When: it is rendered.
+        let markdown = summary(status: .failed, report: report).markdown
+
+        // Then: the labelled fallback lists the linker error only.
+        let expected = [
+            "**Build errors (1)** — from xcsift's reading of the raw log; result bundle unreadable, ",
+            "so the failed build is inferred from the log\n\n| Message | Location |\n|---|---|\n",
+            "| linker command failed with exit code 1 | clang |\n\n"
+        ].joined()
+        #expect(markdown.contains(expected))
+        #expect(!markdown.contains("XCTAssertGreaterThan"), "a test assertion is never a build error")
     }
 
     @Test("Flaky tests are listed as a finding even on a green run; with no bundle they are marked unconfirmed")
