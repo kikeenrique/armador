@@ -6,6 +6,7 @@
 //
 
 import ArmadorCore
+import Foundation
 import Testing
 
 @Suite("TestRunSummary")
@@ -137,9 +138,9 @@ struct TestRunSummaryTests {
         #expect(!markdown.contains("| error 21 |"), "the 21st error is past the cap")
     }
 
-    @Test("Flaky tests are listed as a finding even on a green run")
+    @Test("Flaky tests are listed as a finding even on a green run; with no bundle they are marked unconfirmed")
     func flakyTestsListed() {
-        // Given: a green run whose one failure was rescued by a retry.
+        // Given: a green run whose one failure xcsift says was rescued by a retry, and no bundle read.
         let report = XcsiftTestReport(passedCount: 2,
                                       failedCount: 1,
                                       failedTests: [.init(test: "Mod.Suite testX")],
@@ -148,8 +149,54 @@ struct TestRunSummaryTests {
         // When: it is rendered.
         let markdown = summary(status: .success, report: report).markdown
 
-        // Then: the rescued test has its own section.
-        #expect(markdown.contains("**Flaky tests (1)** — failed, then passed on a retry\n\n- Mod.Suite testX\n"))
+        // Then: the rescued test has its own section, marked as xcsift's word only.
+        #expect(markdown.contains(
+            "**Flaky tests (1)** — failed, then passed on a retry\n\n- Mod.Suite testX (unconfirmed — xcsift only)\n"
+        ))
+    }
+
+    @Test("TC-104: a flaky name the bundle contradicts is not listed as flaky, and the summary says why")
+    func contradictedFlakyNotListed() throws {
+        // Given: xcsift's real listing of TC-87's expected-failure test, and the UI pass's bundle.
+        let name = XcresultFixtures.cascadeXcsiftName
+        let report = XcsiftTestReport(passedCount: 10, failedCount: 2, flakyTests: [name])
+        let bundle = try #require(XcresultTestCases(testsJSON: Data(XcresultFixtures.uiLaneExpectedFailure.utf8)))
+        let rendered = TestRunSummary(timing: timing,
+                                      scheme: "ExampleApp-Tests",
+                                      status: .success,
+                                      report: report,
+                                      nearAllowance: NearAllowanceCheck(defaultAllowance: 120),
+                                      slowThreshold: 1,
+                                      repositoryRoot: "/repo",
+                                      flaky: FlakyTestReconciliation(xcsiftFlakyTests: [name], bundle: bundle))
+
+        // When: it is rendered.
+        let markdown = rendered.markdown
+
+        // Then: no flaky section, one "not flaky" line naming the test and the reason.
+        #expect(!markdown.contains("**Flaky tests"))
+        #expect(markdown.contains("Not flaky, though xcsift listed it — the `.xcresult` records no failed attempt beside "
+                + "a passing one (an `XCTExpectFailure` expected failure reads as a failure to xcsift, TC-104): `\(name)`\n"))
+    }
+
+    @Test("Re-pressed segments get their own section after the flaky tests")
+    func rePressedSection() {
+        // Given: a green UI run whose scan found one re-pressed test.
+        let scan = RePressScan(uiTestCount: 12, scannedCount: 12, rePressed: [.init(test: "T.C testMode", extraPresses: 1)])
+        let rendered = TestRunSummary(timing: timing,
+                                      scheme: "ExampleApp-Tests",
+                                      status: .success,
+                                      report: XcsiftTestReport(passedCount: 12),
+                                      nearAllowance: NearAllowanceCheck(defaultAllowance: 120),
+                                      slowThreshold: 1,
+                                      repositoryRoot: "/repo",
+                                      rePressScan: scan)
+
+        // When / Then: the section lists the test and its press count.
+        #expect(rendered.markdown.contains(
+            "**Re-pressed segments (1)** — a segment press that did not commit, repeated inside one attempt (TC-89)\n\n"
+                + "- T.C testMode — 1 extra press\n"
+        ))
     }
 
     @Test("Near-allowance tests are listed with their share of the allowance")

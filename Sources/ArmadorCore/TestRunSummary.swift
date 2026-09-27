@@ -8,9 +8,10 @@
 //  The short Markdown summary `armador test` writes after EVERY run that reaches its end — green or
 //  red (TC-75): lane, platform, status, counts, the timing line, the build errors of a run that did not
 //  compile (a red build otherwise reads `0 passed · 0 failed` with no reason), the failed tests with their message
-//  and file:line, the flaky tests (a retried-and-rescued test is a finding, AGENTS.md § CI/CD), the
-//  slow tests and the near-allowance list. ``TestRunSummaryDestinations`` says where it
-//  goes.
+//  and file:line, the flaky tests (a retried-and-rescued test is a finding, AGENTS.md § CI/CD) as
+//  checked against the `.xcresult`'s attempts (``FlakyTestReconciliation``, TC-104), the TC-89
+//  re-pressed segments (``RePressScan``), the slow tests and the near-allowance list.
+//  ``TestRunSummaryDestinations`` says where it goes.
 //
 //  THE INDEX, NEVER THE EVIDENCE. Everything here is xcsift's reading of the raw log (TC-82 is a live
 //  example of that reading inventing an entry the bundle contradicts), so the summary ends by naming
@@ -42,6 +43,10 @@ public struct TestRunSummary: Sendable, Equatable {
     public let slowThreshold: TimeInterval
     /// The repository root, stripped from failure file paths so a location reads `Projects/…:42`.
     public let repositoryRoot: String
+    /// xcsift's `flaky_tests` checked against the `.xcresult` (TC-104).
+    public let flaky: FlakyTestReconciliation
+    /// The TC-89 re-press scan of the `.xcresult`'s UI tests.
+    public let rePressScan: RePressScan
 
     /// The slow tests over the user's threshold, slowest first — the internal pass may have listed more
     /// (it asks for the lower of this and the near-allowance threshold).
@@ -61,6 +66,7 @@ public struct TestRunSummary: Sendable, Equatable {
         lines += buildErrorLines
         lines += failedTestLines
         lines += flakyTestLines
+        lines += rePressScan.markdownLines
         lines += nearAllowanceLines
         lines += slowTestLines
         let bundle = TestInvocation.resultBundleURL(label: timing.label, buildDir: URL(fileURLWithPath: "build"))
@@ -110,13 +116,26 @@ public struct TestRunSummary: Sendable, Equatable {
             + [""]
     }
 
+    /// xcsift's `flaky_tests` as reconciled with the `.xcresult` (TC-104): the confirmed and the
+    /// unconfirmed names listed, the names the bundle contradicts stated once as not flaky.
     var flakyTestLines: [String] {
-        guard let flaky = report?.flakyTests, !flaky.isEmpty else {
-            return []
+        var lines: [String] = []
+        if flaky.reportedCount > 0 {
+            let note = FlakyTestReconciliation.unconfirmedNote(bundleRead: flaky.bundleRead)
+            lines += ["**Flaky tests (\(flaky.reportedCount))** — failed, then passed on a retry", ""]
+                + flaky.confirmed.map { "- \(Self.cell($0))" }
+                + flaky.unconfirmed.map { "- \(Self.cell($0)) (\(note))" }
+                + [""]
         }
-        return ["**Flaky tests (\(flaky.count))** — failed, then passed on a retry", ""]
-            + flaky.map { "- \(Self.cell($0))" }
-            + [""]
+        if !flaky.dropped.isEmpty {
+            lines += [
+                "Not flaky, though xcsift listed \(flaky.dropped.count == 1 ? "it" : "them") — the `.xcresult` records no "
+                    + "failed attempt beside a passing one (an `XCTExpectFailure` expected failure reads as a failure to "
+                    + "xcsift, TC-104): " + flaky.dropped.map { "`\($0)`" }.joined(separator: ", "),
+                ""
+            ]
+        }
+        return lines
     }
 
     var nearAllowanceLines: [String] {
@@ -152,7 +171,9 @@ public struct TestRunSummary: Sendable, Equatable {
                 report: XcsiftTestReport?,
                 nearAllowance: NearAllowanceCheck,
                 slowThreshold: TimeInterval,
-                repositoryRoot: String) {
+                repositoryRoot: String,
+                flaky: FlakyTestReconciliation? = nil,
+                rePressScan: RePressScan = .none) {
         self.timing = timing
         self.scheme = scheme
         self.status = status
@@ -160,6 +181,9 @@ public struct TestRunSummary: Sendable, Equatable {
         self.nearAllowance = nearAllowance
         self.slowThreshold = max(0, slowThreshold)
         self.repositoryRoot = repositoryRoot
+        // No reconciliation given: xcsift's list, unconfirmed — exactly what an unreadable bundle gives.
+        self.flaky = flaky ?? FlakyTestReconciliation(xcsiftFlakyTests: report?.flakyTests ?? [], bundle: nil)
+        self.rePressScan = rePressScan
     }
 
     /// A table cell: pipes escaped and line breaks flattened, so a message cannot break the table.

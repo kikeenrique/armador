@@ -19,8 +19,9 @@
 //  After the run, on every path — green, red, killed — a second, silent xcsift pass (`-f json`) feeds
 //  the timing line, the near-allowance warning and the Markdown run summary (`build/TestSummary-<label>.md`,
 //  plus `$GITHUB_STEP_SUMMARY` on GitHub). The timing line's test time is read from the `.xcresult`
-//  first (`XcresultTestSpanPass`), xcsift's `test_time` only as the fallback. None of these can change
-//  the exit code (TC-75).
+//  first (`XcresultTestSpanPass`), xcsift's `test_time` only as the fallback. xcsift's `flaky_tests` is
+//  checked against the bundle's attempts (`XcresultTestCasesPass`, TC-104) and the UI tests' TC-89
+//  re-press activities are listed (`RePressScanPass`). None of these can change the exit code (TC-75).
 //
 
 import ArgumentParser
@@ -338,20 +339,32 @@ struct TestCommand: ParsableCommand {
         return xcsiftFailure?.exitCode
     }
 
-    /// Renders the run summary and writes it to `build/TestSummary-<label>.md`, plus the GitHub step
-    /// summary when the runner set one (TC-75). Best-effort: it cannot change the exit code.
+    /// Reads the bundle's attempts and activities, prints what they say, then renders the run summary
+    /// and writes it to `build/TestSummary-<label>.md`, plus the GitHub step summary when the runner
+    /// set one (TC-75). Best-effort: it cannot change the exit code.
     private func publishSummary(timing: TestLaneTiming,
                                 invocation: TestInvocation,
                                 report: XcsiftTestReport?,
                                 status: TestLaneStatus,
                                 layout: ReleaseLayout) {
+        // The bundle's own record of attempts and activities: xcsift's `flaky_tests` checked against
+        // it (TC-104 — an expected failure is not a retry), and the TC-89 re-press activities of the UI
+        // tests. Both reads are bounded and best-effort, and print only when there is something to say.
+        let bundleTestCases = XcresultTestCasesPass.read(bundle: invocation.resultBundle)
+        let flaky = FlakyTestReconciliation(xcsiftFlakyTests: report?.flakyTests ?? [], bundle: bundleTestCases)
+        let rePressScan = RePressScanPass.scan(bundle: invocation.resultBundle, testCases: bundleTestCases)
+        for line in flaky.lines + rePressScan.lines {
+            FileHandle.standardError.write(Data("\(line)\n".utf8))
+        }
         let summary = TestRunSummary(timing: timing,
                                      scheme: invocation.scheme,
                                      status: status,
                                      report: report,
                                      nearAllowance: invocation.nearAllowanceCheck,
                                      slowThreshold: invocation.slowThreshold,
-                                     repositoryRoot: layout.root.path)
+                                     repositoryRoot: layout.root.path,
+                                     flaky: flaky,
+                                     rePressScan: rePressScan)
         // `GITHUB_STEP_SUMMARY` is the one variable read here, and it is a delivery address GitHub's
         // runner sets per step, not a switch anyone exports (see `TestRunSummaryDestinations`).
         let destinations = TestRunSummaryDestinations(label: label,
