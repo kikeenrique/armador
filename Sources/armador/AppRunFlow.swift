@@ -35,6 +35,7 @@
 import ArgumentParser
 import ArmadorCore
 import Foundation
+import Logging
 import ReleaseCore
 
 struct AppRunFlow {
@@ -113,9 +114,9 @@ struct AppRunFlow {
     /// re-read (it was resolvable a moment ago, so this is belt and braces).
     private static func announceBoot(platform: Platform, environment: [String: String], udid: String) {
         if let target = try? SimulatorList.target(for: platform, environment: environment) {
-            print("✓ sim booted (headless): \(target.device) — \(target.heading) \(target.osVersion) (\(udid))")
+            ArmadorLog.output.info("✓ sim booted (headless): \(target.device) — \(target.heading) \(target.osVersion) (\(udid))")
         } else {
-            print("✓ sim booted (headless): \(udid)")
+            ArmadorLog.output.info("✓ sim booted (headless): \(udid)")
         }
     }
 

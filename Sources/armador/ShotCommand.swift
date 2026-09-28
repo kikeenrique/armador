@@ -20,6 +20,7 @@
 import ArgumentParser
 import ArmadorCore
 import Foundation
+import Logging
 import ReleaseCore
 
 struct ShotCommand: ParsableCommand {
@@ -63,16 +64,16 @@ struct ShotCommand: ParsableCommand {
         let bundleID = try flow.bundleID(explicit: bundleId)
 
         if !noBuild {
-            print("▶ building \(scheme) for \(platform.rawValue)…")
+            ArmadorLog.output.info("▶ building \(scheme) for \(platform.rawValue)…")
             try flow.build()
         }
         let app = try flow.appURL()
         let udid = try flow.bootSimulator()
 
-        print("▶ installing + launching on \(platform.rawValue) (\(udid))…")
+        ArmadorLog.output.info("▶ installing + launching on \(platform.rawValue) (\(udid))…")
         try flow.installAndLaunch(udid: udid, app: app, bundleID: bundleID, launchArguments: launchArguments)
 
-        print("▶ waiting \(settle)s for the scene to render…")
+        ArmadorLog.output.info("▶ waiting \(settle)s for the scene to render…")
         sleep(settle)
 
         let outputURL = URL(fileURLWithPath: output)
@@ -82,6 +83,6 @@ struct ShotCommand: ParsableCommand {
         if terminate {
             _ = try? Shell.run("xcrun", ["simctl", "terminate", udid, bundleID], echo: false)
         }
-        print("✓ captured \(output)")
+        ArmadorLog.output.info("✓ captured \(output)")
     }
 }

@@ -14,6 +14,7 @@
 import ArgumentParser
 import ArmadorCore
 import Foundation
+import Logging
 import ReleaseCore
 
 struct SimEnsureCommand: ParsableCommand {
@@ -34,7 +35,7 @@ struct SimEnsureCommand: ParsableCommand {
                                             environment: environment,
                                             announceNoOp: true)
         if udid == nil {
-            print("✓ \(platform.rawValue) has no simulator — nothing to ensure")
+            ArmadorLog.output.info("✓ \(platform.rawValue) has no simulator — nothing to ensure")
         }
     }
 }

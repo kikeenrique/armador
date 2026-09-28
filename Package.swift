@@ -42,13 +42,19 @@ let package = Package(
         // ASC API client for the `status` command (build processing state) — altool only uploads, it
         // can't query. Bagbutik is generated from Apple's OpenAPI spec, so endpoint coverage stays current.
         .package(url: "https://github.com/MortenGregersen/Bagbutik", from: "22.0.0"),
-        .package(url: "https://github.com/apple/swift-crypto", from: "3.0.0")
+        .package(url: "https://github.com/apple/swift-crypto", from: "3.0.0"),
+        // Apple's logging API: every armador status line goes through one `Logger`, rendered by our own
+        // `ArmadorLogHandler` (ReleaseCore) as `<UTC timestamp> [level:] <message>` on the stream the
+        // line always used. Pure Swift, so it builds on the Linux measures lane unchanged.
+        .package(url: "https://github.com/apple/swift-log", from: "1.15.0")
     ],
     targets: [
         // Pure, testable core: version computation, ExportOptions templating, the Codable manifest,
         // checksums, and the process runner. No ArgumentParser dependency so it stays trivially unit-testable.
         .target(name: "ReleaseCore", dependencies: [
-            .product(name: "Crypto", package: "swift-crypto", condition: .when(platforms: [.linux]))
+            .product(name: "Crypto", package: "swift-crypto", condition: .when(platforms: [.linux])),
+            // `Shell`'s `→ <command>` echo and the log handler itself live here.
+            .product(name: "Logging", package: "swift-log")
         ]),
         // Testable logic for the migrated mise tasks (ADR-0022): build/test destination resolution and
         // invocation assembly. Release-domain logic stays in ReleaseCore; this reuses its Shell/Platform.
@@ -59,6 +65,7 @@ let package = Package(
                 "ReleaseCore",
                 "ArmadorCore",
                 .product(name: "ArgumentParser", package: "swift-argument-parser"),
+                .product(name: "Logging", package: "swift-log"),
                 // Only the App Store domain (builds endpoint) — not the umbrella `Bagbutik`, which would
                 // compile every ASC domain (TestFlight/GameCenter/XcodeCloud/…). Pulls Core + Models transitively.
                 .product(name: "Bagbutik-AppStore", package: "Bagbutik")
@@ -66,7 +73,7 @@ let package = Package(
         ),
         .testTarget(
             name: "ReleaseCoreTests",
-            dependencies: ["ReleaseCore"]
+            dependencies: ["ReleaseCore", .product(name: "Logging", package: "swift-log")]
         ),
         .testTarget(
             name: "ArmadorCoreTests",

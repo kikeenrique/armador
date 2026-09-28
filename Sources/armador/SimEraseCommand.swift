@@ -17,6 +17,7 @@
 import ArgumentParser
 import ArmadorCore
 import Foundation
+import Logging
 import ReleaseCore
 
 struct SimEraseCommand: ParsableCommand {
@@ -38,6 +39,6 @@ struct SimEraseCommand: ParsableCommand {
         }
         _ = try? Shell.run("xcrun", ["simctl", "shutdown", udid], echo: false)
         try Shell.run("xcrun", ["simctl", "erase", udid], echo: false)
-        print("✓ erased \(target.device) (\(target.heading) \(target.osVersion), \(udid))")
+        ArmadorLog.output.info("✓ erased \(target.device) (\(target.heading) \(target.osVersion), \(udid))")
     }
 }

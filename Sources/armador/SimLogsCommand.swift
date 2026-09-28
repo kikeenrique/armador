@@ -32,6 +32,7 @@
 import ArgumentParser
 import ArmadorCore
 import Foundation
+import Logging
 import ReleaseCore
 
 struct SimLogsCommand: ParsableCommand {
@@ -122,13 +123,12 @@ struct SimLogsCommand: ParsableCommand {
         // matched nothing reported "1 entries" and never reached the hint below (B4 P80). stderr now
         // passes through to this process's stderr instead, and blank lines are not entries.
         let entries = output.split(separator: "\n").count { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
-        print("✓ \(path) — \(entries) entries · \(origin) · last \(since)")
+        ArmadorLog.output.info("✓ \(path) — \(entries) entries · \(origin) · last \(since)")
         if entries == 0 {
             let hint = source == .simulator
                 ? "is the app running, and is --since long enough?"
                 : "did the app run on THIS Mac inside --since, and does it log through Logger (print() is not in os_log)?"
-            FileHandle.standardError
-                .write(Data("sim-logs: nothing matched \(predicate) — \(hint)\n".utf8))
+            ArmadorLog.diagnostics.warning("sim-logs: nothing matched \(predicate) — \(hint)")
         }
     }
 

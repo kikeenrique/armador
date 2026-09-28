@@ -31,6 +31,7 @@
 import ArgumentParser
 import ArmadorCore
 import Foundation
+import Logging
 import ReleaseCore
 
 struct SimRestartCoreCommand: ParsableCommand {
@@ -55,17 +56,18 @@ struct SimRestartCoreCommand: ParsableCommand {
             }
             switch result {
             case .success:
-                print("✓ \(step.executable) \(step.arguments.joined(separator: " ")) — \(step.purpose)")
+                ArmadorLog.output.info("✓ \(step.executable) \(step.arguments.joined(separator: " ")) — \(step.purpose)")
             case let .failure(error):
                 guard step.tolerateFailure else {
                     throw error
                 }
-                print("· \(step.executable) \(step.arguments.joined(separator: " ")) — nothing to stop (tolerated)")
+                ArmadorLog.output
+                    .info("· \(step.executable) \(step.arguments.joined(separator: " ")) — nothing to stop (tolerated)")
             }
         }
         if plan.settleSeconds > 0 {
             Thread.sleep(forTimeInterval: plan.settleSeconds)
         }
-        print("✓ CoreSimulator world restarted (next simctl call respawns the service)")
+        ArmadorLog.output.info("✓ CoreSimulator world restarted (next simctl call respawns the service)")
     }
 }

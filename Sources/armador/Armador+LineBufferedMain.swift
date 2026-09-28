@@ -17,17 +17,22 @@
 //  Darwin only: the lanes that read these logs run on macOS, and on glibc `stdout` is a mutable C
 //  global that Swift 6 rejects as not concurrency-safe. The Linux measures lane keeps libc's default.
 //
+//  It also bootstraps swift-log once, before any command runs, so every status line — armador's own
+//  and any library's — renders through `ArmadorLogHandler` (timestamp, level, the line's stream).
+//
 
 import ArgumentParser
 import Foundation
+import ReleaseCore
 
 extension Armador {
-    /// Replaces ArgumentParser's `main()` only to line-buffer stdout first; parsing, dispatch and
-    /// error exits are ArgumentParser's `main(_:)` unchanged.
+    /// Replaces ArgumentParser's `main()` only to line-buffer stdout and bootstrap logging first;
+    /// parsing, dispatch and error exits are ArgumentParser's `main(_:)` unchanged.
     static func main() async {
         #if canImport(Darwin)
             setvbuf(stdout, nil, _IOLBF, 0)
         #endif
+        ArmadorLog.bootstrap()
         await main(nil)
     }
 }

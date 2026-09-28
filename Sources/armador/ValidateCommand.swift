@@ -12,6 +12,7 @@
 
 import ArgumentParser
 import Foundation
+import Logging
 import ReleaseCore
 
 struct ValidateCommand: ParsableCommand {
@@ -43,6 +44,6 @@ struct ValidateCommand: ParsableCommand {
             "--output-format", "json"
         ] + credentials.altoolKeyArguments)
 
-        print("✓ validated \(platform.rawValue) app-store artifact")
+        ArmadorLog.output.info("✓ validated \(platform.rawValue) app-store artifact")
     }
 }

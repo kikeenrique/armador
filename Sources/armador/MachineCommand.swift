@@ -26,6 +26,7 @@
 import ArgumentParser
 import ArmadorCore
 import Foundation
+import Logging
 import ReleaseCore
 
 struct MachineCommand: ParsableCommand {
@@ -61,7 +62,12 @@ struct MachineCommand: ParsableCommand {
     func run() throws {
         let environment = ProcessInfo.processInfo.environment
         let shape = MachineShape.current(environment: environment, maxWorkers: maxWorkers)
-        try print(json ? shape.jsonReport() : shape.humanReadable)
+        if json {
+            // `--json` is for a program to read: a raw `print`, never the logger's timestamped lines.
+            try print(shape.jsonReport())
+        } else {
+            ArmadorLog.output.info("\(shape.humanReadable)")
+        }
 
         guard !noPinCheck else {
             return
@@ -108,7 +114,7 @@ struct MachineCommand: ParsableCommand {
         let report = ToolchainPinCheck.report(failures,
                                               pins: pins,
                                               developerDirectory: developerDirectory.path)
-        FileHandle.standardError.write(Data("\(report)\n".utf8))
+        ArmadorLog.diagnostics.log(level: failures.isEmpty ? .info : .error, "\(report)")
         guard failures.isEmpty else {
             throw ExitCode(5)
         }

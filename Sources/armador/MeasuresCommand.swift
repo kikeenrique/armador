@@ -25,6 +25,7 @@
 import ArgumentParser
 import ArmadorCore
 import Foundation
+import Logging
 import ReleaseCore
 
 struct MeasuresCommand: ParsableCommand {
@@ -54,11 +55,12 @@ struct MeasuresCommand: ParsableCommand {
                                     splits: split(root: root, skipped: &skipped))
 
         if json {
+            // `--json` is for a program to read: a raw `print`, never the logger's timestamped lines.
             try print(measures.jsonReport())
         } else {
-            print(measures.humanReadable)
+            ArmadorLog.output.info("\(measures.humanReadable)")
             for note in skipped {
-                print("\nskipped: \(note)")
+                ArmadorLog.output.info("\nskipped: \(note)")
             }
         }
 
@@ -67,8 +69,7 @@ struct MeasuresCommand: ParsableCommand {
             return
         }
         guard sitrep != nil, measures.hasTypeCounts else {
-            let refusal = "✗ refusing to record a row without sitrep's type counts — install it and re-run.\n"
-            FileHandle.standardError.write(Data(refusal.utf8))
+            ArmadorLog.diagnostics.error("✗ refusing to record a row without sitrep's type counts — install it and re-run.")
             throw ExitCode(2)
         }
         try write(measures, root: root)
@@ -119,8 +120,8 @@ struct MeasuresCommand: ParsableCommand {
         do {
             output = try Shell.run("sitrep", arguments, echo: false, stream: false)
         } catch {
-            FileHandle.standardError
-                .write(Data("✗ sitrep not found — brew install kikeenrique/tap/sitrep\n".utf8))
+            // A warning, not an error: the report still prints, with `?` for every type count.
+            ArmadorLog.diagnostics.warning("✗ sitrep not found — brew install kikeenrique/tap/sitrep")
             skipped.append("sitrep: not available — every type count reads `?`")
             return nil
         }
@@ -138,11 +139,11 @@ struct MeasuresCommand: ParsableCommand {
         let existing = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
         let updated = CodeMeasuresTable.append(row: CodeMeasuresTable.row(measures), to: existing)
         guard updated != existing else {
-            print("\nalready recorded \(measures.commit) → \(doc)")
+            ArmadorLog.output.info("\nalready recorded \(measures.commit) → \(doc)")
             return
         }
         try updated.write(to: url, atomically: true, encoding: .utf8)
-        print("\nrecorded \(measures.commit) → \(doc)")
+        ArmadorLog.output.info("\nrecorded \(measures.commit) → \(doc)")
     }
 
     // MARK: Helpers

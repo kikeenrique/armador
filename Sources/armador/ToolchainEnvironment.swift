@@ -18,6 +18,8 @@
 
 import ArmadorCore
 import Foundation
+import Logging
+import ReleaseCore
 
 enum ToolchainEnvironment {
     /// The Xcode this run is pinned to, plus the environment to thread onward.
@@ -27,7 +29,7 @@ enum ToolchainEnvironment {
     static func resolve() throws -> (developerDirectory: DeveloperDirectory, environment: [String: String]) {
         let processEnvironment = ProcessInfo.processInfo.environment
         let developerDirectory = try DeveloperDirectory.required(environment: processEnvironment)
-        FileHandle.standardError.write(Data("▶ xcode: \(developerDirectory.attribution)\n".utf8))
+        ArmadorLog.diagnostics.info("▶ xcode: \(developerDirectory.attribution)")
         return (developerDirectory, developerDirectory.merged(into: processEnvironment))
     }
 }

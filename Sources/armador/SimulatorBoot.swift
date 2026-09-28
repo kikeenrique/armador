@@ -16,6 +16,7 @@
 
 import ArmadorCore
 import Foundation
+import Logging
 import ReleaseCore
 
 enum SimulatorBoot {
@@ -27,7 +28,7 @@ enum SimulatorBoot {
         let toolchain = developerDirectory.environmentOverride
         let limit = SimulatorBootPlan.bootWaitLimit
         let deadline = Date().addingTimeInterval(limit)
-        print("→ booting \(udid) (boot + wait bounded at \(Int(limit)) s)")
+        ArmadorLog.output.info("→ booting \(udid) (boot + wait bounded at \(Int(limit)) s)")
 
         // Captured, not streamed: the benign already-booted refusal would otherwise print as an error
         // on every warm run, and a real failure's text is carried in the thrown error instead.
@@ -52,7 +53,7 @@ enum SimulatorBoot {
                                                     output: error.output,
                                                     state: state)
             }
-            print("✓ \(udid) was already booted")
+            ArmadorLog.output.info("✓ \(udid) was already booted")
         }
 
         // Block until the boot actually finishes — a TCC grant or an install against a mid-boot
@@ -61,7 +62,7 @@ enum SimulatorBoot {
         guard let remaining = SimulatorBootPlan.remainingWait(until: deadline, now: Date()) else {
             throw SimulatorBootError.timedOut(udid: udid, limit: limit, state: listedState(udid, target))
         }
-        print("→ waiting for \(udid) to finish booting (\(Int(remaining.rounded())) s left)")
+        ArmadorLog.output.info("→ waiting for \(udid) to finish booting (\(Int(remaining.rounded())) s left)")
         do {
             try Shell.run("xcrun", ["simctl", "bootstatus", udid], environment: toolchain, echo: false, timeout: remaining)
         } catch let error as CommandError {

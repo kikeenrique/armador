@@ -16,6 +16,7 @@
 
 import ArgumentParser
 import Foundation
+import Logging
 import ReleaseCore
 
 struct RetainCommand: ParsableCommand {
@@ -92,9 +93,9 @@ struct RetainCommand: ParsableCommand {
         try fileManager.createDirectory(at: recordsDir, withIntermediateDirectories: true)
         try manifest.jsonData().write(to: recordsDir.appendingPathComponent("\(tag).json"))
 
-        print("Retaining \(artifacts.count) artifact(s) for \(tag) — \(version.marketing) (\(version.build)):")
+        ArmadorLog.output.info("Retaining \(artifacts.count) artifact(s) for \(tag) — \(version.marketing) (\(version.build)):")
         for artifact in artifacts {
-            print("  • \(artifact.fileName)  \(artifact.sha256.prefix(12))…")
+            ArmadorLog.output.info("  •\(artifact.fileName)  \(artifact.sha256.prefix(12))…")
         }
 
         // 5. Ensure a real annotated git tag at the build commit. Git creates the tag (a first-class
@@ -104,7 +105,7 @@ struct RetainCommand: ParsableCommand {
 
         // 6. Draft GitHub Release with everything attached.
         if skipGitHub {
-            print("↷ --skip-github: local tag + manifest + record written; `gh release` not called.")
+            ArmadorLog.output.info("↷ --skip-github: local tag + manifest + record written; `gh release` not called.")
             return
         }
 
@@ -134,7 +135,7 @@ struct RetainCommand: ParsableCommand {
         ghArgs.append(contentsOf: assetPaths)
         try Shell.run("gh", ghArgs)
 
-        print("✓ retained \(tag) to a \(draft ? "draft " : "")GitHub Release (attached to the existing tag).")
+        ArmadorLog.output.info("✓ retained \(tag) to a \(draft ? "draft " : "")GitHub Release (attached to the existing tag).")
     }
 
     /// Create the annotated tag at the build commit if it doesn't exist yet (idempotent: a tag that
@@ -156,7 +157,7 @@ struct RetainCommand: ParsableCommand {
             "tag", "-a", tag, commit,
             "-m", "Release \(version.marketing) (\(version.build))"
         ])
-        print("✓ created local annotated tag \(tag) → \(commit.prefix(12)). Push it:  git push origin \(tag)")
+        ArmadorLog.output.info("✓ created local annotated tag \(tag) → \(commit.prefix(12)). Push it:  git push origin \(tag)")
     }
 
     /// The commit this release's tag should pin to — the commit the build was *archived* from, not

@@ -17,6 +17,7 @@
 import ArgumentParser
 import ArmadorCore
 import Foundation
+import Logging
 import ReleaseCore
 
 struct RunCommand: ParsableCommand {
@@ -47,20 +48,20 @@ struct RunCommand: ParsableCommand {
                                        environment: environment,
                                        developerDirectory: developerDirectory)
 
-        print("▶ building \(scheme) for \(platform.rawValue)…")
+        ArmadorLog.output.info("▶ building \(scheme) for \(platform.rawValue)…")
         try flow.build()
         let app = try flow.appURL()
 
         if platform == .macOS {
             try Shell.run("open", [app.path])
-            print("✓ launched \(app.path)")
+            ArmadorLog.output.info("✓ launched \(app.path)")
             return
         }
 
         let bundleID = try flow.bundleID(explicit: bundleId)
         let udid = try flow.bootSimulator()
-        print("▶ installing \(app.path) → \(udid)")
+        ArmadorLog.output.info("▶ installing \(app.path) → \(udid)")
         try flow.installAndLaunch(udid: udid, app: app, bundleID: bundleID, launchArguments: launchArguments)
-        print("✓ launched \(bundleID) on \(platform.rawValue) (\(udid))")
+        ArmadorLog.output.info("✓ launched \(bundleID) on \(platform.rawValue) (\(udid))")
     }
 }

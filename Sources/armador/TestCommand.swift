@@ -28,6 +28,7 @@
 import ArgumentParser
 import ArmadorCore
 import Foundation
+import Logging
 import ReleaseCore
 
 struct TestCommand: ParsableCommand {
@@ -193,7 +194,7 @@ struct TestCommand: ParsableCommand {
         let parallel = requestsParallel && !runsDirect
         let shape = MachineShape.current(environment: environment,
                                          workerCap: runsDirect ? WorkerCap.directOnDevice(resolvedCap) : resolvedCap)
-        FileHandle.standardError.write(Data("▶ machine: \(shape.workerSummary)\n".utf8))
+        ArmadorLog.diagnostics.info("▶ machine: \(shape.workerSummary)")
 
         let invocation = makeInvocation(layout: layout,
                                         destination: destination,
@@ -203,17 +204,17 @@ struct TestCommand: ParsableCommand {
         // Printed for the same reason as the machine line above: a bound nobody can read off the log is
         // a bound that gets rediscovered from a red build instead of looked up. These bound only a test
         // that is executing; a run that never gets that far is bounded by the CI service's own timeout.
-        FileHandle.standardError.write(Data("▶ allowances: \(invocation.allowanceSummary)\n".utf8))
+        ArmadorLog.diagnostics.info("▶ allowances: \(invocation.allowanceSummary)")
         // The third pre-run line: which per-test cost signal this run asked for. Per-test time is
         // reconstructed nowhere else — `armador machine` says WHICH box you got and CI records the lane's
         // wall time, but nothing recorded where that time went until xcsift's `slow_tests` table did.
-        FileHandle.standardError.write(Data("▶ slow tests: \(invocation.slowThresholdSummary)\n".utf8))
+        ArmadorLog.diagnostics.info("▶ slow tests: \(invocation.slowThresholdSummary)")
         // The fourth pre-run line: whether this run may WRITE a reference image or a HAR fixture. Same
         // rule as the bounds above — a mode nobody can read off the log gets rediscovered from a
         // surprising `git status`.
         let recordingSummary = TestProcessVariables.summary(snapshotRecordMode: recordSnapshots,
                                                             replayRecordMode: recordReplays)
-        FileHandle.standardError.write(Data("▶ recording: \(recordingSummary)\n".utf8))
+        ArmadorLog.diagnostics.info("▶ recording: \(recordingSummary)")
 
         let rawLog = TestInvocation.rawLogURL(label: label, buildDir: layout.buildDir)
 
@@ -274,9 +275,12 @@ struct TestCommand: ParsableCommand {
                                     xcresultTestTime: XcresultTestSpanPass.read(bundle: invocation.resultBundle),
                                     xcsiftTestTime: report?.testTime,
                                     wallTime: Double(elapsed.seconds) + Double(elapsed.attoseconds) / 1e18)
-        FileHandle.standardError.write(Data("⏱ timing: \(timing.line)\n".utf8))
-        let warning = invocation.nearAllowanceCheck.warningLines(for: report).joined(separator: "\n")
-        FileHandle.standardError.write(Data("\(warning)\n".utf8))
+        ArmadorLog.diagnostics.info("⏱ timing: \(timing.line)")
+        // A `⚠︎` report is a warning (and its indented test lines ride in the same message); the
+        // `▶`/`✓` "nothing near the allowance" answers are plain information.
+        let nearAllowanceLines = invocation.nearAllowanceCheck.warningLines(for: report)
+        let nearAllowanceLevel: Logger.Level = nearAllowanceLines.first?.hasPrefix("⚠︎") == true ? .warning : .info
+        ArmadorLog.diagnostics.log(level: nearAllowanceLevel, "\(nearAllowanceLines.joined(separator: "\n"))")
 
         let exitCode = verdict(xcodebuildFailure: xcodebuildFailure,
                                pipelineError: pipelineError,
@@ -306,7 +310,7 @@ struct TestCommand: ParsableCommand {
         if let exitCode {
             throw ExitCode(exitCode)
         }
-        print("✓ tests OK: \(platform.rawValue) \(invocation.scheme)")
+        ArmadorLog.output.info("✓ tests OK: \(platform.rawValue) \(invocation.scheme)")
     }
 
     /// The exit code this run ends with — DECIDED here and thrown by ``run()`` only after the run
@@ -355,8 +359,9 @@ struct TestCommand: ParsableCommand {
         // back to xcsift's, marked as such.
         let bundleTestCases = XcresultTestCasesPass.read(bundle: invocation.resultBundle)
         let flaky = FlakyTestReconciliation(xcsiftFlakyTests: report?.flakyTests ?? [], bundle: bundleTestCases)
+        // A confirmed or unconfirmed flaky test (`⚠︎ flaky:`) is a warning; `▶ not flaky:` is information.
         for line in flaky.lines {
-            FileHandle.standardError.write(Data("\(line)\n".utf8))
+            ArmadorLog.diagnostics.log(level: line.hasPrefix("⚠︎") ? .warning : .info, "\(line)")
         }
         let summary = TestRunSummary(timing: timing,
                                      scheme: invocation.scheme,
@@ -425,9 +430,7 @@ struct TestCommand: ParsableCommand {
                                      echo: false)
         let total = summary.flatMap { TestResultsSummary.totalTestCount(fromJSON: Data($0.utf8)) }
         guard let total, total > 0 else {
-            FileHandle.standardError.write(Data(
-                "❌ -only-testing matched 0 tests — nothing ran (filter identifier wrong?).\n".utf8
-            ))
+            ArmadorLog.diagnostics.error("❌ -only-testing matched 0 tests — nothing ran (filter identifier wrong?).")
             return false
         }
         return true

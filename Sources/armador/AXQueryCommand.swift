@@ -14,6 +14,7 @@
 import ArgumentParser
 import ArmadorCore
 import Foundation
+import Logging
 import ReleaseCore
 
 struct AXQueryCommand: ParsableCommand {
@@ -31,12 +32,14 @@ struct AXQueryCommand: ParsableCommand {
     func run() throws {
         let json = try Shell.run("axe", ["describe-ui", "--udid", udid], echo: false, stream: false)
         let matches = try AXTree.matches(inDescribeUIJSON: Data(json.utf8), labelContains: label)
+        // The TSV is DATA — pasted into `axe tap`, cut by a script — so it stays a raw `print`: a
+        // timestamp column would break every consumer. Only the diagnostic below goes through the logger.
         for match in matches {
             print(match.tsvRow)
         }
         if matches.isEmpty {
             let suffix = label.isEmpty ? "" : " matching \"\(label)\""
-            FileHandle.standardError.write(Data("axquery: no labelled elements\(suffix)\n".utf8))
+            ArmadorLog.diagnostics.warning("axquery: no labelled elements\(suffix)")
         }
     }
 }

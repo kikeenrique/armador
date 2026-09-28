@@ -1,5 +1,5 @@
 {
-  "originHash" : "3f521bab5cd894794679b4c23474ec517ad744153eb98eab7319f0f0c0ace28c",
+  "originHash" : "1e17d19df8938e0e6e09093b7c16fa9de22ec6a5c2da60496d42439b6df7dd50",
   "pins" : [
     {
       "identity" : "bagbutik",
@@ -35,6 +35,15 @@
       "state" : {
         "revision" : "95ba0316a9b733e92bb6b071255ff46263bbe7dc",
         "version" : "3.15.1"
+      }
+    },
+    {
+      "identity" : "swift-log",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/apple/swift-log",
+      "state" : {
+        "revision" : "9c6fb14227f55d8f711ce3847dc2f419fb0ecacb",
+        "version" : "1.15.1"
       }
     }
   ],

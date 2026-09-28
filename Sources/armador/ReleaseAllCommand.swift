@@ -19,6 +19,7 @@
 
 import ArgumentParser
 import Foundation
+import Logging
 import ReleaseCore
 
 struct ReleaseAllCommand: ParsableCommand {
@@ -68,7 +69,8 @@ struct ReleaseAllCommand: ParsableCommand {
         // makes this one coordinated release (one tag, one GitHub Release) instead of three separate ones.
         let version = ReleaseVersion.resolve(micro: micro, buildOverride: build)
 
-        print("▶︎ release-all \(version.marketing) (\(version.build)) → \(targets.map(\.rawValue).joined(separator: ", "))")
+        ArmadorLog.output
+            .info("▶︎ release-all \(version.marketing) (\(version.build)) → \(targets.map(\.rawValue).joined(separator: ", "))")
 
         // Clean slate: `retain` bundles EVERY app-store artifact + dSYM zip it finds in build/, so a
         // leftover artifact from an earlier single-platform run would silently ride along into this
@@ -80,7 +82,7 @@ struct ReleaseAllCommand: ParsableCommand {
         // opt-in exports, not a coordinated "release".
         let type = DistributionType.appStore
         for platform in targets {
-            print("\n── \(platform.rawValue) ──")
+            ArmadorLog.output.info("\n── \(platform.rawValue) ──")
             try ArchiveCommand.parse([platform.rawValue, "--build", version.build, "--micro", String(micro)]).run()
             try ExportCommand.parse([platform.rawValue, type.rawValue]).run()
             try ValidateCommand.parse([platform.rawValue]).run()
@@ -90,10 +92,10 @@ struct ReleaseAllCommand: ParsableCommand {
         // GitHub Release needs the tag on the remote, and pushing it is a manual gate (ADR-0020) — so it
         // is deliberately NOT part of this command; `--skip-git-hub` keeps this a clean, local, exit-0
         // staging step. `retain` scans build/ and bundles every platform present into the one tag.
-        print("\n── retain ──")
+        ArmadorLog.output.info("\n── retain ──")
         try RetainCommand.parse(["--skip-git-hub"]).run()
 
-        print("""
+        ArmadorLog.output.info("""
 
         ✓ release-all staged \(version.tag) — retained locally, NOT uploaded.
           Next:

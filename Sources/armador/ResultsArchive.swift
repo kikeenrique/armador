@@ -18,6 +18,8 @@
 
 import ArmadorCore
 import Foundation
+import Logging
+import ReleaseCore
 
 enum ResultsArchive {
     /// Archive the finished run's artifacts and prune old runs. A no-op when the plan is `nil`
@@ -28,7 +30,7 @@ enum ResultsArchive {
         }
         // Identifiability: every archiving run states its destination in the log, so a CI or local
         // invocation is self-describing about whether and where it archived.
-        print("▶ results archive → \(plan.runDirectory.path)")
+        ArmadorLog.output.info("▶ results archive → \(plan.runDirectory.path)")
         let manager = FileManager.default
         do {
             try manager.createDirectory(at: plan.runDirectory, withIntermediateDirectories: true)
@@ -42,7 +44,7 @@ enum ResultsArchive {
                 // Replace, don't accumulate: a re-run of the same attempt overwrites its own name.
                 try? manager.removeItem(at: destination)
                 try manager.copyItem(at: source, to: destination)
-                print("· archived \(source.lastPathComponent) → \(destination.path)")
+                ArmadorLog.output.info("· archived \(source.lastPathComponent) → \(destination.path)")
             } catch {
                 warn("could not archive \(source.lastPathComponent): \(error.localizedDescription)")
             }
@@ -78,7 +80,7 @@ enum ResultsArchive {
         for stale in plan.pruneCandidates(entries: entries) {
             do {
                 try manager.removeItem(at: stale)
-                print("· pruned \(stale.lastPathComponent) (older than 7 days)")
+                ArmadorLog.output.info("· pruned \(stale.lastPathComponent) (older than 7 days)")
             } catch {
                 warn("could not prune \(stale.path): \(error.localizedDescription)")
             }
@@ -86,6 +88,6 @@ enum ResultsArchive {
     }
 
     private static func warn(_ message: String) {
-        FileHandle.standardError.write(Data("⚠︎ results archive: \(message)\n".utf8))
+        ArmadorLog.diagnostics.warning("⚠︎ results archive: \(message)")
     }
 }

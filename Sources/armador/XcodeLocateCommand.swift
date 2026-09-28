@@ -21,6 +21,8 @@
 import ArgumentParser
 import ArmadorCore
 import Foundation
+import Logging
+import ReleaseCore
 
 struct XcodeLocateCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
@@ -33,9 +35,10 @@ struct XcodeLocateCommand: ParsableCommand {
 
     func run() throws {
         do {
+            // The path is the command's VALUE, captured by a caller — a raw `print`, never the logger.
             try print(XcodeInstallations.developerDirectory(version: version))
         } catch let error as XcodeInstallationsError {
-            FileHandle.standardError.write(Data("\(error.description)\n".utf8))
+            ArmadorLog.diagnostics.error("\(error.description)")
             throw ExitCode(1)
         }
     }

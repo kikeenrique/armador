@@ -19,6 +19,7 @@
 import ArgumentParser
 import ArmadorCore
 import Foundation
+import Logging
 import ReleaseCore
 
 struct SimPrepCommand: ParsableCommand {
@@ -50,7 +51,7 @@ struct SimPrepCommand: ParsableCommand {
                           environment: developerDirectory.environmentOverride,
                           timeout: SimulatorBootPlan.bootWaitLimit)
         }
-        print(
+        ArmadorLog.output.info(
             "✓ sim ready: \(udid)\(grantLocation.isEmpty ? "" : " (location granted: \(grantLocation.joined(separator: ", ")))")"
         )
     }

@@ -16,13 +16,15 @@
 
 import ArmadorCore
 import Foundation
+import Logging
+import ReleaseCore
 
 enum TestRunSummaryPublisher {
     static func publish(_ markdown: String, to destinations: TestRunSummaryDestinations) {
         let data = Data(markdown.utf8)
         do {
             try data.write(to: destinations.file, options: .atomic)
-            FileHandle.standardError.write(Data("▶ summary: \(destinations.file.path)\n".utf8))
+            ArmadorLog.diagnostics.info("▶ summary: \(destinations.file.path)")
         } catch {
             warn("could not write \(destinations.file.path): \(error.localizedDescription)")
         }
@@ -31,9 +33,7 @@ enum TestRunSummaryPublisher {
         }
         do {
             try append(data, to: stepSummary)
-            FileHandle.standardError.write(Data(
-                "▶ summary: appended to \(TestRunSummaryDestinations.stepSummaryVariable)\n".utf8
-            ))
+            ArmadorLog.diagnostics.info("▶ summary: appended to \(TestRunSummaryDestinations.stepSummaryVariable)")
         } catch {
             warn("could not append to \(stepSummary.path): \(error.localizedDescription)")
         }
@@ -56,6 +56,6 @@ enum TestRunSummaryPublisher {
     }
 
     private static func warn(_ message: String) {
-        FileHandle.standardError.write(Data("⚠︎ test summary: \(message)\n".utf8))
+        ArmadorLog.diagnostics.warning("⚠︎ test summary: \(message)")
     }
 }

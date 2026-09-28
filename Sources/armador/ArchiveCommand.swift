@@ -13,6 +13,7 @@
 
 import ArgumentParser
 import Foundation
+import Logging
 import ReleaseCore
 
 struct ArchiveCommand: ParsableCommand {
@@ -64,6 +65,6 @@ struct ArchiveCommand: ParsableCommand {
             .trimmingCharacters(in: .whitespacesAndNewlines)
         try VersionState.write(version, commit: commit, layout: layout)
 
-        print("✓ archived \(platform.rawValue): \(version.marketing) (\(version.build)) → \(archiveURL.path)")
+        ArmadorLog.output.info("✓ archived \(platform.rawValue): \(version.marketing) (\(version.build)) → \(archiveURL.path)")
     }
 }

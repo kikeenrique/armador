@@ -15,6 +15,7 @@
 import ArgumentParser
 import ArmadorCore
 import Foundation
+import Logging
 import ReleaseCore
 
 struct BuildCommand: ParsableCommand {
@@ -48,6 +49,6 @@ struct BuildCommand: ParsableCommand {
                        into: "xcsift",
                        BuildInvocation.xcsiftArguments,
                        producerEnvironment: BuildInvocation.producerEnvironment(from: ProcessInfo.processInfo.environment))
-        print("✓ build OK: \(platform.rawValue) \(scheme)")
+        ArmadorLog.output.info("✓ build OK: \(platform.rawValue) \(scheme)")
     }
 }

@@ -13,6 +13,7 @@
 
 import ArgumentParser
 import Foundation
+import Logging
 import ReleaseCore
 
 struct ExportCommand: ParsableCommand {
@@ -77,7 +78,7 @@ struct ExportCommand: ParsableCommand {
         let produced = try exportedArtifact(in: exportDir, platform: platform, fileManager: fileManager)
         try fileManager.moveItem(at: produced, to: artifactURL)
 
-        print("✓ exported \(platform.rawValue) \(type.rawValue) → \(artifactURL.path)")
+        ArmadorLog.output.info("✓ exported \(platform.rawValue) \(type.rawValue) → \(artifactURL.path)")
     }
 
     /// Find the single `.ipa`/`.pkg` `xcodebuild -exportArchive` dropped in the export dir.

@@ -29,6 +29,8 @@
 import ArgumentParser
 import ArmadorCore
 import Foundation
+import Logging
+import ReleaseCore
 
 struct XcodePinCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
@@ -54,7 +56,7 @@ struct XcodePinCommand: ParsableCommand {
         do {
             developerDirectory = try XcodeInstallations.developerDirectory(version: version)
         } catch let error as XcodeInstallationsError {
-            FileHandle.standardError.write(Data("\(error.description)\n".utf8))
+            ArmadorLog.diagnostics.error("\(error.description)")
             throw ExitCode(1)
         }
         let path = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
@@ -62,7 +64,7 @@ struct XcodePinCommand: ParsableCommand {
         let existing = try? String(contentsOf: path, encoding: .utf8)
         let updated = EnvLocalPin.updated(contents: existing, developerDirectory: developerDirectory)
         try updated.write(to: path, atomically: true, encoding: .utf8)
-        print("""
+        ArmadorLog.output.info("""
         ✓ \(EnvLocalPin.variableName) pinned: \(developerDirectory) (Xcode \(version)) → \(Self.envLocalName)
         """)
     }

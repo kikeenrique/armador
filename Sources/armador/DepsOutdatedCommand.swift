@@ -16,6 +16,7 @@
 import ArgumentParser
 import ArmadorCore
 import Foundation
+import Logging
 import ReleaseCore
 
 struct DepsOutdatedCommand: ParsableCommand {
@@ -36,16 +37,16 @@ struct DepsOutdatedCommand: ParsableCommand {
             ("Other pins (informational)", otherPins(root: root))
         ]
 
-        print("Dependency freshness report — \(root)")
+        ArmadorLog.output.info("Dependency freshness report — \(root)")
         var allRows: [DependencyRow] = []
         for (title, rows) in sections {
-            print(DependencyReport.renderSection(title: title, rows: rows))
+            ArmadorLog.output.info("\(DependencyReport.renderSection(title: title, rows: rows))")
             allRows += rows
         }
         for note in skipped {
-            print("\nskipped: \(note)")
+            ArmadorLog.output.info("\nskipped: \(note)")
         }
-        print("\n\(DependencyReport.summaryLine(rows: allRows))")
+        ArmadorLog.output.info("\n\(DependencyReport.summaryLine(rows: allRows))")
         // A report, not a gate: never fail the task.
     }
 

@@ -13,6 +13,7 @@
 
 import ArgumentParser
 import Foundation
+import Logging
 import ReleaseCore
 
 struct UploadCommand: ParsableCommand {
@@ -46,6 +47,6 @@ struct UploadCommand: ParsableCommand {
             "--show-progress"
         ] + credentials.altoolKeyArguments)
 
-        print("✓ uploaded \(platform.rawValue) app-store artifact to App Store Connect")
+        ArmadorLog.output.info("✓ uploaded \(platform.rawValue) app-store artifact to App Store Connect")
     }
 }

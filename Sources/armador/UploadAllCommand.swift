@@ -12,6 +12,7 @@
 //
 
 import ArgumentParser
+import Logging
 import ReleaseCore
 
 struct UploadAllCommand: ParsableCommand {
@@ -26,10 +27,10 @@ struct UploadAllCommand: ParsableCommand {
     func run() throws {
         let targets = try ReleaseAllCommand.parsePlatforms(platforms)
         for platform in targets {
-            print("\n── upload \(platform.rawValue) ──")
+            ArmadorLog.output.info("\n── upload \(platform.rawValue) ──")
             try UploadCommand.parse([platform.rawValue]).run()
         }
-        print("""
+        ArmadorLog.output.info("""
 
         ✓ upload-all complete for \(targets.map(\.rawValue).joined(separator: ", ")).
           Publish the GitHub Release when the tag is pushed: mise run publish-release

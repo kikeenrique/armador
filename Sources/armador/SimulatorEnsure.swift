@@ -32,6 +32,7 @@
 import ArgumentParser
 import ArmadorCore
 import Foundation
+import Logging
 import ReleaseCore
 
 enum SimulatorEnsure {
@@ -59,7 +60,7 @@ enum SimulatorEnsure {
         switch decision {
         case let .use(existing):
             if announceNoOp {
-                print("✓ sim present: \(target.device) (\(target.heading) \(target.osVersion), \(existing))")
+                ArmadorLog.output.info("✓ sim present: \(target.device) (\(target.heading) \(target.osVersion), \(existing))")
             }
             return existing
         case .create:
@@ -91,9 +92,9 @@ enum SimulatorEnsure {
                                                        simulatorUDID: resolved,
                                                        environment: environment)
         if let device = try? SimulatorList.target(for: platform, environment: environment).device {
-            print("→ \(platform.rawValue) destination: \(destination) — \(device)")
+            ArmadorLog.output.info("→ \(platform.rawValue) destination: \(destination) — \(device)")
         } else {
-            print("→ \(platform.rawValue) destination: \(destination)")
+            ArmadorLog.output.info("→ \(platform.rawValue) destination: \(destination)")
         }
         return (destination, resolved)
     }
@@ -125,7 +126,8 @@ enum SimulatorEnsure {
         let create = ["simctl", "create", target.device, deviceTypeID, runtimeID]
         let created = try Shell.run("xcrun", create, echo: false, stream: false)
             .trimmingCharacters(in: .whitespacesAndNewlines)
-        print("✓ sim created: \(target.device) — \(target.deviceType) on \(target.heading) \(target.osVersion) (\(created))")
+        ArmadorLog.output
+            .info("✓ sim created: \(target.device) — \(target.deviceType) on \(target.heading) \(target.osVersion) (\(created))")
         return created
     }
 }

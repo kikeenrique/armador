@@ -11,6 +11,7 @@
 //
 
 import Foundation
+import Logging
 
 public enum Shell {
     /// Run `executable` (resolved via `/usr/bin/env` on `PATH`) with `arguments`, returning the
@@ -45,7 +46,7 @@ public enum Shell {
                            input: URL? = nil,
                            timeout: TimeInterval? = nil) throws -> String {
         if echo {
-            FileHandle.standardError.write(Data("→ \(executable) \(arguments.joined(separator: " "))\n".utf8))
+            ArmadorLog.diagnostics.info("→ \(executable) \(arguments.joined(separator: " "))")
         }
 
         let process = Process()
@@ -164,8 +165,8 @@ public enum Shell {
                             producerEnvironment: [String: String] = [:],
                             echo: Bool = true) throws -> String {
         if echo {
-            let line = "→ \(first) \(firstArguments.joined(separator: " ")) | \(second) \(secondArguments.joined(separator: " "))\n"
-            FileHandle.standardError.write(Data(line.utf8))
+            let line = "→ \(first) \(firstArguments.joined(separator: " ")) | \(second) \(secondArguments.joined(separator: " "))"
+            ArmadorLog.diagnostics.info("\(line)")
         }
 
         let producer = Process()

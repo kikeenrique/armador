@@ -28,6 +28,7 @@
 import ArgumentParser
 import ArmadorCore
 import Foundation
+import Logging
 import ReleaseCore
 
 struct SnapshotRecordCommand: ParsableCommand {
@@ -97,7 +98,7 @@ struct SnapshotRecordCommand: ParsableCommand {
         // host-less; a few carry a
         // minimal host app on the iOS arm (Module+SnapshotTests § snapshotHostAppName) — recording is
         // unaffected either way, `TEST_RUNNER_`-prefixed env reaches a hosted process too.
-        print(
+        ArmadorLog.output.info(
             """
             ▶︎ Recording missing references for \(suite.map { "\(plan.target)/\($0)" } ?? plan.target) \
             on \(platform.rawValue) (record=missing — existing refs untouched)…
@@ -120,17 +121,19 @@ struct SnapshotRecordCommand: ParsableCommand {
         ])
         .run()
 
-        print("\n▶︎ References changed by the record pass:")
+        ArmadorLog.output.info("\n▶︎ References changed by the record pass:")
         let changed = try Shell.run("git", ["status", "--porcelain", "--", plan.snapshotsDirectory], echo: false)
             .trimmingCharacters(in: .whitespacesAndNewlines)
-        print(changed.isEmpty ? "   (none — every reference already existed, or the run matched no tests)" : changed)
+        ArmadorLog.output.info(
+            "\(changed.isEmpty ? "   (none — every reference already existed, or the run matched no tests)" : changed)"
+        )
 
         // `--record-snapshots never` is passed EXPLICITLY, not left to the library's default: unset,
         // swift-snapshot-testing falls back to `missing` and would write a reference for anything the
         // record pass above did not reach, which is not a verification. `TestCommand` also clears both
         // record variables when the flag is absent, so this pass could not inherit the record pass's
         // mode either way — the explicit `never` is what makes the pass strict rather than merely clean.
-        print("\n▶︎ Verifying (record=never) — new references must reproduce deterministically…")
+        ArmadorLog.output.info("\n▶︎ Verifying (record=never) — new references must reproduce deterministically…")
         try TestCommand.parse([
             platform.rawValue,
             Self.scheme,
@@ -144,6 +147,6 @@ struct SnapshotRecordCommand: ParsableCommand {
         ])
         .run()
 
-        print("\n✅ snapshot-record done. Review the changed PNGs above (Read them) before committing.")
+        ArmadorLog.output.info("\n✅ snapshot-record done. Review the changed PNGs above (Read them) before committing.")
     }
 }
