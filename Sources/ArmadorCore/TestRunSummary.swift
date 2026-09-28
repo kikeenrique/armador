@@ -23,6 +23,10 @@
 //  the evidence: the summary ends by naming the `.xcresult` and the raw log, and triage starts from
 //  those. Its status is armador's own verdict (``TestLaneStatus``), never xcsift's `status` field.
 //
+//  THE RECORD IS THE SOURCE. This type gathers the run's inputs and builds its ``TestRunRecord``
+//  (`TestRunSummary+Record.swift`), written as `build/TestRun-<label>.json`; ``markdown`` is that
+//  record's rendering (`TestRunRecord+Markdown.swift`), so the summary is one view of the record.
+//
 //  Pure: every input is injected, and rendering never fails — a missing bundle and a missing xcsift
 //  document render a summary that says so.
 //
@@ -55,6 +59,8 @@ public struct TestRunSummary: Sendable, Equatable {
     public let flaky: FlakyTestReconciliation
     /// The counts, Failed table and expected failures — the bundle's, or xcsift's marked fallback.
     public let results: TestRunResults
+    /// The run's identity the figures do not carry: session, UTC start and end, test plan, CI run.
+    public let context: TestRunContext
 
     /// The slow tests over the user's threshold, slowest first — the internal pass may have listed more
     /// (it asks for the lower of this and the near-allowance threshold).
@@ -67,96 +73,10 @@ public struct TestRunSummary: Sendable, Equatable {
             .sorted { $0.duration > $1.duration }
     }
 
-    /// The whole document, ending in a newline so appended sections stay separate.
+    /// The whole document, ending in a newline so appended sections stay separate — the rendering of
+    /// ``record``, so the summary and the record a run writes can never disagree.
     public var markdown: String {
-        var lines = ["### \(status.heading) — \(timing.laneName) · \(timing.platform)", ""]
-        lines += overviewLines
-        lines += buildErrorLines
-        lines += results.failedTestLines
-        lines += results.expectedFailureLines
-        lines += flakyTestLines
-        lines += nearAllowanceLines
-        lines += slowTestLines
-        let bundle = TestInvocation.resultBundleURL(label: timing.label, buildDir: URL(fileURLWithPath: "build"))
-        let log = TestInvocation.rawLogURL(label: timing.label, buildDir: URL(fileURLWithPath: "build"))
-        lines += [
-            "_The index, not the evidence: triage from `build/\(bundle.lastPathComponent)` and "
-                + "`build/\(log.lastPathComponent)`._",
-            ""
-        ]
-        return lines.joined(separator: "\n")
-    }
-
-    var overviewLines: [String] {
-        [
-            "Scheme `\(scheme)` — \(results.countsText)",
-            "",
-            "Timing: \(timing.figures)",
-            ""
-        ]
-    }
-
-    /// From the raw log, and only for a build that failed — ``TestRunBuildErrors`` says when.
-    var buildErrorLines: [String] {
-        TestRunBuildErrors(bundle: results.bundle, report: report, repositoryRoot: repositoryRoot).lines
-    }
-
-    /// xcsift's `flaky_tests` as reconciled with the `.xcresult` (TC-104): the confirmed and the
-    /// unconfirmed names listed, the names the bundle contradicts stated once as not flaky.
-    var flakyTestLines: [String] {
-        var lines: [String] = []
-        if flaky.reportedCount > 0 {
-            let note = FlakyTestReconciliation.unconfirmedNote(bundleRead: flaky.bundleRead)
-            lines += ["**Flaky tests (\(flaky.reportedCount))** — failed, then passed on a retry", ""]
-                + flaky.confirmed.map { "- \(Self.cell($0))" }
-                + flaky.unconfirmed.map { "- \(Self.cell($0)) (\(note))" }
-                + [""]
-        }
-        if !flaky.dropped.isEmpty {
-            lines += [
-                "Not flaky, though xcsift listed \(flaky.dropped.count == 1 ? "it" : "them") — the `.xcresult` records no "
-                    + "failed attempt beside a passing one (an `XCTExpectFailure` expected failure reads as a failure to "
-                    + "xcsift): " + flaky.dropped.map { "`\($0)`" }.joined(separator: ", "),
-                ""
-            ]
-        }
-        return lines
-    }
-
-    var nearAllowanceLines: [String] {
-        guard nearAllowance.threshold != nil, let report else {
-            return []
-        }
-        let listed = nearAllowance.tests(in: report)
-        guard !listed.isEmpty else {
-            return [
-                "Near the per-test allowance: none (no passing test over \(nearAllowance.thresholdSummary)) — "
-                    + "\(Self.xcsiftSourceNote).",
-                ""
-            ]
-        }
-        return [
-            "**Near the per-test allowance (\(listed.count))** — passing tests over \(nearAllowance.thresholdSummary), "
-                + Self.xcsiftSourceNote,
-            ""
-        ]
-            + listed.map { "- \(Self.cell($0.test)) — \(nearAllowance.shareText($0))" }
-            + [""]
-    }
-
-    var slowTestLines: [String] {
-        let slow = slowTests
-        guard !slow.isEmpty else {
-            return []
-        }
-        let shown = slow.prefix(Self.slowTestLimit)
-        let threshold = TestLaneTiming.secondsText(slowThreshold)
-        let heading = slow.count > shown.count
-            ? "**Slow tests** — the \(shown.count) slowest of \(slow.count) over \(threshold) s, " + Self.xcsiftSourceNote
-            : "**Slow tests (\(slow.count))** — over \(threshold) s, \(Self.xcsiftSourceNote)"
-        return [heading, "", "| Test | Duration |", "|---|---|"]
-            + shown.map { "| \(Self.cell($0.test)) | \(TestLaneTiming.secondsText($0.duration)) s |" }
-            + [""]
+        record.markdown
     }
 
     public init(timing: TestLaneTiming,
@@ -167,7 +87,8 @@ public struct TestRunSummary: Sendable, Equatable {
                 slowThreshold: TimeInterval,
                 repositoryRoot: String,
                 flaky: FlakyTestReconciliation? = nil,
-                bundle: XcresultTestCases? = nil) {
+                bundle: XcresultTestCases? = nil,
+                context: TestRunContext = TestRunContext()) {
         self.timing = timing
         self.scheme = scheme
         self.status = status
@@ -179,6 +100,7 @@ public struct TestRunSummary: Sendable, Equatable {
         self.flaky = flaky ?? FlakyTestReconciliation(xcsiftFlakyTests: report?.flakyTests ?? [], bundle: nil)
         // No bundle given: xcsift's counts and failed list, marked — exactly what an unreadable bundle gives.
         results = TestRunResults(bundle: bundle, report: report, repositoryRoot: repositoryRoot)
+        self.context = context
     }
 
     /// A table cell: pipes escaped and line breaks flattened, so a message cannot break the table.
@@ -191,11 +113,18 @@ public struct TestRunSummary: Sendable, Equatable {
     /// `Projects/Module/Tests/X.swift:42` — the root stripped when it prefixes the path. Shared by the
     /// failed-tests (``TestRunResults``) and build-errors (``TestRunBuildErrors``) tables.
     static func location(file: String?, line: Int?, repositoryRoot: String) -> String {
-        guard let file, !file.isEmpty else {
+        guard let file, !file.isEmpty, let relative = relativePath(file, repositoryRoot: repositoryRoot) else {
             return ""
         }
-        let prefix = repositoryRoot.hasSuffix("/") ? repositoryRoot : repositoryRoot + "/"
-        let relative = !repositoryRoot.isEmpty && file.hasPrefix(prefix) ? String(file.dropFirst(prefix.count)) : file
         return line.map { "\(relative):\($0)" } ?? relative
+    }
+
+    /// The path with the repository root stripped when it prefixes it; anything else unchanged.
+    static func relativePath(_ file: String?, repositoryRoot: String) -> String? {
+        guard let file else {
+            return nil
+        }
+        let prefix = repositoryRoot.hasSuffix("/") ? repositoryRoot : repositoryRoot + "/"
+        return !repositoryRoot.isEmpty && file.hasPrefix(prefix) ? String(file.dropFirst(prefix.count)) : file
     }
 }

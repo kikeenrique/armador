@@ -6,8 +6,9 @@
 //
 
 //  The thin filesystem half of ``TestRunSummary`` / ``TestRunSummaryDestinations`` (TC-75): replace
-//  `build/TestSummary-<label>.md`, and append the same Markdown to `$GITHUB_STEP_SUMMARY` when GitHub's
-//  runner set it. All decisions live in the two core types; this file only calls `FileManager`.
+//  `build/TestRun-<label>.json` (the run's record) and `build/TestSummary-<label>.md` (its rendering),
+//  and append the same Markdown to `$GITHUB_STEP_SUMMARY` when GitHub's runner set it. All decisions
+//  live in the core types; this file only calls `FileManager`.
 //
 //  BEST-EFFORT BY CONTRACT, like `ResultsArchive`: the run's exit code is the only thing `armador test`
 //  promises, so a summary that cannot be written prints one `⚠︎` line and the run goes on to exit
@@ -20,6 +21,18 @@ import Logging
 import ReleaseCore
 
 enum TestRunSummaryPublisher {
+    /// Writes the record as `build/TestRun-<label>.json`, then its Markdown rendering to the summary
+    /// destinations — the record first, so a summary on disk always has its record beside it.
+    static func publish(_ record: TestRunRecord, to destinations: TestRunSummaryDestinations) {
+        do {
+            try ArmadorJSON.data(record).write(to: destinations.record, options: .atomic)
+            ArmadorLog.diagnostics.info("▶ record: \(destinations.record.path)")
+        } catch {
+            warn("could not write \(destinations.record.path): \(error.localizedDescription)")
+        }
+        publish(record.markdown, to: destinations)
+    }
+
     static func publish(_ markdown: String, to destinations: TestRunSummaryDestinations) {
         let data = Data(markdown.utf8)
         do {

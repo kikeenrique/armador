@@ -28,11 +28,14 @@ public struct TestRunSummaryDestinations: Sendable, Equatable {
 
     /// `build/TestSummary-<label>.md` — written (replaced) on every run.
     public let file: URL
+    /// `build/TestRun-<label>.json` — the run's record, written (replaced) beside the summary.
+    public let record: URL
     /// The file `GITHUB_STEP_SUMMARY` names, to append to; `nil` when the variable is unset or empty.
     public let stepSummary: URL?
 
     public init(label: String, buildDir: URL, environment: [String: String]) {
         file = TestInvocation.summaryURL(label: label, buildDir: buildDir)
+        record = TestRunRecord.fileURL(label: label, buildDir: buildDir)
         let path = environment[Self.stepSummaryVariable] ?? ""
         stepSummary = path.isEmpty ? nil : URL(fileURLWithPath: path)
     }

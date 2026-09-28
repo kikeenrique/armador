@@ -31,7 +31,7 @@ import Foundation
 
 public struct TestLaneTiming: Sendable, Equatable {
     /// Where the test time came from.
-    public enum Source: Sendable, Equatable {
+    public enum Source: String, Sendable, Equatable, Codable {
         /// The `.xcresult`'s testing sections — the primary source.
         case xcresult
         /// xcsift's `summary.test_time` — the fallback when the bundle gave nothing.

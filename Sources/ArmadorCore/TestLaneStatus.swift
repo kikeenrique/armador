@@ -12,7 +12,7 @@
 //  colour would be worse than none.
 //
 
-public enum TestLaneStatus: String, Sendable, Equatable {
+public enum TestLaneStatus: String, Sendable, Equatable, Codable {
     /// The run exited 0.
     case success
     /// The run exited non-zero: red tests (`65`), the 0-test tripwire (`3`), xcsift itself failing.

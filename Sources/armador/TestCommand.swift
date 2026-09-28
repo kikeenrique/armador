@@ -17,12 +17,14 @@
 //  the run finished: the blind spot that once made a 54-minute CI hang invisible).
 //
 //  After the run, on every path — green, red, killed — a second, silent xcsift pass (`-f json`) feeds
-//  the timing line, the near-allowance warning and the Markdown run summary (`build/TestSummary-<label>.md`,
-//  plus `$GITHUB_STEP_SUMMARY` on GitHub). The timing line's test time is read from the `.xcresult`
-//  first (`XcresultTestSpanPass`), xcsift's `test_time` only as the fallback. xcsift's `flaky_tests` is
-//  checked against the bundle's attempts (`XcresultTestCasesPass`, TC-104). The summary's counts and Failed table come from
-//  that same bundle read (TC-106), xcsift's only when the bundle is unreadable, marked as such; the
-//  build-error list stays xcsift's. None of these can change the exit code (TC-75).
+//  the timing line, the near-allowance warning, the run's record (`build/TestRun-<label>.json`, stamped
+//  with the session id — `TestSession`) and the Markdown run summary rendered from it
+//  (`build/TestSummary-<label>.md`, plus `$GITHUB_STEP_SUMMARY` on GitHub). The timing line's test time
+//  is read from the `.xcresult` first (`XcresultTestSpanPass`), xcsift's `test_time` only as the
+//  fallback. xcsift's `flaky_tests` is checked against the bundle's attempts (`XcresultTestCasesPass`,
+//  TC-104). The summary's counts and Failed table come from that same bundle read (TC-106), xcsift's
+//  only when the bundle is unreadable, marked as such; the build-error list stays xcsift's. None of
+//  these can change the exit code (TC-75).
 //
 
 import ArgumentParser
@@ -160,7 +162,14 @@ struct TestCommand: ParsableCommand {
         // passes — measured on a monotonic clock so a wall-clock adjustment cannot move it.
         let clock = ContinuousClock()
         let invocationStart = clock.now
+        // The record's UTC start, on the wall clock (the durations above stay monotonic).
+        let startedAt = Date()
         let layout = ReleaseLayout.fromEnvironment()
+        // The session this run's record belongs to — the CI run on GitHub, else `build/TestSession.json`,
+        // else a fresh id (`TestSession` holds the rules). Read once, before anything can move the file.
+        let processEnvironment = ProcessInfo.processInfo.environment
+        let session = TestSessionStore(buildDir: layout.buildDir).resolveSessionID(environment: processEnvironment)
+        ArmadorLog.diagnostics.info("▶ session: \(session.id) (\(session.source.summary))")
         // The Xcode comes first of everything: `xcodebuild`, the `simctl` behind the destination and
         // `xcresulttool` are all one toolchain's because the branch pins it in mise.toml [env] and
         // every child inherits it. Printed as the first banner line, beside the machine shape — which
@@ -286,11 +295,16 @@ struct TestCommand: ParsableCommand {
                                pipelineError: pipelineError,
                                xcsiftFailure: xcsiftFailure,
                                invocation: invocation)
+        let context = TestRunContext(sessionID: session.id,
+                                     startedAt: startedAt,
+                                     endedAt: Date(),
+                                     testPlan: invocation.testPlan,
+                                     ci: TestRunRecord.CIRun(environment: processEnvironment))
         publishSummary(timing: timing,
                        invocation: invocation,
                        report: report,
                        status: TestLaneStatus(exitCode: exitCode),
-                       layout: layout)
+                       context: context)
 
         // Runner-local archive of THIS run's bundle, log and summary (TC-50, TC-75) — AFTER the summary
         // is written, so the archive holds this run's summary and not the previous one's, and before any
@@ -344,14 +358,16 @@ struct TestCommand: ParsableCommand {
         return xcsiftFailure?.exitCode
     }
 
-    /// Reads the bundle's attempts, prints what they say, then renders the run summary
-    /// and writes it to `build/TestSummary-<label>.md`, plus the GitHub step summary when the runner
-    /// set one (TC-75). Best-effort: it cannot change the exit code.
+    /// Reads the bundle's attempts, prints what they say, then builds the run's record and writes it to
+    /// `build/TestRun-<label>.json`, and its Markdown rendering to `build/TestSummary-<label>.md`, plus
+    /// the GitHub step summary when the runner set one. Best-effort: it cannot change the exit code.
     private func publishSummary(timing: TestLaneTiming,
                                 invocation: TestInvocation,
                                 report: XcsiftTestReport?,
                                 status: TestLaneStatus,
-                                layout: ReleaseLayout) {
+                                context: TestRunContext) {
+        // The same layout `run()` resolved: `MISE_PROJECT_ROOT`, read again rather than passed down.
+        let layout = ReleaseLayout.fromEnvironment()
         // The bundle's own record of attempts: xcsift's `flaky_tests` checked against it (TC-104 — an
         // expected failure is not a retry). The read is bounded and best-effort, and prints only when
         // there is something to say.
@@ -371,13 +387,15 @@ struct TestCommand: ParsableCommand {
                                      slowThreshold: invocation.slowThreshold,
                                      repositoryRoot: layout.root.path,
                                      flaky: flaky,
-                                     bundle: bundleTestCases)
-        // `GITHUB_STEP_SUMMARY` is the one variable read here, and it is a delivery address GitHub's
-        // runner sets per step, not a switch anyone exports (see `TestRunSummaryDestinations`).
+                                     bundle: bundleTestCases,
+                                     context: context)
+        // `GITHUB_STEP_SUMMARY` is a delivery address GitHub's runner sets per step, not a switch anyone
+        // exports (see `TestRunSummaryDestinations`); the `GITHUB_*` run variables in the record's `ci`
+        // are facts about where the run happened, read and never acted on.
         let destinations = TestRunSummaryDestinations(label: label,
                                                       buildDir: layout.buildDir,
                                                       environment: ProcessInfo.processInfo.environment)
-        TestRunSummaryPublisher.publish(summary.markdown, to: destinations)
+        TestRunSummaryPublisher.publish(summary.record, to: destinations)
     }
 
     /// The cap plus the machine shape it came from. Native macOS tests run in-process — no simulator

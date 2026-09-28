@@ -55,23 +55,19 @@ public struct TestRunBuildErrors: Sendable, Equatable {
         return report.buildErrors.filter { !isTestIssue($0.message ?? "") }
     }
 
-    /// The Markdown section — empty when there is nothing to list.
-    public var lines: [String] {
-        let errors = errors
-        guard !errors.isEmpty else {
-            return []
+    /// ``errors`` as the run's record carries them, with repository-relative paths.
+    public var recordErrors: [TestRunRecord.BuildError] {
+        errors.map { error in
+            TestRunRecord.BuildError(message: error.message ?? "",
+                                     file: TestRunSummary.relativePath(error.file, repositoryRoot: repositoryRoot),
+                                     line: error.line)
         }
-        let shown = errors.prefix(TestRunSummary.buildErrorLimit)
-        let rest = errors.count - shown.count
-        let note = bundle == nil ? Self.unreadableBundleNote : Self.noTestsNote
-        let heading = "**Build errors (\(errors.count))** — \(TestRunSummary.xcsiftSourceNote); \(note)"
-        return [heading, "", "| Message | Location |", "|---|---|"]
-            + shown.map { error in
-                let place = TestRunSummary.location(file: error.file, line: error.line, repositoryRoot: repositoryRoot)
-                return "| \(TestRunSummary.cell(error.message ?? "")) | \(TestRunSummary.cell(place)) |"
-            }
-            + (rest > 0 ? ["", "+\(rest) more — the full list is in the raw log"] : [])
-            + [""]
+    }
+
+    /// The Markdown section — empty when there is nothing to list. Rendered by the record's renderer
+    /// (``TestRunRecord/markdown``).
+    public var lines: [String] {
+        TestRunRecord.buildErrorLines(recordErrors, source: bundle == nil ? .log : .bundle)
     }
 
     /// The failure messages the bundle and xcsift's `failed_tests` list.

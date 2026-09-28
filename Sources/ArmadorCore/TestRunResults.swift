@@ -18,6 +18,9 @@
 //    ``logFallbackNote`` — the summary names a figure's source whenever it is not the bundle.
 //  - Neither: says so.
 //
+//  This type decides WHAT the figures are; the run's record carries them and renders them
+//  (``TestRunRecord``), so the text below is the record's rendering and exists in one place only.
+//
 //  Pure: every input is injected, and rendering never fails.
 //
 
@@ -34,53 +37,59 @@ public struct TestRunResults: Sendable, Equatable {
     /// Stripped from file paths so a location reads `Projects/…:42`.
     public let repositoryRoot: String
 
-    /// `**11 passed · 0 failed** · 0 skipped · 1 expected failure`, or the marked xcsift fallback.
-    public var countsText: String {
+    /// Which source the figures below come from.
+    public var source: TestRunRecord.ResultsSource {
+        if bundle != nil {
+            return .bundle
+        }
+        return report == nil ? .none : .log
+    }
+
+    /// The counts by each test's final result, or xcsift's passed and failed; `nil` with neither.
+    public var counts: TestRunRecord.Counts? {
         if let bundle {
             let counts = XcresultTestCounts(bundle)
-            let expected = counts.expectedFailures == 1
-                ? "1 expected failure"
-                : "\(counts.expectedFailures) expected failures"
-            let other = counts.other > 0 ? " · \(counts.other) with another result" : ""
-            return "**\(counts.passed) passed · \(counts.failed) failed** · \(counts.skipped) skipped · "
-                + expected + other
+            return TestRunRecord.Counts(passed: counts.passed,
+                                        failed: counts.failed,
+                                        skipped: counts.skipped,
+                                        expectedFailures: counts.expectedFailures,
+                                        other: counts.other)
         }
-        if let report {
-            return "**\(report.passedCount) passed · \(report.failedCount) failed** \(Self.logFallbackNote)"
+        return report.map {
+            TestRunRecord.Counts(passed: $0.passedCount, failed: $0.failedCount, skipped: nil, expectedFailures: nil, other: nil)
         }
-        return "**no test results** — the `.xcresult` was unreadable and the raw log gave no xcsift summary"
+    }
+
+    /// Every `Failed` test with its first failure message (and how many more it had), or xcsift's
+    /// `failed_tests` when the bundle is unreadable. Locations are repository-relative.
+    public var failures: [TestRunRecord.Failure] {
+        if let bundle {
+            return bundle.all.filter { $0.result == XcresultTestCase.failedResult }.map(bundleFailure)
+        }
+        return report?.failedTests.map(logFailure) ?? []
+    }
+
+    /// The tests whose only issues were expected. Empty without a bundle: xcsift cannot tell an expected
+    /// failure from a failure (TC-104).
+    public var expectedFailures: [TestRunRecord.ExpectedFailure] {
+        let expected = bundle?.all.filter { $0.result == XcresultTestCase.expectedFailureResult } ?? []
+        return expected.map { TestRunRecord.ExpectedFailure(test: $0.displayName, reason: $0.expectedFailureReasons.first) }
+    }
+
+    /// `**11 passed · 0 failed** · 0 skipped · 1 expected failure`, or the marked xcsift fallback —
+    /// rendered by the record's renderer (``TestRunRecord/markdown``).
+    public var countsText: String {
+        TestRunRecord.countsText(counts, source: source)
     }
 
     /// The Failed-tests table — empty when nothing failed.
     public var failedTestLines: [String] {
-        let header = ["| Test | Message | Location | Duration |", "|---|---|---|---|"]
-        if let bundle {
-            let failed = bundle.all.filter { $0.result == XcresultTestCase.failedResult }
-            guard !failed.isEmpty else {
-                return []
-            }
-            return ["**Failed tests (\(failed.count))**", ""] + header + failed.map(bundleRow) + [""]
-        }
-        guard let failed = report?.failedTests, !failed.isEmpty else {
-            return []
-        }
-        return ["**Failed tests (\(failed.count))** \(Self.logFallbackNote)", ""] + header + failed.map(logRow) + [""]
+        TestRunRecord.failedTestLines(failures, source: source)
     }
 
-    /// The tests whose only issues were expected — never failures. Empty without a bundle: xcsift cannot
-    /// tell an expected failure from a failure (TC-104).
+    /// The Expected-failures list — empty when there is none.
     public var expectedFailureLines: [String] {
-        let expected = bundle?.all.filter { $0.result == XcresultTestCase.expectedFailureResult } ?? []
-        guard !expected.isEmpty else {
-            return []
-        }
-        let heading = "**Expected failures (\(expected.count))** — an `XCTExpectFailure` / `withKnownIssue` issue, not a failure"
-        return [heading, ""]
-            + expected.map { test in
-                let reason = test.expectedFailureReasons.first.map { " — \(TestRunSummary.cell($0))" } ?? ""
-                return "- \(TestRunSummary.cell(test.displayName))\(reason)"
-            }
-            + [""]
+        TestRunRecord.expectedFailureLines(expectedFailures)
     }
 
     public init(bundle: XcresultTestCases?, report: XcsiftTestReport?, repositoryRoot: String) {
@@ -97,26 +106,30 @@ public struct TestRunResults: Sendable, Equatable {
         return seconds < 0.1 ? "< 0.1 s" : "\(TestLaneTiming.secondsText(seconds)) s"
     }
 
-    /// A bundle row: the first failure message, with how many more the test had, and its location.
-    func bundleRow(_ test: XcresultTestCase) -> String {
+    /// A bundle failure: the first failure message, how many more the test had, and its location.
+    func bundleFailure(_ test: XcresultTestCase) -> TestRunRecord.Failure {
         let first = test.failureMessages.first
-        let more = test.failureMessages.count - 1
-        let message = (first?.message ?? "") + (more > 0 ? " (+\(more) more)" : "")
-        let place = location(file: first?.file, line: first?.line)
-        return row([test.displayName, message, place, Self.durationText(test.duration)])
+        return TestRunRecord.Failure(test: test.displayName,
+                                     message: first?.message ?? "",
+                                     moreMessages: max(0, test.failureMessages.count - 1),
+                                     file: relative(first?.file),
+                                     line: first?.line,
+                                     seconds: test.duration,
+                                     attempts: test.attemptResults.count > 1 ? test.attemptResults.count : nil)
     }
 
-    /// A fallback row, from xcsift's `failed_tests` entry.
-    func logRow(_ test: XcsiftTestReport.FailedTest) -> String {
-        let place = location(file: test.file, line: test.line)
-        return row([test.test, test.message ?? "", place, Self.durationText(test.duration)])
+    /// A fallback failure, from xcsift's `failed_tests` entry.
+    func logFailure(_ test: XcsiftTestReport.FailedTest) -> TestRunRecord.Failure {
+        TestRunRecord.Failure(test: test.test,
+                              message: test.message ?? "",
+                              moreMessages: 0,
+                              file: relative(test.file),
+                              line: test.line,
+                              seconds: test.duration,
+                              attempts: nil)
     }
 
-    func row(_ cells: [String]) -> String {
-        "| " + cells.map(TestRunSummary.cell).joined(separator: " | ") + " |"
-    }
-
-    func location(file: String?, line: Int?) -> String {
-        TestRunSummary.location(file: file, line: line, repositoryRoot: repositoryRoot)
+    func relative(_ file: String?) -> String? {
+        TestRunSummary.relativePath(file, repositoryRoot: repositoryRoot)
     }
 }
