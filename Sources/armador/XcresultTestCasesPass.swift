@@ -6,7 +6,7 @@
 //
 
 //  `armador test`'s read of the lane's `.xcresult` test tree (TC-104): which tests ran more than once,
-//  for the flaky reconciliation, which are UI tests, for the TC-89 re-press scan, and every test's
+//  for the flaky reconciliation, and every test's
 //  result, duration and failure messages, for the run summary's counts and Failed table (TC-106). The
 //  parse is ``XcresultTestCases/init(testsJSON:)``; this file only spawns `xcresulttool`.
 //

@@ -7,7 +7,7 @@
 
 //  The run summary's test results (TC-106): the counts line, the Failed-tests table and the
 //  Expected-failures list, rendered from the lane's `.xcresult` (``XcresultTestCases``, the one bounded
-//  read `armador test` already makes for the flaky reconciliation and the re-press scan).
+//  read `armador test` already makes for the flaky reconciliation).
 //
 //  - Bundle read: counts are passed / failed / skipped / expected failures by each test's final result
 //    (``XcresultTestCounts``); the Failed table lists every `Failed` test with its first failure message

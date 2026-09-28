@@ -8,8 +8,7 @@
 //  The parse of `xcrun xcresulttool get test-results tests` into ``XcresultTestCase`` values (TC-104),
 //  wrapped so "no bundle" (`nil`) and "a bundle with no tests" (empty) stay distinct:
 //  the bundle's own record of which tests ran more than once, which the run summary uses to check
-//  xcsift's `flaky_tests` (``FlakyTestReconciliation``) and which lists the UI tests the TC-89
-//  re-press scan asks for activities (``RePressActivities``). The same one read gives the run summary
+//  xcsift's `flaky_tests` (``FlakyTestReconciliation``). The same one read gives the run summary
 //  its counts (``XcresultTestCounts``) and its Failed and Expected-failures tables — each test's final
 //  result, duration, failure messages with their locations and expected-failure reasons (TC-106).
 //  Pure; the Darwin-only call lives in the executable (`XcresultTestCasesPass`).
@@ -25,7 +24,6 @@ import Foundation
 public struct XcresultTestCases: Sendable, Equatable {
     static let testCaseNodeType = "Test Case"
     static let repetitionNodeType = "Repetition"
-    static let uiTestBundleNodeType = "UI test bundle"
     static let failureMessageNodeType = "Failure Message"
     static let expectedFailureNodeType = "Expected Failure"
 
@@ -44,7 +42,7 @@ public struct XcresultTestCases: Sendable, Equatable {
             return nil
         }
         var cases: [XcresultTestCase] = []
-        Self.collect(nodes, insideUITestBundle: false, into: &cases)
+        Self.collect(nodes, into: &cases)
         all = cases
     }
 
@@ -53,14 +51,11 @@ public struct XcresultTestCases: Sendable, Equatable {
         ["xcresulttool", "get", "test-results", "tests", "--compact", "--path", bundle.path]
     }
 
-    static func collect(_ nodes: [[String: Any]], insideUITestBundle: Bool, into cases: inout [XcresultTestCase]) {
+    static func collect(_ nodes: [[String: Any]], into cases: inout [XcresultTestCase]) {
         for node in nodes {
-            let type = node["nodeType"] as? String
             let children = node["children"] as? [[String: Any]] ?? []
-            guard type == testCaseNodeType else {
-                collect(children,
-                        insideUITestBundle: insideUITestBundle || type == uiTestBundleNodeType,
-                        into: &cases)
+            guard node["nodeType"] as? String == testCaseNodeType else {
+                collect(children, into: &cases)
                 continue
             }
             let attempts = children
@@ -74,7 +69,6 @@ public struct XcresultTestCases: Sendable, Equatable {
                                           name: node["name"] as? String ?? "",
                                           result: node["result"] as? String ?? "",
                                           attemptResults: attempts,
-                                          isUITest: insideUITestBundle,
                                           duration: node["durationInSeconds"] as? Double,
                                           failureMessages: failures,
                                           expectedFailureReasons: reasons))

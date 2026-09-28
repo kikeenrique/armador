@@ -16,7 +16,7 @@ struct XcresultTestCasesTests {
         try #require(XcresultTestCases(testsJSON: Data(json.utf8))).all
     }
 
-    @Test("A UI lane's expected failure is one attempt, not flaky, and sits in a UI test bundle")
+    @Test("A UI lane's expected failure is one attempt and not flaky")
     func expectedFailureIsOneAttempt() throws {
         // Given: the 3D UI pass's tree, where TC-87's cascade test recorded only an expected failure.
         let json = XcresultFixtures.uiLaneExpectedFailure
@@ -24,7 +24,7 @@ struct XcresultTestCasesTests {
         // When: the test cases are read.
         let cases = try read(json)
 
-        // Then: both tests are found as UI tests, and neither has an attempt list or counts as flaky.
+        // Then: both tests are found, and the expected failure has no attempt list and is not flaky.
         #expect(cases.map(\.name) == [
             "testCascadeSelectionShowsDetail()",
             "testModeSwitchDrivesSelectionMode()"
@@ -33,7 +33,6 @@ struct XcresultTestCasesTests {
         #expect(cascade.result == "Expected Failure")
         #expect(cascade.attemptResults.isEmpty, "one attempt carries no Repetition children")
         #expect(!cascade.isFlaky)
-        #expect(cases.map(\.isUITest) == [true, true])
     }
 
     @Test("Iterations: all expected failures is not flaky; one failed repetition among passes is")
@@ -52,7 +51,7 @@ struct XcresultTestCasesTests {
         #expect(modeBar.isFlaky)
     }
 
-    @Test("Retries: failed-then-passed is flaky, failed every attempt is not, a unit bundle is not UI")
+    @Test("Retries: failed-then-passed is flaky, failed every attempt is not")
     func retriesClassified() throws {
         // Given: a -retry-tests-on-failure run's tree (`First Run`, `Retry 1`, …).
         let cases = try read(XcresultFixtures.retryRun)
@@ -60,9 +59,8 @@ struct XcresultTestCasesTests {
         // When: the flags are read per test.
         let flaky = Dictionary(uniqueKeysWithValues: cases.map { ($0.name, $0.isFlaky) })
 
-        // Then: only the rescued test is flaky, and no test is taken for a UI test.
+        // Then: only the rescued test is flaky.
         #expect(flaky == ["testAlwaysFails()": false, "testExpectedFailureOnly()": false, "testFlakyThenPasses()": true])
-        #expect(cases.map(\.isUITest) == [false, false, false])
     }
 
     @Test("The display name is xcsift's Target.Class method spelling, and the match keys cover the softer ones")

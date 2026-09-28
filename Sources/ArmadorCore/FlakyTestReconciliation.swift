@@ -44,7 +44,7 @@ public struct FlakyTestReconciliation: Sendable, Equatable {
         confirmed.map { "⚠︎ flaky: \($0) — failed, then passed (confirmed in the .xcresult)" }
             + unconfirmed.map { "⚠︎ flaky: \($0) (\(Self.unconfirmedNote(bundleRead: bundleRead)))" }
             + dropped.map {
-                "▶ not flaky: \($0) — xcsift listed it, the .xcresult records no failed attempt beside a passing one (TC-104)"
+                "▶ not flaky: \($0) — xcsift listed it, the .xcresult records no failed attempt beside a passing one"
             }
     }
 

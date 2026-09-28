@@ -52,9 +52,6 @@ public struct XcresultTestCase: Sendable, Equatable {
     public let result: String
     /// One entry per `Repetition` child, in order; empty for a test that ran once.
     public let attemptResults: [String]
-    /// Whether the test sits under a `UI test bundle` node (the only tests that can record a TC-89
-    /// re-press activity).
-    public let isUITest: Bool
     /// `durationInSeconds`, or `nil` when the bundle recorded none (a disabled Swift Testing test).
     public let duration: TimeInterval?
     /// Every distinct `Failure Message` under the test, attempts and arguments included, in order.
@@ -111,7 +108,6 @@ public struct XcresultTestCase: Sendable, Equatable {
                 name: String,
                 result: String,
                 attemptResults: [String] = [],
-                isUITest: Bool = false,
                 duration: TimeInterval? = nil,
                 failureMessages: [XcresultFailureMessage] = [],
                 expectedFailureReasons: [String] = []) {
@@ -120,7 +116,6 @@ public struct XcresultTestCase: Sendable, Equatable {
         self.name = name
         self.result = result
         self.attemptResults = attemptResults
-        self.isUITest = isUITest
         self.duration = duration
         self.failureMessages = failureMessages
         self.expectedFailureReasons = expectedFailureReasons

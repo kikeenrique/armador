@@ -30,7 +30,7 @@ struct FlakyTestReconciliationTests {
         #expect(flaky.reportedCount == 0)
         #expect(flaky.dropped == [cascade])
         #expect(flaky.lines == [
-            "▶ not flaky: \(cascade) — xcsift listed it, the .xcresult records no failed attempt beside a passing one (TC-104)"
+            "▶ not flaky: \(cascade) — xcsift listed it, the .xcresult records no failed attempt beside a passing one"
         ])
     }
 

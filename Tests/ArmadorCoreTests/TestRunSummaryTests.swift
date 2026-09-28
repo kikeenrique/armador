@@ -188,13 +188,11 @@ struct TestRunSummaryTests {
             XcresultTestCase(identifierURL: "",
                              identifier: "AppLaunchUITests/testAppLaunchesAndShowsEntry()",
                              name: "testAppLaunchesAndShowsEntry()",
-                             result: XcresultTestCase.passedResult,
-                             isUITest: true),
+                             result: XcresultTestCase.passedResult),
             XcresultTestCase(identifierURL: "",
                              identifier: "DetailWindowUITests/\(BuildErrorFixtures.testMethod)()",
                              name: "\(BuildErrorFixtures.testMethod)()",
                              result: XcresultTestCase.failedResult,
-                             isUITest: true,
                              duration: 30.2,
                              failureMessages: [.init(message: assertion, file: BuildErrorFixtures.file, line: 531)])
         ])
@@ -267,7 +265,7 @@ struct TestRunSummaryTests {
         ))
     }
 
-    @Test("TC-104: a flaky name the bundle contradicts is not listed as flaky, and the summary says why")
+    @Test("A flaky name the bundle contradicts is not listed as flaky, and the summary says why")
     func contradictedFlakyNotListed() throws {
         // Given: xcsift's real listing of TC-87's expected-failure test, and the UI pass's bundle.
         let name = XcresultFixtures.cascadeXcsiftName
@@ -288,27 +286,7 @@ struct TestRunSummaryTests {
         // Then: no flaky section, one "not flaky" line naming the test and the reason.
         #expect(!markdown.contains("**Flaky tests"))
         #expect(markdown.contains("Not flaky, though xcsift listed it — the `.xcresult` records no failed attempt beside "
-                + "a passing one (an `XCTExpectFailure` expected failure reads as a failure to xcsift, TC-104): `\(name)`\n"))
-    }
-
-    @Test("Re-pressed segments get their own section after the flaky tests")
-    func rePressedSection() {
-        // Given: a green UI run whose scan found one re-pressed test.
-        let scan = RePressScan(uiTestCount: 12, scannedCount: 12, rePressed: [.init(test: "T.C testMode", extraPresses: 1)])
-        let rendered = TestRunSummary(timing: timing,
-                                      scheme: "ExampleApp-Tests",
-                                      status: .success,
-                                      report: XcsiftTestReport(passedCount: 12),
-                                      nearAllowance: NearAllowanceCheck(defaultAllowance: 120),
-                                      slowThreshold: 1,
-                                      repositoryRoot: "/repo",
-                                      rePressScan: scan)
-
-        // When / Then: the section lists the test and its press count.
-        #expect(rendered.markdown.contains(
-            "**Re-pressed segments (1)** — a segment press that did not commit, repeated inside one attempt (TC-89)\n\n"
-                + "- T.C testMode — 1 extra press\n"
-        ))
+                + "a passing one (an `XCTExpectFailure` expected failure reads as a failure to xcsift): `\(name)`\n"))
     }
 
     @Test("Near-allowance tests are listed with their share of the allowance")

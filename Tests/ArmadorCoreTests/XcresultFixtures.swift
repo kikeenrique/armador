@@ -5,8 +5,8 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `xcresulttool` JSON taken from real bundles with the pinned Xcode (2026-09-27), for the TC-104 and
-//  TC-89 readers. Trimmed — sibling tests, device lists and repeated repetitions removed as each
+//  `xcresulttool` JSON taken from real bundles with the pinned Xcode (2026-09-27), for the TC-104
+//  readers. Trimmed — sibling tests, device lists and repeated repetitions removed as each
 //  fixture says — and every absolute `sourceLocation` path dropped (no machine-local values); the node
 //  types, names, identifiers and results kept are verbatim.
 //
@@ -128,50 +128,5 @@ enum XcresultFixtures {
      "name":"RetryProbeTests","nodeIdentifierURL":"test://com.apple.xcode/RetryProbe/RetryProbeTests",
      "nodeType":"Unit test bundle","result":"Failed"}],
     "name":"RetryProbe","nodeType":"Test Plan","result":"Failed"}]}
-    """
-
-    /// `get test-results activities` for the scratch package's fail-once test, which recorded the TC-89
-    /// title through `XCTContext.runActivity` on its first attempt and nothing on its retry — the
-    /// re-press has never fired in a real lane, so this is its shape from the same API. Both
-    /// `testRuns` are kept (device blocks dropped); a nested child was added to the failure activity's
-    /// real (empty-titled) child to exercise the recursion.
-    static let rePressActivities = """
-    {"testIdentifier":"ProbeTests/testFlakyThenPasses()",
-     "testIdentifierURL":"test://com.apple.xcode/RetryProbe/RetryProbeTests/ProbeTests/testFlakyThenPasses",
-     "testName":"testFlakyThenPasses()",
-     "testRuns":[
-      {"activities":[
-        {"activityType":"com.apple.dt.xctest.activity-type.userCreated","isAssociatedWithFailure":false,
-         "startTime":1790493951.227,
-         "title":"TC-89: held press 1 of 3 on segment 'mode_byLocation' did not commit — \
-    the synthesized touch was not delivered as a hold"},
-        {"childActivities":[{"isAssociatedWithFailure":false,"title":"",
-                             "childActivities":[{"title":"TC-89: held press 2 of 3 on segment 'mode_byLocation' \
-    did not commit — the synthesized touch was not delivered as a hold"}]}],
-         "isAssociatedWithFailure":true,"startTime":1790493951.228,
-         "title":"failed - first attempt fails on purpose"}
-       ],
-       "testPlanConfiguration":{"configurationId":"1","configurationName":"Test Scheme Action"}},
-      {"activities":[],
-       "testPlanConfiguration":{"configurationId":"1","configurationName":"Test Scheme Action"}}
-     ]}
-    """
-
-    /// `get test-results activities` for the 3D mode-bar test in `build/TestResults-UITests-3D.xcresult`
-    /// — a real UI test run with no re-press: three of its activities (XCTest's internal ones, one nested
-    /// under another), device block dropped.
-    static let ordinaryUIActivities = """
-    {"testIdentifier":"FeatureSample3DUITests/testModeSwitchDrivesSelectionMode()",
-     "testRuns":[{"activities":[
-       {"activityType":"com.apple.dt.xctest.activity-type.internal","isAssociatedWithFailure":false,
-        "startTime":1790467168.657,"title":"Start Test at 2026-09-27 01:59:28.657"},
-       {"activityType":"com.apple.dt.xctest.activity-type.internal","isAssociatedWithFailure":false,
-        "startTime":1790467168.678,"title":"Set Up"},
-       {"activityType":"com.apple.dt.xctest.activity-type.internal",
-        "childActivities":[{"activityType":"com.apple.dt.xctest.activity-type.internal","isAssociatedWithFailure":false,
-                            "startTime":1790467168.68,"title":"Launch com.example.FeatureSample3DExample"}],
-        "isAssociatedWithFailure":false,"startTime":1790467168.679,
-        "title":"Open com.example.FeatureSample3DExample"}
-     ]}]}
     """
 }

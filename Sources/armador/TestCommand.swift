@@ -20,8 +20,7 @@
 //  the timing line, the near-allowance warning and the Markdown run summary (`build/TestSummary-<label>.md`,
 //  plus `$GITHUB_STEP_SUMMARY` on GitHub). The timing line's test time is read from the `.xcresult`
 //  first (`XcresultTestSpanPass`), xcsift's `test_time` only as the fallback. xcsift's `flaky_tests` is
-//  checked against the bundle's attempts (`XcresultTestCasesPass`, TC-104) and the UI tests' TC-89
-//  re-press activities are listed (`RePressScanPass`). The summary's counts and Failed table come from
+//  checked against the bundle's attempts (`XcresultTestCasesPass`, TC-104). The summary's counts and Failed table come from
 //  that same bundle read (TC-106), xcsift's only when the bundle is unreadable, marked as such; the
 //  build-error list stays xcsift's. None of these can change the exit code (TC-75).
 //
@@ -341,7 +340,7 @@ struct TestCommand: ParsableCommand {
         return xcsiftFailure?.exitCode
     }
 
-    /// Reads the bundle's attempts and activities, prints what they say, then renders the run summary
+    /// Reads the bundle's attempts, prints what they say, then renders the run summary
     /// and writes it to `build/TestSummary-<label>.md`, plus the GitHub step summary when the runner
     /// set one (TC-75). Best-effort: it cannot change the exit code.
     private func publishSummary(timing: TestLaneTiming,
@@ -349,15 +348,14 @@ struct TestCommand: ParsableCommand {
                                 report: XcsiftTestReport?,
                                 status: TestLaneStatus,
                                 layout: ReleaseLayout) {
-        // The bundle's own record of attempts and activities: xcsift's `flaky_tests` checked against
-        // it (TC-104 — an expected failure is not a retry), and the TC-89 re-press activities of the UI
-        // tests. Both reads are bounded and best-effort, and print only when there is something to say.
+        // The bundle's own record of attempts: xcsift's `flaky_tests` checked against it (TC-104 — an
+        // expected failure is not a retry). The read is bounded and best-effort, and prints only when
+        // there is something to say.
         // The same one tree read gives the summary its counts and Failed table (TC-106); `nil` falls
         // back to xcsift's, marked as such.
         let bundleTestCases = XcresultTestCasesPass.read(bundle: invocation.resultBundle)
         let flaky = FlakyTestReconciliation(xcsiftFlakyTests: report?.flakyTests ?? [], bundle: bundleTestCases)
-        let rePressScan = RePressScanPass.scan(bundle: invocation.resultBundle, testCases: bundleTestCases)
-        for line in flaky.lines + rePressScan.lines {
+        for line in flaky.lines {
             FileHandle.standardError.write(Data("\(line)\n".utf8))
         }
         let summary = TestRunSummary(timing: timing,
@@ -368,7 +366,6 @@ struct TestCommand: ParsableCommand {
                                      slowThreshold: invocation.slowThreshold,
                                      repositoryRoot: layout.root.path,
                                      flaky: flaky,
-                                     rePressScan: rePressScan,
                                      bundle: bundleTestCases)
         // `GITHUB_STEP_SUMMARY` is the one variable read here, and it is a delivery address GitHub's
         // runner sets per step, not a switch anyone exports (see `TestRunSummaryDestinations`).

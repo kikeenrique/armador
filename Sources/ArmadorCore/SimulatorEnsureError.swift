@@ -23,14 +23,13 @@ public enum SimulatorEnsureError: Error, CustomStringConvertible, Equatable {
         case let .presentButUnavailable(device):
             """
             simulator \(device.summary) exists but is not listed as available — NOT creating a \
-            second device with the same name (TC-80). Next step: re-run once CoreSimulator settles; \
+            second device with the same name. Next step: re-run once CoreSimulator settles; \
             if it stays unavailable, delete it (`xcrun simctl delete \(device.udid)`) and re-run, and \
             armador creates it fresh.
             """
         case let .duplicateName(name, devices):
             """
-            \(devices.count) simulators are named '\(name)' — a name must resolve to ONE device \
-            (TC-70/TC-80):
+            \(devices.count) simulators are named '\(name)' — a name must resolve to ONE device:
             \(devices.map { "  • \($0.summary)" }.joined(separator: "\n"))
             Next step: keep one and delete the others with `xcrun simctl delete <udid>`, then re-run.
             """

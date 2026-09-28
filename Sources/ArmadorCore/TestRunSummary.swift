@@ -10,7 +10,7 @@
 //  compile (a red build otherwise reads `0 passed · 0 failed` with no reason), the failed tests with their message,
 //  file:line and duration, the expected failures, the flaky tests (a retried-and-rescued test is a finding,
 //  AGENTS.md § CI/CD) as checked against the `.xcresult`'s attempts (``FlakyTestReconciliation``, TC-104),
-//  the TC-89 re-pressed segments (``RePressScan``), the slow tests and the near-allowance list.
+//  the slow tests and the near-allowance list.
 //  ``TestRunSummaryDestinations`` says where it goes.
 //
 //  WHERE EACH FIGURE COMES FROM. The counts, the Failed table and the expected failures come from the
@@ -53,8 +53,6 @@ public struct TestRunSummary: Sendable, Equatable {
     public let repositoryRoot: String
     /// xcsift's `flaky_tests` checked against the `.xcresult` (TC-104).
     public let flaky: FlakyTestReconciliation
-    /// The TC-89 re-press scan of the `.xcresult`'s UI tests.
-    public let rePressScan: RePressScan
     /// The counts, Failed table and expected failures — the bundle's, or xcsift's marked fallback.
     public let results: TestRunResults
 
@@ -77,7 +75,6 @@ public struct TestRunSummary: Sendable, Equatable {
         lines += results.failedTestLines
         lines += results.expectedFailureLines
         lines += flakyTestLines
-        lines += rePressScan.markdownLines
         lines += nearAllowanceLines
         lines += slowTestLines
         let bundle = TestInvocation.resultBundleURL(label: timing.label, buildDir: URL(fileURLWithPath: "build"))
@@ -119,7 +116,7 @@ public struct TestRunSummary: Sendable, Equatable {
             lines += [
                 "Not flaky, though xcsift listed \(flaky.dropped.count == 1 ? "it" : "them") — the `.xcresult` records no "
                     + "failed attempt beside a passing one (an `XCTExpectFailure` expected failure reads as a failure to "
-                    + "xcsift, TC-104): " + flaky.dropped.map { "`\($0)`" }.joined(separator: ", "),
+                    + "xcsift): " + flaky.dropped.map { "`\($0)`" }.joined(separator: ", "),
                 ""
             ]
         }
@@ -170,7 +167,6 @@ public struct TestRunSummary: Sendable, Equatable {
                 slowThreshold: TimeInterval,
                 repositoryRoot: String,
                 flaky: FlakyTestReconciliation? = nil,
-                rePressScan: RePressScan = .none,
                 bundle: XcresultTestCases? = nil) {
         self.timing = timing
         self.scheme = scheme
@@ -181,7 +177,6 @@ public struct TestRunSummary: Sendable, Equatable {
         self.repositoryRoot = repositoryRoot
         // No reconciliation given: xcsift's list, unconfirmed — exactly what an unreadable bundle gives.
         self.flaky = flaky ?? FlakyTestReconciliation(xcsiftFlakyTests: report?.flakyTests ?? [], bundle: nil)
-        self.rePressScan = rePressScan
         // No bundle given: xcsift's counts and failed list, marked — exactly what an unreadable bundle gives.
         results = TestRunResults(bundle: bundle, report: report, repositoryRoot: repositoryRoot)
     }
