@@ -14,6 +14,11 @@
 //  REPORTS, it does not gate: it exits 0 whatever the tests did, and non-zero only for a usage error or
 //  when no record matches.
 //
+//  `--post [--job-name <name>] [--job-status <status>]` instead writes the session's runs into the commit's
+//  ONE pull-request comment, as this job's section (``CIComment``, ``CICommentPoster``;
+//  `TestReportCommand+Post.swift`). CI only, and it never fails the job: every problem is a `warning:`
+//  line and exit 0.
+//
 
 import ArgumentParser
 import ArmadorCore
@@ -28,9 +33,20 @@ struct TestReportCommand: ParsableCommand {
         discussion: """
         Reads build/TestRun-<label>.json and build/TestSession-passes.json. The session is the current \
         one (build/TestSession.json, or the GitHub Actions run, attempt and job) unless --session or \
-        --all says otherwise. Exits 0 whatever the tests did.
+        --all says otherwise. Exits 0 whatever the tests did. With --post (GitHub Actions only), writes \
+        the runs into the commit's pull-request comment as this job's section instead, through the gh \
+        CLI (GH_TOKEN); any problem there is a warning, never a failure.
         """
     )
+
+    @Flag(help: "On GitHub Actions: write this job's section into the commit's PR comment (gh, GH_TOKEN).")
+    var post = false
+
+    @Option(help: "With --post: the job's display name, as the workflow's `name:` spells it (default: GITHUB_JOB).")
+    var jobName: String?
+
+    @Option(help: "With --post: the workflow's `job.status` (`failure` marks the job red whatever the runs did).")
+    var jobStatus: String?
 
     @Option(help: "Report on this session id instead of the current one.")
     var session: String?
@@ -45,9 +61,19 @@ struct TestReportCommand: ParsableCommand {
         if all, session != nil {
             throw ValidationError("--session and --all are exclusive — pass one")
         }
+        if !post, jobName != nil || jobStatus != nil {
+            throw ValidationError("--job-name and --job-status go with --post")
+        }
+        if post, output != nil {
+            throw ValidationError("--output writes the report file; --post writes the PR comment — pass one")
+        }
     }
 
     func run() throws {
+        if post {
+            postComment()
+            return
+        }
         let layout = ReleaseLayout.fromEnvironment()
         let sessions = TestSessionStore(buildDir: layout.buildDir)
         let scope = resolveScope(sessions)

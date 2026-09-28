@@ -68,11 +68,18 @@ extension TestReport {
     /// `wall 4:12 (first start to last end)` — or, when a record has no real start and end (a record
     /// written without a context), `wall 4:12 (sum of the runs)`.
     static func wallText(_ records: [TestRunRecord]) -> String {
+        let wall = sessionWall(records)
+        return "wall \(clock(wall.seconds)) " + (wall.spansRuns ? "(first start to last end)" : "(sum of the runs)")
+    }
+
+    /// The records' wall time: first start to last end (`spansRuns`), or — when a record has no real start
+    /// and end — the sum of the runs' walls.
+    static func sessionWall(_ records: [TestRunRecord]) -> (seconds: Double, spansRuns: Bool) {
         let dated = !records.isEmpty && records
             .allSatisfy { $0.startedAt.timeIntervalSince1970 > 0 && $0.endedAt >= $0.startedAt }
         if dated, let start = records.map(\.startedAt).min(), let end = records.map(\.endedAt).max() {
-            return "wall \(clock(end.timeIntervalSince(start))) (first start to last end)"
+            return (end.timeIntervalSince(start), true)
         }
-        return "wall \(clock(records.map(\.wallSeconds).reduce(0, +))) (sum of the runs)"
+        return (records.map(\.wallSeconds).reduce(0, +), false)
     }
 }
