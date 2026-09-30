@@ -176,11 +176,12 @@ struct TestCommand: ParsableCommand {
         // Xcode rendered a lane is as much a fact about the run as which VM did. (The pin itself is
         // VERIFIED against what that Xcode reports by `armador machine`, the preamble step both CI
         // services run before this one.)
-        let (_, environment) = try ToolchainEnvironment.resolve()
+        let (developerDirectory, environment) = try ToolchainEnvironment.resolve()
         // Create this worktree's own device if it isn't there yet (TASK-0025) and address it BY UDID
         // (TC-70) — a name-based -destination is ambiguous the moment two devices share the name, and
         // xcodebuild then refuses to start before a single test runs.
-        let destination = try SimulatorEnsure.destination(for: platform, environment: environment).destination
+        let resolvedDestination = try SimulatorEnsure.destination(for: platform, environment: environment)
+        let destination = resolvedDestination.destination
 
         // One machine-shape line per run, every platform (TC-69): a hosted VM label can hide two
         // different machines, and the resolved cap is the cheapest proof of which one this is.
@@ -204,6 +205,13 @@ struct TestCommand: ParsableCommand {
         let shape = MachineShape.current(environment: environment,
                                          workerCap: runsDirect ? WorkerCap.directOnDevice(resolvedCap) : resolvedCap)
         ArmadorLog.diagnostics.info("▶ machine: \(shape.workerSummary)")
+        // A direct simulator run boots its own device before xcodebuild starts (2026-09-30): xcodebuild
+        // shuts down a device it booted itself, and that shutdown leaves `SIGTERM_TIMEOUT` crash
+        // reports behind; a device it finds booted it leaves running. Clone runs are xcodebuild's own.
+        if TestDeviceBootPolicy.preBoots(platform: platform, parallel: parallel),
+           let udid = resolvedDestination.udid {
+            try preBootDevice(udid: udid, environment: environment, developerDirectory: developerDirectory)
+        }
 
         let invocation = makeInvocation(layout: layout,
                                         destination: destination,
@@ -415,6 +423,19 @@ struct TestCommand: ParsableCommand {
         return WorkerCap.resolution(override: maxWorkers,
                                     performanceCores: SystemInfo.performanceCores,
                                     memoryBytes: SystemInfo.memoryBytes)
+    }
+
+    /// Boot the direct run's device through the one bounded boot (`SimulatorBoot`, TC-114) and say in
+    /// the run header whether this run booted it or found it booted. A boot failure throws, which is
+    /// fatal for the run — nothing has been started yet, so there is no summary to write. The device
+    /// is never shut down afterwards.
+    private func preBootDevice(udid: String,
+                               environment: [String: String],
+                               developerDirectory: DeveloperDirectory) throws {
+        let target = try SimulatorList.target(for: platform, environment: environment)
+        let outcome = try SimulatorBoot.bootAndWait(udid: udid, target: target, developerDirectory: developerDirectory)
+        let state = outcome == .alreadyBooted ? "was already booted" : "booted before the run"
+        ArmadorLog.diagnostics.info("▶ device: \(state) (\(TestDeviceBootPolicy.reason))")
     }
 
     /// `destination` is already UDID-based for a simulator (TC-70), resolved by `SimulatorEnsure`

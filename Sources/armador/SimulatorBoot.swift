@@ -22,9 +22,14 @@ import ReleaseCore
 enum SimulatorBoot {
     /// Boot `udid` (tolerating only "already booted") and block until it has finished booting, all
     /// inside ``SimulatorBootPlan/bootWaitLimit``. Throws ``SimulatorBootError`` otherwise.
+    ///
+    /// - Returns: ``SimulatorBootOutcome/booted`` when this call started the device,
+    ///   ``SimulatorBootOutcome/alreadyBooted`` when it was booted already (`armador test` names which in
+    ///   its `▶ device:` line); never ``SimulatorBootOutcome/failed``, which throws instead.
+    @discardableResult
     static func bootAndWait(udid: String,
                             target: SimulatorTarget,
-                            developerDirectory: DeveloperDirectory) throws {
+                            developerDirectory: DeveloperDirectory) throws -> SimulatorBootOutcome {
         let toolchain = developerDirectory.environmentOverride
         let limit = SimulatorBootPlan.bootWaitLimit
         let deadline = Date().addingTimeInterval(limit)
@@ -32,6 +37,7 @@ enum SimulatorBoot {
 
         // Captured, not streamed: the benign already-booted refusal would otherwise print as an error
         // on every warm run, and a real failure's text is carried in the thrown error instead.
+        var outcome = SimulatorBootOutcome.booted
         do {
             try Shell.run("xcrun",
                           ["simctl", "boot", udid],
@@ -54,6 +60,7 @@ enum SimulatorBoot {
                                                     state: state)
             }
             ArmadorLog.output.info("✓ \(udid) was already booted")
+            outcome = .alreadyBooted
         }
 
         // Block until the boot actually finishes — a TCC grant or an install against a mid-boot
@@ -72,6 +79,7 @@ enum SimulatorBoot {
             }
             throw SimulatorBootError.waitFailed(udid: udid, exitCode: error.exitCode, output: error.output, state: state)
         }
+        return outcome
     }
 
     /// The device's state as `simctl list devices` reports it, for a diagnosis. Itself bounded and
