@@ -27,10 +27,9 @@
 //  folders rather than parsing those switches is deliberate: a new `Projects/<X>/Tests/` folder is what
 //  a developer actually creates, and this test reds on that, before the allowlist is even edited.
 //
-//  `FeatureSample3DUITests` is NOT an exception to the convention, though it looks like one:
-//  it has its own scheme (`FeatureSample3DExample-UITests`) for the out-of-workspace visionOS
-//  run, AND it is listed in the UITests plan, because the two are different routes to the same bundle
-//  rather than alternatives. A module having its own scheme therefore excuses nothing here.
+//  `FeatureSample3DUITests` is NOT an exception to the convention: until 2026-09-30 it also had
+//  its own scheme for the visionOS run, and it was listed in the UITests plan all the same. Since then
+//  the plan is its only route on every platform. A module having its own scheme excuses nothing here.
 //
 //  It reads the repository through `#filePath`, the same climb `RetiredEnvironmentKnobTests` and
 //  `WrapperHasNoProjectKnowledgeTests` use, so it needs no bundle resources and no copy of the tree.
