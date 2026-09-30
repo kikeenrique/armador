@@ -13,8 +13,8 @@
 //
 //  It lives HERE, in the CLI, and not in workflow YAML (ADR-0022): `armador test` is the single
 //  `xcodebuild test` chokepoint and already OWNS the result naming (``TestInvocation/resultBundleURL``
-//  / ``TestInvocation/rawLogURL``), so every suite on every platform — including the three-pass task's
-//  separate invocations — gets archiving for free and no per-job file list exists outside this type.
+//  / ``TestInvocation/rawLogURL``), so every suite on every platform — including a task that makes
+//  several invocations — gets archiving for free and no per-job file list exists outside this type.
 //  Activation is the explicit `--archive-results` flag (mise shims forward it; the CI workflows pass
 //  it), so an invocation is self-describing about whether it archives.
 //
@@ -54,9 +54,9 @@ public struct ResultsArchivePlan: Sendable {
     public let root: URL
 
     /// One directory per CI run: `<GITHUB_RUN_NUMBER>-<GITHUB_RUN_ATTEMPT>`, else a UTC timestamp.
-    /// Labels are unique across a whole run (Unit, Unit-macOS, Snapshot, UITests-3D-orbit…),
-    /// so the flat per-run directory needs no per-job subdirectory and the three-pass task's several
-    /// invocations coexist in it.
+    /// Labels are unique across a whole run (Unit, Unit-macOS, Snapshot, UITests, UITests-macOS…),
+    /// so the flat per-run directory needs no per-job subdirectory and every invocation of the run
+    /// coexists in it.
     public let runDirectory: URL
 
     /// What this run contributes: its own result bundle, its own raw xcodebuild log and its own Markdown

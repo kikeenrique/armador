@@ -36,7 +36,15 @@ import ReleaseCore
 struct TestCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "test",
-        abstract: "Run tests for one platform (xcodebuild test | tee, then xcsift on the saved log)."
+        abstract: "Run tests for one platform (xcodebuild test | tee, then xcsift on the saved log).",
+        discussion: """
+        With -testPlan <Plan> forwarded, the plan owns the run's tuning: parallelism ("Execute in \
+        parallel" per target), the test timeouts and both allowances, and diagnostics collection. \
+        armador then writes none of -parallel-testing-enabled, -maximum-parallel-testing-workers, \
+        -test-timeouts-enabled, the allowance flags or -collect-test-diagnostics — except for an \
+        option typed here (--max-workers, --no-parallel, --default-allowance, --max-allowance), \
+        which overrides the plan. Without -testPlan, armador's defaults below apply.
+        """
     )
 
     @Argument(help: "Platform to test on: ios | macos | visionos.")
@@ -70,19 +78,28 @@ struct TestCommand: ParsableCommand {
 
     /// Replaces `TEST_MAX_WORKERS`. `0` lets xcodebuild auto-size (no
     /// `-maximum-parallel-testing-workers` flag); unpassed resolves the memory-aware cap in
-    /// ``WorkerCap``.
+    /// ``WorkerCap`` — or, with `-testPlan`, leaves parallelism to the plan.
     @Option(name: .customLong("max-workers"),
-            help: "Parallel simulator clones; 0 lets xcodebuild auto-size. Default: the memory-aware cap.")
+            help: """
+            Parallel simulator clones; 0 lets xcodebuild auto-size, 1 runs direct on the device. \
+            Default: the memory-aware cap; with -testPlan, the plan's setting (this overrides it).
+            """)
     var maxWorkers: Int?
 
     /// Replaces `TEST_DEFAULT_ALLOWANCE`. `0` omits `-default-test-execution-time-allowance`.
     @Option(name: .customLong("default-allowance"),
-            help: "Seconds for -default-test-execution-time-allowance; 0 omits it. Default: 120.")
+            help: """
+            Seconds for -default-test-execution-time-allowance; 0 omits it. Default: 120; with \
+            -testPlan, the plan's value (this overrides it).
+            """)
     var defaultAllowance: Double?
 
     /// Replaces `TEST_MAX_ALLOWANCE`. `0` omits `-maximum-test-execution-time-allowance`.
     @Option(name: .customLong("max-allowance"),
-            help: "Seconds for -maximum-test-execution-time-allowance; 0 omits it. Default: 300.")
+            help: """
+            Seconds for -maximum-test-execution-time-allowance; 0 omits it. Default: 300; with \
+            -testPlan, the plan's value (this overrides it).
+            """)
     var maxAllowance: Double?
 
     // MARK: - Recording
@@ -120,7 +137,8 @@ struct TestCommand: ParsableCommand {
     /// — armador opens no simulator GUI at all since 2026-09-19, so "it needs a rendered display" is
     /// not the standing explanation (TC-96). Direct-on-device (no clone) is how the pre-ADR-0022
     /// `run_uitest_visionos` / `armador uitest` always ran them.
-    @Flag(name: .customLong("no-parallel"), help: "Test directly on the destination device (no simulator clones).")
+    @Flag(name: .customLong("no-parallel"),
+          help: "Test directly on the destination device (no simulator clones); with -testPlan, overrides the plan.")
     var noParallel: Bool = false
 
     /// The ONLY activation for the runner-local results archive (TC-50) — no env sniffing, no
@@ -131,7 +149,7 @@ struct TestCommand: ParsableCommand {
     var archiveResults: Bool = false
 
     @Argument(parsing: .allUnrecognized,
-              help: "Extra xcodebuild arguments (e.g. -only-testing:…, -retry-tests-on-failure).")
+              help: "Extra xcodebuild arguments, forwarded verbatim (e.g. -testPlan <Plan>, -only-testing:…).")
     var xcodebuildArguments: [String] = []
 
     /// Every numeric option rejects a negative value, loudly, before the run starts.
@@ -183,32 +201,21 @@ struct TestCommand: ParsableCommand {
         let resolvedDestination = try SimulatorEnsure.destination(for: platform, environment: environment)
         let destination = resolvedDestination.destination
 
-        // One machine-shape line per run, every platform (TC-69): a hosted VM label can hide two
-        // different machines, and the resolved cap is the cheapest proof of which one this is.
-        // Native macOS runs in-process, so it prints the shape and says the cap does not apply.
-        // The full report is `armador machine` (a CI preamble step); this line renders from the SAME
-        // `MachineShape`, so the shape sits in the same log as the lane's durations.
-        //
-        // A cap that resolves to exactly ONE worker runs DIRECT on the device, not on a clone
-        // (TC-74): `-parallel-testing-enabled YES -maximum-parallel-testing-workers 1` runs the same
-        // tests serially anyway, so the clone buys nothing — and it is the clone that costs. Creating
-        // one makes the lane wait for a fresh device to become ready, which under host load is the
-        // stall the (since removed) inactivity watchdog's build arm used to kill as a hang (TC-73: the
-        // killed clone's `MobileInstallation` log was EMPTY, i.e. it never reached install; on an idle
-        // host the same path takes 3 s). It also costs the live output stream, because the clone buffers every test
-        // line to the end of the session. Dropping the flags removes both. `--max-workers=0`
-        // (auto-size) and 2+ still get clones — and boot them in seconds.
-        let requestsParallel = platform != .macOS && !noParallel
-        let resolvedCap = resolveWorkerCap(parallel: requestsParallel)
-        let runsDirect = requestsParallel && WorkerCap.runsDirectOnDevice(workers: resolvedCap.workers)
-        let parallel = requestsParallel && !runsDirect
-        let shape = MachineShape.current(environment: environment,
-                                         workerCap: runsDirect ? WorkerCap.directOnDevice(resolvedCap) : resolvedCap)
+        // Which tuning options were TYPED — with `-testPlan`, only those are written over the plan's
+        // settings (owner decision, 2026-09-30) — then the run's parallelism and the one machine-shape
+        // line (`resolveParallelism`, which holds the TC-69 / TC-74 reasoning).
+        let typedOptions = TestTuningOptions.typed(simulator: platform != .macOS,
+                                                   maxWorkers: maxWorkers,
+                                                   noParallel: noParallel,
+                                                   defaultAllowance: defaultAllowance,
+                                                   maxAllowance: maxAllowance)
+        let (parallel, shape) = resolveParallelism(typedOptions: typedOptions, environment: environment)
         ArmadorLog.diagnostics.info("▶ machine: \(shape.workerSummary)")
-        // A direct simulator run boots its own device before xcodebuild starts (2026-09-30): xcodebuild
-        // shuts down a device it booted itself, and that shutdown leaves `SIGTERM_TIMEOUT` crash
-        // reports behind; a device it finds booted it leaves running. Clone runs are xcodebuild's own.
-        if TestDeviceBootPolicy.preBoots(platform: platform, parallel: parallel),
+        // A simulator run that does not explicitly ask for clones boots its own device before xcodebuild
+        // starts (2026-09-30): xcodebuild shuts down a device it booted itself, and that shutdown leaves
+        // `SIGTERM_TIMEOUT` crash reports behind; a device it finds booted it leaves running. Explicit
+        // clone runs are xcodebuild's own; a plan-decided run is booted either way (`TestDeviceBootPolicy`).
+        if TestDeviceBootPolicy.preBoots(platform: platform, requestsClones: parallel),
            let udid = resolvedDestination.udid {
             try preBootDevice(udid: udid, environment: environment, developerDirectory: developerDirectory)
         }
@@ -216,7 +223,8 @@ struct TestCommand: ParsableCommand {
         let invocation = makeInvocation(layout: layout,
                                         destination: destination,
                                         parallel: parallel,
-                                        workers: shape.workerCap.workers)
+                                        workers: shape.workerCap.workers,
+                                        explicitOptions: typedOptions)
         // The per-test allowances, which bound a test that is EXECUTING rather than a silent host.
         // Printed for the same reason as the machine line above: a bound nobody can read off the log is
         // a bound that gets rediscovered from a red build instead of looked up. These bound only a test
@@ -406,44 +414,13 @@ struct TestCommand: ParsableCommand {
         TestRunSummaryPublisher.publish(summary.record, to: destinations)
     }
 
-    /// The cap plus the machine shape it came from. Native macOS tests run in-process — no simulator
-    /// clones, so no parallel flags or worker cap; `--no-parallel` opts a simulator suite out of
-    /// clones too (visionOS XCUITest — see the flag). Both still report the machine.
-    ///
-    /// A third route to the same run mode is decided by the CALLER of this method rather than here,
-    /// because it needs the resolved number: a cap of exactly one worker (TC-74). This method still
-    /// resolves it normally so the bounds that produced the `1` stay in the banner.
-    private func resolveWorkerCap(parallel: Bool) -> WorkerCap.Resolution {
-        guard parallel else {
-            let reason = platform == .macOS ? "native macOS, in-process" : "--no-parallel, direct on device"
-            return WorkerCap.notApplicable(reason: reason,
-                                           performanceCores: SystemInfo.performanceCores,
-                                           memoryBytes: SystemInfo.memoryBytes)
-        }
-        return WorkerCap.resolution(override: maxWorkers,
-                                    performanceCores: SystemInfo.performanceCores,
-                                    memoryBytes: SystemInfo.memoryBytes)
-    }
-
-    /// Boot the direct run's device through the one bounded boot (`SimulatorBoot`, TC-114) and say in
-    /// the run header whether this run booted it or found it booted. A boot failure throws, which is
-    /// fatal for the run — nothing has been started yet, so there is no summary to write. The device
-    /// is never shut down afterwards.
-    private func preBootDevice(udid: String,
-                               environment: [String: String],
-                               developerDirectory: DeveloperDirectory) throws {
-        let target = try SimulatorList.target(for: platform, environment: environment)
-        let outcome = try SimulatorBoot.bootAndWait(udid: udid, target: target, developerDirectory: developerDirectory)
-        let state = outcome == .alreadyBooted ? "was already booted" : "booted before the run"
-        ArmadorLog.diagnostics.info("▶ device: \(state) (\(TestDeviceBootPolicy.reason))")
-    }
-
     /// `destination` is already UDID-based for a simulator (TC-70), resolved by `SimulatorEnsure`
     /// in ``run()`` so the device is known to exist before xcodebuild is asked to address it.
     private func makeInvocation(layout: ReleaseLayout,
                                 destination: String,
                                 parallel: Bool,
-                                workers: Int?) -> TestInvocation {
+                                workers: Int?,
+                                explicitOptions: TestTuningOptions) -> TestInvocation {
         TestInvocation(
             scheme: scheme ?? TestInvocation.defaultScheme(for: platform),
             destination: destination,
@@ -456,7 +433,8 @@ struct TestCommand: ParsableCommand {
             slowThreshold: slowThreshold,
             // Verbatim, in the order they were typed: this command adds no `-only-testing:` and no
             // `-skip-testing:` of its own, because it knows of no suite to add one for.
-            extraArguments: xcodebuildArguments
+            extraArguments: xcodebuildArguments,
+            explicitOptions: explicitOptions
         )
     }
 

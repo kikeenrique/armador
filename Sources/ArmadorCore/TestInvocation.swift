@@ -13,6 +13,11 @@
 //  xcsift post-pass over the saved log (``xcsiftArguments``), mirroring ``BuildInvocation`` so the test
 //  path's contract is asserted by a test instead of inlined at the call site. Pure and unit-testable.
 //
+//  Since 2026-09-30 a run that forwards `-testPlan <Plan>` takes its tuning — parallelism, the per-test
+//  allowances, diagnostics collection — from the plan file, and armador writes those flags only when
+//  the caller typed the matching option (``TestTuningOptions``). A run without a plan keeps the
+//  defaults below.
+//
 //  Every number here is a CONSTANT plus an `armador test` option — never an environment variable. The
 //  `TEST_*` knobs the test path used to read (`TEST_MAX_WORKERS`, `TEST_DEFAULT_ALLOWANCE`,
 //  `TEST_MAX_ALLOWANCE`) were retired on 2026-09-10 for `--max-workers`, `--default-allowance` and
@@ -63,17 +68,23 @@ public struct TestInvocation: Sendable {
     public let destination: String
     public let workspace: URL
     public let resultBundle: URL
-    /// Simulator suites run parallel clones (worker-capped); native macOS tests run in-process, so the
-    /// parallel-testing flags are omitted there.
+    /// Whether the run asks xcodebuild for parallel clones. Native macOS tests run in-process, so the
+    /// parallel-testing flags are omitted there; with `-testPlan` and no ``TestTuningOptions/parallelism``
+    /// in ``explicitOptions`` this is false and the plan decides.
     public let parallel: Bool
     public let workers: Int?
-    /// Seconds for `-default-test-execution-time-allowance`; `0` omits that flag.
+    /// Seconds for `-default-test-execution-time-allowance`; `0` omits that flag. The effective value —
+    /// the caller's, else ``defaultAllowanceSeconds``, which is also what every plan carries
+    /// (`TestPlanTuningTests`), so the near-allowance warning reads the same number either way.
     public let defaultAllowance: TimeInterval
     /// Seconds for `-maximum-test-execution-time-allowance`; `0` omits that flag.
     public let maximumAllowance: TimeInterval
     /// Seconds above which the xcsift post-pass lists a test as slow; `0` omits `--slow-threshold`.
     public let slowThreshold: TimeInterval
     public let extraArguments: [String]
+    /// The tuning options the caller typed. Read only when the run forwards `-testPlan`: a typed
+    /// option overrides the plan's setting, an untyped one leaves it to the plan.
+    public let explicitOptions: TestTuningOptions
 
     /// Whether the caller scoped with `-only-testing` — drives the 0-test tripwire (a filter that
     /// matches nothing is a vacuous exit-0 "success" that runs and records nothing).
@@ -81,27 +92,26 @@ public struct TestInvocation: Sendable {
         extraArguments.contains { $0.hasPrefix("-only-testing") }
     }
 
-    /// Arguments for `xcodebuild` — mirrors the shell `run_suite`: per-test timeouts on every suite
-    /// (an infinite hang becomes a fast, diagnosable per-test failure — the 2026-07-07 CI outage),
-    /// the result bundle per label, and the worker cap when parallel.
+    /// Whether the forwarded `-testPlan` owns the run's tuning — parallelism, the per-test allowances
+    /// and diagnostics collection (owner decision, 2026-09-30). A lane is a plan (ADR-0028), and its
+    /// tuning is written in the plan file, where Xcode and the command line read the same values.
+    public var planOwnsTuning: Bool {
+        testPlan != nil
+    }
+
+    /// Arguments for `xcodebuild`: the destination, the result bundle per label, and the tuning flags.
     ///
-    /// **Every invocation, every platform, every lane also carries `-collect-test-diagnostics never`.**
-    /// xcodebuild's default is `on-failure`: after a failed test ATTEMPT it goes and collects verbose
-    /// diagnostics (a sysdiagnose-class bundle) from the device or simulator. Measured 2026-09-15 on
-    /// Xcode 27.0 with the iOS/visionOS 27.0 runtimes, that collection does not complete — it stalls for
-    /// its own 600 s and then logs `IDETestOperationsObserverDebug: Failure collecting diagnostics from
-    /// simulator: Timed out after 600.0 seconds while waiting for a response from the invoked process`.
-    /// It fires per failed attempt, retries included, so `test-uitests` paid it twice in one dress
-    /// rehearsal (pass 1a: 799 s elapsed for a three-minute suite; pass 2: 774 s) and both visionOS UI
-    /// lanes paid it once each (15 tests in 317 s, then 600 s of waiting, for a 967 s wall; 14 tests in
-    /// 186 s, then the same wait) — about 40 minutes of a ~75-minute run spent waiting for a bundle that
-    /// never arrives.
+    /// **With `-testPlan`, armador writes no tuning flag the caller did not type.** The plan carries
+    /// "Execute in parallel" per target, the test timeouts and their two allowances, and "collect
+    /// diagnostics: never" (`specs/testing-strategy.md` § *The plans carry the lane's tuning*, which also
+    /// holds why diagnostics collection is off). A typed `--max-workers` / `--no-parallel` /
+    /// `--default-allowance` / `--max-allowance` still wins over the plan, because an xcodebuild flag
+    /// overrides the plan's setting.
     ///
-    /// Nothing diagnostic is lost. The `.xcresult` attachments a red test leaves behind —
-    /// screenshots, the UI hierarchy, per-activity logs — are written by the test runner, not by this
-    /// switch: per the flag's description it governs "whether or not testing collects verbose
-    /// diagnostics (like a sysdiagnose) when encountering a failure", which is the extra device-side
-    /// capture, not the result bundle.
+    /// **Without `-testPlan`** — a module scheme, the full workspace — armador's own defaults apply as
+    /// they always have: per-test timeouts on every suite (an infinite hang becomes a fast, diagnosable
+    /// per-test failure — the 2026-07-07 CI outage), the worker cap when parallel, and
+    /// `-collect-test-diagnostics never` (the same reason as the plans').
     public var xcodebuildArguments: [String] {
         var arguments = [
             "test",
@@ -109,24 +119,57 @@ public struct TestInvocation: Sendable {
             "-scheme", scheme,
             "-destination", destination
         ]
-        if parallel {
-            arguments += ["-parallel-testing-enabled", "YES"]
-            if let workers {
-                arguments += ["-maximum-parallel-testing-workers", String(workers)]
-            }
+        arguments += parallelArguments
+        arguments += allowanceArguments
+        if !planOwnsTuning {
+            arguments += ["-collect-test-diagnostics", "never"]
         }
-        // `0` on BOTH allowances is the one way to hand the per-test timeout back to xcodebuild
-        // entirely; `0` on one of them omits just that flag.
-        arguments += ["-test-timeouts-enabled", defaultAllowance > 0 || maximumAllowance > 0 ? "YES" : "NO"]
-        if defaultAllowance > 0 {
-            arguments += ["-default-test-execution-time-allowance", Self.allowanceText(defaultAllowance)]
-        }
-        if maximumAllowance > 0 {
-            arguments += ["-maximum-test-execution-time-allowance", Self.allowanceText(maximumAllowance)]
-        }
-        arguments += ["-collect-test-diagnostics", "never"]
         arguments += ["-resultBundlePath", resultBundle.path]
         return arguments + extraArguments
+    }
+
+    /// The parallel-testing flags. With a plan and no typed parallelism: none, the plan decides. With
+    /// a plan and a typed serial request (`--no-parallel`, or `--max-workers` resolving to one):
+    /// `-parallel-testing-enabled NO`, because an omitted flag would hand the choice back to the plan.
+    /// Without a plan a serial run omits both flags, as it always has (TC-74).
+    private var parallelArguments: [String] {
+        if planOwnsTuning {
+            guard explicitOptions.contains(.parallelism) else {
+                return []
+            }
+            guard parallel else {
+                return ["-parallel-testing-enabled", "NO"]
+            }
+        }
+        guard parallel else {
+            return []
+        }
+        var arguments = ["-parallel-testing-enabled", "YES"]
+        if let workers {
+            arguments += ["-maximum-parallel-testing-workers", String(workers)]
+        }
+        return arguments
+    }
+
+    /// The per-test timeout flags. Each allowance is written only when it is armador's to write —
+    /// always without a plan, only when typed with one. `0` on BOTH allowances is the one way to hand
+    /// the per-test timeout back to xcodebuild entirely; `0` on one of them omits just that flag, and
+    /// with a plan an untyped allowance stays the plan's, so the timeouts stay enabled.
+    private var allowanceArguments: [String] {
+        let writesDefault = !planOwnsTuning || explicitOptions.contains(.defaultAllowance)
+        let writesMaximum = !planOwnsTuning || explicitOptions.contains(.maximumAllowance)
+        guard writesDefault || writesMaximum else {
+            return []
+        }
+        let armed = (!writesDefault || defaultAllowance > 0) || (!writesMaximum || maximumAllowance > 0)
+        var arguments = ["-test-timeouts-enabled", armed ? "YES" : "NO"]
+        if writesDefault, defaultAllowance > 0 {
+            arguments += ["-default-test-execution-time-allowance", Self.allowanceText(defaultAllowance)]
+        }
+        if writesMaximum, maximumAllowance > 0 {
+            arguments += ["-maximum-test-execution-time-allowance", Self.allowanceText(maximumAllowance)]
+        }
+        return arguments
     }
 
     /// Arguments for the xcsift post-pass over the saved raw log — the test path's mirror of
@@ -198,13 +241,27 @@ public struct TestInvocation: Sendable {
     /// every bound armador applies — the two that bite while a test is actually EXECUTING. A run that
     /// never gets that far is bounded by the CI service's own timeout, not by armador.
     ///
-    /// e.g. `default 120 s · max 300 s`, or `off (--default-allowance 0 --max-allowance 0)`.
+    /// e.g. `default 120 s · max 300 s`, `off (--default-allowance 0 --max-allowance 0)`, or — with
+    /// `-testPlan` and neither option typed — `from the test plan (UITests)`.
     public var allowanceSummary: String {
-        guard defaultAllowance > 0 || maximumAllowance > 0 else {
+        let planDefault = planOwnsTuning && !explicitOptions.contains(.defaultAllowance)
+        let planMaximum = planOwnsTuning && !explicitOptions.contains(.maximumAllowance)
+        if planDefault, planMaximum {
+            return "from the test plan (\(testPlan ?? ""))"
+        }
+        guard planDefault || planMaximum || defaultAllowance > 0 || maximumAllowance > 0 else {
             return "off (--default-allowance 0 --max-allowance 0)"
         }
-        let base = defaultAllowance > 0 ? "default \(Self.allowanceText(defaultAllowance)) s" : "default off"
-        let maximum = maximumAllowance > 0 ? "max \(Self.allowanceText(maximumAllowance)) s" : "max off"
+        let base = if planDefault {
+            "default from the test plan"
+        } else {
+            defaultAllowance > 0 ? "default \(Self.allowanceText(defaultAllowance)) s" : "default off"
+        }
+        let maximum = if planMaximum {
+            "max from the test plan"
+        } else {
+            maximumAllowance > 0 ? "max \(Self.allowanceText(maximumAllowance)) s" : "max off"
+        }
         return "\(base) · \(maximum)"
     }
 
@@ -217,7 +274,8 @@ public struct TestInvocation: Sendable {
                 defaultAllowance: TimeInterval = TestInvocation.defaultAllowanceSeconds,
                 maximumAllowance: TimeInterval = TestInvocation.maximumAllowanceSeconds,
                 slowThreshold: TimeInterval = TestInvocation.slowTestThresholdSeconds,
-                extraArguments: [String] = []) {
+                extraArguments: [String] = [],
+                explicitOptions: TestTuningOptions = []) {
         self.scheme = scheme
         self.destination = destination
         self.workspace = workspace
@@ -228,6 +286,7 @@ public struct TestInvocation: Sendable {
         self.maximumAllowance = max(0, maximumAllowance)
         self.slowThreshold = max(0, slowThreshold)
         self.extraArguments = extraArguments
+        self.explicitOptions = explicitOptions
     }
 
     /// A seconds value rendered for a flag and for the banner: `1.0`, `2.5`, `0.25`.
