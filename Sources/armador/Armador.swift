@@ -29,6 +29,7 @@ struct Armador: AsyncParsableCommand {
             SimEnsureCommand.self,
             SimEraseCommand.self,
             SimPrepCommand.self,
+            SimGrantMicrophoneCommand.self,
             SimRestartCoreCommand.self,
             SimLogsCommand.self,
             SnapshotRecordCommand.self,
