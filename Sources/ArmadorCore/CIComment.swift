@@ -13,7 +13,7 @@
 //
 //      ❌ **1 of 2 jobs failed** · 1 flaky test · updated 2026-09-28 12:34 UTC
 //
-//      | | Job | Attempt | Tests | Flaky | Wall | Log |
+//      | | Job | Attempt | Tests | Flaky | Test runs | Log |
 //      … one row per section, regenerated from each section's status line …
 //
 //      ### pull-request / Tests (iOS)

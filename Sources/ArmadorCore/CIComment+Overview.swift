@@ -38,9 +38,11 @@ extension CIComment {
         return parts.joined(separator: " · ")
     }
 
-    /// `| | Job | Attempt | Tests | Flaky | Wall | Log |`, one row per section, then the legend.
+    /// `| | Job | Attempt | Tests | Flaky | Test runs | Log |`, one row per section, then the legend. The
+    /// `Test runs` cell is the section status's wall time of the job's `armador test` runs — never the job's
+    /// whole duration, which also holds checkout, install, generate and builds; the legend says so.
     static func overviewLines(_ sections: [CICommentSection]) -> [String] {
-        let header = ["| | Job | Attempt | Tests | Flaky | Wall | Log |", "|---|---|---|---|---|---|---|"]
+        let header = ["| | Job | Attempt | Tests | Flaky | Test runs | Log |", "|---|---|---|---|---|---|---|"]
         let rows = sections.map { section in
             // Only the pipe is escaped: the table sits outside any `<details>`, so `&` reads as itself.
             let name = section.key.name.replacingOccurrences(of: "|", with: "\\|")
@@ -61,7 +63,8 @@ extension CIComment {
         return header + rows + [
             "",
             "_Tests: passed · failed · skipped · expected failures. A job is added here when it finishes; "
-                + "a re-run replaces its section._",
+                + "a re-run replaces its section. Test runs: the wall time of the job's test runs, "
+                + "not the job's duration._",
             ""
         ]
     }

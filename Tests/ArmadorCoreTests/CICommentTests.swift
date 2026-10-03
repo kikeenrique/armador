@@ -71,6 +71,22 @@ struct CICommentTests {
         #expect(!body.contains("<!--"), "no hidden markers")
     }
 
+    @Test("The overview's time column is named for the test runs, and the legend says it is not the job's duration")
+    func overviewTimeColumn() throws {
+        // Given: no comment yet, and a green push job with two runs.
+        let push = job("push", "Build & Unit Tests")
+
+        // When: its section is merged into nothing.
+        let body = try CIComment.merge(existing: nil, own: own(push, greenRecords()), sha: sha, branch: "b", now: now)
+
+        // Then: the header names the column `Test runs`, never `Wall`, and the legend explains what it sums.
+        #expect(body.contains("\n| | Job | Attempt | Tests | Flaky | Test runs | Log |\n|---|---|---|---|---|---|---|\n"))
+        #expect(!body.contains("| Wall |"), "the job's test time is not the job's wall clock")
+        #expect(body.contains("_Tests: passed · failed · skipped · expected failures. A job is added here when it "
+                + "finishes; a re-run replaces its section. Test runs: the wall time of the job's test runs, "
+                + "not the job's duration._"))
+    }
+
     @Test("A second job adds its section, keeps the first byte for byte, and the overview gains its row")
     func keepOthers() throws {
         // Given: the push job's comment.
