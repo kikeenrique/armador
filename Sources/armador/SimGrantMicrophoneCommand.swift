@@ -11,7 +11,15 @@
 //  (gotchas § the visionOS simulator's backboardd aborts in a loop …). Dry run by default: it reads the
 //  current state and prints the statement it would run. `--apply` writes it and reads the row back.
 //  A database macOS will not let this process open fails the run with the reason — never a silent success.
-//  macOS only; the process calls sit behind `#if os(macOS)` so the package still compiles on Linux.
+//
+//  macOS 27 limitation: the per-user database no longer exists at the legacy path this command edits — the
+//  system moves it into a protected system container owned by `tccd`, whose layout Apple documents as an
+//  implementation detail with no supported way for a build step to write it. The command does not follow it
+//  there. Before running `sqlite3` it checks the legacy path itself, telling "does not exist" (the macOS 27
+//  layout: it fails with that reason and changes nothing) from "exists but macOS refuses to open it" (macOS 26
+//  and earlier without Full Disk Access). The supported remedy on macOS 27 is answering the prompt once in
+//  the VM image before it is snapshotted.
+//  macOS only; the OS calls sit behind `#if os(macOS)` so the package still compiles on Linux.
 //
 
 import ArgumentParser
@@ -37,6 +45,16 @@ struct SimGrantMicrophoneCommand: ParsableCommand {
                 .appendingPathComponent(MicrophoneGrantPlan.databaseRelativePath)
                 .path
             let display = MicrophoneGrantPlan.databaseDisplayPath
+
+            switch databaseStatus(databasePath: databasePath) {
+            case .present:
+                break
+            case .missing:
+                throw MicrophoneGrantError.databaseMissing(path: display)
+            case let .protected(code):
+                let reason = String(cString: strerror(code))
+                ArmadorLog.output.info("· \(display) may exist but macOS refuses to show it (\(reason)); trying sqlite3")
+            }
 
             let state = try readState(databasePath: databasePath, display: display)
             ArmadorLog.output.info("· \(MicrophoneGrantPlan.client) microphone in \(display): \(state.summary)")
@@ -71,6 +89,13 @@ struct SimGrantMicrophoneCommand: ParsableCommand {
     }
 
     #if os(macOS)
+        /// Check the legacy path with `access(2)` and keep its `errno`: `FileManager.fileExists` answers
+        /// `false` for a protected file too, which would hide the difference this check exists for.
+        private func databaseStatus(databasePath: String) -> MicrophoneGrantDatabaseStatus {
+            let result = access(databasePath, F_OK)
+            return MicrophoneGrantDatabaseStatus(accessErrno: result == 0 ? 0 : errno)
+        }
+
         private func readState(databasePath: String, display: String) throws -> MicrophoneGrantState {
             let output = try runSQLite(
                 databasePath: databasePath,

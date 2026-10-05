@@ -94,11 +94,45 @@ struct MicrophoneGrantPlanTests {
         // When: it is described.
         let text = error.description
 
-        // Then: it quotes sqlite3, names the remedies and the unchanged state.
+        // Then: it quotes sqlite3, names the remedy and the unchanged state, and no longer blames SIP.
         #expect(text.contains("authorization denied"))
         #expect(text.contains("Full Disk Access"))
+        #expect(text.contains("macOS 26 and earlier"))
         #expect(text.contains("Nothing was changed."))
+        #expect(!text.contains("System Integrity Protection"), "SIP is not why the file cannot be opened")
         #expect(!text.contains("TC-"))
+        #expect(!text.contains("/Users/"))
+    }
+
+    @Test("the errno of the existence check decides the database status", arguments: [
+        (Int32(0), MicrophoneGrantDatabaseStatus.present),
+        (ENOENT, MicrophoneGrantDatabaseStatus.missing),
+        (ENOTDIR, MicrophoneGrantDatabaseStatus.missing),
+        (EPERM, MicrophoneGrantDatabaseStatus.protected(errno: EPERM)),
+        (EACCES, MicrophoneGrantDatabaseStatus.protected(errno: EACCES))
+    ])
+    func databaseStatus(accessErrno: Int32, expected: MicrophoneGrantDatabaseStatus) {
+        // Given: the errno an access(2) check on the legacy path left behind (0 when the file was found).
+        // When: it is mapped.
+        let status = MicrophoneGrantDatabaseStatus(accessErrno: accessErrno)
+
+        // Then: found is present, no such file is missing, a refusal is protected — never conflated.
+        #expect(status == expected, "errno \(accessErrno) should map to \(expected)")
+    }
+
+    @Test("a missing database names macOS 27, the supported remedy, and that nothing changed")
+    func missingDatabaseMessage() {
+        // Given: the legacy privacy database does not exist (the macOS 27 layout).
+        let error = MicrophoneGrantError.databaseMissing(path: MicrophoneGrantPlan.databaseDisplayPath)
+
+        // When: it is described.
+        let text = error.description
+
+        // Then: it names the path, the macOS 27 move, the VM-image remedy and the unchanged state.
+        #expect(text.contains(MicrophoneGrantPlan.databaseDisplayPath))
+        #expect(text.contains("macOS 27"))
+        #expect(text.contains("snapshotted"))
+        #expect(text.contains("Nothing was changed."))
         #expect(!text.contains("/Users/"))
     }
 }

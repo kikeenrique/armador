@@ -14,6 +14,13 @@
 //  `kTCCServiceMicrophone`, client type 0 = bundle id, auth_value 2 = allowed). This plan writes the
 //  same row, but names its columns so it survives the schema differences between macOS versions.
 //
+//  It only works up to macOS 26. Since macOS 27 the per-user database is no longer at the legacy path:
+//  the system moves it into a protected system container owned by `tccd`, and Apple (DTS) calls TCC's
+//  on-disk layout an undocumented implementation detail — the supported routes are System Settings or
+//  MDM, and for a VM, answering the prompt once and snapshotting the image. So the command does not
+//  follow the database there: on macOS 27 it reports the file missing (`MicrophoneGrantError.databaseMissing`)
+//  and changes nothing.
+//
 
 import Foundation
 
@@ -27,7 +34,8 @@ public enum MicrophoneGrantPlan {
     /// `client_type` 0: the client is a bundle identifier.
     public static let clientType = 0
 
-    /// The user's privacy database, relative to the home directory.
+    /// The user's privacy database, relative to the home directory — its location up to macOS 26; on
+    /// macOS 27 nothing exists here.
     public static let databaseRelativePath = "Library/Application Support/com.apple.TCC/TCC.db"
 
     /// The same path, as shown in logs (home abbreviated, so no machine-local value is printed).
