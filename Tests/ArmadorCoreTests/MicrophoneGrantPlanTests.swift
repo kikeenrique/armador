@@ -128,9 +128,10 @@ struct MicrophoneGrantPlanTests {
         // When: it is described.
         let text = error.description
 
-        // Then: it names the path, the macOS 27 move, the VM-image remedy and the unchanged state.
+        // Then: it names the path, the container searched, the VM-image remedy and the unchanged state.
         #expect(text.contains(MicrophoneGrantPlan.databaseDisplayPath))
         #expect(text.contains("macOS 27"))
+        #expect(text.contains(ProtectedTCCDatabasePlan.containerBase), "the container was searched too")
         #expect(text.contains("snapshotted"))
         #expect(text.contains("Nothing was changed."))
         #expect(!text.contains("/Users/"))

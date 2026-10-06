@@ -9,16 +9,17 @@
 //  `SimulatorTrampoline` in the current user's privacy database (`TCC.db`), the way GitHub's macOS runner
 //  image does, so booting a visionOS simulator raises no prompt and backboardd does not abort in a loop
 //  (gotchas § the visionOS simulator's backboardd aborts in a loop …). Dry run by default: it reads the
-//  current state and prints the statement it would run. `--apply` writes it and reads the row back.
+//  current state and prints what it would run. `--apply` writes and reads the rows back.
 //  A database macOS will not let this process open fails the run with the reason — never a silent success.
 //
-//  macOS 27 limitation: the per-user database no longer exists at the legacy path this command edits — the
-//  system moves it into a protected system container owned by `tccd`, whose layout Apple documents as an
-//  implementation detail with no supported way for a build step to write it. The command does not follow it
-//  there. Before running `sqlite3` it checks the legacy path itself, telling "does not exist" (the macOS 27
-//  layout: it fails with that reason and changes nothing) from "exists but macOS refuses to open it" (macOS 26
-//  and earlier without Full Disk Access). The supported remedy on macOS 27 is answering the prompt once in
-//  the VM image before it is snapshotted.
+//  Two layouts. Up to macOS 26 the database is at the legacy `~/Library/…` path and is written with a
+//  plain `sqlite3` (this file). On macOS 27 that path does not exist: the database lives in a `tccd`-owned
+//  protected system container. As a CI experiment the owner authorized for TC-123 (pending Codemagic's
+//  image fix), the command then follows it there through password-free sudo, the way GitHub's macOS 27
+//  image script does, also grants Accessibility to this executable in the system database (so
+//  `sim-answer-microphone-prompt`, which is armador, may press the prompt's button), and restarts `tccd` —
+//  `SimGrantMicrophoneCommand+ProtectedDatabase.swift`. That route writes TCC's undocumented on-disk
+//  layout; Apple's supported remedy is answering the prompt once in the VM image before it is snapshotted.
 //  macOS only; the OS calls sit behind `#if os(macOS)` so the package still compiles on Linux.
 //
 
@@ -50,7 +51,8 @@ struct SimGrantMicrophoneCommand: ParsableCommand {
             case .present:
                 break
             case .missing:
-                throw MicrophoneGrantError.databaseMissing(path: display)
+                try grantInProtectedContainer(legacyDisplay: display)
+                return
             case let .protected(code):
                 let reason = String(cString: strerror(code))
                 ArmadorLog.output.info("· \(display) may exist but macOS refuses to show it (\(reason)); trying sqlite3")

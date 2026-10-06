@@ -14,12 +14,12 @@
 //  `kTCCServiceMicrophone`, client type 0 = bundle id, auth_value 2 = allowed). This plan writes the
 //  same row, but names its columns so it survives the schema differences between macOS versions.
 //
-//  It only works up to macOS 26. Since macOS 27 the per-user database is no longer at the legacy path:
-//  the system moves it into a protected system container owned by `tccd`, and Apple (DTS) calls TCC's
-//  on-disk layout an undocumented implementation detail — the supported routes are System Settings or
-//  MDM, and for a VM, answering the prompt once and snapshotting the image. So the command does not
-//  follow the database there: on macOS 27 it reports the file missing (`MicrophoneGrantError.databaseMissing`)
-//  and changes nothing.
+//  These statements serve the legacy path, up to macOS 26. Since macOS 27 the per-user database is no
+//  longer there: the system moves it into a protected system container owned by `tccd`, and Apple (DTS)
+//  calls TCC's on-disk layout an undocumented implementation detail — the supported routes are System
+//  Settings or MDM, and for a VM, answering the prompt once and snapshotting the image. As a CI experiment
+//  the owner authorized (TC-123), the command follows the database there through password-free sudo, the
+//  way GitHub's macOS 27 image does: `ProtectedTCCDatabasePlan` finds it, `TCCAccessStatements` writes it.
 //
 
 import Foundation
