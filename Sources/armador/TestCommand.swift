@@ -148,6 +148,30 @@ struct TestCommand: ParsableCommand {
           help: "Archive this run's TestResults-<label>.xcresult, log and summary to ~/ci-results/exampleapp (7-day retention).")
     var archiveResults: Bool = false
 
+    // MARK: - Build once, test elsewhere (ci-platform-lanes plan, step 1)
+
+    // Two halves of one run, for two machines: one compiles the test products into an
+    // `.xctestproducts` bundle, another runs them without compiling (`TestBuildMode` holds why that
+    // bundle and not an `.xctestrun`). Both halves keep this command's whole contract — the plan
+    // forwarded, `build/TestResults-<label>.xcresult`, the tee'd log, xcsift and the run summary.
+
+    /// `xcodebuild build-for-testing -testProductsPath <path>`: build only.
+    @Flag(name: .customLong("build-for-testing"),
+          help: "Build the test products only, into --test-products <path>.xctestproducts (runs no test).")
+    var buildForTesting: Bool = false
+
+    /// `xcodebuild test-without-building -testProductsPath <path>`: run only, from a built bundle.
+    @Flag(name: .customLong("without-building"),
+          help: "Run the tests in --test-products <path>.xctestproducts without building (needs no workspace).")
+    var withoutBuilding: Bool = false
+
+    @Option(name: .customLong("test-products"),
+            help: """
+            The .xctestproducts bundle --build-for-testing writes or --without-building reads \
+            (relative: to the repository root).
+            """)
+    var testProducts: String?
+
     @Argument(parsing: .allUnrecognized,
               help: "Extra xcodebuild arguments, forwarded verbatim (e.g. -testPlan <Plan>, -only-testing:…).")
     var xcodebuildArguments: [String] = []
@@ -172,6 +196,9 @@ struct TestCommand: ParsableCommand {
         if let message {
             throw ValidationError(message)
         }
+        if case let .failure(error) = buildMode(root: ReleaseLayout.fromEnvironment().root) {
+            throw ValidationError(error.message)
+        }
     }
 
     func run() throws {
@@ -183,6 +210,7 @@ struct TestCommand: ParsableCommand {
         // The record's UTC start, on the wall clock (the durations above stay monotonic).
         let startedAt = Date()
         let layout = ReleaseLayout.fromEnvironment()
+        let mode = resolvedBuildMode(root: layout.root)
         // The session this run's record belongs to — the CI run on GitHub, else `build/TestSession.json`,
         // else a fresh id (`TestSession` holds the rules). Read once, before anything can move the file.
         let processEnvironment = ProcessInfo.processInfo.environment
@@ -215,7 +243,9 @@ struct TestCommand: ParsableCommand {
         // starts (2026-09-30): xcodebuild shuts down a device it booted itself, and that shutdown leaves
         // `SIGTERM_TIMEOUT` crash reports behind; a device it finds booted it leaves running. Explicit
         // clone runs are xcodebuild's own; a plan-decided run is booted either way (`TestDeviceBootPolicy`).
-        if TestDeviceBootPolicy.preBoots(platform: platform, requestsClones: parallel),
+        // A build-for-testing run executes no test, so it has no device to boot.
+        if mode.runsTests,
+           TestDeviceBootPolicy.preBoots(platform: platform, requestsClones: parallel),
            let udid = resolvedDestination.udid {
             try preBootDevice(udid: udid, environment: environment, developerDirectory: developerDirectory)
         }
@@ -225,6 +255,9 @@ struct TestCommand: ParsableCommand {
                                         parallel: parallel,
                                         workers: shape.workerCap.workers,
                                         explicitOptions: typedOptions)
+        // Which half of a split run this is, or neither — the first thing to know when a log is read on
+        // a machine that did not build what it tests.
+        ArmadorLog.diagnostics.info("▶ mode: \(mode.summary)")
         // The per-test allowances, which bound a test that is EXECUTING rather than a silent host.
         // Printed for the same reason as the machine line above: a bound nobody can read off the log is
         // a bound that gets rediscovered from a red build instead of looked up. These bound only a test
@@ -245,6 +278,7 @@ struct TestCommand: ParsableCommand {
 
         try FileManager.default.createDirectory(at: layout.buildDir, withIntermediateDirectories: true)
         try? FileManager.default.removeItem(at: invocation.resultBundle)
+        try prepareTestProducts(for: mode)
 
         // The two third-party switches with no programmatic equivalent from outside the test process
         // (SnapshotTesting's re-record mode, Replay's record mode). Derived from THIS invocation's flags
@@ -340,7 +374,7 @@ struct TestCommand: ParsableCommand {
         if let exitCode {
             throw ExitCode(exitCode)
         }
-        ArmadorLog.output.info("✓ tests OK: \(platform.rawValue) \(invocation.scheme)")
+        ArmadorLog.output.info("\(successLine(for: invocation))")
     }
 
     /// The exit code this run ends with — DECIDED here and thrown by ``run()`` only after the run
@@ -412,30 +446,6 @@ struct TestCommand: ParsableCommand {
                                                       buildDir: layout.buildDir,
                                                       environment: ProcessInfo.processInfo.environment)
         TestRunSummaryPublisher.publish(summary.record, to: destinations)
-    }
-
-    /// `destination` is already UDID-based for a simulator (TC-70), resolved by `SimulatorEnsure`
-    /// in ``run()`` so the device is known to exist before xcodebuild is asked to address it.
-    private func makeInvocation(layout: ReleaseLayout,
-                                destination: String,
-                                parallel: Bool,
-                                workers: Int?,
-                                explicitOptions: TestTuningOptions) -> TestInvocation {
-        TestInvocation(
-            scheme: scheme ?? TestInvocation.defaultScheme(for: platform),
-            destination: destination,
-            workspace: layout.root.appendingPathComponent(ReleaseConfig.workspaceName),
-            resultBundle: TestInvocation.resultBundleURL(label: label, buildDir: layout.buildDir),
-            parallel: parallel,
-            workers: workers,
-            defaultAllowance: defaultAllowance ?? TestInvocation.defaultAllowanceSeconds,
-            maximumAllowance: maxAllowance ?? TestInvocation.maximumAllowanceSeconds,
-            slowThreshold: slowThreshold,
-            // Verbatim, in the order they were typed: this command adds no `-only-testing:` and no
-            // `-skip-testing:` of its own, because it knows of no suite to add one for.
-            extraArguments: xcodebuildArguments,
-            explicitOptions: explicitOptions
-        )
     }
 
     /// Tripwire: an `-only-testing` run that executed 0 tests means the filter matched nothing — a

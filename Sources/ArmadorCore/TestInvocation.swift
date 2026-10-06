@@ -85,11 +85,14 @@ public struct TestInvocation: Sendable {
     /// The tuning options the caller typed. Read only when the run forwards `-testPlan`: a typed
     /// option overrides the plan's setting, an untyped one leaves it to the plan.
     public let explicitOptions: TestTuningOptions
+    /// Build and test in one action (every lane), or one half of the split across two machines.
+    public let mode: TestBuildMode
 
     /// Whether the caller scoped with `-only-testing` — drives the 0-test tripwire (a filter that
-    /// matches nothing is a vacuous exit-0 "success" that runs and records nothing).
+    /// matches nothing is a vacuous exit-0 "success" that runs and records nothing). A build-for-testing
+    /// run executes no test, so the tripwire never applies to it.
     public var scopesWithOnlyTesting: Bool {
-        extraArguments.contains { $0.hasPrefix("-only-testing") }
+        mode.runsTests && extraArguments.contains { $0.hasPrefix("-only-testing") }
     }
 
     /// Whether the forwarded `-testPlan` owns the run's tuning — parallelism, the per-test allowances
@@ -112,13 +115,34 @@ public struct TestInvocation: Sendable {
     /// they always have: per-test timeouts on every suite (an infinite hang becomes a fast, diagnosable
     /// per-test failure — the 2026-07-07 CI outage), the worker cap when parallel, and
     /// `-collect-test-diagnostics never` (the same reason as the plans').
+    ///
+    /// **The split modes** (``TestBuildMode``): build-for-testing writes the workspace, scheme and
+    /// destination plus `-testProductsPath`, the result bundle and the forwarded arguments (the plan
+    /// selects what is built) — and no tuning flag, since it executes no test. Test-without-building
+    /// names neither `-workspace` nor `-scheme` (`-testProductsPath` excludes both; the bundle carries
+    /// them) and otherwise writes exactly what a build-and-test run writes.
     public var xcodebuildArguments: [String] {
-        var arguments = [
-            "test",
-            "-workspace", workspace.path,
-            "-scheme", scheme,
-            "-destination", destination
-        ]
+        var arguments = [mode.action]
+        switch mode {
+        case .buildAndTest:
+            arguments += ["-workspace", workspace.path, "-scheme", scheme, "-destination", destination]
+        case let .buildForTesting(products):
+            arguments += [
+                "-workspace",
+                workspace.path,
+                "-scheme",
+                scheme,
+                "-destination",
+                destination,
+                "-testProductsPath",
+                products.path,
+                "-resultBundlePath",
+                resultBundle.path
+            ]
+            return arguments + extraArguments
+        case let .testWithoutBuilding(products):
+            arguments += ["-testProductsPath", products.path, "-destination", destination]
+        }
         arguments += parallelArguments
         arguments += allowanceArguments
         if !planOwnsTuning {
@@ -275,7 +299,9 @@ public struct TestInvocation: Sendable {
                 maximumAllowance: TimeInterval = TestInvocation.maximumAllowanceSeconds,
                 slowThreshold: TimeInterval = TestInvocation.slowTestThresholdSeconds,
                 extraArguments: [String] = [],
-                explicitOptions: TestTuningOptions = []) {
+                explicitOptions: TestTuningOptions = [],
+                mode: TestBuildMode = .buildAndTest) {
+        self.mode = mode
         self.scheme = scheme
         self.destination = destination
         self.workspace = workspace
