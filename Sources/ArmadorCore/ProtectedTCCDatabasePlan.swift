@@ -5,8 +5,8 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The pure parts of `armador sim-grant-microphone`'s macOS 27 path (TC-123 — a CI experiment the owner
-//  authorized, pending Codemagic's image fix). Since macOS 27 the per-user `TCC.db` lives in a `tccd`-owned
+//  The pure parts of `armador sim-grant-microphone`'s macOS 27 path (TC-123 — a CI fix the owner
+//  authorized while Codemagic's image leaves the prompt undecided). Since macOS 27 the per-user `TCC.db` lives in a `tccd`-owned
 //  container, `/private/var/containers/Data/ProtectedSystem/<UUID>/Data/Library/Application
 //  Support/com.apple.TCC/TCC.db`, which only root can even list. GitHub's macOS 27 image finds it the same
 //  way (`configure-tccdb-macos-27.sh` in actions/runner-images): `sudo find` at a fixed depth, and when
@@ -23,9 +23,6 @@ public enum ProtectedTCCDatabasePlan {
 
     /// The database's path below one container, as `find -path` matches it.
     public static let containerSuffix = "/Data/Library/Application Support/com.apple.TCC/TCC.db"
-
-    /// The system-wide privacy database (Accessibility lives here), at the same path on every macOS.
-    public static let systemDatabasePath = "/Library/Application Support/com.apple.TCC/TCC.db"
 
     /// `sudo -n /usr/bin/find …`: every per-user database in the container, six levels down
     /// (`<UUID>/Data/Library/Application Support/com.apple.TCC/TCC.db`), exactly as GitHub's script asks.

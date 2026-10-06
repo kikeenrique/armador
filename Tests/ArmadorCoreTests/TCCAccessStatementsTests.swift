@@ -9,9 +9,9 @@ import ArmadorCore
 import Foundation
 import Testing
 
-/// The two rows `sim-grant-microphone --apply` writes on macOS 27, checked against GitHub's macOS 27 image
+/// The row `sim-grant-microphone --apply` writes on macOS 27, checked against GitHub's macOS 27 image
 /// script (`configure-tccdb-macos-27.sh`): all 17 columns named, GitHub's values, the time of the write.
-@Suite("TCCAccessStatements — the macOS 27 microphone and Accessibility rows")
+@Suite("TCCAccessStatements — the macOS 27 microphone row")
 struct TCCAccessStatementsTests {
     static let now = Date(timeIntervalSince1970: 1_700_000_000)
     static let columnList = "(service, client, client_type, auth_value, auth_reason, auth_version, csreq, policy_id, "
@@ -37,38 +37,15 @@ struct TCCAccessStatementsTests {
             + "'UNUSED', NULL, NULL, 1700000000, NULL, NULL, 'UNUSED', 1700000000);")
     }
 
-    @Test("the Accessibility row is a path client, allowed, shaped like GitHub's /bin/bash row")
-    func accessibilityRow() {
-        // Given / When: the statement for an executable path.
-        let statement = TCCAccessStatements.accessibilityGrant(clientPath: "/opt/ci/armador", now: Self.now)
+    @Test("a quote in a value cannot break out of the SQL string")
+    func quotesValue() {
+        // Given: a value with a single quote.
+        let value = "it's"
 
-        // Then: kTCCServiceAccessibility, client type 1, auth_value 2, flags 0.
-        #expect(statement == "INSERT OR REPLACE INTO access \(Self.columnList) VALUES ("
-            + "'kTCCServiceAccessibility', '/opt/ci/armador', 1, 2, 0, 1, NULL, NULL, NULL, "
-            + "'UNUSED', NULL, 0, 1700000000, NULL, NULL, 'UNUSED', 1700000000);")
-    }
+        // When: it is quoted as an SQL literal.
+        let literal = TCCAccessStatements.quoted(value)
 
-    @Test("a quote in the executable path cannot break out of the SQL string")
-    func quotesPath() {
-        // Given: a path with a single quote.
-        let path = "/tmp/it's/armador"
-
-        // When: both statements that carry it are built.
-        let grant = TCCAccessStatements.accessibilityGrant(clientPath: path, now: Self.now)
-        let read = TCCAccessStatements.accessibilityReadStatement(clientPath: path)
-
-        // Then: the quote is doubled in each.
-        #expect(grant.contains("'/tmp/it''s/armador'"))
-        #expect(read.contains("client = '/tmp/it''s/armador'"))
-    }
-
-    @Test("the Accessibility read selects auth_value for that service, path and client type")
-    func accessibilityRead() {
-        // Given / When: the read for a path.
-        let statement = TCCAccessStatements.accessibilityReadStatement(clientPath: "/opt/ci/armador")
-
-        // Then: filtered on all three keys; its answer parses like the microphone read.
-        #expect(statement == "SELECT auth_value FROM access WHERE service = 'kTCCServiceAccessibility' "
-            + "AND client = '/opt/ci/armador' AND client_type = 1;")
+        // Then: the quote is doubled and the whole is wrapped in single quotes.
+        #expect(literal == "'it''s'")
     }
 }

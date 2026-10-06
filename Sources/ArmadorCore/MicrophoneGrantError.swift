@@ -20,8 +20,6 @@ public enum MicrophoneGrantError: Error, CustomStringConvertible, Equatable, Sen
     case containerSearchFailed(output: String)
     /// Several per-user databases were found and `tccd` has none, or more than one, of them open.
     case ambiguousContainerDatabase(candidates: [String], open: [String])
-    /// The Accessibility grant was written but reading it back does not show it allowed.
-    case accessibilityVerificationFailed(clientPath: String, state: MicrophoneGrantState)
     /// `killall tccd` failed for a reason other than "no matching processes".
     case tccdRestartFailed(output: String)
     /// The privacy database exists but `sqlite3` could not read or write it, with the reason it gave.
@@ -59,14 +57,9 @@ public enum MicrophoneGrantError: Error, CustomStringConvertible, Equatable, Sen
             which one is live cannot be told; nothing changed. Found: \(candidates.joined(separator: ", ")). \
             Open: \(open.isEmpty ? "none" : open.joined(separator: ", ")).
             """
-        case let .accessibilityVerificationFailed(clientPath, state):
-            """
-            the Accessibility grant for \(clientPath) was written but reading it back shows \(state.summary). \
-            The prompt clicker may not be allowed to press buttons.
-            """
         case let .tccdRestartFailed(output):
             """
-            the grants are written but tccd could not be restarted, so it may not see them until it restarts: \
+            the grant is written but tccd could not be restarted, so it may not see them until it restarts: \
             \(output.trimmingCharacters(in: .whitespacesAndNewlines))
             """
         case let .databaseNotAccessible(path, action, sqliteOutput):

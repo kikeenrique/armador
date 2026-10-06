@@ -5,23 +5,21 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The macOS 27 path of `armador sim-grant-microphone` (TC-123 — a CI experiment the owner authorized,
-//  pending Codemagic's image fix). When the legacy per-user database is missing, the command follows it
-//  into the `tccd`-owned protected system container the way GitHub's macOS 27 image script does
-//  (`configure-tccdb-macos-27.sh`), but ONLY through non-interactive sudo (`sudo -n`), so a host without
-//  password-free sudo fails at once with a plain message and nothing changes:
+//  The macOS 27 path of `armador sim-grant-microphone` (TC-123 — a CI fix the owner authorized while
+//  Codemagic's image leaves the prompt undecided). When the legacy per-user database is missing, the
+//  command follows it into the `tccd`-owned protected system container the way GitHub's macOS 27 image
+//  script does (`configure-tccdb-macos-27.sh`), but ONLY through non-interactive sudo (`sudo -n`), so a
+//  host without password-free sudo fails at once with a plain message and nothing changes:
 //
 //  1. resolve the database: `sudo -n find` at a fixed depth; several → keep the one `sudo -n lsof -c tccd`
 //     shows open; anything but exactly one is an error;
-//  2. read the microphone row there, and the Accessibility row for THIS executable in the system database;
+//  2. read the microphone row there;
 //  3. dry run: print every `sudo` command `--apply` would run, and stop;
-//  4. `--apply`: write each row that is not allowed yet (17 named columns, GitHub's values), read it back,
-//     then `sudo -n killall tccd` so launchd relaunches it and it reads the new rows.
+//  4. `--apply`: write the row if it is not allowed yet (17 named columns, GitHub's values), read it back,
+//     then `sudo -n killall tccd` so launchd relaunches it and it reads the new row.
 //
-//  The Accessibility grant is what lets `armador sim-answer-microphone-prompt` press the prompt's button.
-//  It names this executable's resolved path, so it covers that command only when it runs from the same
-//  binary. Whether `tccd` honours rows written this way — and whether macOS attributes the clicker's
-//  Accessibility check to armador or to the CI agent that started it — is unverified until a Codemagic run.
+//  Codemagic probe `6ac4f1b1…` (2026-10-06, macOS 27.0.1) observed this alone making the visionOS
+//  simulator healthy: no SimulatorTrampoline prompt, no backboardd abort, an app launched and stayed up.
 //  Members are internal (not `private`) only because they live in this extension file.
 //
 
@@ -36,7 +34,7 @@ import ReleaseCore
         func grantInProtectedContainer(legacyDisplay: String) throws {
             ArmadorLog.output.info("""
             · \(legacyDisplay) does not exist (the macOS 27 layout). Looking in \(ProtectedTCCDatabasePlan.containerBase) \
-            through password-free sudo — a CI experiment for TC-123 on TCC's undocumented on-disk layout
+            through password-free sudo — TC-123's CI fix, on TCC's undocumented on-disk layout
             """)
             let userDatabase = try resolveContainerDatabase(legacyDisplay: legacyDisplay)
             ArmadorLog.output.info("· per-user privacy database: \(userDatabase)")
@@ -44,60 +42,30 @@ import ReleaseCore
             let microphone = try readSudo(databasePath: userDatabase, statement: MicrophoneGrantPlan.readStatement)
             ArmadorLog.output.info("· \(MicrophoneGrantPlan.client) microphone: \(microphone.summary)")
 
-            let clientPath = currentExecutablePath()
-            let systemDatabase = ProtectedTCCDatabasePlan.systemDatabasePath
-            let accessibilityRead = TCCAccessStatements.accessibilityReadStatement(clientPath: clientPath)
-            let accessibility = try readSudo(databasePath: systemDatabase, statement: accessibilityRead)
-            ArmadorLog.output.info("· Accessibility for \(clientPath) in \(systemDatabase): \(accessibility.summary)")
-
-            let now = Date()
-            let microphoneWrite = MicrophoneGrantPlan.decision(for: microphone) == .grant
-                ? ProtectedTCCDatabasePlan.sqliteArguments(
-                    databasePath: userDatabase,
-                    statement: TCCAccessStatements.microphoneGrant(now: now),
-                    readOnly: false
-                )
-                : nil
-            let accessibilityWrite = MicrophoneGrantPlan.decision(for: accessibility) == .grant
-                ? ProtectedTCCDatabasePlan.sqliteArguments(
-                    databasePath: systemDatabase,
-                    statement: TCCAccessStatements.accessibilityGrant(clientPath: clientPath, now: now),
-                    readOnly: false
-                )
-                : nil
-
-            guard microphoneWrite != nil || accessibilityWrite != nil else {
-                ArmadorLog.output.info("✓ both already allowed, nothing to do (tccd left running)")
+            guard MicrophoneGrantPlan.decision(for: microphone) == .grant else {
+                ArmadorLog.output.info("✓ already allowed, nothing to do (tccd left running)")
                 return
             }
+            let microphoneWrite = ProtectedTCCDatabasePlan.sqliteArguments(
+                databasePath: userDatabase,
+                statement: TCCAccessStatements.microphoneGrant(now: Date()),
+                readOnly: false
+            )
             guard apply else {
                 ArmadorLog.output.info("· dry run, nothing written. With --apply it would run:")
-                for arguments in [microphoneWrite, accessibilityWrite].compactMap(\.self) {
-                    ArmadorLog.output.info("  \(ProtectedTCCDatabasePlan.displayCommand(arguments))")
-                }
+                ArmadorLog.output.info("  \(ProtectedTCCDatabasePlan.displayCommand(microphoneWrite))")
                 ArmadorLog.output.info("  \(ProtectedTCCDatabasePlan.displayCommand(ProtectedTCCDatabasePlan.killTCCDArguments))")
-                ArmadorLog.output.info("  (each write is read back with the same sudo -n sqlite3 -readonly query)")
+                ArmadorLog.output.info("  (the write is read back with the same sudo -n sqlite3 -readonly query)")
                 return
             }
 
-            if let microphoneWrite {
-                ArmadorLog.output.info("→ \(ProtectedTCCDatabasePlan.displayCommand(microphoneWrite))")
-                try runSudo(microphoneWrite, display: userDatabase, action: "write to")
-                let after = try readSudo(databasePath: userDatabase, statement: MicrophoneGrantPlan.readStatement)
-                guard after == .allowed else {
-                    throw MicrophoneGrantError.verificationFailed(state: after)
-                }
-                ArmadorLog.output.info("✓ microphone allowed for \(MicrophoneGrantPlan.client) (read back)")
+            ArmadorLog.output.info("→ \(ProtectedTCCDatabasePlan.displayCommand(microphoneWrite))")
+            try runSudo(microphoneWrite, display: userDatabase, action: "write to")
+            let after = try readSudo(databasePath: userDatabase, statement: MicrophoneGrantPlan.readStatement)
+            guard after == .allowed else {
+                throw MicrophoneGrantError.verificationFailed(state: after)
             }
-            if let accessibilityWrite {
-                ArmadorLog.output.info("→ \(ProtectedTCCDatabasePlan.displayCommand(accessibilityWrite))")
-                try runSudo(accessibilityWrite, display: systemDatabase, action: "write to")
-                let after = try readSudo(databasePath: systemDatabase, statement: accessibilityRead)
-                guard after == .allowed else {
-                    throw MicrophoneGrantError.accessibilityVerificationFailed(clientPath: clientPath, state: after)
-                }
-                ArmadorLog.output.info("✓ Accessibility allowed for \(clientPath) (read back)")
-            }
+            ArmadorLog.output.info("✓ microphone allowed for \(MicrophoneGrantPlan.client) (read back)")
             try restartTCCD()
         }
 
@@ -181,12 +149,12 @@ import ReleaseCore
             }
         }
 
-        /// Stop every `tccd` so launchd relaunches it and it reads the rows just written: a running
+        /// Stop every `tccd` so launchd relaunches it and it reads the row just written: a running
         /// `tccd` may answer from what it loaded before. None running is fine — launchd starts it on demand.
         func restartTCCD() throws {
             let arguments = ProtectedTCCDatabasePlan.killTCCDArguments
             ArmadorLog.output.info("""
-            → \(ProtectedTCCDatabasePlan.displayCommand(arguments)) — so tccd reloads the rows it may have cached \
+            → \(ProtectedTCCDatabasePlan.displayCommand(arguments)) — so tccd reloads the row it may have cached \
             (launchd relaunches it on demand)
             """)
             do {
@@ -198,13 +166,6 @@ import ReleaseCore
                 }
                 ArmadorLog.output.info("· no tccd was running; launchd starts it on the next request")
             }
-        }
-
-        /// This process's executable, symlinks resolved — the path TCC sees for a path client
-        /// (`.build/release` is a symlink to the architecture's folder).
-        func currentExecutablePath() -> String {
-            let url = Bundle.main.executableURL ?? URL(fileURLWithPath: CommandLine.arguments[0])
-            return url.resolvingSymlinksInPath().path
         }
     }
 #endif

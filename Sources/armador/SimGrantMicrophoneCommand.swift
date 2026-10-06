@@ -14,10 +14,9 @@
 //
 //  Two layouts. Up to macOS 26 the database is at the legacy `~/Library/…` path and is written with a
 //  plain `sqlite3` (this file). On macOS 27 that path does not exist: the database lives in a `tccd`-owned
-//  protected system container. As a CI experiment the owner authorized for TC-123 (pending Codemagic's
-//  image fix), the command then follows it there through password-free sudo, the way GitHub's macOS 27
-//  image script does, also grants Accessibility to this executable in the system database (so
-//  `sim-answer-microphone-prompt`, which is armador, may press the prompt's button), and restarts `tccd` —
+//  protected system container. As a CI fix the owner authorized for TC-123 (Codemagic's image leaves the
+//  prompt undecided), the command then follows it there through password-free sudo, the way GitHub's
+//  macOS 27 image script does, writes the microphone row, reads it back and restarts `tccd` —
 //  `SimGrantMicrophoneCommand+ProtectedDatabase.swift`. That route writes TCC's undocumented on-disk
 //  layout; Apple's supported remedy is answering the prompt once in the VM image before it is snapshotted.
 //  macOS only; the OS calls sit behind `#if os(macOS)` so the package still compiles on Linux.
