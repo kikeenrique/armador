@@ -69,7 +69,7 @@ shipowner who fits out a ship and sends it off. The package directs Apple's mach
   always the shared test scheme narrowed to its host-less snapshot plan and scoped by
   `-only-testing`), `run` / `shot` /
   `sim-erase` / `sim-prep` (boot the pinned sim **headless**, via `simctl` — armador opens no simulator
-  GUI (2026-09-19) — and pre-grant privacy, the visionOS UITest precondition) / `sim-restart-core`
+  GUI (2026-09-19); it grants no permission — TC-128) / `sim-restart-core`
   (`simctl shutdown all` + a graceful CoreSimulatorService stop — the TC-34 mitigation the device erase
   cannot do, written against the drawable starvation TC-34 was then diagnosed as; never measured to help, and it quits no GUI; no platform
   argument, there is one world per host. **Hand-run only since 2026-09-20**: no task and no CI lane
