@@ -148,7 +148,7 @@ struct TestCommand: ParsableCommand {
           help: "Archive this run's TestResults-<label>.xcresult, log and summary to ~/ci-results/exampleapp (7-day retention).")
     var archiveResults: Bool = false
 
-    // MARK: - Build once, test elsewhere (ci-platform-lanes plan, step 1)
+    // MARK: - Build once, test elsewhere
 
     // Two halves of one run, for two machines: one compiles the test products into an
     // `.xctestproducts` bundle, another runs them without compiling (`TestBuildMode` holds why that

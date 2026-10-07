@@ -5,11 +5,12 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The run's build mode — build and test, build-for-testing, or test-without-building (`TestBuildMode`,
-//  step 1 of `documentation/plans/ci-platform-lanes.md`) — and the invocation built in it: resolving the
-//  mode from the three split-mode options, readying the `.xctestproducts` path, assembling the
-//  `TestInvocation`, and the closing line. Split out of `TestCommand.swift` (SwiftLint's body limits);
-//  the members are internal rather than private only because they live in this file.
+//  The run's build mode — build and test, build-for-testing, or test-without-building (`TestBuildMode`;
+//  the CI use is `documentation/specs/testing-strategy.md` § The matrix, as wired) — and the invocation
+//  built in it: resolving the mode from the three split-mode options, readying the `.xctestproducts`
+//  path, assembling the `TestInvocation`, and the closing line. Split out of `TestCommand.swift`
+//  (SwiftLint's body limits); the members are internal rather than private only because they live in
+//  this file.
 //
 
 import ArgumentParser
