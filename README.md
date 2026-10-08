@@ -29,8 +29,8 @@ cold, per invocation) and the first task of any lane silently compiled the tool.
 bootstrap — in a fresh checkout, a task run before it fails with `command not found: armador`.
 `.build/` is gitignored; the binary is never committed. Rationale, including why mise's `spm:` backend
 cannot be used (it takes no local path):
-[`reference/commands.md`](../../../documentation/reference/commands.md) § *armador is installed by
-`mise install`*.
+[`specs/build-and-commands.md`](../../../documentation/specs/build-and-commands.md) § *armador is
+installed by `mise install`*.
 
 *Armador* — Spanish for the playmaker ("repartidor de juego") who assembles the play, and the
 shipowner who fits out a ship and sends it off. The package directs Apple's machinery
