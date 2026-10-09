@@ -9,8 +9,8 @@
 //  red (TC-75): lane, platform, status, counts, the timing line, the build errors of a run that did not
 //  compile (a red build otherwise reads `0 passed · 0 failed` with no reason), the failed tests with their message,
 //  file:line and duration, the expected failures, the flaky tests (a retried-and-rescued test is a finding,
-//  AGENTS.md § CI/CD) as checked against the `.xcresult`'s attempts (``FlakyTestReconciliation``, TC-104),
-//  the slow tests and the near-allowance list.
+//  AGENTS.md § CI/CD Pipeline) as checked against the `.xcresult`'s attempts
+//  (``FlakyTestReconciliation``, TC-104), the slow tests and the near-allowance list.
 //  ``TestRunSummaryDestinations`` says where it goes.
 //
 //  WHERE EACH FIGURE COMES FROM. The counts, the Failed table and the expected failures come from the

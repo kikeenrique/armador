@@ -15,7 +15,8 @@ import ReleaseCore
 enum ReleaseConfig {
     static let scheme = env("RELEASE_SCHEME", default: "ExampleApp")
     /// Signing team, from the environment. No default: a team identifier is account-specific and
-    /// must not live in the repo (AGENTS.md § no machine-local or account-specific values). Set it in
+    /// must not live in the repo (AGENTS.md § Working agreements, *No machine-local or
+    /// account-specific values in the repo*). Set it in
     /// the untracked `mise.local.toml`; an archive without it fails loudly rather than signing as
     /// somebody else.
     static let teamID = env("DEVELOPMENT_TEAM", default: "")
