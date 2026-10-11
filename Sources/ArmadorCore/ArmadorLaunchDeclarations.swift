@@ -1,0 +1,41 @@
+//
+//  ArmadorLaunchDeclarations.swift
+//  Tools
+//
+//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//
+
+//  The part of the commands graph that is DECLARED rather than read from the code. Everything here
+//  is checked against the sources on every run: a launch site the scanner cannot read and that is
+//  not listed fails the run, and a listed entry that matches nothing fails it too, so the table can
+//  neither hide a new launch nor outlive an old one.
+//
+
+/// How armador launches programs, where the code alone does not say.
+public enum ArmadorLaunchDeclarations {
+    /// Programs that only dispatch to the tool named by their first argument; the graph draws that
+    /// tool (`xcrun simctl …` is `simctl`).
+    public static let dispatchers: Set<String> = ["xcrun"]
+
+    /// Programs armador runs only as pipe plumbing (`cat <log> | xcsift`, `xcodebuild | tee <log>`);
+    /// left out of the graph like the shell utilities in ``ShellCommandWords/ignored``.
+    public static let plumbing: Set<String> = ["cat", "tee"]
+
+    /// Free functions besides `Shell.run` / `Shell.pipe` that launch the program named by the first
+    /// element of their first argument (`timeoutRun(["git", …], timeout:)`).
+    public static let argvLaunchers: Set<String> = ["timeoutRun"]
+
+    /// The files that implement a launcher with `Process()` themselves. A `Process()` anywhere else
+    /// fails the scan.
+    public static let launcherImplementations: Set<String> = ["Shell.swift", "RemoteTags.swift"]
+
+    /// Launch sites whose executable is not a literal, keyed `<file>: <expression>`, with the tools
+    /// they run. An empty list marks a site that forwards a `Step(executable: "…")` declared — and
+    /// scanned — in another type.
+    public static let nonLiteralSites: [String: [String]] = [
+        // `xcodebuild -version` through the pinned DEVELOPER_DIR's own binary path.
+        "MachineCommand.swift: xcodebuild": ["xcodebuild"],
+        // Runs `SimulatorHostResetPlan.steps`, whose `Step(executable:arguments:)` literals are scanned.
+        "SimRestartCoreCommand.swift: step.executable": []
+    ]
+}

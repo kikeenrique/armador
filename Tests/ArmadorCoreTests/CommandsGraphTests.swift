@@ -1,0 +1,126 @@
+//
+//  CommandsGraphTests.swift
+//  Tools
+//
+//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//
+
+import Testing
+@testable import ArmadorCore
+
+@Suite("CommandsGraph — grouping, diagrams and Mermaid")
+struct CommandsGraphTests {
+    private static let document = """
+    # Commands
+    Intro: mise run build is not a section.
+
+    ## Generate & install
+
+    ```bash
+    tuist generate && mise run build macos
+    armador xcode-pin
+    ```
+
+    ## Build
+
+    ```bash
+    mise run build ios   # the app
+    ## not a heading inside a fence
+    ```
+
+    ## Test lanes
+
+    mise run test-unit and mise run test ios are both here.
+    """
+
+    @Test("a task goes to the section of its index entry, before an earlier mention; the rest to Other")
+    func grouping() {
+        // Given: the index above, its tasks and an unwrapped subcommand.
+        let tasks = ["build", "test", "test-unit", "stray"]
+
+        // When: the groups are read.
+        let groups = CommandsDocumentGroup.groups(in: Self.document, tasks: tasks, subcommands: ["xcode-pin"])
+
+        // Then: `build` belongs to Build despite the chained mention, `test` is not read out of
+        // `test-unit`, the subcommand is placed by its line, and the unmentioned task is Other.
+        #expect(groups == [
+            CommandsDocumentGroup(title: "Generate & install", tasks: [], subcommands: ["xcode-pin"]),
+            CommandsDocumentGroup(title: "Build", tasks: ["build"]),
+            CommandsDocumentGroup(title: "Test lanes", tasks: ["test", "test-unit"]),
+            CommandsDocumentGroup(title: "Other", tasks: ["stray"])
+        ])
+        #expect(groups.map(\.slug) == ["generate-and-install", "build", "test-lanes", "other"])
+    }
+
+    @Test("a diagram follows armador and flows but does not expand another group's task")
+    func diagramSelection() {
+        // Given: two tasks in two sections, one running the other plus an armador subcommand.
+        let tasks = [
+            "build": "#!/usr/bin/env zsh\narmador build \"$@\"\n",
+            "test-unit": "#!/usr/bin/env zsh\nmise run build\narmador build\n"
+        ]
+        let sources = [
+            "Tool.swift": """
+            struct Tool { static let c = CommandConfiguration(commandName: "armador", subcommands: [BuildCommand.self]) }
+            """,
+            "BuildCommand.swift": """
+            struct BuildCommand { static let c = CommandConfiguration(commandName: "build")
+                func run() throws { try Shell.run("tuist", []) } }
+            """
+        ]
+
+        // When: the graph is drawn.
+        let graph = CommandsGraph(taskFiles: tasks, sourceFiles: sources, document: Self.document)
+        let testLanes = graph.diagrams.first { $0.slug == "test-lanes" }
+
+        // Then: the test-lanes diagram reaches tuist through armador, and draws `build` unexpanded.
+        // (The fixture has none of the real declared files, so only their stale declarations may show.)
+        #expect(!graph.problems.contains { !$0.isStaleDeclaration })
+        #expect(testLanes?.edges == [
+            CommandGraphEdge(.task("test-unit"), .task("build")),
+            CommandGraphEdge(.task("test-unit"), .armador("build")),
+            CommandGraphEdge(.armador("build"), .tool("tuist"))
+        ])
+    }
+
+    @Test("a task running a missing subcommand or task is a problem")
+    func taskProblems() {
+        // Given: a task naming a subcommand and a task that do not exist.
+        let tasks = ["lane": "#!/usr/bin/env zsh\narmador nope\nmise run ghost\n"]
+
+        // When: the graph is derived with no armador sources.
+        let graph = CommandsGraph(taskFiles: tasks, sourceFiles: [:], document: Self.document)
+
+        // Then: both are reported against the task.
+        #expect(graph.problems.contains(.unknownArmadorSubcommand(task: "lane", subcommand: "nope")))
+        #expect(graph.problems.contains(.unknownTask(task: "lane", reference: "ghost")))
+    }
+
+    @Test("the Mermaid source is sorted, classed per kind and shaped per kind")
+    func mermaid() {
+        // Given: a small diagram given out of order.
+        let diagram = CommandsGraphDiagram(title: "Build",
+                                           slug: "build",
+                                           nodes: [.tool("tuist"), .flow("AppFlow"), .task("build")],
+                                           edges: [
+                                               CommandGraphEdge(.flow("AppFlow"), .tool("tuist")),
+                                               CommandGraphEdge(.task("build"), .flow("AppFlow"))
+                                           ])
+
+        // When: it is rendered.
+        let lines = diagram.mermaid.split(separator: "\n").map(String.init)
+
+        // Then: nodes and edges come in kind-then-name order, each kind with its class and shape.
+        #expect(lines.contains("flowchart LR"))
+        #expect(Array(lines.suffix(8)) == [
+            "    task_build[\"build\"]",
+            "    flow_AppFlow([\"AppFlow\"])",
+            "    tool_tuist[[\"tuist\"]]",
+            "    class task_build task",
+            "    class flow_AppFlow flow",
+            "    class tool_tuist tool",
+            "    task_build --> flow_AppFlow",
+            "    flow_AppFlow --> tool_tuist"
+        ])
+    }
+}

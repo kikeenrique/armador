@@ -39,6 +39,7 @@ struct Armador: AsyncParsableCommand {
             XcodePinCommand.self,
             MeasuresCommand.self,
             DepsOutdatedCommand.self,
+            CommandsGraphCommand.self,
             VersionCommand.self,
             ArchiveCommand.self,
             ExportCommand.self,

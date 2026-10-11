@@ -1,0 +1,145 @@
+//
+//  ArmadorCommandGraphTests.swift
+//  Tools
+//
+//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//
+
+import Testing
+@testable import ArmadorCore
+
+@Suite("ArmadorCommandGraph — what armador's subcommands run")
+struct ArmadorCommandGraphTests {
+    private static let root = """
+    struct Tool: ParsableCommand {
+        static let configuration = CommandConfiguration(
+            commandName: "armador",
+            subcommands: [BuildCommand.self, ShotCommand.self, RunCommand.self, GroupCommand.self]
+        )
+    }
+    """
+
+    private static func file(_ name: String, _ text: String) -> ArmadorSourceFile {
+        ArmadorSourceFile(path: "Sources/armador/\(name)", text: text)
+    }
+
+    @Test("Shell.run, Shell.pipe and xcrun dispatch are read from literals; comments and strings are not")
+    func launchSites() {
+        // Given: a file launching through every Shell form, with decoys in a comment and a string.
+        let source = Self.file("BuildCommand.swift", """
+        // Shell.run("decoy", [])
+        let note = "Shell.run(\\"decoy\\", [])"
+        let create = ["simctl", "create"]
+        try Shell.pipe("tuist", arguments, into: "xcsift", ["-f", "toon"])
+        try Shell.run("xcrun", ["xcresulttool", "get"], echo: false)
+        try Shell.run("xcrun", create)
+        try Shell.run("xcrun", Plan.arguments(udid: udid))
+        """)
+        let plan = Self.file("Plan.swift", """
+        enum Plan {
+            static func arguments(udid: String) -> [String] {
+                ["log", "show"]
+            }
+        }
+        """)
+
+        // When: the file's launch sites are read.
+        let sites = ArmadorLaunchScanner.sites(in: source, lookup: ["Plan": [plan]])
+
+        // Then: every program is resolved, the dispatched ones to their tool, and nothing is left over.
+        #expect(sites.tools == ["tuist", "xcsift", "xcresulttool", "simctl", "log"])
+        #expect(sites.unresolved.isEmpty)
+    }
+
+    @Test("a non-literal executable is reported unresolved under its expression")
+    func unresolvedSite() {
+        // Given: an executable computed at runtime.
+        let source = Self.file("X.swift", "try Shell.run(step.executable, step.arguments)")
+
+        // When: the file's launch sites are read.
+        let sites = ArmadorLaunchScanner.sites(in: source, lookup: [:])
+
+        // Then: the site is named for a declaration, not silently dropped.
+        #expect(sites.unresolved == ["step.executable"])
+    }
+
+    @Test("subcommands nest through their groups; a flow shared by two subcommands gets its own edges")
+    func graphShape() {
+        // Given: two commands reusing one launching flow, a third reusing a command, and a group.
+        let files = [
+            Self.file("Tool.swift", Self.root),
+            Self.file("BuildCommand.swift", """
+            struct BuildCommand { static let configuration = CommandConfiguration(commandName: "build")
+                func run() throws { try Shell.pipe("tuist", [], into: "xcsift", []) } }
+            """),
+            Self.file("ShotCommand.swift", """
+            struct ShotCommand { static let configuration = CommandConfiguration(commandName: "shot")
+                func run() throws { try AppFlow.go(); try Shell.run("xcrun", ["simctl", "io"]) } }
+            """),
+            Self.file("RunCommand.swift", """
+            struct RunCommand { static let configuration = CommandConfiguration(commandName: "run")
+                func run() throws { try AppFlow.go(); _ = BuildCommand.self } }
+            """),
+            Self.file("AppFlow.swift", "enum AppFlow { static func go() throws { try Shell.run(\"open\", []) } }"),
+            Self.file("GroupCommand.swift", """
+            struct GroupCommand { static let configuration = CommandConfiguration(commandName: "session",
+                subcommands: [StartCommand.self]) }
+            """),
+            Self.file(
+                "StartCommand.swift",
+                "struct StartCommand { static let configuration = CommandConfiguration(commandName: \"start\") }"
+            )
+        ]
+
+        // When: the graph is derived.
+        let graph = ArmadorCommandGraph(files: files)
+
+        // Then: names, groups, the flow and every edge are as the code says.
+        // (The fixture has none of the real declared files, so only their stale declarations may show.)
+        #expect(!graph.problems.contains { !$0.isStaleDeclaration })
+        #expect(Set(graph.subcommands.values) == ["build", "shot", "run", "session start"])
+        #expect(graph.groups == ["session"])
+        #expect(graph.flows == ["AppFlow"])
+        #expect(graph.edges == [
+            CommandGraphEdge(.armador("build"), .tool("tuist")),
+            CommandGraphEdge(.armador("build"), .tool("xcsift")),
+            CommandGraphEdge(.armador("shot"), .flow("AppFlow")),
+            CommandGraphEdge(.armador("shot"), .tool("simctl")),
+            CommandGraphEdge(.armador("run"), .flow("AppFlow")),
+            CommandGraphEdge(.armador("run"), .armador("build")),
+            CommandGraphEdge(.flow("AppFlow"), .tool("open"))
+        ])
+    }
+
+    @Test("an unread Process() and an unresolved site are problems, never silent gaps")
+    func problems() {
+        // Given: a file starting its own Process and one with a computed executable.
+        let files = [
+            Self.file("Rogue.swift", "let process = Process()"),
+            Self.file("Odd.swift", "try Shell.run(name, [])")
+        ]
+
+        // When: the graph is derived.
+        let graph = ArmadorCommandGraph(files: files)
+
+        // Then: both are reported, and so is every declared site the input no longer has.
+        #expect(graph.problems.contains(.unrecognisedProcessLaunch(file: "Rogue.swift")))
+        #expect(graph.problems.contains(.unresolvedLaunch(file: "Odd.swift", expression: "name")))
+        #expect(graph.problems.contains(.staleDeclaration("MachineCommand.swift: xcodebuild")))
+    }
+
+    @Test("the tokenizer reads raw and multi-line strings whole and keeps interpolated names")
+    func tokenizer() {
+        // Given: strings that hold comment markers and quotes, and an interpolation.
+        let quotes = String(repeating: "\"", count: 3)
+        let text = ##"let a = #"// "x""#; "## + "let b = \(quotes)\n/* no */\n\(quotes); " + #"f("\(Shell.self)")"#
+
+        // When: it is tokenized.
+        let tokens = SwiftTokenizer.tokens(in: text)
+
+        // Then: the strings are literals, and the interpolated type name is an identifier.
+        #expect(tokens.contains(.string(#"// "x""#, interpolated: false)))
+        #expect(tokens.contains(.string("\n/* no */\n", interpolated: false)))
+        #expect(tokens.contains(.identifier("Shell")))
+    }
+}

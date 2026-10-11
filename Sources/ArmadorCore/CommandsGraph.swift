@@ -1,0 +1,103 @@
+//
+//  CommandsGraph.swift
+//  Tools
+//
+//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//
+
+//  The whole commands graph, from three inputs read by `armador commands-graph`: the mise task
+//  files, armador's Swift sources and the commands index. Pure — no file system — so every part is
+//  testable from strings. One diagram per `CommandsDocumentGroup`: the group's tasks and armador
+//  subcommands, what they run, and — followed through armador subcommands and flows — everything
+//  those run in turn. A task of another group that a task runs is drawn but not expanded; its own
+//  diagram shows what it runs.
+//
+
+/// The commands graph of the repository, split into one diagram per section of the commands index.
+public struct CommandsGraph: Sendable {
+    /// Every task, scanned, sorted by name.
+    public let tasks: [MiseTaskShim]
+    /// armador's subcommands and what they run.
+    public let armador: ArmadorCommandGraph
+    /// The groups the diagrams follow.
+    public let groups: [CommandsDocumentGroup]
+    /// One diagram per group, in group order.
+    public let diagrams: [CommandsGraphDiagram]
+    /// Why the graph is incomplete or a task is wrong; empty when all is well.
+    public let problems: [CommandsGraphError]
+
+    /// Every edge of the graph: tasks' and armador's.
+    public let edges: Set<CommandGraphEdge>
+
+    /// The tasks whose body was not read (not a shell script).
+    public var unscannedTasks: [MiseTaskShim] {
+        tasks.filter { !$0.scanned }
+    }
+
+    /// Derive the graph. `taskFiles` maps a task name to its file's text, `sourceFiles` an armador
+    /// source file's path to its text, and `document` is the commands index.
+    public init(taskFiles: [String: String], sourceFiles: [String: String], document: String) {
+        let sources = sourceFiles.keys.sorted().map { path in
+            ArmadorSourceFile(path: path, text: sourceFiles[path] ?? "")
+        }
+        armador = ArmadorCommandGraph(files: sources)
+        let armadorGroups = armador.groups
+        tasks = taskFiles.keys.sorted().map { name in
+            MiseTaskScanner.scan(name: name, text: taskFiles[name] ?? "", armadorGroups: armadorGroups)
+        }
+        problems = armador.problems + Self.taskProblems(tasks, armador: armador)
+        edges = armador.edges.union(tasks.flatMap { task in
+            task.invocations.map { CommandGraphEdge(.task(task.name), $0) }
+        })
+        let adjacency = Dictionary(grouping: edges, by: \.from)
+        // A subcommand some task runs is drawn through that task; only the ones no task reaches
+        // (`armador xcode-pin`, `armador sim-ensure`) need a place of their own.
+        let wrapped = Set(Self.reachable(from: tasks.map { .task($0.name) }, adjacency: adjacency).nodes)
+        let unwrapped = armador.subcommands.values.filter { !wrapped.contains(.armador($0)) }
+        groups = CommandsDocumentGroup.groups(in: document, tasks: tasks.map(\.name), subcommands: unwrapped)
+        diagrams = groups.map { group in
+            let roots = group.tasks.map(CommandGraphNode.task) + group.subcommands.map(CommandGraphNode.armador)
+            let selected = Self.reachable(from: roots, adjacency: adjacency)
+            return CommandsGraphDiagram(title: group.title, slug: group.slug, nodes: selected.nodes, edges: selected.edges)
+        }
+    }
+
+    /// Tasks that run an armador subcommand that does not exist, or a task that has no file.
+    static func taskProblems(_ tasks: [MiseTaskShim], armador: ArmadorCommandGraph) -> [CommandsGraphError] {
+        let names = Set(tasks.map(\.name))
+        let subcommands = Set(armador.subcommands.values)
+        return tasks.flatMap { task in
+            task.invocations.compactMap { node -> CommandsGraphError? in
+                switch node.kind {
+                case .armador where !subcommands.contains(node.name):
+                    .unknownArmadorSubcommand(task: task.name, subcommand: node.name)
+                case .task where !names.contains(node.name):
+                    .unknownTask(task: task.name, reference: node.name)
+                default:
+                    nil
+                }
+            }
+        }
+    }
+
+    /// The roots, everything they run, and onward through armador subcommands and flows only.
+    static func reachable(from roots: [CommandGraphNode], adjacency: [CommandGraphNode: [CommandGraphEdge]])
+        -> (nodes: [CommandGraphNode], edges: [CommandGraphEdge]) {
+        var nodes = Set(roots)
+        var expanded = Set(roots)
+        var edges: Set<CommandGraphEdge> = []
+        var pending = roots
+        while let node = pending.popLast() {
+            for edge in adjacency[node] ?? [] {
+                edges.insert(edge)
+                nodes.insert(edge.to)
+                let expands = edge.to.kind == .armador || edge.to.kind == .flow
+                if expands, !expanded.contains(edge.to) {
+                    expanded.insert(edge.to)
+                    pending.append(edge.to)
+                }
+            }
+        }
+        return (Array(nodes), Array(edges))
+    }
+}
