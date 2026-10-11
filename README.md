@@ -62,7 +62,7 @@ shipowner who fits out a ship and sends it off. The package directs Apple's mach
   sequence — the hand-run reset that no lane calls), `DeveloperDirectory` (the REQUIRED `DEVELOPER_DIR` preamble),
   `XcodeInstallations` (the locator that DERIVES it from the `XCODE_VERSION` pin) and `EnvLocalPin`
   (the minimal, idempotent `.env.local` rewrite that stores the result).
-  Reads the mise `[env]` single source of truth (DEST_* / SIM_* / *_BUNDLE_ID).
+  Reads the mise `[env]` single source of truth (`DEST_*` / `SIM_*` / `*_BUNDLE_ID`).
 - **`armador`** — the `swift-argument-parser` executable: `build <platform> [scheme]`,
   `test <platform> [scheme] [--label L] [xcodebuild args…]`,
   `snapshot-record <Module> [--visionos|--macos]` (record missing refs on that slice — ADR-0019 T3.6:
