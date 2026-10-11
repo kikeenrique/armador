@@ -40,6 +40,7 @@ struct Armador: AsyncParsableCommand {
             MeasuresCommand.self,
             DepsOutdatedCommand.self,
             CommandsGraphCommand.self,
+            TestMatrixCommand.self,
             VersionCommand.self,
             ArchiveCommand.self,
             ExportCommand.self,
