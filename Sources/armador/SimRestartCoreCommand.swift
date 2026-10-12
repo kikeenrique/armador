@@ -34,7 +34,7 @@ import Foundation
 import Logging
 import ReleaseCore
 
-struct SimRestartCoreCommand: ParsableCommand {
+struct SimRestartCoreCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "sim-restart-core",
         abstract: "Restart the host CoreSimulator world (shutdown all + stop the service; quits no GUI)."
@@ -44,20 +44,17 @@ struct SimRestartCoreCommand: ParsableCommand {
             help: "Seconds to wait after the last step, before the next simctl call respawns the service.")
     var settle: Double = 3
 
-    func run() throws {
+    func run() async throws {
         // CoreSimulatorService is host-wide, but the `xcrun simctl shutdown all` that precedes the
         // kills is not: it shuts down the devices of whichever Xcode issues it. The branch's pin is
         // read here too, so the world that comes back up is the world the suite boots into.
         _ = try ToolchainEnvironment.resolve()
         let plan = SimulatorHostResetPlan(settleSeconds: settle)
         for step in plan.steps {
-            let result = Result {
-                try Shell.run(step.executable, step.arguments, echo: false)
-            }
-            switch result {
-            case .success:
+            do {
+                try await Shell.run(step.executable, step.arguments, echo: false)
                 ArmadorLog.output.info("✓ \(step.executable) \(step.arguments.joined(separator: " ")) — \(step.purpose)")
-            case let .failure(error):
+            } catch {
                 guard step.tolerateFailure else {
                     throw error
                 }
@@ -66,7 +63,7 @@ struct SimRestartCoreCommand: ParsableCommand {
             }
         }
         if plan.settleSeconds > 0 {
-            Thread.sleep(forTimeInterval: plan.settleSeconds)
+            try await Task.sleep(for: .seconds(plan.settleSeconds))
         }
         ArmadorLog.output.info("✓ CoreSimulator world restarted (next simctl call respawns the service)")
     }

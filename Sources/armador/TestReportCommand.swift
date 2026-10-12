@@ -26,7 +26,7 @@ import Foundation
 import Logging
 import ReleaseCore
 
-struct TestReportCommand: ParsableCommand {
+struct TestReportCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "test-report",
         abstract: "Render one Markdown report over a test session's run records (build/TestReport.md).",
@@ -69,9 +69,9 @@ struct TestReportCommand: ParsableCommand {
         }
     }
 
-    func run() throws {
+    func run() async throws {
         if post {
-            postComment()
+            await postComment()
             return
         }
         let layout = ReleaseLayout.fromEnvironment()

@@ -24,17 +24,17 @@ enum XcresultTestSpanPass {
     static let timeoutSeconds: TimeInterval = 30
 
     /// The tests' span in seconds, or `nil` when the bundle gave none.
-    static func read(bundle: URL) -> TimeInterval? {
+    static func read(bundle: URL) async -> TimeInterval? {
         #if canImport(Darwin)
             guard FileManager.default.fileExists(atPath: bundle.path) else {
                 return nil
             }
-            guard let json = try? Shell.run("xcrun",
-                                            XcresultTestSpan.xcrunArguments(bundle: bundle),
-                                            echo: false,
-                                            stream: false,
-                                            mergeStandardError: false,
-                                            timeout: timeoutSeconds) else {
+            guard let json = try? await Shell.run("xcrun",
+                                                  XcresultTestSpan.xcrunArguments(bundle: bundle),
+                                                  echo: false,
+                                                  stream: false,
+                                                  mergeStandardError: false,
+                                                  timeout: timeoutSeconds) else {
                 return nil
             }
             return XcresultTestSpan.seconds(fromActionLogJSON: Data(json.utf8))

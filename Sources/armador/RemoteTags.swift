@@ -8,62 +8,41 @@
 //  Network/process machinery for `armador deps-outdated` (ADR-0022, from the deps-outdated script):
 //  a timeout-guarded command runner and a concurrent, per-URL-cached `git ls-remote` tag fetcher.
 //  Kept in the executable target (impure — spawns processes, hits the network); the pure tag/semver
-//  parsing lives in `ArmadorCore` (`Semver`). Not routed through `ReleaseCore.Shell` because these
-//  need a hard per-call timeout and must swallow failures to "?" rather than throw.
+//  parsing lives in `ArmadorCore` (`Semver`). The runner is `ReleaseCore.Shell` with a bound, and it
+//  swallows every failure to `nil` ("?" in the report) rather than throwing (TC-155: it launched its
+//  own `Process` before).
 //
 
 import ArmadorCore
 import Foundation
+import ReleaseCore
 
-/// Run a command, capturing stdout; returns nil on timeout or non-zero exit (so a flaky remote
-/// degrades to "?" instead of failing the report).
-func timeoutRun(_ arguments: [String], timeout: TimeInterval) -> String? {
-    let process = Process()
-    process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
-    process.arguments = arguments
-    let stdout = Pipe()
-    process.standardOutput = stdout
-    process.standardError = Pipe() // swallow noise
+/// Run a command, capturing stdout; returns nil on timeout, a failed launch or a non-zero exit (so a
+/// flaky remote degrades to "?" instead of failing the report). The command's stderr passes through to
+/// this process's stderr, so a remote that fails says why beside its "?".
+func timeoutRun(_ arguments: [String], timeout: TimeInterval) async -> String? {
+    guard let program = arguments.first else {
+        return nil
+    }
     // GIT_TERMINAL_PROMPT=0 so a private/renamed repo can never hang on a credential prompt.
-    var environment = ProcessInfo.processInfo.environment
-    environment["GIT_TERMINAL_PROMPT"] = "0"
-    process.environment = environment
-
-    let done = DispatchSemaphore(value: 0)
-    process.terminationHandler = { _ in done.signal() }
-    do {
-        try process.run()
-    } catch {
-        return nil
-    }
-    // Drain stdout on a background thread so a large output can't deadlock the pipe.
-    let collector = DrainedData()
-    let reader = Thread { collector.data = stdout.fileHandleForReading.readDataToEndOfFile() }
-    reader.start()
-    if done.wait(timeout: .now() + timeout) == .timedOut {
-        process.terminate()
-        _ = done.wait(timeout: .now() + 2)
-        return nil
-    }
-    while !reader.isFinished {
-        usleep(10000)
-    }
-    guard process.terminationStatus == 0 else {
-        return nil
-    }
-    return String(data: collector.data, encoding: .utf8)
+    return try? await Shell.run(program,
+                                Array(arguments.dropFirst()),
+                                environment: ["GIT_TERMINAL_PROMPT": "0"],
+                                echo: false,
+                                stream: false,
+                                mergeStandardError: false,
+                                timeout: timeout)
 }
 
 /// Concurrent, per-URL-cached latest-tag lookups. Prefetch resolves ~20 remotes in ~1 round-trip.
-final class RemoteTags: @unchecked Sendable {
+actor RemoteTags {
     private var cache: [String: [Semver]] = [:]
-    private let lock = NSLock()
 
-    private static func fetch(_ url: String) -> [Semver] {
+    private static func fetch(_ url: String) async -> [Semver] {
         // ls-remote is occasionally flaky under ~15 concurrent spawns — one retry settles it.
-        var output = timeoutRun(["git", "ls-remote", "--tags", url], timeout: 12)
+        var output = await timeoutRun(["git", "ls-remote", "--tags", url], timeout: 12)
         if output == nil {
-            output = timeoutRun(["git", "ls-remote", "--tags", url], timeout: 12)
+            output = await timeoutRun(["git", "ls-remote", "--tags", url], timeout: 12)
         }
         guard let output else {
             return []
@@ -71,22 +50,28 @@ final class RemoteTags: @unchecked Sendable {
         return Semver.tagNames(fromLsRemote: output).compactMap(Semver.init(tag:))
     }
 
-    /// Prefetch every URL concurrently so N remotes cost ~1 round-trip, not N.
-    func prefetch(_ urls: [String]) {
-        let unique = Array(Set(urls))
-        DispatchQueue.concurrentPerform(iterations: unique.count) { index in
-            let tags = Self.fetch(unique[index])
-            self.lock.lock()
-            self.cache[unique[index]] = tags
-            self.lock.unlock()
+    /// Prefetch every URL concurrently so N remotes cost ~1 round-trip, not N — at most one lookup per
+    /// processor at a time, the width `DispatchQueue.concurrentPerform` gave the lookups before TC-155.
+    func prefetch(_ urls: [String]) async {
+        var pending = Array(Set(urls))
+        let width = max(1, ProcessInfo.processInfo.activeProcessorCount)
+        await withTaskGroup(of: (String, [Semver]).self) { group in
+            for _ in 0 ..< min(width, pending.count) {
+                let url = pending.removeLast()
+                group.addTask { await (url, Self.fetch(url)) }
+            }
+            for await (url, tags) in group {
+                cache[url] = tags
+                if let next = pending.popLast() {
+                    group.addTask { await (next, Self.fetch(next)) }
+                }
+            }
         }
     }
 
-    func latest(_ url: String) -> Semver? {
-        lock.lock()
-        defer { lock.unlock() }
+    func latest(_ url: String) async -> Semver? {
         if cache[url] == nil {
-            cache[url] = Self.fetch(url)
+            cache[url] = await Self.fetch(url)
         }
         return cache[url]?.max()
     }

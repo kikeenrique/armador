@@ -27,17 +27,17 @@ enum XcresultTestCasesPass {
     static let timeoutSeconds: TimeInterval = 30
 
     /// Every test case in the bundle, or `nil` when the bundle gave none.
-    static func read(bundle: URL) -> XcresultTestCases? {
+    static func read(bundle: URL) async -> XcresultTestCases? {
         #if canImport(Darwin)
             guard FileManager.default.fileExists(atPath: bundle.path) else {
                 return nil
             }
-            guard let json = try? Shell.run("xcrun",
-                                            XcresultTestCases.xcrunArguments(bundle: bundle),
-                                            echo: false,
-                                            stream: false,
-                                            mergeStandardError: false,
-                                            timeout: timeoutSeconds) else {
+            guard let json = try? await Shell.run("xcrun",
+                                                  XcresultTestCases.xcrunArguments(bundle: bundle),
+                                                  echo: false,
+                                                  stream: false,
+                                                  mergeStandardError: false,
+                                                  timeout: timeoutSeconds) else {
                 return nil
             }
             return XcresultTestCases(testsJSON: Data(json.utf8))

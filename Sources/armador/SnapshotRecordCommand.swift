@@ -31,7 +31,7 @@ import Foundation
 import Logging
 import ReleaseCore
 
-struct SnapshotRecordCommand: ParsableCommand {
+struct SnapshotRecordCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "snapshot-record",
         abstract: "Record only MISSING snapshot refs for a module, report what changed, then verify."
@@ -83,7 +83,7 @@ struct SnapshotRecordCommand: ParsableCommand {
         }
     }
 
-    func run() throws {
+    func run() async throws {
         let plan = SnapshotRecordPlan(module: module, suite: suite)
         let layout = ReleaseLayout.fromEnvironment()
         let testsDir = layout.root.appendingPathComponent(plan.testsDirectory)
@@ -108,7 +108,7 @@ struct SnapshotRecordCommand: ParsableCommand {
         // the call: `TestCommand` owns the translation into swift-snapshot-testing's own
         // `TEST_RUNNER_`-prefixed variable (see `TestProcessVariables`), so there is exactly one place
         // that knows the library's variable name and exactly one place that scopes it to a run.
-        try? TestCommand.parse([
+        try? await TestCommand.parse([
             platform.rawValue,
             Self.scheme,
             "--label",
@@ -122,7 +122,7 @@ struct SnapshotRecordCommand: ParsableCommand {
         .run()
 
         ArmadorLog.output.info("\n▶︎ References changed by the record pass:")
-        let changed = try Shell.run("git", ["status", "--porcelain", "--", plan.snapshotsDirectory], echo: false)
+        let changed = try await Shell.run("git", ["status", "--porcelain", "--", plan.snapshotsDirectory], echo: false)
             .trimmingCharacters(in: .whitespacesAndNewlines)
         ArmadorLog.output.info(
             "\(changed.isEmpty ? "   (none — every reference already existed, or the run matched no tests)" : changed)"
@@ -134,7 +134,7 @@ struct SnapshotRecordCommand: ParsableCommand {
         // record variables when the flag is absent, so this pass could not inherit the record pass's
         // mode either way — the explicit `never` is what makes the pass strict rather than merely clean.
         ArmadorLog.output.info("\n▶︎ Verifying (record=never) — new references must reproduce deterministically…")
-        try TestCommand.parse([
+        try await TestCommand.parse([
             platform.rawValue,
             Self.scheme,
             "--label",

@@ -7,7 +7,7 @@
 
 import Foundation
 
-/// What finished first while the async `Shell.run` reads a child's output under a bound: the read
+/// What finished first while `Shell.run` reads a child's output under a bound: the read
 /// (with everything it captured), the deadline, or the deadline's timer being cancelled because the
 /// read had already ended.
 enum ShellReadEvent: Sendable {

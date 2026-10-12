@@ -31,15 +31,15 @@ import ReleaseCore
 #if os(macOS)
     extension SimGrantMicrophoneCommand {
         /// The whole macOS 27 path, entered when the legacy database is missing.
-        func grantInProtectedContainer(legacyDisplay: String) throws {
+        func grantInProtectedContainer(legacyDisplay: String) async throws {
             ArmadorLog.output.info("""
             · \(legacyDisplay) does not exist (the macOS 27 layout). Looking in \(ProtectedTCCDatabasePlan.containerBase) \
             through password-free sudo — TC-123's CI fix, on TCC's undocumented on-disk layout
             """)
-            let userDatabase = try resolveContainerDatabase(legacyDisplay: legacyDisplay)
+            let userDatabase = try await resolveContainerDatabase(legacyDisplay: legacyDisplay)
             ArmadorLog.output.info("· per-user privacy database: \(userDatabase)")
 
-            let microphone = try readSudo(databasePath: userDatabase, statement: MicrophoneGrantPlan.readStatement)
+            let microphone = try await readSudo(databasePath: userDatabase, statement: MicrophoneGrantPlan.readStatement)
             ArmadorLog.output.info("· \(MicrophoneGrantPlan.client) microphone: \(microphone.summary)")
 
             guard MicrophoneGrantPlan.decision(for: microphone) == .grant else {
@@ -60,20 +60,20 @@ import ReleaseCore
             }
 
             ArmadorLog.output.info("→ \(ProtectedTCCDatabasePlan.displayCommand(microphoneWrite))")
-            try runSudo(microphoneWrite, display: userDatabase, action: "write to")
-            let after = try readSudo(databasePath: userDatabase, statement: MicrophoneGrantPlan.readStatement)
+            try await runSudo(microphoneWrite, display: userDatabase, action: "write to")
+            let after = try await readSudo(databasePath: userDatabase, statement: MicrophoneGrantPlan.readStatement)
             guard after == .allowed else {
                 throw MicrophoneGrantError.verificationFailed(state: after)
             }
             ArmadorLog.output.info("✓ microphone allowed for \(MicrophoneGrantPlan.client) (read back)")
-            try restartTCCD()
+            try await restartTCCD()
         }
 
         /// Find the per-user database in the container; when several, keep the one `tccd` has open.
-        func resolveContainerDatabase(legacyDisplay: String) throws -> String {
+        func resolveContainerDatabase(legacyDisplay: String) async throws -> String {
             let findOutput: String
             do {
-                findOutput = try runSudoRaw(ProtectedTCCDatabasePlan.findArguments, timeout: 60)
+                findOutput = try await runSudoRaw(ProtectedTCCDatabasePlan.findArguments, timeout: 60)
             } catch let error as CommandError {
                 // `find` exits non-zero when one folder could not be read, yet may still have printed the
                 // database; only a run that printed none is a failure.
@@ -90,7 +90,7 @@ import ReleaseCore
             if candidates.count > 1 {
                 let lsofOutput: String
                 do {
-                    lsofOutput = try runSudoRaw(ProtectedTCCDatabasePlan.lsofArguments, timeout: 60)
+                    lsofOutput = try await runSudoRaw(ProtectedTCCDatabasePlan.lsofArguments, timeout: 60)
                 } catch let error as CommandError {
                     // `lsof` exits 1 when one of its lookups fails, with the open files still printed.
                     lsofOutput = error.output
@@ -110,13 +110,13 @@ import ReleaseCore
         }
 
         /// Read one `auth_value` row through `sudo -n sqlite3 -readonly`.
-        func readSudo(databasePath: String, statement: String) throws -> MicrophoneGrantState {
+        func readSudo(databasePath: String, statement: String) async throws -> MicrophoneGrantState {
             let arguments = ProtectedTCCDatabasePlan.sqliteArguments(
                 databasePath: databasePath,
                 statement: statement,
                 readOnly: true
             )
-            let output = try runSudo(arguments, display: databasePath, action: "read")
+            let output = try await runSudo(arguments, display: databasePath, action: "read")
             return try MicrophoneGrantPlan.state(fromReadOutput: output)
         }
 
@@ -124,9 +124,9 @@ import ReleaseCore
         /// ``MicrophoneGrantError/passwordFreeSudoRequired(command:)``, any other failure
         /// ``MicrophoneGrantError/databaseNotAccessible(path:action:sqliteOutput:)``.
         @discardableResult
-        func runSudo(_ arguments: [String], display: String, action: String) throws -> String {
+        func runSudo(_ arguments: [String], display: String, action: String) async throws -> String {
             do {
-                return try runSudoRaw(arguments, timeout: 30)
+                return try await runSudoRaw(arguments, timeout: 30)
             } catch let error as CommandError {
                 throw MicrophoneGrantError.databaseNotAccessible(path: display, action: action, sqliteOutput: error.output)
             }
@@ -136,9 +136,9 @@ import ReleaseCore
         /// ``MicrophoneGrantError/passwordFreeSudoRequired(command:)``; other failures rethrow the
         /// `CommandError` for the caller to read.
         @discardableResult
-        func runSudoRaw(_ arguments: [String], timeout: TimeInterval) throws -> String {
+        func runSudoRaw(_ arguments: [String], timeout: TimeInterval) async throws -> String {
             do {
-                return try Shell.run("sudo", arguments, echo: false, stream: false, timeout: timeout)
+                return try await Shell.run("sudo", arguments, echo: false, stream: false, timeout: timeout)
             } catch let error as CommandError {
                 if ProtectedTCCDatabasePlan.isPasswordRefusal(error.output) {
                     throw MicrophoneGrantError.passwordFreeSudoRequired(
@@ -151,14 +151,14 @@ import ReleaseCore
 
         /// Stop every `tccd` so launchd relaunches it and it reads the row just written: a running
         /// `tccd` may answer from what it loaded before. None running is fine — launchd starts it on demand.
-        func restartTCCD() throws {
+        func restartTCCD() async throws {
             let arguments = ProtectedTCCDatabasePlan.killTCCDArguments
             ArmadorLog.output.info("""
             → \(ProtectedTCCDatabasePlan.displayCommand(arguments)) — so tccd reloads the row it may have cached \
             (launchd relaunches it on demand)
             """)
             do {
-                try runSudoRaw(arguments, timeout: 30)
+                try await runSudoRaw(arguments, timeout: 30)
                 ArmadorLog.output.info("✓ tccd stopped; launchd relaunches it on the next request")
             } catch let error as CommandError {
                 guard ProtectedTCCDatabasePlan.isNoMatchingProcesses(error.output) else {

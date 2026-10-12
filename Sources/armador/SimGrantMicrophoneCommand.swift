@@ -28,7 +28,7 @@ import Foundation
 import Logging
 import ReleaseCore
 
-struct SimGrantMicrophoneCommand: ParsableCommand {
+struct SimGrantMicrophoneCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "sim-grant-microphone",
         abstract: "Allow the simulator's microphone access in the user's privacy database (dry run unless --apply)."
@@ -38,7 +38,7 @@ struct SimGrantMicrophoneCommand: ParsableCommand {
           help: "Write the grant. Without it the command only reads and prints what it would run.")
     var apply = false
 
-    func run() throws {
+    func run() async throws {
         #if os(macOS)
             let databasePath = FileManager.default
                 .homeDirectoryForCurrentUser
@@ -50,14 +50,14 @@ struct SimGrantMicrophoneCommand: ParsableCommand {
             case .present:
                 break
             case .missing:
-                try grantInProtectedContainer(legacyDisplay: display)
+                try await grantInProtectedContainer(legacyDisplay: display)
                 return
             case let .protected(code):
                 let reason = String(cString: strerror(code))
                 ArmadorLog.output.info("· \(display) may exist but macOS refuses to show it (\(reason)); trying sqlite3")
             }
 
-            let state = try readState(databasePath: databasePath, display: display)
+            let state = try await readState(databasePath: databasePath, display: display)
             ArmadorLog.output.info("· \(MicrophoneGrantPlan.client) microphone in \(display): \(state.summary)")
 
             switch MicrophoneGrantPlan.decision(for: state) {
@@ -71,14 +71,14 @@ struct SimGrantMicrophoneCommand: ParsableCommand {
                     return
                 }
                 ArmadorLog.output.info("→ writing the grant: \(statement)")
-                try runSQLite(
+                try await runSQLite(
                     databasePath: databasePath,
                     display: display,
                     statement: statement,
                     readOnly: false,
                     action: "write to"
                 )
-                let after = try readState(databasePath: databasePath, display: display)
+                let after = try await readState(databasePath: databasePath, display: display)
                 guard after == .allowed else {
                     throw MicrophoneGrantError.verificationFailed(state: after)
                 }
@@ -97,8 +97,8 @@ struct SimGrantMicrophoneCommand: ParsableCommand {
             return MicrophoneGrantDatabaseStatus(accessErrno: result == 0 ? 0 : errno)
         }
 
-        private func readState(databasePath: String, display: String) throws -> MicrophoneGrantState {
-            let output = try runSQLite(
+        private func readState(databasePath: String, display: String) async throws -> MicrophoneGrantState {
+            let output = try await runSQLite(
                 databasePath: databasePath,
                 display: display,
                 statement: MicrophoneGrantPlan.readStatement,
@@ -113,14 +113,14 @@ struct SimGrantMicrophoneCommand: ParsableCommand {
                                display: String,
                                statement: String,
                                readOnly: Bool,
-                               action: String) throws -> String {
+                               action: String) async throws -> String {
             do {
                 let arguments = MicrophoneGrantPlan.sqliteArguments(
                     databasePath: databasePath,
                     statement: statement,
                     readOnly: readOnly
                 )
-                return try Shell.run("sqlite3", arguments, echo: false, stream: false, timeout: 30)
+                return try await Shell.run("sqlite3", arguments, echo: false, stream: false, timeout: 30)
             } catch let error as CommandError {
                 throw MicrophoneGrantError.databaseNotAccessible(path: display, action: action, sqliteOutput: error.output)
             }

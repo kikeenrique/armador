@@ -17,7 +17,7 @@ import Foundation
 import Logging
 import ReleaseCore
 
-struct AXQueryCommand: ParsableCommand {
+struct AXQueryCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "axquery",
         abstract: "Query the booted sim's accessibility tree by label → tap coordinates (TSV)."
@@ -29,8 +29,8 @@ struct AXQueryCommand: ParsableCommand {
     @Argument(help: "Case-insensitive AXLabel substring to filter by (default: all labelled elements).")
     var label: String = ""
 
-    func run() throws {
-        let json = try Shell.run("axe", ["describe-ui", "--udid", udid], echo: false, stream: false)
+    func run() async throws {
+        let json = try await Shell.run("axe", ["describe-ui", "--udid", udid], echo: false, stream: false)
         let matches = try AXTree.matches(inDescribeUIJSON: Data(json.utf8), labelContains: label)
         // The TSV is DATA — pasted into `axe tap`, cut by a script — so it stays a raw `print`: a
         // timestamp column would break every consumer. Only the diagnostic below goes through the logger.

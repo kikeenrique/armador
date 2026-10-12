@@ -16,7 +16,7 @@ import Foundation
 import Logging
 import ReleaseCore
 
-struct ExportCommand: ParsableCommand {
+struct ExportCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "export",
         abstract: "Export a platform's archive for a distribution type (app-store | ad-hoc | development | developer-id)."
@@ -28,7 +28,7 @@ struct ExportCommand: ParsableCommand {
     @Argument(help: "Distribution type: app-store | ad-hoc | development | developer-id.")
     var type: DistributionType
 
-    func run() throws {
+    func run() async throws {
         guard type.supports(platform) else {
             throw ValidationError(
                 "\(type.rawValue) is not available for \(platform.rawValue) (see ADR-0020 platform × type matrix)."
@@ -65,7 +65,7 @@ struct ExportCommand: ParsableCommand {
         let exportDir = layout.exportDir(platform, type)
         try? fileManager.removeItem(at: exportDir)
 
-        try Shell.run("xcodebuild", [
+        try await Shell.run("xcodebuild", [
             "-exportArchive",
             "-archivePath", archiveURL.path,
             "-exportPath", exportDir.path,

@@ -20,19 +20,19 @@ enum XcsiftSummaryPass {
     /// printed anything — xcsift would only print a usage error) or the output is not a document.
     ///
     /// Never throws: xcsift exiting non-zero still leaves its stdout in the error, and that is read too.
-    static func read(rawLog: URL, arguments: [String]) -> XcsiftTestReport? {
+    static func read(rawLog: URL, arguments: [String]) async -> XcsiftTestReport? {
         let size = (try? FileManager.default.attributesOfItem(atPath: rawLog.path)[.size] as? Int) ?? 0
         guard size > 0 else {
             return nil
         }
         let output: String
         do {
-            output = try Shell.run("xcsift",
-                                   arguments,
-                                   echo: false,
-                                   stream: false,
-                                   mergeStandardError: false,
-                                   input: rawLog)
+            output = try await Shell.run("xcsift",
+                                         arguments,
+                                         echo: false,
+                                         stream: false,
+                                         mergeStandardError: false,
+                                         input: rawLog)
         } catch let error as CommandError {
             output = error.output
         } catch {

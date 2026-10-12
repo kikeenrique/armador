@@ -8,7 +8,7 @@
 //  The translation between `Shell`'s contract and swift-subprocess (TC-155): how a program name, an
 //  environment and an exit status are spelled there, how a child's output is read to its end, and how
 //  a child that could not be launched becomes the `CommandError` callers already handle. Shared by the
-//  async `Shell.run` and `Shell.pipe`; internal, not API.
+//  `Shell.run` and `Shell.pipe`; internal, not API.
 //
 
 import Foundation
@@ -21,8 +21,8 @@ import Subprocess
 
 extension Shell {
     /// The SIGTERM-then-SIGKILL sequence a bounded command is stopped with: SIGTERM to the launched
-    /// process only (not its process group), SIGKILL if it is still alive 5 s later — the sync `run`'s
-    /// `stop(_:after:)` semantics, kept exactly (owner decision, TC-155).
+    /// process only (not its process group), SIGKILL if it is still alive 5 s later — the semantics of
+    /// the `Process`-based `run` this replaced, kept exactly (owner decision, TC-155).
     static let boundedStop: [TeardownStep] = [.gracefulShutDown(allowedDurationToNextStep: .seconds(5))]
 
     /// A bare name is looked up on the child environment's `PATH`, as `/usr/bin/env` did; anything with
@@ -57,8 +57,8 @@ extension Shell {
     }
 
     /// The number `CommandError.exitCode` carries: the exit code, or the signal number for a child
-    /// a signal ended — what Foundation's `Process.terminationStatus` reported, which the sync `run`
-    /// passed through.
+    /// a signal ended — what Foundation's `Process.terminationStatus` reported, which callers read
+    /// before TC-155.
     static func exitCode(of status: TerminationStatus) -> Int32 {
         switch status {
         case let .exited(code):
@@ -68,8 +68,8 @@ extension Shell {
         }
     }
 
-    /// The exit status a POSIX shell (and `/usr/bin/env`, which the sync `Shell` launched every child
-    /// through) gives a command it could not start: 127 when there is no such program, 126 when it is
+    /// The exit status a POSIX shell (and `/usr/bin/env`, which `Shell` launched every child through
+    /// before TC-155) gives a command it could not start: 127 when there is no such program, 126 when it is
     /// there but cannot be run. `nil` for an error that is not a launch failure.
     static func launchFailureExitCode(_ error: SubprocessError) -> Int32? {
         if error.code == .executableNotFound || error.underlyingError == .noSuchFileOrDirectory {
@@ -82,7 +82,7 @@ extension Shell {
     /// chunk to this process's stderr as it arrives. swift-subprocess ends the sequence at end-of-file,
     /// or — once the child has exited — after draining what the pipe still holds, so a grandchild that
     /// inherited the pipe cannot hold the read open. A read error ends the capture with what was read
-    /// so far, as `PipeReader` did.
+    /// so far, as the pipe reader of the `Process`-based `Shell` did (TC-153).
     static func readToEnd(_ output: SubprocessOutputSequence, echoesToStandardError: Bool) async -> Data {
         var data = Data()
         do {

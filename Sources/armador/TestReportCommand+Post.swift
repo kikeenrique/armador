@@ -36,18 +36,18 @@ extension TestReportCommand {
                 try input.write(to: file, options: .atomic)
                 inputFile = file
             }
-            let output = try Shell.run("gh",
-                                       arguments,
-                                       stream: false,
-                                       mergeStandardError: false,
-                                       input: inputFile,
-                                       timeout: CICommentPoster.perCallTimeout)
+            let output = try await Shell.run("gh",
+                                             arguments,
+                                             stream: false,
+                                             mergeStandardError: false,
+                                             input: inputFile,
+                                             timeout: CICommentPoster.perCallTimeout)
             return Data(output.utf8)
         }
     }
 
     /// Posts this job's section; logs what happened and never throws.
-    func postComment() {
+    func postComment() async {
         let environment = ProcessInfo.processInfo.environment
         guard environment["GITHUB_ACTIONS"] == "true" else {
             ArmadorLog.diagnostics
@@ -77,9 +77,9 @@ extension TestReportCommand {
                                          now: Date(),
                                          client: GitHubCLIClient(repository: context.repository,
                                                                  runner: Self.gh(buildDir: layout.buildDir))) {
-                Thread.sleep(forTimeInterval: $0)
+                try? await Task.sleep(for: .seconds($0))
             }
-            let report = try poster.post()
+            let report = try await poster.post()
             for warning in report.warnings {
                 ArmadorLog.diagnostics.warning("⚠︎ test report: \(warning)")
             }

@@ -22,7 +22,7 @@ import Foundation
 import Logging
 import ReleaseCore
 
-struct ReleaseAllCommand: ParsableCommand {
+struct ReleaseAllCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "release-all",
         abstract: "Coordinated multi-platform release: archive + export + validate + retain (all but upload)."
@@ -63,7 +63,7 @@ struct ReleaseAllCommand: ParsableCommand {
         }
     }
 
-    func run() throws {
+    func run() async throws {
         let targets = try Self.parsePlatforms(platforms)
         // Resolve ONCE so every platform archives under the SAME build number — that shared build is what
         // makes this one coordinated release (one tag, one GitHub Release) instead of three separate ones.
@@ -83,9 +83,9 @@ struct ReleaseAllCommand: ParsableCommand {
         let type = DistributionType.appStore
         for platform in targets {
             ArmadorLog.output.info("\n── \(platform.rawValue) ──")
-            try ArchiveCommand.parse([platform.rawValue, "--build", version.build, "--micro", String(micro)]).run()
-            try ExportCommand.parse([platform.rawValue, type.rawValue]).run()
-            try ValidateCommand.parse([platform.rawValue]).run()
+            try await ArchiveCommand.parse([platform.rawValue, "--build", version.build, "--micro", String(micro)]).run()
+            try await ExportCommand.parse([platform.rawValue, type.rawValue]).run()
+            try await ValidateCommand.parse([platform.rawValue]).run()
         }
 
         // Local retention only (tag + manifest + git-tracked record + per-platform dSYMs). Attaching the
@@ -93,7 +93,7 @@ struct ReleaseAllCommand: ParsableCommand {
         // is deliberately NOT part of this command; `--skip-git-hub` keeps this a clean, local, exit-0
         // staging step. `retain` scans build/ and bundles every platform present into the one tag.
         ArmadorLog.output.info("\n── retain ──")
-        try RetainCommand.parse(["--skip-git-hub"]).run()
+        try await RetainCommand.parse(["--skip-git-hub"]).run()
 
         ArmadorLog.output.info("""
 

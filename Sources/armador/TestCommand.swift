@@ -33,7 +33,7 @@ import Foundation
 import Logging
 import ReleaseCore
 
-struct TestCommand: ParsableCommand {
+struct TestCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "test",
         abstract: "Run tests for one platform (xcodebuild test | tee, then xcsift on the saved log).",
@@ -201,7 +201,7 @@ struct TestCommand: ParsableCommand {
         }
     }
 
-    func run() throws {
+    func run() async throws {
         // The wall time the timing line reports is the WHOLE invocation's — simulator resolution, the
         // build, the tests, every retry iteration xcodebuild runs inside this call, and the xcsift
         // passes — measured on a monotonic clock so a wall-clock adjustment cannot move it.
@@ -226,7 +226,7 @@ struct TestCommand: ParsableCommand {
         // Create this worktree's own device if it isn't there yet (TASK-0025) and address it BY UDID
         // (TC-70) — a name-based -destination is ambiguous the moment two devices share the name, and
         // xcodebuild then refuses to start before a single test runs.
-        let resolvedDestination = try SimulatorEnsure.destination(for: platform, environment: environment)
+        let resolvedDestination = try await SimulatorEnsure.destination(for: platform, environment: environment)
         let destination = resolvedDestination.destination
 
         // Which tuning options were TYPED — with `-testPlan`, only those are written over the plan's
@@ -247,7 +247,7 @@ struct TestCommand: ParsableCommand {
         if mode.runsTests,
            TestDeviceBootPolicy.preBoots(platform: platform, requestsClones: parallel),
            let udid = resolvedDestination.udid {
-            try preBootDevice(udid: udid, environment: environment, developerDirectory: developerDirectory)
+            try await preBootDevice(udid: udid, environment: environment, developerDirectory: developerDirectory)
         }
 
         let invocation = makeInvocation(layout: layout,
@@ -301,10 +301,10 @@ struct TestCommand: ParsableCommand {
         // between here and the end of this method exits early (TC-75).
         var pipelineError: (any Error)?
         do {
-            try Shell.pipe("xcodebuild",
-                           invocation.xcodebuildArguments,
-                           into: "tee",
-                           [rawLog.path])
+            try await Shell.pipe("xcodebuild",
+                                 invocation.xcodebuildArguments,
+                                 into: "tee",
+                                 [rawLog.path])
         } catch let error as CommandError {
             xcodebuildFailure = error
         } catch {
@@ -314,7 +314,7 @@ struct TestCommand: ParsableCommand {
         // Structured summary from the saved log (same input as piping live, minus the blind spot).
         var xcsiftFailure: CommandError?
         do {
-            try Shell.pipe("cat", [rawLog.path], into: "xcsift", invocation.xcsiftArguments, echo: false)
+            try await Shell.pipe("cat", [rawLog.path], into: "xcsift", invocation.xcsiftArguments, echo: false)
         } catch let error as CommandError {
             xcsiftFailure = error
         } catch {
@@ -322,18 +322,18 @@ struct TestCommand: ParsableCommand {
         }
         // The second, internal pass: the same saved log as a JSON document, read as DATA for the timing
         // line, the near-allowance warning and the run summary. Its output is never printed.
-        let report = XcsiftSummaryPass.read(rawLog: rawLog, arguments: invocation.xcsiftSummaryArguments)
+        let report = await XcsiftSummaryPass.read(rawLog: rawLog, arguments: invocation.xcsiftSummaryArguments)
 
         // The timing line and the near-allowance warning (testing plan items 1 and 3): printed on every
         // run, and neither can change the exit code.
         let elapsed = (clock.now - invocationStart).components
         // Test time: the `.xcresult`'s testing span first, xcsift's `test_time` as the fallback (TC-75
         // gap 4 — on CI xcsift reported none). The read is bounded and best-effort; see the pass.
-        let timing = TestLaneTiming(label: label,
-                                    platform: platform.rawValue,
-                                    xcresultTestTime: XcresultTestSpanPass.read(bundle: invocation.resultBundle),
-                                    xcsiftTestTime: report?.testTime,
-                                    wallTime: Double(elapsed.seconds) + Double(elapsed.attoseconds) / 1e18)
+        let timing = await TestLaneTiming(label: label,
+                                          platform: platform.rawValue,
+                                          xcresultTestTime: XcresultTestSpanPass.read(bundle: invocation.resultBundle),
+                                          xcsiftTestTime: report?.testTime,
+                                          wallTime: Double(elapsed.seconds) + Double(elapsed.attoseconds) / 1e18)
         ArmadorLog.diagnostics.info("⏱ timing: \(timing.line)")
         // A `⚠︎` report is a warning (and its indented test lines ride in the same message); the
         // `▶`/`✓` "nothing near the allowance" answers are plain information.
@@ -341,20 +341,20 @@ struct TestCommand: ParsableCommand {
         let nearAllowanceLevel: Logger.Level = nearAllowanceLines.first?.hasPrefix("⚠︎") == true ? .warning : .info
         ArmadorLog.diagnostics.log(level: nearAllowanceLevel, "\(nearAllowanceLines.joined(separator: "\n"))")
 
-        let exitCode = verdict(xcodebuildFailure: xcodebuildFailure,
-                               pipelineError: pipelineError,
-                               xcsiftFailure: xcsiftFailure,
-                               invocation: invocation)
+        let exitCode = await verdict(xcodebuildFailure: xcodebuildFailure,
+                                     pipelineError: pipelineError,
+                                     xcsiftFailure: xcsiftFailure,
+                                     invocation: invocation)
         let context = TestRunContext(sessionID: session.id,
                                      startedAt: startedAt,
                                      endedAt: Date(),
                                      testPlan: invocation.testPlan,
                                      ci: TestRunRecord.CIRun(environment: processEnvironment))
-        publishSummary(timing: timing,
-                       invocation: invocation,
-                       report: report,
-                       status: TestLaneStatus(exitCode: exitCode),
-                       context: context)
+        await publishSummary(timing: timing,
+                             invocation: invocation,
+                             report: report,
+                             status: TestLaneStatus(exitCode: exitCode),
+                             context: context)
 
         // Runner-local archive of THIS run's bundle, log and summary (TC-50, TC-75) — AFTER the summary
         // is written, so the archive holds this run's summary and not the previous one's, and before any
@@ -383,7 +383,7 @@ struct TestCommand: ParsableCommand {
     private func verdict(xcodebuildFailure: CommandError?,
                          pipelineError: (any Error)?,
                          xcsiftFailure: CommandError?,
-                         invocation: TestInvocation) -> Int32? {
+                         invocation: TestInvocation) async -> Int32? {
         // The xcodebuild failure comes first. The 0-test tripwire is about a vacuous exit-0 success
         // (see `somethingRan`), and a failed run has a much better explanation to offer: an
         // `-only-testing` run whose target does not compile writes no `.xcresult` at all, so checking
@@ -397,7 +397,7 @@ struct TestCommand: ParsableCommand {
         if pipelineError != nil {
             return 1
         }
-        if invocation.scopesWithOnlyTesting, !somethingRan(bundle: invocation.resultBundle) {
+        if invocation.scopesWithOnlyTesting, await !somethingRan(bundle: invocation.resultBundle) {
             return 3
         }
         // Last, and it reports xcsift ITSELF failing — not a red suite. The post-pass carries no `-E`, so
@@ -415,7 +415,7 @@ struct TestCommand: ParsableCommand {
                                 invocation: TestInvocation,
                                 report: XcsiftTestReport?,
                                 status: TestLaneStatus,
-                                context: TestRunContext) {
+                                context: TestRunContext) async {
         // The same layout `run()` resolved: `MISE_PROJECT_ROOT`, read again rather than passed down.
         let layout = ReleaseLayout.fromEnvironment()
         // The bundle's own record of attempts: xcsift's `flaky_tests` checked against it (TC-104 — an
@@ -423,7 +423,7 @@ struct TestCommand: ParsableCommand {
         // there is something to say.
         // The same one tree read gives the summary its counts and Failed table (TC-106); `nil` falls
         // back to xcsift's, marked as such.
-        let bundleTestCases = XcresultTestCasesPass.read(bundle: invocation.resultBundle)
+        let bundleTestCases = await XcresultTestCasesPass.read(bundle: invocation.resultBundle)
         let flaky = FlakyTestReconciliation(xcsiftFlakyTests: report?.flakyTests ?? [], bundle: bundleTestCases)
         // A confirmed or unconfirmed flaky test (`⚠︎ flaky:`) is a warning; `▶ not flaky:` is information.
         for line in flaky.lines {
@@ -451,10 +451,10 @@ struct TestCommand: ParsableCommand {
     /// Tripwire: an `-only-testing` run that executed 0 tests means the filter matched nothing — a
     /// vacuous exit-0 "success" (the Swift-Testing nested-suite identifier trap). Exit 3, like the shell
     /// — decided by the caller, which writes the run summary before it exits.
-    private func somethingRan(bundle: URL) -> Bool {
-        let summary = try? Shell.run("xcrun",
-                                     ["xcresulttool", "get", "test-results", "summary", "--path", bundle.path],
-                                     echo: false)
+    private func somethingRan(bundle: URL) async -> Bool {
+        let summary = try? await Shell.run("xcrun",
+                                           ["xcresulttool", "get", "test-results", "summary", "--path", bundle.path],
+                                           echo: false)
         let total = summary.flatMap { TestResultsSummary.totalTestCount(fromJSON: Data($0.utf8)) }
         guard let total, total > 0 else {
             ArmadorLog.diagnostics.error("❌ -only-testing matched 0 tests — nothing ran (filter identifier wrong?).")

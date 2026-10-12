@@ -25,16 +25,19 @@ public enum ArmadorLaunchDeclarations {
     /// element of their first argument (`timeoutRun(["git", …], timeout:)`).
     public static let argvLaunchers: Set<String> = ["timeoutRun"]
 
-    /// The files that implement a launcher with `Process()` themselves. A `Process()` anywhere else
-    /// fails the scan.
-    public static let launcherImplementations: Set<String> = ["Shell.swift", "RemoteTags.swift"]
+    /// The files that start programs themselves — swift-subprocess's `Subprocess.run` inside `Shell`
+    /// (TC-155). A direct launch (``ArmadorLaunchScanner/launchesDirectly(_:)``) anywhere else fails
+    /// the scan, and so does a file listed here that no longer launches anything.
+    public static let launcherImplementations: Set<String> = ["Shell+Run.swift", "Shell+Pipe.swift"]
 
     /// Launch sites whose executable is not a literal, keyed `<file>: <expression>`, with the tools
-    /// they run. An empty list marks a site that forwards a `Step(executable: "…")` declared — and
-    /// scanned — in another type.
+    /// they run. An empty list marks a site that forwards a program named — and scanned — elsewhere:
+    /// a `Step(executable: "…")` in another type, or an argv launcher's call sites.
     public static let nonLiteralSites: [String: [String]] = [
         // `xcodebuild -version` through the pinned DEVELOPER_DIR's own binary path.
         "MachineCommand.swift: xcodebuild": ["xcodebuild"],
+        // `timeoutRun`'s own body: runs `arguments[0]`, which its calls name as literals (``argvLaunchers``).
+        "RemoteTags.swift: program": [],
         // Runs `SimulatorHostResetPlan.steps`, whose `Step(executable:arguments:)` literals are scanned.
         "SimRestartCoreCommand.swift: step.executable": []
     ]

@@ -28,7 +28,7 @@ import Foundation
 import Logging
 import ReleaseCore
 
-struct MeasuresCommand: ParsableCommand {
+struct MeasuresCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "measures",
         abstract: "Measure the codebase: sitrep type counts + a production/tests/tooling line split (--record appends a row)."
@@ -43,16 +43,19 @@ struct MeasuresCommand: ParsableCommand {
     @Option(name: .long, help: "The history document, relative to the repo root.")
     var doc: String = "documentation/reference/code-measures.md"
 
-    func run() throws {
+    func run() async throws {
         let root = ReleaseLayout.fromEnvironment().root
         var skipped: [String] = []
 
-        let sitrep = sitrepReport(root: root, skipped: &skipped)
+        let sitrep = await sitrepReport(root: root, skipped: &skipped)
+        let commit = await gitValue(root: root, arguments: ["rev-parse", "--short=8", "HEAD"]) ?? "unknown"
+        let branch = await gitValue(root: root, arguments: ["rev-parse", "--abbrev-ref", "HEAD"])
+        let splits = await split(root: root, skipped: &skipped)
         let measures = CodeMeasures(date: today(),
-                                    commit: gitValue(root: root, arguments: ["rev-parse", "--short=8", "HEAD"]) ?? "unknown",
-                                    branch: gitValue(root: root, arguments: ["rev-parse", "--abbrev-ref", "HEAD"]),
+                                    commit: commit,
+                                    branch: branch,
                                     sitrep: sitrep,
-                                    splits: split(root: root, skipped: &skipped))
+                                    splits: splits)
 
         if json {
             // `--json` is for a program to read: a raw `print`, never the logger's timestamped lines.
@@ -77,13 +80,13 @@ struct MeasuresCommand: ParsableCommand {
 
     // MARK: The split — git ls-files + wc -l semantics
 
-    private func split(root: URL, skipped: inout [String]) -> [SwiftFileCategory: CodeSplit] {
+    private func split(root: URL, skipped: inout [String]) async -> [SwiftFileCategory: CodeSplit] {
         // `core.quotePath=false` so a non-ASCII path arrives verbatim rather than octal-escaped and
         // quoted, which would make it unopenable and misclassify it.
-        guard let listing = try? Shell.run("git",
-                                           ["-C", root.path, "-c", "core.quotePath=false", "ls-files", "--", "*.swift"],
-                                           echo: false,
-                                           stream: false) else {
+        guard let listing = try? await Shell.run("git",
+                                                 ["-C", root.path, "-c", "core.quotePath=false", "ls-files", "--", "*.swift"],
+                                                 echo: false,
+                                                 stream: false) else {
             skipped.append("line split: `git ls-files` failed — the three buckets read zero")
             return [:]
         }
@@ -106,7 +109,7 @@ struct MeasuresCommand: ParsableCommand {
 
     // MARK: sitrep
 
-    private func sitrepReport(root: URL, skipped: inout [String]) -> SitrepReport? {
+    private func sitrepReport(root: URL, skipped: inout [String]) async -> SitrepReport? {
         var arguments: [String] = []
         let config = root.appendingPathComponent(".sitrep.yml")
         if FileManager.default.fileExists(atPath: config.path) {
@@ -118,7 +121,7 @@ struct MeasuresCommand: ParsableCommand {
 
         let output: String
         do {
-            output = try Shell.run("sitrep", arguments, echo: false, stream: false)
+            output = try await Shell.run("sitrep", arguments, echo: false, stream: false)
         } catch {
             // A warning, not an error: the report still prints, with `?` for every type count.
             ArmadorLog.diagnostics.warning("✗ sitrep not found — brew install kikeenrique/tap/sitrep")
@@ -150,8 +153,8 @@ struct MeasuresCommand: ParsableCommand {
 
     /// A trimmed single-line `git` read, or `nil` when git could not answer (no repo, detached state
     /// with no name). Never fatal: the report is still worth printing without a branch.
-    private func gitValue(root: URL, arguments: [String]) -> String? {
-        guard let output = try? Shell.run("git", ["-C", root.path] + arguments, echo: false, stream: false) else {
+    private func gitValue(root: URL, arguments: [String]) async -> String? {
+        guard let output = try? await Shell.run("git", ["-C", root.path] + arguments, echo: false, stream: false) else {
             return nil
         }
         let value = output.trimmingCharacters(in: .whitespacesAndNewlines)

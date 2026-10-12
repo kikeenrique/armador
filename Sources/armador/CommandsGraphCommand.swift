@@ -27,7 +27,7 @@ import Foundation
 import Logging
 import ReleaseCore
 
-struct CommandsGraphCommand: ParsableCommand {
+struct CommandsGraphCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "commands-graph",
         abstract: "Draw how the mise tasks, armador subcommands and tools depend on each other (--check verifies)."
@@ -60,7 +60,7 @@ struct CommandsGraphCommand: ParsableCommand {
         }
     }
 
-    func run() throws {
+    func run() async throws {
         let root = ReleaseLayout.fromEnvironment().root
         let text = try String(contentsOf: root.appendingPathComponent(document), encoding: .utf8)
         let graph = try CommandsGraph(taskFiles: taskFiles(root: root), sourceFiles: sourceFiles(root: root), document: text)
@@ -73,9 +73,9 @@ struct CommandsGraphCommand: ParsableCommand {
         report(graph)
         let directory = root.appendingPathComponent(output)
         let diagramsMatch = if check {
-            try verify(graph, in: directory)
+            try await verify(graph, in: directory)
         } else {
-            try write(graph, to: directory)
+            try await write(graph, to: directory)
         }
         let imagesPlaced = try verifyImages(of: graph, in: text)
         guard diagramsMatch, imagesPlaced else {
@@ -127,7 +127,7 @@ struct CommandsGraphCommand: ParsableCommand {
 
     /// Write each diagram's `.mmd` and `.svg` where they changed, and remove the ones no group draws;
     /// always returns `true` (a write leaves the diagrams matching).
-    private func write(_ graph: CommandsGraph, to directory: URL) throws -> Bool {
+    private func write(_ graph: CommandsGraph, to directory: URL) async throws -> Bool {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         var drawn: Set<String> = []
         for diagram in graph.diagrams {
@@ -135,7 +135,7 @@ struct CommandsGraphCommand: ParsableCommand {
             let image = directory.appendingPathComponent("\(diagram.slug).svg")
             drawn.formUnion([source.lastPathComponent, image.lastPathComponent])
             let sourceChanged = try writeIfChanged(diagram.mermaid, to: source)
-            let imageChanged = try writeIfChanged(render(source), to: image)
+            let imageChanged = try await writeIfChanged(render(source), to: image)
             let state = sourceChanged || imageChanged ? "updated" : "unchanged"
             ArmadorLog.output.info("✓ \(diagram.slug): \(diagram.nodes.count) nodes, \(diagram.edges.count) edges (\(state))")
         }
@@ -147,7 +147,7 @@ struct CommandsGraphCommand: ParsableCommand {
     }
 
     /// Log each file whose committed diagram is not what a fresh scan writes; returns whether all match.
-    private func verify(_ graph: CommandsGraph, in directory: URL) throws -> Bool {
+    private func verify(_ graph: CommandsGraph, in directory: URL) async throws -> Bool {
         var stale: [String] = []
         var drawn: Set<String> = []
         for diagram in graph.diagrams {
@@ -158,7 +158,7 @@ struct CommandsGraphCommand: ParsableCommand {
                 stale.append("\(output)/\(source.lastPathComponent)")
                 continue
             }
-            if try (try? String(contentsOf: image, encoding: .utf8)) != render(source) {
+            if try await (try? String(contentsOf: image, encoding: .utf8)) != render(source) {
                 stale.append("\(output)/\(image.lastPathComponent)")
             }
         }
@@ -210,9 +210,9 @@ struct CommandsGraphCommand: ParsableCommand {
     }
 
     /// The SVG mmdr renders from the Mermaid file at `source` (its stdout; its stderr passes through).
-    private func render(_ source: URL) throws -> String {
+    private func render(_ source: URL) async throws -> String {
         do {
-            return try Shell.run("mmdr", ["-i", source.path], echo: false, stream: false, mergeStandardError: false)
+            return try await Shell.run("mmdr", ["-i", source.path], echo: false, stream: false, mergeStandardError: false)
         } catch let error as CommandError {
             ArmadorLog.diagnostics
                 .error(

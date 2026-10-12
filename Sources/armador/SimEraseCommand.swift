@@ -20,7 +20,7 @@ import Foundation
 import Logging
 import ReleaseCore
 
-struct SimEraseCommand: ParsableCommand {
+struct SimEraseCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "sim-erase",
         abstract: "Factory-reset the platform's canonical simulator (pinned-runtime UDID), CI-equivalent clean state."
@@ -29,16 +29,16 @@ struct SimEraseCommand: ParsableCommand {
     @Argument(help: "Platform whose canonical simulator to erase: ios | visionos.")
     var platform: Platform
 
-    func run() throws {
+    func run() async throws {
         // Same reason as `sim-ensure`: the device belongs to an Xcode's CoreSimulator world, so the
         // erase has to be issued by the Xcode the suite will run on.
         let (_, environment) = try ToolchainEnvironment.resolve()
         let target = try SimulatorList.target(for: platform, environment: environment)
-        guard let udid = try SimulatorEnsure.udid(for: platform, environment: environment) else {
+        guard let udid = try await SimulatorEnsure.udid(for: platform, environment: environment) else {
             throw ValidationError("\(platform.rawValue) has no simulator — nothing to erase")
         }
-        _ = try? Shell.run("xcrun", ["simctl", "shutdown", udid], echo: false)
-        try Shell.run("xcrun", ["simctl", "erase", udid], echo: false)
+        _ = try? await Shell.run("xcrun", ["simctl", "shutdown", udid], echo: false)
+        try await Shell.run("xcrun", ["simctl", "erase", udid], echo: false)
         ArmadorLog.output.info("✓ erased \(target.device) (\(target.heading) \(target.osVersion), \(udid))")
     }
 }

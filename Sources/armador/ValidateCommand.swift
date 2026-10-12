@@ -15,7 +15,7 @@ import Foundation
 import Logging
 import ReleaseCore
 
-struct ValidateCommand: ParsableCommand {
+struct ValidateCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "validate",
         abstract: "Validate an app-store artifact against App Store Connect (altool --validate-app)."
@@ -27,7 +27,7 @@ struct ValidateCommand: ParsableCommand {
     @Option(name: .long, help: "Artifact path (default: the platform's app-store export).")
     var artifact: String?
 
-    func run() throws {
+    func run() async throws {
         let layout = ReleaseLayout.fromEnvironment()
         let path = artifact ?? layout.artifactURL(platform, .appStore).path
 
@@ -36,7 +36,7 @@ struct ValidateCommand: ParsableCommand {
         }
 
         let credentials = try ASCCredentials.load()
-        try Shell.run("xcrun", [
+        try await Shell.run("xcrun", [
             "altool", "--validate-app",
             "--file", path,
             "--api-key", credentials.keyID,

@@ -79,9 +79,13 @@ public struct ArmadorCommandGraph: Sendable {
         var tools: [String: Set<String>] = [:]
         var problems: [CommandsGraphError] = []
         var used: Set<String> = []
+        var launchers: Set<String> = []
         for file in files.sorted(by: { $0.name < $1.name }) {
-            if ArmadorLaunchScanner.startsProcess(file), !ArmadorLaunchDeclarations.launcherImplementations.contains(file.name) {
-                problems.append(.unrecognisedProcessLaunch(file: file.name))
+            if ArmadorLaunchScanner.launchesDirectly(file) {
+                launchers.insert(file.name)
+                if !ArmadorLaunchDeclarations.launcherImplementations.contains(file.name) {
+                    problems.append(.undeclaredLauncher(file: file.name))
+                }
             }
             let sites = ArmadorLaunchScanner.sites(in: file, lookup: byOwner)
             tools[file.owner, default: []].formUnion(sites.tools)
@@ -97,6 +101,9 @@ public struct ArmadorCommandGraph: Sendable {
         }
         for key in Set(ArmadorLaunchDeclarations.nonLiteralSites.keys).subtracting(used).sorted() {
             problems.append(.staleDeclaration(key))
+        }
+        for name in ArmadorLaunchDeclarations.launcherImplementations.subtracting(launchers).sorted() {
+            problems.append(.staleDeclaration("launcherImplementations: \(name)"))
         }
         return (tools.mapValues { $0.subtracting(ArmadorLaunchDeclarations.plumbing) }, problems)
     }

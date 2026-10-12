@@ -71,8 +71,8 @@ struct AppRunFlow {
                      scheme: String,
                      layout: ReleaseLayout,
                      environment: [String: String],
-                     developerDirectory: DeveloperDirectory) throws -> AppRunFlow {
-        let resolved = try SimulatorEnsure.destination(for: platform, environment: environment)
+                     developerDirectory: DeveloperDirectory) async throws -> AppRunFlow {
+        let resolved = try await SimulatorEnsure.destination(for: platform, environment: environment)
         return AppRunFlow(platform: platform,
                           scheme: scheme,
                           layout: layout,
@@ -89,11 +89,11 @@ struct AppRunFlow {
     /// hand-provisioning.
     static func bootSimulator(platform: Platform,
                               environment: [String: String],
-                              developerDirectory: DeveloperDirectory) throws -> String {
-        guard let udid = try SimulatorEnsure.udid(for: platform, environment: environment) else {
+                              developerDirectory: DeveloperDirectory) async throws -> String {
+        guard let udid = try await SimulatorEnsure.udid(for: platform, environment: environment) else {
             throw ValidationError("\(platform.rawValue) has no simulator — nothing to boot")
         }
-        try boot(platform: platform, environment: environment, udid: udid, developerDirectory: developerDirectory)
+        try await boot(platform: platform, environment: environment, udid: udid, developerDirectory: developerDirectory)
         announceBoot(platform: platform, environment: environment, udid: udid)
         return udid
     }
@@ -104,9 +104,9 @@ struct AppRunFlow {
     private static func boot(platform: Platform,
                              environment: [String: String],
                              udid: String,
-                             developerDirectory: DeveloperDirectory) throws {
+                             developerDirectory: DeveloperDirectory) async throws {
         let target = try SimulatorList.target(for: platform, environment: environment)
-        try SimulatorBoot.bootAndWait(udid: udid, target: target, developerDirectory: developerDirectory)
+        try await SimulatorBoot.bootAndWait(udid: udid, target: target, developerDirectory: developerDirectory)
     }
 
     /// One line naming the device this run booted — name, runtime and UDID — so a log still states what
@@ -121,21 +121,21 @@ struct AppRunFlow {
     }
 
     /// Build the scheme for the platform's canonical destination (skippable for a relaunch-only pass).
-    func build() throws {
-        try Shell.pipe("tuist",
-                       buildInvocation.tuistArguments,
-                       into: "xcsift",
-                       BuildInvocation.xcsiftArguments,
-                       producerEnvironment: BuildInvocation.producerEnvironment(from: ProcessInfo.processInfo.environment))
+    func build() async throws {
+        try await Shell.pipe("tuist",
+                             buildInvocation.tuistArguments,
+                             into: "xcsift",
+                             BuildInvocation.xcsiftArguments,
+                             producerEnvironment: BuildInvocation.producerEnvironment(from: ProcessInfo.processInfo.environment))
     }
 
     /// The freshly-built .app, resolved from the same container ``build()`` used (see header).
     /// Throws if missing.
-    func appURL() throws -> URL {
-        let settings = try Shell.run("xcodebuild",
-                                     AppLocator.showBuildSettingsArguments(for: buildInvocation),
-                                     environment: developerDirectory.environmentOverride,
-                                     echo: false)
+    func appURL() async throws -> URL {
+        let settings = try await Shell.run("xcodebuild",
+                                           AppLocator.showBuildSettingsArguments(for: buildInvocation),
+                                           environment: developerDirectory.environmentOverride,
+                                           echo: false)
         guard let dir = AppLocator.builtProductsDir(fromBuildSettings: settings) else {
             throw AppLocatorError.noBuiltProductsDir
         }
@@ -148,29 +148,29 @@ struct AppRunFlow {
 
     /// Boot the simulator this flow is already pinned to (``make`` ensured it exists) — headless,
     /// `simctl` only, no GUI.
-    func bootSimulator() throws -> String {
+    func bootSimulator() async throws -> String {
         guard let simulatorUDID else {
             throw ValidationError("\(platform.rawValue) has no simulator — nothing to boot")
         }
-        try Self.boot(platform: platform,
-                      environment: environment,
-                      udid: simulatorUDID,
-                      developerDirectory: developerDirectory)
+        try await Self.boot(platform: platform,
+                            environment: environment,
+                            udid: simulatorUDID,
+                            developerDirectory: developerDirectory)
         Self.announceBoot(platform: platform, environment: environment, udid: simulatorUDID)
         return simulatorUDID
     }
 
     /// Install the app on `udid`, terminate any running instance, and launch with `launchArguments`.
-    func installAndLaunch(udid: String, app: URL, bundleID: String, launchArguments: [String]) throws {
+    func installAndLaunch(udid: String, app: URL, bundleID: String, launchArguments: [String]) async throws {
         let toolchain = developerDirectory.environmentOverride
-        try Shell.run("xcrun", ["simctl", "install", udid, app.path], environment: toolchain)
-        _ = try? Shell.run("xcrun",
-                           ["simctl", "terminate", udid, bundleID],
-                           environment: toolchain,
-                           echo: false)
-        try Shell.run("xcrun",
-                      ["simctl", "launch", udid, bundleID] + launchArguments,
-                      environment: toolchain)
+        try await Shell.run("xcrun", ["simctl", "install", udid, app.path], environment: toolchain)
+        _ = try? await Shell.run("xcrun",
+                                 ["simctl", "terminate", udid, bundleID],
+                                 environment: toolchain,
+                                 echo: false)
+        try await Shell.run("xcrun",
+                            ["simctl", "launch", udid, bundleID] + launchArguments,
+                            environment: toolchain)
     }
 
     /// The launch bundle id: explicit wins, else the scheme's mise `[env]` variable.

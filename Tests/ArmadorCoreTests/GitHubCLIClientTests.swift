@@ -29,7 +29,7 @@ struct GitHubCLIClientTests {
     }
 
     @Test("A comment listing is paginated, one JSON document per line, and a raw U+2028 in a body does not split it")
-    func listComments() throws {
+    func listComments() async throws {
         // Given: two comments as `--jq '… | @json'` prints them, the second body carrying a line separator.
         let recorder = Recorder()
         recorder.output = Data(
@@ -38,7 +38,7 @@ struct GitHubCLIClientTests {
         )
 
         // When: the PR's comments are listed.
-        let comments = try client(recorder).comments(issue: 12)
+        let comments = try await client(recorder).comments(issue: 12)
 
         // Then: both are read, and the call is the paginated issue-comments endpoint.
         #expect(comments.map(\.id) == [1, 2] && comments[0].body == "a\nb" && comments[1].body == "c\u{2028}d")
@@ -46,13 +46,13 @@ struct GitHubCLIClientTests {
     }
 
     @Test("A create sends the body as JSON on stdin, never as an argument")
-    func create() throws {
+    func create() async throws {
         // Given: the API's answer to the POST.
         let recorder = Recorder()
         recorder.output = Data(#"{"id":9,"body":"hi","updated_at":"t","user":{"login":"github-actions[bot]"}}"#.utf8)
 
         // When: a comment is created.
-        let comment = try client(recorder).createComment(issue: 12, body: "## CI results — x\n`code`")
+        let comment = try await client(recorder).createComment(issue: 12, body: "## CI results — x\n`code`")
 
         // Then: POST with `--input -`, and the stdin document holds the body.
         let call = try #require(recorder.calls.first)
@@ -63,13 +63,13 @@ struct GitHubCLIClientTests {
     }
 
     @Test("Open PRs are listed by head branch in the repository, lowest number first")
-    func pullRequests() throws {
+    func pullRequests() async throws {
         // Given: gh printing two numbers.
         let recorder = Recorder()
         recorder.output = Data("40\n7\n".utf8)
 
         // When: the branch's PRs are listed.
-        let numbers = try client(recorder).openPullRequests(head: "feature/x")
+        let numbers = try await client(recorder).openPullRequests(head: "feature/x")
 
         // Then: sorted, from `gh pr list --repo … --head … --state open`.
         #expect(numbers == [7, 40])
@@ -86,12 +86,12 @@ struct GitHubCLIClientTests {
     }
 
     @Test("A failing gh call is a CICommentError naming the call")
-    func failure() {
+    func failure() async {
         // Given: a runner that fails.
         let recorder = Recorder()
         recorder.failure = CocoaError(.fileNoSuchFile)
 
         // When/Then: the jobs list throws a CICommentError.
-        #expect(throws: CICommentError.self) { try client(recorder).jobs(runID: "1", attempt: 1) }
+        await #expect(throws: CICommentError.self) { try await client(recorder).jobs(runID: "1", attempt: 1) }
     }
 }

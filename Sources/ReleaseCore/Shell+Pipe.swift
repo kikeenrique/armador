@@ -1,13 +1,14 @@
 //
-//  Shell+AsyncPipe.swift
+//  Shell+Pipe.swift
 //  Tools
 //
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The async `Shell.pipe`, on swift-subprocess (TC-155). swift-subprocess has no pipeline API, so the
-//  link between the two children is a pipe wired by hand, and each child runs in a task of its own.
-//  Same parameters and the same `CommandError` contract as the sync `pipe` in Shell.swift.
+//  `Shell.pipe`, on swift-subprocess (TC-155). swift-subprocess has no pipeline API, so the link
+//  between the two children is a pipe wired by hand, and each child runs in a task of its own. It
+//  replaced a synchronous `pipe` built on Foundation's `Process`, keeping its parameters and its
+//  `CommandError` contract.
 //
 
 import Foundation
@@ -21,8 +22,8 @@ import Subprocess
 extension Shell {
     /// Run `first 2>&1 | second` with pipefail semantics: `first`'s combined stdout+stderr feeds
     /// `second`'s stdin; `second`'s combined output streams to this process's stderr and is returned.
-    /// Throws `CommandError` for whichever process exits non-zero, `first` checked first. The async
-    /// form of the sync `pipe`:
+    /// Throws `CommandError` for whichever process exits non-zero, `first` checked first. This is the
+    /// `tuist xcodebuild … | xcsift` contract the build/test tasks rely on (ADR-0022).
     ///
     /// - A non-empty `producerEnvironment` REPLACES `first`'s whole environment; empty inherits this
     ///   process's. `second` always inherits this process's environment (TC-103).

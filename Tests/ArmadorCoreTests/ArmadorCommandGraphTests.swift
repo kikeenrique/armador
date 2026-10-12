@@ -123,9 +123,62 @@ struct ArmadorCommandGraphTests {
         let graph = ArmadorCommandGraph(files: files)
 
         // Then: both are reported, and so is every declared site the input no longer has.
-        #expect(graph.problems.contains(.unrecognisedProcessLaunch(file: "Rogue.swift")))
+        #expect(graph.problems.contains(.undeclaredLauncher(file: "Rogue.swift")))
         #expect(graph.problems.contains(.unresolvedLaunch(file: "Odd.swift", expression: "name")))
         #expect(graph.problems.contains(.staleDeclaration("MachineCommand.swift: xcodebuild")))
+    }
+
+    @Test("swift-subprocess's run, qualified or with a bare .name/.path, is a direct launch; a mention is not",
+          arguments: [
+              ("let result = try await Subprocess.run(configuration, output: .string(limit: 1))", true),
+              ("let result = try await run(.name(\"ls\"), output: .discarded)", true),
+              ("let result = try await run(.path(\"/bin/ls\"), output: .discarded)", true),
+              ("try await Shell.run(\"ls\", [])", false),
+              ("try await queue.run(.name(\"job\"))", false),
+              ("// Subprocess.run(configuration) and Process() in a comment\nlet text = \"Process()\"", false)
+          ])
+    func directLaunches(source: String, launches: Bool) {
+        // Given: one file holding the source.
+        let file = Self.file("Some.swift", source)
+
+        // When / Then: only a real call that starts a program counts as a direct launch.
+        #expect(ArmadorLaunchScanner.launchesDirectly(file) == launches, "\(source)")
+    }
+
+    @Test("a direct launch is fine in a declared launcher file and a problem anywhere else")
+    func launcherDeclaration() {
+        // Given: the two declared Shell files launching through swift-subprocess, and a rogue file
+        // doing the same.
+        let files = [
+            Self.file("Shell+Run.swift", "let result = try await Subprocess.run(configuration, input: input)"),
+            Self.file("Shell+Pipe.swift", "let result = try await Subprocess.run(producer, input: .none)"),
+            Self.file("Rogue.swift", "let result = try await run(.name(\"git\"), output: .discarded)")
+        ]
+
+        // When: the graph is derived.
+        let graph = ArmadorCommandGraph(files: files)
+
+        // Then: only the undeclared file is reported, and neither declared file is stale.
+        #expect(graph.problems.contains(.undeclaredLauncher(file: "Rogue.swift")))
+        #expect(!graph.problems.contains(.undeclaredLauncher(file: "Shell+Run.swift")))
+        #expect(!graph.problems.contains(.undeclaredLauncher(file: "Shell+Pipe.swift")))
+        #expect(!graph.problems.contains { $0.description.contains("launcherImplementations") })
+    }
+
+    @Test("a declared launcher file that no longer starts a program is a stale declaration")
+    func staleLauncherDeclaration() {
+        // Given: one declared launcher still launching, the other with its launch removed.
+        let files = [
+            Self.file("Shell+Run.swift", "let result = try await Subprocess.run(configuration, input: input)"),
+            Self.file("Shell+Pipe.swift", "enum Nothing {}")
+        ]
+
+        // When: the graph is derived.
+        let graph = ArmadorCommandGraph(files: files)
+
+        // Then: the declaration that matches nothing is reported, so the table cannot outlive the code.
+        #expect(graph.problems.contains(.staleDeclaration("launcherImplementations: Shell+Pipe.swift")))
+        #expect(!graph.problems.contains(.staleDeclaration("launcherImplementations: Shell+Run.swift")))
     }
 
     @Test("the tokenizer reads raw and multi-line strings whole and keeps interpolated names")

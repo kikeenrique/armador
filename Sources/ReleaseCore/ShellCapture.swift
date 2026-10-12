@@ -8,7 +8,7 @@
 import Foundation
 import Subprocess
 
-/// What one child run by the async `Shell.run` left behind: how it ended, every byte it printed to the
+/// What one child run by `Shell.run` left behind: how it ended, every byte it printed to the
 /// captured stream, and whether the bound stopped it.
 struct ShellCapture: Sendable {
     /// How the child ended.

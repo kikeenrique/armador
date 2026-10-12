@@ -19,7 +19,7 @@ import Foundation
 
 public struct GitHubCLIClient: GitHubClient {
     /// Runs `gh <arguments>` with `input` on stdin (or none) and returns its stdout.
-    public typealias Runner = (_ arguments: [String], _ input: Data?) throws -> Data
+    public typealias Runner = (_ arguments: [String], _ input: Data?) async throws -> Data
 
     /// `owner/name`.
     public let repository: String
@@ -30,8 +30,8 @@ public struct GitHubCLIClient: GitHubClient {
         self.runner = runner
     }
 
-    public func jobs(runID: String, attempt: Int) throws -> [GitHubJob] {
-        try lines([
+    public func jobs(runID: String, attempt: Int) async throws -> [GitHubJob] {
+        try await lines([
             "api",
             "repos/\(repository)/actions/runs/\(runID)/attempts/\(attempt)/jobs",
             "--paginate",
@@ -41,8 +41,8 @@ public struct GitHubCLIClient: GitHubClient {
         .map { try decode(GitHubJob.self, $0) }
     }
 
-    public func openPullRequests(head branch: String) throws -> [Int] {
-        try lines([
+    public func openPullRequests(head branch: String) async throws -> [Int] {
+        try await lines([
             "pr",
             "list",
             "--repo",
@@ -65,8 +65,8 @@ public struct GitHubCLIClient: GitHubClient {
         .sorted()
     }
 
-    public func comments(issue: Int) throws -> [GitHubComment] {
-        try lines([
+    public func comments(issue: Int) async throws -> [GitHubComment] {
+        try await lines([
             "api",
             "repos/\(repository)/issues/\(issue)/comments",
             "--paginate",
@@ -76,24 +76,24 @@ public struct GitHubCLIClient: GitHubClient {
         .map { try decode(GitHubComment.self, $0) }
     }
 
-    public func comment(id: Int) throws -> GitHubComment {
-        try decode(GitHubComment.self, run(["api", "repos/\(repository)/issues/comments/\(id)"]))
+    public func comment(id: Int) async throws -> GitHubComment {
+        try await decode(GitHubComment.self, run(["api", "repos/\(repository)/issues/comments/\(id)"]))
     }
 
-    public func createComment(issue: Int, body: String) throws -> GitHubComment {
+    public func createComment(issue: Int, body: String) async throws -> GitHubComment {
         let arguments = ["api", "--method", "POST", "repos/\(repository)/issues/\(issue)/comments", "--input", "-"]
-        let output = try run(arguments, input: requestBody(body))
+        let output = try await run(arguments, input: requestBody(body))
         return try decode(GitHubComment.self, output)
     }
 
-    public func updateComment(id: Int, body: String) throws -> GitHubComment {
+    public func updateComment(id: Int, body: String) async throws -> GitHubComment {
         let arguments = ["api", "--method", "PATCH", "repos/\(repository)/issues/comments/\(id)", "--input", "-"]
-        let output = try run(arguments, input: requestBody(body))
+        let output = try await run(arguments, input: requestBody(body))
         return try decode(GitHubComment.self, output)
     }
 
-    public func deleteComment(id: Int) throws {
-        _ = try run(["api", "--method", "DELETE", "repos/\(repository)/issues/comments/\(id)"])
+    public func deleteComment(id: Int) async throws {
+        _ = try await run(["api", "--method", "DELETE", "repos/\(repository)/issues/comments/\(id)"])
     }
 
     /// `{"body": …}`.
@@ -101,9 +101,9 @@ public struct GitHubCLIClient: GitHubClient {
         try JSONSerialization.data(withJSONObject: ["body": body])
     }
 
-    func run(_ arguments: [String], input: Data? = nil) throws -> Data {
+    func run(_ arguments: [String], input: Data? = nil) async throws -> Data {
         do {
-            return try runner(arguments, input)
+            return try await runner(arguments, input)
         } catch let error as CICommentError {
             throw error
         } catch {
@@ -113,8 +113,8 @@ public struct GitHubCLIClient: GitHubClient {
 
     /// The non-empty lines of a call's output. Split on `\n` alone: a body may carry a raw U+2028, which
     /// `Character.isNewline` would also split on, cutting a JSON document in two.
-    func lines(_ arguments: [String]) throws -> [String] {
-        let text = try String(data: run(arguments), encoding: .utf8) ?? ""
+    func lines(_ arguments: [String]) async throws -> [String] {
+        let text = try await String(data: run(arguments), encoding: .utf8) ?? ""
         return text.components(separatedBy: "\n")
             .map { $0.hasSuffix("\r") ? String($0.dropLast()) : $0 }
             .filter { !$0.isEmpty }

@@ -29,7 +29,7 @@ enum SimulatorBoot {
     @discardableResult
     static func bootAndWait(udid: String,
                             target: SimulatorTarget,
-                            developerDirectory: DeveloperDirectory) throws -> SimulatorBootOutcome {
+                            developerDirectory: DeveloperDirectory) async throws -> SimulatorBootOutcome {
         let toolchain = developerDirectory.environmentOverride
         let limit = SimulatorBootPlan.bootWaitLimit
         let deadline = Date().addingTimeInterval(limit)
@@ -39,17 +39,17 @@ enum SimulatorBoot {
         // on every warm run, and a real failure's text is carried in the thrown error instead.
         var outcome = SimulatorBootOutcome.booted
         do {
-            try Shell.run("xcrun",
-                          ["simctl", "boot", udid],
-                          environment: toolchain,
-                          echo: false,
-                          stream: false,
-                          timeout: limit)
+            try await Shell.run("xcrun",
+                                ["simctl", "boot", udid],
+                                environment: toolchain,
+                                echo: false,
+                                stream: false,
+                                timeout: limit)
         } catch let error as CommandError {
+            let state = await listedState(udid, target)
             if error.timedOutAfter != nil {
-                throw SimulatorBootError.timedOut(udid: udid, limit: limit, state: listedState(udid, target))
+                throw SimulatorBootError.timedOut(udid: udid, limit: limit, state: state)
             }
-            let state = listedState(udid, target)
             // A thrown `CommandError` is a non-zero exit, so `.booted` cannot come back here.
             guard SimulatorBootPlan.classify(exitCode: error.exitCode,
                                              output: error.output,
@@ -67,13 +67,13 @@ enum SimulatorBoot {
         // device can be lost. No `-b`: the device is booted or booting by now, and a boot that failed
         // has already thrown above.
         guard let remaining = SimulatorBootPlan.remainingWait(until: deadline, now: Date()) else {
-            throw SimulatorBootError.timedOut(udid: udid, limit: limit, state: listedState(udid, target))
+            throw await SimulatorBootError.timedOut(udid: udid, limit: limit, state: listedState(udid, target))
         }
         ArmadorLog.output.info("→ waiting for \(udid) to finish booting (\(Int(remaining.rounded())) s left)")
         do {
-            try Shell.run("xcrun", ["simctl", "bootstatus", udid], environment: toolchain, echo: false, timeout: remaining)
+            try await Shell.run("xcrun", ["simctl", "bootstatus", udid], environment: toolchain, echo: false, timeout: remaining)
         } catch let error as CommandError {
-            let state = listedState(udid, target)
+            let state = await listedState(udid, target)
             if error.timedOutAfter != nil {
                 throw SimulatorBootError.timedOut(udid: udid, limit: limit, state: state)
             }
@@ -85,12 +85,12 @@ enum SimulatorBoot {
     /// The device's state as `simctl list devices` reports it, for a diagnosis. Itself bounded and
     /// best-effort: a read meant to explain a hang must not become one. Internal so the boot's two
     /// steps share it.
-    static func listedState(_ udid: String, _ target: SimulatorTarget) -> String? {
-        guard let output = try? Shell.run("xcrun",
-                                          ["simctl", "list", "devices"],
-                                          echo: false,
-                                          stream: false,
-                                          timeout: 30) else {
+    static func listedState(_ udid: String, _ target: SimulatorTarget) async -> String? {
+        guard let output = try? await Shell.run("xcrun",
+                                                ["simctl", "list", "devices"],
+                                                echo: false,
+                                                stream: false,
+                                                timeout: 30) else {
             return nil
         }
         return SimulatorBootPlan.listedState(ofUDID: udid,

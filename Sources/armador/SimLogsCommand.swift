@@ -35,7 +35,7 @@ import Foundation
 import Logging
 import ReleaseCore
 
-struct SimLogsCommand: ParsableCommand {
+struct SimLogsCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "sim-logs",
         abstract: "Archive the app's unified-log trace (full metadata): booted simulator, or this Mac.",
@@ -72,7 +72,7 @@ struct SimLogsCommand: ParsableCommand {
     @Option(name: .long, help: "Entry rendering: ndjson (full metadata, archivable) | syslog (readable, lossy).")
     var style: String = SimulatorLogPlan.Style.ndjson.rawValue
 
-    func run() throws {
+    func run() async throws {
         guard let style = SimulatorLogPlan.Style(rawValue: style) else {
             throw ValidationError(
                 "--style must be one of: \(SimulatorLogPlan.Style.allCases.map(\.rawValue).joined(separator: " | "))"
@@ -85,27 +85,27 @@ struct SimLogsCommand: ParsableCommand {
         switch platform {
         case .iOS,
              .visionOS:
-            let device = try resolveDevice()
+            let device = try await resolveDevice()
             source = .simulator
             origin = "\(device.name) (\(device.runtime))"
-            output = try Shell.run("xcrun",
-                                   SimulatorLogPlan.logShowArguments(udid: device.udid,
-                                                                     predicate: predicate,
-                                                                     since: since,
-                                                                     style: style),
-                                   echo: false,
-                                   stream: false,
-                                   mergeStandardError: false)
+            output = try await Shell.run("xcrun",
+                                         SimulatorLogPlan.logShowArguments(udid: device.udid,
+                                                                           predicate: predicate,
+                                                                           since: since,
+                                                                           style: style),
+                                         echo: false,
+                                         stream: false,
+                                         mergeStandardError: false)
         case .macOS:
             source = .host
             origin = "this Mac"
-            output = try Shell.run("log",
-                                   SimulatorLogPlan.hostLogShowArguments(predicate: predicate,
-                                                                         since: since,
-                                                                         style: style),
-                                   echo: false,
-                                   stream: false,
-                                   mergeStandardError: false)
+            output = try await Shell.run("log",
+                                         SimulatorLogPlan.hostLogShowArguments(predicate: predicate,
+                                                                               since: since,
+                                                                               style: style),
+                                         echo: false,
+                                         stream: false,
+                                         mergeStandardError: false)
         }
 
         let path = SimulatorLogPlan.archivePath(timestamp: SimulatorLogPlan.timestamp(for: Date()),
@@ -134,8 +134,8 @@ struct SimLogsCommand: ParsableCommand {
 
     /// The device to read: an explicit `--udid` verbatim, else the single booted one. Two booted
     /// devices is ambiguous rather than a coin flip, so it asks instead of guessing.
-    private func resolveDevice() throws -> SimulatorLogPlan.BootedDevice {
-        let list = try Shell.run("xcrun", ["simctl", "list", "devices", "booted"], echo: false, stream: false)
+    private func resolveDevice() async throws -> SimulatorLogPlan.BootedDevice {
+        let list = try await Shell.run("xcrun", ["simctl", "list", "devices", "booted"], echo: false, stream: false)
         let booted = SimulatorLogPlan.bootedDevices(inListOutput: list)
         if let udid {
             return booted.first { $0.udid == udid }

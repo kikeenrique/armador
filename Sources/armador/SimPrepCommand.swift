@@ -25,7 +25,7 @@ import Foundation
 import Logging
 import ReleaseCore
 
-struct SimPrepCommand: ParsableCommand {
+struct SimPrepCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "sim-prep",
         abstract: "Boot the platform's canonical simulator headless (no GUI) and wait for the boot to finish."
@@ -34,14 +34,14 @@ struct SimPrepCommand: ParsableCommand {
     @Argument(help: "Platform whose canonical simulator to prepare: ios | visionos.")
     var platform: Platform
 
-    func run() throws {
+    func run() async throws {
         // The Xcode first, before anything spawns: the `simctl` that boots the device and the runner
         // that later attaches to it must both be one Xcode's.
         let (developerDirectory, environment) = try ToolchainEnvironment.resolve()
         // `bootSimulator` waits for the boot to finish, bounded (`SimulatorBoot`, TC-114).
-        let udid = try AppRunFlow.bootSimulator(platform: platform,
-                                                environment: environment,
-                                                developerDirectory: developerDirectory)
+        let udid = try await AppRunFlow.bootSimulator(platform: platform,
+                                                      environment: environment,
+                                                      developerDirectory: developerDirectory)
         ArmadorLog.output.info("✓ sim ready: \(udid)")
     }
 }

@@ -41,7 +41,7 @@ enum SimulatorEnsure {
     @discardableResult
     static func udid(for platform: Platform,
                      environment: [String: String],
-                     announceNoOp: Bool = false) throws -> String? {
+                     announceNoOp: Bool = false) async throws -> String? {
         guard platform != .macOS else {
             return nil
         }
@@ -50,11 +50,11 @@ enum SimulatorEnsure {
         // TC-80: the `available` list is the fast path; a miss there is re-checked UNFILTERED before
         // anything is created, and a duplicate or unavailable same-named device fails loudly
         // (`SimulatorEnsurePlan`) instead of `simctl create` silently adding a second one.
-        var decision = try SimulatorEnsurePlan.decide(device: target.device,
-                                                      availableDevices: listDevices(target, filter: ["available"]))
+        var decision = try await SimulatorEnsurePlan.decide(device: target.device,
+                                                            availableDevices: listDevices(target, filter: ["available"]))
         if decision == .recheckUnfiltered {
-            decision = try SimulatorEnsurePlan.decideAfterRecheck(device: target.device,
-                                                                  allDevices: listDevices(target, filter: []))
+            decision = try await SimulatorEnsurePlan.decideAfterRecheck(device: target.device,
+                                                                        allDevices: listDevices(target, filter: []))
         }
 
         switch decision {
@@ -64,7 +64,7 @@ enum SimulatorEnsure {
             }
             return existing
         case .create:
-            return try create(target)
+            return try await create(target)
         case .recheckUnfiltered:
             // Unreachable: `decideAfterRecheck` never asks for another re-check.
             throw ValidationError("internal: SimulatorEnsurePlan asked for a second unfiltered re-check")
@@ -72,8 +72,8 @@ enum SimulatorEnsure {
     }
 
     /// The pinned-runtime section of `simctl list devices [filter…]`, parsed.
-    private static func listDevices(_ target: SimulatorTarget, filter: [String]) throws -> [SimulatorDevice] {
-        let output = try Shell.run("xcrun", ["simctl", "list", "devices"] + filter, echo: false, stream: false)
+    private static func listDevices(_ target: SimulatorTarget, filter: [String]) async throws -> [SimulatorDevice] {
+        let output = try await Shell.run("xcrun", ["simctl", "list", "devices"] + filter, echo: false, stream: false)
         return SimulatorList.devices(heading: target.heading, osVersion: target.osVersion, inListOutput: output)
     }
 
@@ -86,8 +86,8 @@ enum SimulatorEnsure {
     /// exactly which device the suite ran on, which the `iPhone 17 Pro (clone)` duplicate (Codemagic
     /// build `6a9c056f3cf4759eab7d9143`) could previously only be reconstructed from by inference.
     static func destination(for platform: Platform,
-                            environment: [String: String]) throws -> (destination: String, udid: String?) {
-        let resolved = try udid(for: platform, environment: environment)
+                            environment: [String: String]) async throws -> (destination: String, udid: String?) {
+        let resolved = try await udid(for: platform, environment: environment)
         let destination = try BuildDestination.resolve(platform,
                                                        simulatorUDID: resolved,
                                                        environment: environment)
@@ -102,8 +102,8 @@ enum SimulatorEnsure {
     /// `simctl create <name> <device-type-id> <runtime-id>`. Both identifiers are read off `simctl
     /// list` rather than composed: a display name is not an identifier (`Apple Vision Pro` →
     /// `Apple-Vision-Pro-4K`, and visionOS runtimes are still `xrOS-*`).
-    private static func create(_ target: SimulatorTarget) throws -> String {
-        let deviceTypes = try Shell.run("xcrun", ["simctl", "list", "devicetypes"], echo: false, stream: false)
+    private static func create(_ target: SimulatorTarget) async throws -> String {
+        let deviceTypes = try await Shell.run("xcrun", ["simctl", "list", "devicetypes"], echo: false, stream: false)
         guard let deviceTypeID = SimulatorList.deviceTypeIdentifier(named: target.deviceType,
                                                                     inDeviceTypesOutput: deviceTypes) else {
             throw ValidationError("""
@@ -113,7 +113,7 @@ enum SimulatorEnsure {
             """)
         }
 
-        let runtimes = try Shell.run("xcrun", ["simctl", "list", "runtimes", "available"], echo: false, stream: false)
+        let runtimes = try await Shell.run("xcrun", ["simctl", "list", "runtimes", "available"], echo: false, stream: false)
         guard let runtimeID = SimulatorList.runtimeIdentifier(heading: target.heading,
                                                               osVersion: target.osVersion,
                                                               inRuntimesOutput: runtimes) else {
@@ -124,7 +124,7 @@ enum SimulatorEnsure {
         }
 
         let create = ["simctl", "create", target.device, deviceTypeID, runtimeID]
-        let created = try Shell.run("xcrun", create, echo: false, stream: false)
+        let created = try await Shell.run("xcrun", create, echo: false, stream: false)
             .trimmingCharacters(in: .whitespacesAndNewlines)
         ArmadorLog.output
             .info("✓ sim created: \(target.device) — \(target.deviceType) on \(target.heading) \(target.osVersion) (\(created))")

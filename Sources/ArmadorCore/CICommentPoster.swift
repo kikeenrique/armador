@@ -91,7 +91,7 @@ public struct CICommentPoster {
     public let passes: [TestSessionPass]
     public let now: Date
     let client: GitHubClient
-    let sleep: (TimeInterval) -> Void
+    let sleep: (TimeInterval) async -> Void
 
     public init(context: CICommentContext,
                 jobName: String,
@@ -100,7 +100,7 @@ public struct CICommentPoster {
                 passes: [TestSessionPass],
                 now: Date,
                 client: GitHubClient,
-                sleep: @escaping (TimeInterval) -> Void) {
+                sleep: @escaping (TimeInterval) async -> Void) {
         self.context = context
         self.jobName = jobName
         self.jobStatus = jobStatus
@@ -117,32 +117,38 @@ public struct CICommentPoster {
     }
 
     /// Posts the job's section.
-    public func post() throws -> Report {
+    public func post() async throws -> Report {
         var warnings: [String] = []
+        let jobLogURL = await logURL(warnings: &warnings)
         let job = CICommentJob(workflow: context.workflow,
                                name: jobName,
                                attempt: context.runAttempt,
-                               logURL: logURL(warnings: &warnings),
+                               logURL: jobLogURL,
                                jobStatus: jobStatus)
         let own = { (detail: TestReportDetail) in
             CIComment.jobSection(job: job, records: records, passes: passes, detail: detail)
         }
-        guard let number = try context.pullRequest ?? client.openPullRequests(head: context.branch).first else {
+        let pullRequest: Int? = if let number = context.pullRequest {
+            number
+        } else {
+            try await client.openPullRequests(head: context.branch).first
+        }
+        guard let number = pullRequest else {
             return Report(outcome: .noPullRequest(branch: context.branch), warnings: warnings, removedDuplicates: [])
         }
 
         let created: Bool
-        if let existing = try ciComments(issue: number).first {
-            _ = try write(into: existing) { body in
+        if let existing = try await ciComments(issue: number).first {
+            _ = try await write(into: existing) { body in
                 CIComment.merge(existing: body, own: own, sha: context.sha, branch: context.branch, now: now)
             }
             created = false
         } else {
             let body = CIComment.merge(existing: nil, own: own, sha: context.sha, branch: context.branch, now: now)
-            _ = try client.createComment(issue: number, body: body)
+            _ = try await client.createComment(issue: number, body: body)
             created = true
         }
-        let (kept, removed) = try removeDuplicates(issue: number, warnings: &warnings)
+        let (kept, removed) = try await removeDuplicates(issue: number, warnings: &warnings)
         let outcome: Outcome = created
             ? .created(pullRequest: number, commentID: kept)
             : .updated(pullRequest: number, commentID: kept)
@@ -150,9 +156,9 @@ public struct CICommentPoster {
     }
 
     /// The job's log page, or `nil` with a warning.
-    func logURL(warnings: inout [String]) -> String? {
+    func logURL(warnings: inout [String]) async -> String? {
         do {
-            let url = try client.jobs(runID: context.runID, attempt: context.runAttempt)
+            let url = try await client.jobs(runID: context.runID, attempt: context.runAttempt)
                 .first { $0.name == jobName }?
                 .htmlURL
             if url == nil {
@@ -167,23 +173,23 @@ public struct CICommentPoster {
     }
 
     /// The commit's CI comments on the PR, oldest first.
-    func ciComments(issue: Int) throws -> [GitHubComment] {
-        try client.comments(issue: issue).filter { $0.isCIComment(sha: context.sha) }.sorted { $0.id < $1.id }
+    func ciComments(issue: Int) async throws -> [GitHubComment] {
+        try await client.comments(issue: issue).filter { $0.isCIComment(sha: context.sha) }.sorted { $0.id < $1.id }
     }
 
     /// Writes `build(body)` over `comment`, re-reading it before each write and rebuilding from the new
     /// body when it changed since the last read.
-    func write(into comment: GitHubComment, build: (String) -> String) throws -> GitHubComment {
+    func write(into comment: GitHubComment, build: (String) -> String) async throws -> GitHubComment {
         var current = comment
         for index in 0 ..< Self.maxAttempts {
             let body = build(current.body)
-            let fresh = try client.comment(id: current.id)
+            let fresh = try await client.comment(id: current.id)
             if fresh.updatedAt == current.updatedAt {
-                return try client.updateComment(id: current.id, body: body)
+                return try await client.updateComment(id: current.id, body: body)
             }
             current = fresh
             if index < Self.maxAttempts - 1 {
-                sleep(Self.backoff(afterTry: index))
+                await sleep(Self.backoff(afterTry: index))
             }
         }
         throw CICommentError.github("comment \(comment.id) changed under each of \(Self.maxAttempts) tries to merge into it "
@@ -193,8 +199,8 @@ public struct CICommentPoster {
     /// Folds every newer CI comment of the commit into the oldest and deletes the newer ones; returns the
     /// comment that holds the commit's results and the ids removed. A delete that fails — another job
     /// already removed it — is a warning.
-    func removeDuplicates(issue: Int, warnings: inout [String]) throws -> (kept: Int, removed: [Int]) {
-        let comments = try ciComments(issue: issue)
+    func removeDuplicates(issue: Int, warnings: inout [String]) async throws -> (kept: Int, removed: [Int]) {
+        let comments = try await ciComments(issue: issue)
         guard let oldest = comments.first else {
             throw CICommentError.github("the comment written on PR #\(issue) is not in its comment list")
         }
@@ -202,13 +208,13 @@ public struct CICommentPoster {
             return (oldest.id, [])
         }
         let newer = Array(comments.dropFirst())
-        _ = try write(into: oldest) { body in
+        _ = try await write(into: oldest) { body in
             CIComment.combine(bodies: [body] + newer.map(\.body), sha: context.sha, branch: context.branch, now: now)
         }
         var removed: [Int] = []
         for comment in newer {
             do {
-                try client.deleteComment(id: comment.id)
+                try await client.deleteComment(id: comment.id)
                 removed.append(comment.id)
             } catch {
                 warnings.append("duplicate comment \(comment.id) could not be deleted (\(error))")

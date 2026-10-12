@@ -29,13 +29,34 @@ public enum ArmadorLaunchScanner {
         return sites
     }
 
-    /// Whether `file` creates a `Process()` of its own.
-    public static func startsProcess(_ file: ArmadorSourceFile) -> Bool {
+    /// Whether `file` starts a program itself rather than through `Shell`: a Foundation `Process()`,
+    /// swift-subprocess's `Subprocess.run(`, or its unqualified `run(.name(…` / `run(.path(…` form.
+    public static func launchesDirectly(_ file: ArmadorSourceFile) -> Bool {
         let tokens = file.tokens
         return tokens.indices.contains { index in
-            index + 2 < tokens.count && tokens[index] == .identifier("Process")
-                && tokens[index + 1] == .punctuation("(") && tokens[index + 2] == .punctuation(")")
+            startsFoundationProcess(at: index, in: tokens) || startsSubprocess(at: index, in: tokens)
         }
+    }
+
+    /// `Process()` at `index`.
+    static func startsFoundationProcess(at index: Int, in tokens: [SwiftToken]) -> Bool {
+        index + 2 < tokens.count && tokens[index] == .identifier("Process")
+            && tokens[index + 1] == .punctuation("(") && tokens[index + 2] == .punctuation(")")
+    }
+
+    /// `Subprocess.run(` at `index`, or a bare `run(.name(` / `run(.path(` — swift-subprocess's
+    /// executable spellings — that is not a member of something else.
+    static func startsSubprocess(at index: Int, in tokens: [SwiftToken]) -> Bool {
+        if index + 3 < tokens.count, tokens[index] == .identifier("Subprocess"), tokens[index + 1] == .punctuation("."),
+           tokens[index + 2] == .identifier("run"), tokens[index + 3] == .punctuation("(") {
+            return true
+        }
+        guard index + 4 < tokens.count, tokens[index] == .identifier("run"), tokens[index + 1] == .punctuation("("),
+              tokens[index + 2] == .punctuation("."), tokens[index + 4] == .punctuation("("),
+              tokens[index + 3] == .identifier("name") || tokens[index + 3] == .identifier("path") else {
+            return false
+        }
+        return index == 0 || tokens[index - 1] != .punctuation(".")
     }
 
     /// The launches starting at `index`, as (program expression, argv expression) pairs.

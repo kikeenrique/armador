@@ -83,9 +83,9 @@ extension TestCommand {
     /// shut down afterwards.
     func preBootDevice(udid: String,
                        environment: [String: String],
-                       developerDirectory: DeveloperDirectory) throws {
+                       developerDirectory: DeveloperDirectory) async throws {
         let target = try SimulatorList.target(for: platform, environment: environment)
-        let outcome = try SimulatorBoot.bootAndWait(udid: udid, target: target, developerDirectory: developerDirectory)
+        let outcome = try await SimulatorBoot.bootAndWait(udid: udid, target: target, developerDirectory: developerDirectory)
         let state = outcome == .alreadyBooted ? "was already booted" : "booted before the run"
         ArmadorLog.diagnostics.info("▶ device: \(state) (\(TestDeviceBootPolicy.reason))")
     }

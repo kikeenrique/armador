@@ -12,13 +12,32 @@ import Testing
 
 @Suite("ArmadorLogHandler")
 struct ArmadorLogHandlerTests {
+    /// One stream's captured bytes. Lock-guarded because the handler's writer is a `@Sendable` sink;
+    /// the lock is what makes `@unchecked Sendable` true here.
+    final class TextSink: @unchecked Sendable {
+        private let lock = NSLock()
+        private var buffer = Data()
+
+        var data: Data {
+            lock.lock()
+            defer { lock.unlock() }
+            return buffer
+        }
+
+        func append(_ data: Data) {
+            lock.lock()
+            defer { lock.unlock() }
+            buffer.append(data)
+        }
+    }
+
     /// 2026-09-28T12:29:26Z — a fixed instant, so every expected line is exact.
     private static let instant = Date(timeIntervalSince1970: 1_790_598_566)
 
     /// A logger whose handler writes into per-stream collectors instead of the real streams.
     private func capturingLogger(stream: ArmadorLogStream,
-                                 standardOutput: OutputCollector,
-                                 standardError: OutputCollector) -> Logger {
+                                 standardOutput: TextSink,
+                                 standardError: TextSink) -> Logger {
         Logger(label: stream.label) { _ in
             ArmadorLogHandler(stream: stream, clock: { Self.instant }, writer: { target, text in
                 switch target {
@@ -31,7 +50,7 @@ struct ArmadorLogHandlerTests {
         }
     }
 
-    private func text(_ collector: OutputCollector) -> String {
+    private func text(_ collector: TextSink) -> String {
         String(data: collector.data, encoding: .utf8) ?? ""
     }
 
@@ -87,8 +106,8 @@ struct ArmadorLogHandlerTests {
     @Test("a logger writes to its handler's stream at every level — the level never moves a line")
     func streamRouting() {
         // Given: one logger per stream, both writing into collectors.
-        let standardOutput = OutputCollector()
-        let standardError = OutputCollector()
+        let standardOutput = TextSink()
+        let standardError = TextSink()
         let output = capturingLogger(stream: .standardOutput, standardOutput: standardOutput, standardError: standardError)
         let diagnostics = capturingLogger(stream: .standardError,
                                           standardOutput: standardOutput,
@@ -107,8 +126,8 @@ struct ArmadorLogHandlerTests {
     @Test("the default level is info: debug and trace are dropped")
     func defaultLevel() {
         // Given: a stdout logger at the handler's default level.
-        let standardOutput = OutputCollector()
-        let logger = capturingLogger(stream: .standardOutput, standardOutput: standardOutput, standardError: OutputCollector())
+        let standardOutput = TextSink()
+        let logger = capturingLogger(stream: .standardOutput, standardOutput: standardOutput, standardError: TextSink())
 
         // When: one line below and one at the default level.
         logger.debug("hidden")
@@ -122,8 +141,8 @@ struct ArmadorLogHandlerTests {
     @Test("metadata is appended as sorted key=value pairs")
     func metadata() {
         // Given: a stderr logger carrying handler metadata.
-        let standardError = OutputCollector()
-        var logger = capturingLogger(stream: .standardError, standardOutput: OutputCollector(), standardError: standardError)
+        let standardError = TextSink()
+        var logger = capturingLogger(stream: .standardError, standardOutput: TextSink(), standardError: standardError)
         logger[metadataKey: "b"] = "2"
 
         // When: a line adds its own metadata.
