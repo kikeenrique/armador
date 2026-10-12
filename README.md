@@ -40,8 +40,9 @@ shipowner who fits out a ship and sends it off. The package directs Apple's mach
 
 - **`ReleaseCore`** — pure, unit-tested release-domain logic: version computation (`ReleaseVersion` /
   `VersionComputer`), `ExportOptions.plist` templating, the `Codable` `ReleaseManifest`, SHA-256
-  checksums, on-disk layout, and the `Process` runner (`Shell.run` / `Shell.pipe`). No ArgumentParser
-  dependency.
+  checksums, on-disk layout, and the async program runner (`Shell.run` / `Shell.pipe`, built on
+  swiftlang's swift-subprocess — [the spec](../../../documentation/specs/build-and-commands.md)
+  § *armador's `Shell`*). No ArgumentParser dependency.
 - **`ArmadorCore`** — pure, unit-tested logic for the migrated task families: `BuildDestination` /
   `BuildInvocation` (build), `TestInvocation` / `WorkerCap` / `ReplayForwarding` /
   `TestResultsSummary` (test), the run summary every `armador test` writes after every run
@@ -112,7 +113,7 @@ RELEASE products `mise install`'s hook builds, and the next install pays a ~100 
 [`reference/gotchas.md`](../../../documentation/reference/gotchas.md) § *A debug `swift test` in
 armador's shared `.build` invalidates the release binary*).
 
-`ReleaseCore` is fully unit-tested (Swift Testing). The `Process`-invoking subcommands drive
+`ReleaseCore` is fully unit-tested (Swift Testing). The subcommands that shell out drive
 `tuist`/`xcodebuild`/`altool`/`gh` and are exercised by a real end-to-end release run — they need signing
 credentials, so they aren't unit-tested here.
 
