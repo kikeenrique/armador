@@ -7,7 +7,7 @@
 
 import Foundation
 
-/// A lock-guarded byte buffer the background readability handler appends to while the main thread waits.
+/// A lock-guarded byte buffer a `PipeReader` thread appends to while the calling thread waits.
 ///
 /// Widened from `private` to `internal` when it moved out of `Shell.swift`
 /// (one entity per file); it stays module-internal.

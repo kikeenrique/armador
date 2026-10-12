@@ -66,51 +66,26 @@ public enum Shell {
         // error message is usually the most useful part of what it printed.
         let errorPipe = mergeStandardError ? pipe : Pipe()
         process.standardError = errorPipe
-        if !mergeStandardError {
-            errorPipe.fileHandleForReading.readabilityHandler = { fileHandle in
-                let data = fileHandle.availableData
-                guard !data.isEmpty else {
-                    return
-                }
-                FileHandle.standardError.write(data)
-            }
-        }
-
-        // The readability callback runs on a background queue, so the buffer it appends to must be
-        // thread-safe (Swift 6 concurrency checking enforces this).
-        let collector = OutputCollector()
-        let handle = pipe.fileHandleForReading
-        handle.readabilityHandler = { fileHandle in
-            let data = fileHandle.availableData
-            guard !data.isEmpty else {
-                return
-            }
-            collector.append(data)
-            if stream {
-                FileHandle.standardError.write(data)
-            }
-        }
 
         try process.run()
+        // Each pipe is read to its END on a thread of its own, and the capture is taken only once that
+        // thread has seen EOF — never by cancelling a reader and draining after it, which lost the
+        // whole output when a read was in flight (TC-153, `PipeReader`). Readers start only after a
+        // successful launch: before it, a throw would leave a reader blocked on a pipe whose write end
+        // this process still holds. The separated stderr is passed through, kept by no one.
+        let reader = PipeReader(pipe.fileHandleForReading, echoesToStandardError: stream)
+        let errorReader = mergeStandardError
+            ? nil
+            : PipeReader(errorPipe.fileHandleForReading, echoesToStandardError: true)
         var timedOut = false
         if let timeout {
             timedOut = stop(process, after: timeout)
         }
         process.waitUntilExit()
-        handle.readabilityHandler = nil
-        if !mergeStandardError {
-            errorPipe.fileHandleForReading.readabilityHandler = nil
-        }
-        // Drain anything buffered after the last readability callback.
-        let remainder = handle.readDataToEndOfFile()
-        if !remainder.isEmpty {
-            collector.append(remainder)
-            if stream {
-                FileHandle.standardError.write(remainder)
-            }
-        }
+        reader.waitForEnd()
+        errorReader?.waitForEnd()
 
-        let output = String(data: collector.data, encoding: .utf8) ?? ""
+        let output = String(data: reader.collector.data, encoding: .utf8) ?? ""
         guard process.terminationStatus == 0, !timedOut else {
             throw CommandError(
                 executable: executable,
@@ -189,33 +164,19 @@ public enum Shell {
         consumer.standardOutput = output
         consumer.standardError = output
 
-        let collector = OutputCollector()
-        let handle = output.fileHandleForReading
-        handle.readabilityHandler = { fileHandle in
-            let data = fileHandle.availableData
-            guard !data.isEmpty else {
-                return
-            }
-            collector.append(data)
-            FileHandle.standardError.write(data)
-        }
-
         try producer.run()
         try consumer.run()
         // Both children now hold their own descriptors; close the parent's write end so the consumer
         // sees EOF when the producer exits (otherwise the pipe never closes and the consumer hangs).
         try? link.fileHandleForWriting.close()
+        // Read to EOF and wait for the reader, as `run` does (TC-153, `PipeReader`).
+        let reader = PipeReader(output.fileHandleForReading, echoesToStandardError: true)
 
         producer.waitUntilExit()
         consumer.waitUntilExit()
-        handle.readabilityHandler = nil
-        let remainder = handle.readDataToEndOfFile()
-        if !remainder.isEmpty {
-            collector.append(remainder)
-            FileHandle.standardError.write(remainder)
-        }
+        reader.waitForEnd()
 
-        let text = String(data: collector.data, encoding: .utf8) ?? ""
+        let text = String(data: reader.collector.data, encoding: .utf8) ?? ""
         guard producer.terminationStatus == 0 else {
             throw CommandError(
                 executable: first,
