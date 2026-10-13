@@ -26,9 +26,10 @@
 import ArgumentParser
 import ArmadorCore
 import Foundation
+import Logging
 import ReleaseCore
 
-struct MachineCommand: ParsableCommand {
+struct MachineCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "machine",
         abstract: "Print this host's shape and verify the mise.toml toolchain pin (Xcode + simulator runtime)."
@@ -58,20 +59,25 @@ struct MachineCommand: ParsableCommand {
     @Flag(name: .customLong("no-pin-check"), help: "Print the shape only, without verifying the toolchain pin.")
     var noPinCheck: Bool = false
 
-    func run() throws {
+    func run() async throws {
         let environment = ProcessInfo.processInfo.environment
         let shape = MachineShape.current(environment: environment, maxWorkers: maxWorkers)
-        try print(json ? shape.jsonReport() : shape.humanReadable)
+        if json {
+            // `--json` is for a program to read: a raw `print`, never the logger's timestamped lines.
+            try print(shape.jsonReport())
+        } else {
+            ArmadorLog.output.info("\(shape.humanReadable)")
+        }
 
         guard !noPinCheck else {
             return
         }
-        try verifyToolchainPin(environment: environment)
+        try await verifyToolchainPin(environment: environment)
     }
 
     /// Put `XCODE_VERSION` / `SIM_OS_VERSION` against the toolchain that actually answers, and exit
     /// non-zero on any drift. The report goes to stderr so `--json` stays machine-readable on stdout.
-    private func verifyToolchainPin(environment: [String: String]) throws {
+    private func verifyToolchainPin(environment: [String: String]) async throws {
         let developerDirectory = try DeveloperDirectory.required(environment: environment)
         guard let pinnedXcodeVersion = developerDirectory.xcodeVersion else {
             throw ValidationError("""
@@ -89,14 +95,14 @@ struct MachineCommand: ParsableCommand {
         // exported to it as well: what is being verified is the toolchain at that path, so resolving
         // the binary through PATH would verify whichever xcodebuild the shell happened to find.
         let xcodebuild = "\(developerDirectory.path)/\(DeveloperDirectory.probeRelativePath)"
-        let versionOutput = try Shell.run(xcodebuild,
-                                          ["-version"],
-                                          environment: developerDirectory.environmentOverride,
-                                          echo: false,
-                                          stream: false)
+        let versionOutput = try await Shell.run(xcodebuild,
+                                                ["-version"],
+                                                environment: developerDirectory.environmentOverride,
+                                                echo: false,
+                                                stream: false)
 
-        let missingRuntimes = try missingRuntimeHeadings(pinnedRuntimeVersion: pins.runtimeVersion,
-                                                         developerDirectory: developerDirectory)
+        let missingRuntimes = try await missingRuntimeHeadings(pinnedRuntimeVersion: pins.runtimeVersion,
+                                                               developerDirectory: developerDirectory)
 
         let failures = ToolchainPinCheck.failures(
             pins: pins,
@@ -108,7 +114,7 @@ struct MachineCommand: ParsableCommand {
         let report = ToolchainPinCheck.report(failures,
                                               pins: pins,
                                               developerDirectory: developerDirectory.path)
-        FileHandle.standardError.write(Data("\(report)\n".utf8))
+        ArmadorLog.diagnostics.log(level: failures.isEmpty ? .info : .error, "\(report)")
         guard failures.isEmpty else {
             throw ExitCode(5)
         }
@@ -120,15 +126,15 @@ struct MachineCommand: ParsableCommand {
     /// to the spatial lanes as a missing iOS one is to the rest, and discovering it at the preamble
     /// costs one `simctl list` instead of a whole build.
     private func missingRuntimeHeadings(pinnedRuntimeVersion: String,
-                                        developerDirectory: DeveloperDirectory) throws -> [String] {
+                                        developerDirectory: DeveloperDirectory) async throws -> [String] {
         guard !pinnedRuntimeVersion.isEmpty else {
             return []
         }
-        let runtimes = try Shell.run("xcrun",
-                                     ["simctl", "list", "runtimes", "available"],
-                                     environment: developerDirectory.environmentOverride,
-                                     echo: false,
-                                     stream: false)
+        let runtimes = try await Shell.run("xcrun",
+                                           ["simctl", "list", "runtimes", "available"],
+                                           environment: developerDirectory.environmentOverride,
+                                           echo: false,
+                                           stream: false)
         return ["iOS", "visionOS"].filter { heading in
             SimulatorList.runtimeIdentifier(heading: heading,
                                             osVersion: pinnedRuntimeVersion,

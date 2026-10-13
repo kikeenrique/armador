@@ -101,6 +101,44 @@ struct WorkerCapTests {
         #expect(resolution.summary == "workers=1 (perf cores 1 → cap 1, RAM 4 GB → cap 2, override none)")
     }
 
+    // MARK: - One worker is not a parallel run (TC-74)
+
+    @Test("exactly one worker runs direct on the device; every other cap keeps its clones")
+    func oneWorkerRunsDirect() {
+        // Given/When/Then: 1 clone runs the same tests serially as no clone, and only the clone
+        // buffers the session's output to the end — so 1 drops the parallel flags and nothing else does.
+        #expect(WorkerCap.runsDirectOnDevice(workers: 1))
+        #expect(!WorkerCap.runsDirectOnDevice(workers: 2))
+        #expect(!WorkerCap.runsDirectOnDevice(workers: 8))
+        // `nil` is `--max-workers=0`: xcodebuild auto-sizes, which is a parallel run by request.
+        #expect(!WorkerCap.runsDirectOnDevice(workers: nil))
+    }
+
+    @Test("a lane's own --max-workers=1 resolves to one worker, which is the direct-on-device shape")
+    func serialLaneOverrideResolvesToOne() {
+        // Given: the shape `test-snapshot` (iOS) and `test-accessibility` default to.
+        let resolution = WorkerCap.resolution(override: 1, performanceCores: 12, memoryBytes: 36 * gb)
+
+        // Then: one worker, so the run drops the clone.
+        #expect(resolution.workers == 1)
+        #expect(WorkerCap.runsDirectOnDevice(workers: resolution.workers))
+    }
+
+    @Test("the direct-on-device rendering keeps the bounds that produced the 1, beside the reason")
+    func summaryForDirectOnDevice() {
+        // Given: a serial lane on this record host — 12 performance cores, 36 GB, `--max-workers=1`.
+        let resolved = WorkerCap.resolution(override: 1, performanceCores: 12, memoryBytes: 36 * gb)
+
+        // When: the run is re-rendered as the direct-on-device one it will actually be.
+        let direct = WorkerCap.directOnDevice(resolved)
+
+        // Then: no worker flag, and the banner says WHICH mode ran and why — the capacity bounds stay
+        // because they are what explains the mode (a `--no-parallel` run has no bounds to show).
+        #expect(direct.workers == nil)
+        #expect(direct.summary == "workers=n/a (perf cores 12 → cap 8, RAM 36 GB → cap 11, override 1 "
+            + "— resolved cap 1, direct on device)")
+    }
+
     @Test("a run with no cap still reports the machine shape")
     func summaryForNotApplicable() {
         // Given/When: a native macOS run — in-process, so no worker cap applies at all.

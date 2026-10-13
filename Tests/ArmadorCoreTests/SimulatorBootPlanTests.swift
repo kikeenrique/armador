@@ -1,0 +1,157 @@
+//
+//  SimulatorBootPlanTests.swift
+//  Tools
+//
+//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//
+
+import ArmadorCore
+import Foundation
+import Testing
+
+/// TC-114: the decisions behind `SimulatorBoot` — which `simctl boot` results are tolerated, and when
+/// the boot wait's deadline has run out — fed with the exact text `simctl` printed on CI and locally.
+@Suite("SimulatorBootPlan — boot, already booted, or fail fast")
+struct SimulatorBootPlanTests {
+    private let udid = "EF0AF5B0-0000-4000-8000-000000000000"
+
+    /// The red CI run's only line from `simctl boot`.
+    private let invalidArgument = """
+    An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=22):
+    The operation couldn’t be completed. Invalid argument
+    """
+
+    /// What `simctl boot` prints (exit 149) for a device that is already booted.
+    private let alreadyBooted = """
+    An error was encountered processing the command (domain=com.apple.CoreSimulator.SimError, code=405):
+    Unable to boot device in current state: Booted
+    """
+
+    @Test("a zero exit is a boot this run started")
+    func zeroExitBoots() {
+        // Given / When: simctl boot exited 0.
+        let outcome = SimulatorBootPlan.classify(exitCode: 0, output: "", listedState: nil)
+
+        // Then: nothing else is consulted — it booted.
+        #expect(outcome == .booted)
+    }
+
+    @Test("the CI signature — EINVAL on a device listed Shutdown — is a failure, never tolerated")
+    func invalidArgumentOnShutdownFails() {
+        // Given: simctl boot failed with the red run's EINVAL, and the list shows the device still down.
+        // When: the result is classified.
+        let outcome = SimulatorBootPlan.classify(exitCode: 1, output: invalidArgument, listedState: "Shutdown")
+
+        // Then: it is a failure — waiting on this device is what hung the step for 29 minutes.
+        #expect(outcome == .failed)
+    }
+
+    @Test("a refusal on a device simctl lists as Booted is the already-booted success")
+    func listedBootedIsTolerated() {
+        // Given: simctl boot exited non-zero, and the list reports the device Booted.
+        // When: the result is classified.
+        let outcome = SimulatorBootPlan.classify(exitCode: 149, output: alreadyBooted, listedState: "Booted")
+
+        // Then: the device is up, which is all a boot is for.
+        #expect(outcome == .alreadyBooted)
+    }
+
+    @Test("the listed state wins over the message: 'current state: Booted' on a device now Shutdown fails")
+    func listedStateBeatsMessage() {
+        // Given: simctl's already-booted text, but the device has since been listed Shutdown.
+        // When: the result is classified.
+        let outcome = SimulatorBootPlan.classify(exitCode: 149, output: alreadyBooted, listedState: "Shutdown")
+
+        // Then: the device's actual state decides — it is not booted, so the boot failed.
+        #expect(outcome == .failed)
+    }
+
+    @Test("with no listed state, simctl's own already-booted message is tolerated and any other is not")
+    func messageDecidesWithoutListedState() {
+        // Given: the list read gave nothing (nil state).
+        // When: the two messages are classified.
+        let booted = SimulatorBootPlan.classify(exitCode: 149, output: alreadyBooted, listedState: nil)
+        let invalid = SimulatorBootPlan.classify(exitCode: 1, output: invalidArgument, listedState: nil)
+
+        // Then: only the already-booted wording is the success.
+        #expect(booted == .alreadyBooted)
+        #expect(invalid == .failed)
+    }
+
+    @Test("the boot wait has time left before its deadline and none at or after it")
+    func remainingWaitExpires() {
+        // Given: a deadline 300 s after a fixed start.
+        let start = Date(timeIntervalSinceReferenceDate: 0)
+        let deadline = start.addingTimeInterval(SimulatorBootPlan.bootWaitLimit)
+
+        // When: the remaining wait is read before, at and after the deadline.
+        let early = SimulatorBootPlan.remainingWait(until: deadline, now: start.addingTimeInterval(13))
+        let atDeadline = SimulatorBootPlan.remainingWait(until: deadline, now: deadline)
+        let late = SimulatorBootPlan.remainingWait(until: deadline, now: deadline.addingTimeInterval(1))
+
+        // Then: the next step runs on what is left, and an expired deadline gives it nothing to run on.
+        #expect(early == SimulatorBootPlan.bootWaitLimit - 13)
+        #expect(atDeadline == nil, "the deadline itself is expired")
+        #expect(late == nil)
+    }
+
+    @Test("the bound sits well above the slowest green boot measured (about 55 s) and below the 29-minute step limit")
+    func boundIsFromEvidence() {
+        // Given / When: the configured bound.
+        let limit = SimulatorBootPlan.bootWaitLimit
+
+        // Then: a healthy slow boot never trips it, and a dead one is red long before CI kills the step.
+        #expect(limit >= 4 * 55, "a slow-but-healthy boot must fit several times over")
+        #expect(limit < 29 * 60, "the bound must end the step before the CI service does")
+    }
+
+    @Test("the device's state is read from its own section of `simctl list devices`, by UDID")
+    func listedStateByUDID() {
+        // Given: a list with the device on the pinned runtime, and another device on a newer one.
+        let output = """
+        == Devices ==
+        -- visionOS 26.5 --
+            Apple Vision Pro (exampleapp-1-first) (\(udid)) (Shutdown)
+        -- visionOS 27.0 --
+            Apple Vision Pro (11111111-1111-1111-1111-111111111111) (Booted)
+        """
+
+        // When: the state is read for the device, and for a UDID the section does not list.
+        let state = SimulatorBootPlan.listedState(ofUDID: udid, heading: "visionOS", osVersion: "26.5", inListOutput: output)
+        let missing = SimulatorBootPlan.listedState(ofUDID: "11111111-1111-1111-1111-111111111111",
+                                                    heading: "visionOS",
+                                                    osVersion: "26.5",
+                                                    inListOutput: output)
+
+        // Then: the device's own state comes back, and another runtime's device is not listed here.
+        #expect(state == "Shutdown")
+        #expect(missing == nil)
+    }
+
+    @Test("a failed boot's error names the UDID, simctl's exit status and text, and the device's state")
+    func bootFailedDiagnosis() {
+        // Given: the red run's failure, on a device listed Shutdown.
+        let error = SimulatorBootError.bootFailed(udid: udid, exitCode: 1, output: invalidArgument, state: "Shutdown")
+
+        // When: it is described.
+        let message = error.description
+
+        // Then: the log carries everything the red run's log lacked.
+        #expect(message.contains(udid), "the UDID")
+        #expect(message.contains("exit 1"), "simctl's exit status")
+        #expect(message.contains("Invalid argument"), "simctl's own text")
+        #expect(message.contains("state: Shutdown"), "the device's listed state")
+    }
+
+    @Test("a timed-out boot's error names the UDID, the bound and the state — or says the device was not listed")
+    func timedOutDiagnosis() {
+        // Given: a boot that ran out of time, once with a listed state and once without.
+        let listed = SimulatorBootError.timedOut(udid: udid, limit: 300, state: "Booting").description
+        let unlisted = SimulatorBootError.timedOut(udid: udid, limit: 300, state: nil).description
+
+        // When / Then: both name the device and the bound; the state is stated either way.
+        #expect(listed.contains(udid) && listed.contains("300 s"))
+        #expect(listed.contains("state: Booting"))
+        #expect(unlisted.contains("not listed by `simctl list devices`"))
+    }
+}

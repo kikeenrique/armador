@@ -21,8 +21,8 @@ public enum BuildDestinationError: Error, CustomStringConvertible, Equatable {
             """
         case let .unresolvedSimulator(platform):
             """
-            no \(platform) simulator UDID was resolved — destinations for simulators are UDID-based \
-            (TC-70), so `SimulatorEnsure` has to resolve or create the device first
+            no \(platform) simulator UDID was resolved — destinations for simulators are UDID-based, \
+            so `SimulatorEnsure` has to resolve or create the device first
             """
         }
     }

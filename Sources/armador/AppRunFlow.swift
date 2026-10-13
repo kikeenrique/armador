@@ -8,9 +8,17 @@
 //  The shared build→resolve→boot→install→launch sequence behind `armador run` / `armador shot`
 //  (ADR-0022, replacing xc_build/xc_app_path/xc_boot_sim/xc_install_launch in xcode-common.sh).
 //  Builds with the same tuist|xcsift contract as `armador build`, resolves the EXACT product from the
-//  project container (never the workspace — stale-DerivedData gotcha), and targets the simulator by
-//  UDID on the pinned runtime, never `booted` (a co-booted iPhone sim would otherwise capture a
-//  visionOS install and fail "not made for this device").
+//  container that build used, and targets the simulator by UDID on the pinned runtime, never `booted`
+//  (a co-booted iPhone sim would otherwise capture a visionOS install and fail "not made for this
+//  device").
+//
+//  One ``BuildInvocation`` — ``buildInvocation`` — drives BOTH the build and the
+//  `-showBuildSettings` read, so the two cannot name different containers. `BuildInvocation` pins
+//  `-workspace` on every platform, so the settings query names the workspace too; a `-project` query
+//  hashes to a different `DerivedData/ExampleApp-<hash>` directory and, on a Mac holding several
+//  worktree containers, lands in a stale one and fails "built app not found" (P83, 2026-09-07). The
+//  same-container principle itself is older (root-caused 2026-06-29, when the build named no
+//  container and so built the generated project); only which container is the same one changed.
 //
 //  Since TC-70 the same UDID also IS the `-destination`, resolved once in ``make`` — so the build,
 //  the `-showBuildSettings` read, the install and the launch all address one device by identity, and
@@ -18,6 +26,8 @@
 //
 //  The flow opens NO simulator GUI (owner's decision, 2026-09-19): every `xcodebuild`/`simctl` command
 //  boots the device it needs by itself, so `simctl boot` is the whole of it and the lanes run headless.
+//  The boot and the wait for it go through `SimulatorBoot` (TC-114): bounded, and fatal on any
+//  failure but "already booted".
 //  A human who wants to watch opens Device Hub (Xcode ▸ Open Developer Tool ▸ Device Hub) themselves;
 //  `armador shot` reads the framebuffer through `simctl io`, which needs no window at all.
 //
@@ -25,6 +35,7 @@
 import ArgumentParser
 import ArmadorCore
 import Foundation
+import Logging
 import ReleaseCore
 
 struct AppRunFlow {
@@ -43,14 +54,25 @@ struct AppRunFlow {
     /// The canonical simulator's UDID, nil for macOS. Already ensured to exist.
     let simulatorUDID: String?
 
+    /// The single description of what this flow builds — scheme, destination and container. Both
+    /// ``build()`` and ``appURL()`` read it, so the build and the product lookup always address the
+    /// same DerivedData container (see header).
+    var buildInvocation: BuildInvocation {
+        BuildInvocation(
+            scheme: scheme,
+            destination: destination,
+            workspace: layout.root.appendingPathComponent(ReleaseConfig.workspaceName)
+        )
+    }
+
     /// Ensure the platform's canonical simulator exists, resolve the destination from its UDID, and
     /// return a flow pinned to both. Announces the destination once (see `SimulatorEnsure`).
     static func make(platform: Platform,
                      scheme: String,
                      layout: ReleaseLayout,
                      environment: [String: String],
-                     developerDirectory: DeveloperDirectory) throws -> AppRunFlow {
-        let resolved = try SimulatorEnsure.destination(for: platform, environment: environment)
+                     developerDirectory: DeveloperDirectory) async throws -> AppRunFlow {
+        let resolved = try await SimulatorEnsure.destination(for: platform, environment: environment)
         return AppRunFlow(platform: platform,
                           scheme: scheme,
                           layout: layout,
@@ -67,22 +89,24 @@ struct AppRunFlow {
     /// hand-provisioning.
     static func bootSimulator(platform: Platform,
                               environment: [String: String],
-                              developerDirectory: DeveloperDirectory) throws -> String {
-        guard let udid = try SimulatorEnsure.udid(for: platform, environment: environment) else {
+                              developerDirectory: DeveloperDirectory) async throws -> String {
+        guard let udid = try await SimulatorEnsure.udid(for: platform, environment: environment) else {
             throw ValidationError("\(platform.rawValue) has no simulator — nothing to boot")
         }
-        boot(udid: udid, developerDirectory: developerDirectory)
+        try await boot(platform: platform, environment: environment, udid: udid, developerDirectory: developerDirectory)
         announceBoot(platform: platform, environment: environment, udid: udid)
         return udid
     }
 
-    /// `simctl boot`, tolerating the already-booted case (`simctl` exits non-zero for it, and a device
-    /// this run did not have to boot is exactly the success we want).
-    private static func boot(udid: String, developerDirectory: DeveloperDirectory) {
-        _ = try? Shell.run("xcrun",
-                           ["simctl", "boot", udid],
-                           environment: developerDirectory.environmentOverride,
-                           echo: false)
+    /// Boot `udid` and wait for the boot to finish, bounded — ``SimulatorBoot`` (TC-114): only the
+    /// already-booted refusal is tolerated, and a device that does not come up fails the run with its
+    /// state instead of hanging it.
+    private static func boot(platform: Platform,
+                             environment: [String: String],
+                             udid: String,
+                             developerDirectory: DeveloperDirectory) async throws {
+        let target = try SimulatorList.target(for: platform, environment: environment)
+        try await SimulatorBoot.bootAndWait(udid: udid, target: target, developerDirectory: developerDirectory)
     }
 
     /// One line naming the device this run booted — name, runtime and UDID — so a log still states what
@@ -90,35 +114,28 @@ struct AppRunFlow {
     /// re-read (it was resolvable a moment ago, so this is belt and braces).
     private static func announceBoot(platform: Platform, environment: [String: String], udid: String) {
         if let target = try? SimulatorList.target(for: platform, environment: environment) {
-            print("✓ sim booted (headless): \(target.device) — \(target.heading) \(target.osVersion) (\(udid))")
+            ArmadorLog.output.info("✓ sim booted (headless): \(target.device) — \(target.heading) \(target.osVersion) (\(udid))")
         } else {
-            print("✓ sim booted (headless): \(udid)")
+            ArmadorLog.output.info("✓ sim booted (headless): \(udid)")
         }
     }
 
     /// Build the scheme for the platform's canonical destination (skippable for a relaunch-only pass).
-    func build() throws {
-        let invocation = BuildInvocation(
-            scheme: scheme,
-            destination: destination,
-            workspace: layout.root.appendingPathComponent(ReleaseConfig.workspaceName)
-        )
-        try Shell.pipe("tuist",
-                       invocation.tuistArguments,
-                       into: "xcsift",
-                       BuildInvocation.xcsiftArguments)
+    func build() async throws {
+        try await Shell.pipe("tuist",
+                             buildInvocation.tuistArguments,
+                             into: "xcsift",
+                             BuildInvocation.xcsiftArguments,
+                             producerEnvironment: BuildInvocation.producerEnvironment(from: ProcessInfo.processInfo.environment))
     }
 
-    /// The freshly-built .app, resolved from the project container (see header). Throws if missing.
-    func appURL() throws -> URL {
-        let settings = try Shell.run("xcodebuild",
-                                     AppLocator.showBuildSettingsArguments(
-                                         project: ReleaseConfig.projectName,
-                                         scheme: scheme,
-                                         destination: destination
-                                     ),
-                                     environment: developerDirectory.environmentOverride,
-                                     echo: false)
+    /// The freshly-built .app, resolved from the same container ``build()`` used (see header).
+    /// Throws if missing.
+    func appURL() async throws -> URL {
+        let settings = try await Shell.run("xcodebuild",
+                                           AppLocator.showBuildSettingsArguments(for: buildInvocation),
+                                           environment: developerDirectory.environmentOverride,
+                                           echo: false)
         guard let dir = AppLocator.builtProductsDir(fromBuildSettings: settings) else {
             throw AppLocatorError.noBuiltProductsDir
         }
@@ -131,26 +148,29 @@ struct AppRunFlow {
 
     /// Boot the simulator this flow is already pinned to (``make`` ensured it exists) — headless,
     /// `simctl` only, no GUI.
-    func bootSimulator() throws -> String {
+    func bootSimulator() async throws -> String {
         guard let simulatorUDID else {
             throw ValidationError("\(platform.rawValue) has no simulator — nothing to boot")
         }
-        Self.boot(udid: simulatorUDID, developerDirectory: developerDirectory)
+        try await Self.boot(platform: platform,
+                            environment: environment,
+                            udid: simulatorUDID,
+                            developerDirectory: developerDirectory)
         Self.announceBoot(platform: platform, environment: environment, udid: simulatorUDID)
         return simulatorUDID
     }
 
     /// Install the app on `udid`, terminate any running instance, and launch with `launchArguments`.
-    func installAndLaunch(udid: String, app: URL, bundleID: String, launchArguments: [String]) throws {
+    func installAndLaunch(udid: String, app: URL, bundleID: String, launchArguments: [String]) async throws {
         let toolchain = developerDirectory.environmentOverride
-        try Shell.run("xcrun", ["simctl", "install", udid, app.path], environment: toolchain)
-        _ = try? Shell.run("xcrun",
-                           ["simctl", "terminate", udid, bundleID],
-                           environment: toolchain,
-                           echo: false)
-        try Shell.run("xcrun",
-                      ["simctl", "launch", udid, bundleID] + launchArguments,
-                      environment: toolchain)
+        try await Shell.run("xcrun", ["simctl", "install", udid, app.path], environment: toolchain)
+        _ = try? await Shell.run("xcrun",
+                                 ["simctl", "terminate", udid, bundleID],
+                                 environment: toolchain,
+                                 echo: false)
+        try await Shell.run("xcrun",
+                            ["simctl", "launch", udid, bundleID] + launchArguments,
+                            environment: toolchain)
     }
 
     /// The launch bundle id: explicit wins, else the scheme's mise `[env]` variable.

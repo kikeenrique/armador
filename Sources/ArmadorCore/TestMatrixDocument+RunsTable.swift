@@ -1,0 +1,31 @@
+//
+//  TestMatrixDocument+RunsTable.swift
+//  Tools
+//
+//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//
+
+//  § *What runs where*: per row and platform, the tests that run there out of the tests the row
+//  declares. A test runs on a platform when its guards compile it there, its targets build for it,
+//  and its plan selects it; — marks a platform the row's targets do not build for at all.
+//
+
+import ReleaseCore
+
+extension TestMatrixDocument {
+    /// The runs-per-platform table.
+    var runsTable: String {
+        var lines = Self.header(["Tests (plan)"] + Platform.allCases.map(Self.name(of:)))
+        for row in rows {
+            let tests = matrix.tests.filter { $0.row == row }
+            let built = matrix.manifests[kind(of: row)]?.platforms ?? []
+            lines.append(Self.row([title(of: row)] + Platform.allCases.map { platform in
+                built.contains(platform) ? "\(tests.count { $0.runsOn.contains(platform) }) / \(tests.count)" : "—"
+            }))
+        }
+        lines.append("")
+        lines.append("Each cell is the tests that run on that platform / the tests the row declares; — = the row's "
+            + "targets do not build for that platform. Which CI job runs each plan on each platform is § 3.")
+        return lines.joined(separator: "\n")
+    }
+}

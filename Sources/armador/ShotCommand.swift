@@ -20,9 +20,10 @@
 import ArgumentParser
 import ArmadorCore
 import Foundation
+import Logging
 import ReleaseCore
 
-struct ShotCommand: ParsableCommand {
+struct ShotCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "shot",
         abstract: "Build, launch, settle, and screenshot the headless simulator's composited scene to a PNG (no GUI needed)."
@@ -52,36 +53,36 @@ struct ShotCommand: ParsableCommand {
     @Argument(parsing: .allUnrecognized, help: "Extra `simctl launch` arguments (e.g. -uitest3DItem <rc>).")
     var launchArguments: [String] = []
 
-    func run() throws {
+    func run() async throws {
         // One Xcode for the build, the boot, the install and the `simctl io` capture.
         let (developerDirectory, environment) = try ToolchainEnvironment.resolve()
-        let flow = try AppRunFlow.make(platform: platform,
-                                       scheme: scheme,
-                                       layout: ReleaseLayout.fromEnvironment(),
-                                       environment: environment,
-                                       developerDirectory: developerDirectory)
+        let flow = try await AppRunFlow.make(platform: platform,
+                                             scheme: scheme,
+                                             layout: ReleaseLayout.fromEnvironment(),
+                                             environment: environment,
+                                             developerDirectory: developerDirectory)
         let bundleID = try flow.bundleID(explicit: bundleId)
 
         if !noBuild {
-            print("▶ building \(scheme) for \(platform.rawValue)…")
-            try flow.build()
+            ArmadorLog.output.info("▶ building \(scheme) for \(platform.rawValue)…")
+            try await flow.build()
         }
-        let app = try flow.appURL()
-        let udid = try flow.bootSimulator()
+        let app = try await flow.appURL()
+        let udid = try await flow.bootSimulator()
 
-        print("▶ installing + launching on \(platform.rawValue) (\(udid))…")
-        try flow.installAndLaunch(udid: udid, app: app, bundleID: bundleID, launchArguments: launchArguments)
+        ArmadorLog.output.info("▶ installing + launching on \(platform.rawValue) (\(udid))…")
+        try await flow.installAndLaunch(udid: udid, app: app, bundleID: bundleID, launchArguments: launchArguments)
 
-        print("▶ waiting \(settle)s for the scene to render…")
-        sleep(settle)
+        ArmadorLog.output.info("▶ waiting \(settle)s for the scene to render…")
+        try await Task.sleep(for: .seconds(settle))
 
         let outputURL = URL(fileURLWithPath: output)
         try FileManager.default.createDirectory(at: outputURL.deletingLastPathComponent(),
                                                 withIntermediateDirectories: true)
-        try Shell.run("xcrun", ["simctl", "io", udid, "screenshot", outputURL.path], echo: false)
+        try await Shell.run("xcrun", ["simctl", "io", udid, "screenshot", outputURL.path], echo: false)
         if terminate {
-            _ = try? Shell.run("xcrun", ["simctl", "terminate", udid, bundleID], echo: false)
+            _ = try? await Shell.run("xcrun", ["simctl", "terminate", udid, bundleID], echo: false)
         }
-        print("✓ captured \(output)")
+        ArmadorLog.output.info("✓ captured \(output)")
     }
 }

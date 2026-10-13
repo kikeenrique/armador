@@ -48,26 +48,19 @@ public enum SimulatorList {
         }
     }
 
-    /// The UDID of `device` in the `-- <heading> <osVersion> --` section of `simctl list devices
-    /// available` output, or nil if that device/runtime pair doesn't exist.
+    /// The UDID of the device named EXACTLY `device` in the `-- <heading> <osVersion> --` section of
+    /// `simctl list devices available` output, or nil if that device/runtime pair doesn't exist.
+    ///
+    /// Exact, not `contains` (TC-80): `Clone 1 of <name>` and `<name> (clone)` are other devices. When
+    /// several devices share the name this returns the first — ``SimulatorEnsurePlan`` is what refuses
+    /// that ambiguity; this lookup only answers "which UDID is listed under that name".
     public static func udid(ofDevice device: String,
                             heading: String,
                             osVersion: String,
                             inListOutput output: String) -> String? {
-        var inSection = false
-        for line in output.split(separator: "\n", omittingEmptySubsequences: false) {
-            if line.hasPrefix("-- ") {
-                inSection = line.hasPrefix("-- \(heading) \(osVersion) --")
-                continue
-            }
-            guard inSection, line.contains("\(device) (") else {
-                continue
-            }
-            if let range = line.range(of: "[0-9A-F-]{36}", options: .regularExpression) {
-                return String(line[range])
-            }
-        }
-        return nil
+        devices(heading: heading, osVersion: osVersion, inListOutput: output)
+            .first { $0.name == device }?
+            .udid
     }
 
     /// The mise `[env]` variable holding a platform's canonical simulator device TYPE — the model the

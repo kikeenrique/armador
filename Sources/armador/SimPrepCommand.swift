@@ -5,49 +5,43 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `armador sim-prep <platform> [--grant-location <bundle-id>…]` — make the canonical simulator
-//  test-ready: boot it on the pinned runtime, wait for the boot to finish, and pre-grant privacy
-//  permissions. `simctl` only — NO simulator GUI is opened (owner's decision 2026-09-19: every
-//  `xcodebuild`/`simctl` command boots the device it needs by itself, and the "the visionOS runner
-//  only bootstraps against a rendered display" claim was never measured — TC-78). A human who wants
-//  to watch opens Device Hub themselves (Xcode ▸ Open Developer Tool ▸ Device Hub). The grant is what keeps UI-test runs
-//  deterministic on a fresh device: `sim-erase`/recreation resets the TCC database, so the app's
-//  CoreLocation prompt would otherwise float permanently over the spatial scene (no test answers it —
-//  no flow needs location, and it outlives the app between launches).
+//  `armador sim-prep <platform>` — make the canonical simulator test-ready: boot it on the pinned
+//  runtime and wait for the boot to finish. `simctl` only — NO simulator GUI is opened (owner's decision
+//  2026-09-19: every `xcodebuild`/`simctl` command boots the device it needs by itself, and the "the
+//  visionOS runner only bootstraps against a rendered display" claim was never measured — TC-96). A human
+//  who wants to watch opens Device Hub themselves (Xcode ▸ Open Developer Tool ▸ Device Hub).
+//
+//  It grants no privacy permission any more (TC-128). It used to take `--grant-location <bundle-id>` and
+//  run `simctl privacy grant location` right after `sim-erase` — before `armador test` installs the app —
+//  and on the 27.0 iOS and visionOS simulators a grant made while the app is not installed is not applied:
+//  the first launch still prompts (measured on both, 2026-10-07). The UI tests that depend on location now
+//  set it themselves (`resetAuthorizationStatus(for: .location)` + answering the prompt), so there is
+//  nothing for the lane to grant.
 //
 
 import ArgumentParser
 import ArmadorCore
 import Foundation
+import Logging
 import ReleaseCore
 
-struct SimPrepCommand: ParsableCommand {
+struct SimPrepCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "sim-prep",
-        abstract: "Boot the platform's canonical simulator headless (no GUI, boot awaited) and pre-grant privacy permissions."
+        abstract: "Boot the platform's canonical simulator headless (no GUI) and wait for the boot to finish."
     )
 
     @Argument(help: "Platform whose canonical simulator to prepare: ios | visionos.")
     var platform: Platform
 
-    @Option(name: .customLong("grant-location"),
-            help: "Bundle id to pre-grant `location` to (repeatable).")
-    var grantLocation: [String] = []
-
-    func run() throws {
+    func run() async throws {
         // The Xcode first, before anything spawns: the `simctl` that boots the device and the runner
         // that later attaches to it must both be one Xcode's.
         let (developerDirectory, environment) = try ToolchainEnvironment.resolve()
-        let udid = try AppRunFlow.bootSimulator(platform: platform,
-                                                environment: environment,
-                                                developerDirectory: developerDirectory)
-        // Block until the boot actually finishes — a TCC grant against a mid-boot device can be lost.
-        _ = try Shell.run("xcrun", ["simctl", "bootstatus", udid], echo: false)
-        for bundleID in grantLocation {
-            try Shell.run("xcrun", ["simctl", "privacy", udid, "grant", "location", bundleID])
-        }
-        print(
-            "✓ sim ready: \(udid)\(grantLocation.isEmpty ? "" : " (location granted: \(grantLocation.joined(separator: ", ")))")"
-        )
+        // `bootSimulator` waits for the boot to finish, bounded (`SimulatorBoot`, TC-114).
+        let udid = try await AppRunFlow.bootSimulator(platform: platform,
+                                                      environment: environment,
+                                                      developerDirectory: developerDirectory)
+        ArmadorLog.output.info("✓ sim ready: \(udid)")
     }
 }

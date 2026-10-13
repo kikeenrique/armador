@@ -13,9 +13,10 @@
 
 import ArgumentParser
 import Foundation
+import Logging
 import ReleaseCore
 
-struct UploadCommand: ParsableCommand {
+struct UploadCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "upload",
         abstract: "Upload an app-store artifact to App Store Connect (altool --upload-package)."
@@ -27,7 +28,7 @@ struct UploadCommand: ParsableCommand {
     @Option(name: .long, help: "Artifact path (default: the platform's app-store export).")
     var artifact: String?
 
-    func run() throws {
+    func run() async throws {
         let layout = ReleaseLayout.fromEnvironment()
         let path = artifact ?? layout.artifactURL(platform, .appStore).path
 
@@ -38,7 +39,7 @@ struct UploadCommand: ParsableCommand {
         }
 
         let credentials = try ASCCredentials.load()
-        try Shell.run("xcrun", [
+        try await Shell.run("xcrun", [
             "altool", "--upload-package", path,
             "--api-key", credentials.keyID,
             "--api-issuer", credentials.issuerID,
@@ -46,6 +47,6 @@ struct UploadCommand: ParsableCommand {
             "--show-progress"
         ] + credentials.altoolKeyArguments)
 
-        print("✓ uploaded \(platform.rawValue) app-store artifact to App Store Connect")
+        ArmadorLog.output.info("✓ uploaded \(platform.rawValue) app-store artifact to App Store Connect")
     }
 }

@@ -19,9 +19,10 @@
 
 import ArgumentParser
 import Foundation
+import Logging
 import ReleaseCore
 
-struct ReleaseAllCommand: ParsableCommand {
+struct ReleaseAllCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "release-all",
         abstract: "Coordinated multi-platform release: archive + export + validate + retain (all but upload)."
@@ -62,13 +63,14 @@ struct ReleaseAllCommand: ParsableCommand {
         }
     }
 
-    func run() throws {
+    func run() async throws {
         let targets = try Self.parsePlatforms(platforms)
         // Resolve ONCE so every platform archives under the SAME build number — that shared build is what
         // makes this one coordinated release (one tag, one GitHub Release) instead of three separate ones.
         let version = ReleaseVersion.resolve(micro: micro, buildOverride: build)
 
-        print("▶︎ release-all \(version.marketing) (\(version.build)) → \(targets.map(\.rawValue).joined(separator: ", "))")
+        ArmadorLog.output
+            .info("▶︎ release-all \(version.marketing) (\(version.build)) → \(targets.map(\.rawValue).joined(separator: ", "))")
 
         // Clean slate: `retain` bundles EVERY app-store artifact + dSYM zip it finds in build/, so a
         // leftover artifact from an earlier single-platform run would silently ride along into this
@@ -80,20 +82,20 @@ struct ReleaseAllCommand: ParsableCommand {
         // opt-in exports, not a coordinated "release".
         let type = DistributionType.appStore
         for platform in targets {
-            print("\n── \(platform.rawValue) ──")
-            try ArchiveCommand.parse([platform.rawValue, "--build", version.build, "--micro", String(micro)]).run()
-            try ExportCommand.parse([platform.rawValue, type.rawValue]).run()
-            try ValidateCommand.parse([platform.rawValue]).run()
+            ArmadorLog.output.info("\n── \(platform.rawValue) ──")
+            try await ArchiveCommand.parse([platform.rawValue, "--build", version.build, "--micro", String(micro)]).run()
+            try await ExportCommand.parse([platform.rawValue, type.rawValue]).run()
+            try await ValidateCommand.parse([platform.rawValue]).run()
         }
 
         // Local retention only (tag + manifest + git-tracked record + per-platform dSYMs). Attaching the
         // GitHub Release needs the tag on the remote, and pushing it is a manual gate (ADR-0020) — so it
         // is deliberately NOT part of this command; `--skip-git-hub` keeps this a clean, local, exit-0
         // staging step. `retain` scans build/ and bundles every platform present into the one tag.
-        print("\n── retain ──")
-        try RetainCommand.parse(["--skip-git-hub"]).run()
+        ArmadorLog.output.info("\n── retain ──")
+        try await RetainCommand.parse(["--skip-git-hub"]).run()
 
-        print("""
+        ArmadorLog.output.info("""
 
         ✓ release-all staged \(version.tag) — retained locally, NOT uploaded.
           Next:

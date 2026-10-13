@@ -12,9 +12,10 @@
 //
 
 import ArgumentParser
+import Logging
 import ReleaseCore
 
-struct UploadAllCommand: ParsableCommand {
+struct UploadAllCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "upload-all",
         abstract: "Upload every requested platform's app-store artifact to App Store Connect (phase 3 of a coordinated release)."
@@ -23,13 +24,13 @@ struct UploadAllCommand: ParsableCommand {
     @Option(name: .long, help: "Comma-separated platforms (default: ios,macos,visionos).")
     var platforms: String = Platform.allCases.map(\.rawValue).joined(separator: ",")
 
-    func run() throws {
+    func run() async throws {
         let targets = try ReleaseAllCommand.parsePlatforms(platforms)
         for platform in targets {
-            print("\n── upload \(platform.rawValue) ──")
-            try UploadCommand.parse([platform.rawValue]).run()
+            ArmadorLog.output.info("\n── upload \(platform.rawValue) ──")
+            try await UploadCommand.parse([platform.rawValue]).run()
         }
-        print("""
+        ArmadorLog.output.info("""
 
         ✓ upload-all complete for \(targets.map(\.rawValue).joined(separator: ", ")).
           Publish the GitHub Release when the tag is pushed: mise run publish-release

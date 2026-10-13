@@ -14,9 +14,10 @@
 import ArgumentParser
 import ArmadorCore
 import Foundation
+import Logging
 import ReleaseCore
 
-struct SimEnsureCommand: ParsableCommand {
+struct SimEnsureCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "sim-ensure",
         abstract: "Create this worktree's canonical simulator on the pinned runtime if missing (idempotent)."
@@ -25,16 +26,16 @@ struct SimEnsureCommand: ParsableCommand {
     @Argument(help: "Platform whose canonical simulator to ensure: ios | visionos (macos is a no-op).")
     var platform: Platform
 
-    func run() throws {
+    func run() async throws {
         // Devices and runtimes are per-Xcode, so the `simctl` that lists and creates them must be
         // the pinned Xcode's — otherwise a fresh worktree provisions its device under one Xcode and
         // the suite then looks for it under another.
         let (_, environment) = try ToolchainEnvironment.resolve()
-        let udid = try SimulatorEnsure.udid(for: platform,
-                                            environment: environment,
-                                            announceNoOp: true)
+        let udid = try await SimulatorEnsure.udid(for: platform,
+                                                  environment: environment,
+                                                  announceNoOp: true)
         if udid == nil {
-            print("✓ \(platform.rawValue) has no simulator — nothing to ensure")
+            ArmadorLog.output.info("✓ \(platform.rawValue) has no simulator — nothing to ensure")
         }
     }
 }

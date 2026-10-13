@@ -18,7 +18,30 @@ import ReleaseCore
 public struct BuildInvocation: Sendable {
     /// The xcsift flags every build/run/shot task uses verbatim (`-q` is silent on success, so a clean
     /// build prints nothing and the caller's "✓ …" line is the only output).
+    ///
+    /// `--xcbeautify` is right HERE and wrong on the test path (TC-82): `tuist xcodebuild build` runs
+    /// every xcodebuild line through Tuist's xcbeautify formatter unless `--verbose` is passed, so xcsift
+    /// reads xcbeautify-formatted input. ``TestInvocation/xcsiftArguments`` reads armador's raw tee.
     public static let xcsiftArguments = ["--xcbeautify", "-w", "-W", "-E", "-f", "toon", "-q"]
+
+    /// The variables the `tuist xcodebuild build` PRODUCER runs without (TC-103): `GITHUB_ACTIONS` only.
+    ///
+    /// Tuist 4.207.0's `Formatter.renderer(for:)` picks xcbeautify's GitHub Actions renderer whenever
+    /// `GITHUB_ACTIONS` is truthy (`1`/`true`/`TRUE`/`yes`/`YES` — GitHub's runner sets `true`), and
+    /// that renderer prints a warning as `::warning file=…,line=…,col=…::<reason>`, which xcsift's
+    /// `--xcbeautify` mode does not parse: on GitHub a warning-only build read `status: success`, exit 0,
+    /// and the `-W` zero-warnings policy was silently off (measured on a scratch project; the terminal
+    /// renderer's `[!]` form of the same warning exits 1). Without the variable Tuist always renders for
+    /// the terminal, the form `--xcbeautify` was written for — so both CI services and a laptop feed
+    /// xcsift the same text.
+    ///
+    /// REMOVED, not set to `false`: Tuist's `CIController` names the CI provider "GitHub" on
+    /// `GITHUB_ACTIONS != nil`, so any value would keep that half. The cost is exactly that: this one
+    /// build's Tuist insights lose the GitHub provider/run attribution. `isCI` itself survives (it reads
+    /// `GITHUB_RUN_ID`), and the server auth here is `TUIST_TOKEN`, which this does not touch. Only this
+    /// producer is affected — `tuist generate`/`cache`/`inspect` and the xcsift consumer keep the
+    /// variable, and so xcsift's own `::error` annotations on GitHub are unchanged.
+    public static let producerRemovedVariables: Set<String> = ["GITHUB_ACTIONS"]
 
     public let scheme: String
     public let destination: String
@@ -40,5 +63,11 @@ public struct BuildInvocation: Sendable {
         self.scheme = scheme
         self.destination = destination
         self.workspace = workspace
+    }
+
+    /// The environment the `tuist xcodebuild build` producer runs with: `environment` minus
+    /// ``producerRemovedVariables``.
+    public static func producerEnvironment(from environment: [String: String]) -> [String: String] {
+        EnvironmentVariables.removing(producerRemovedVariables, from: environment)
     }
 }

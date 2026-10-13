@@ -17,9 +17,10 @@
 import ArgumentParser
 import ArmadorCore
 import Foundation
+import Logging
 import ReleaseCore
 
-struct RunCommand: ParsableCommand {
+struct RunCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "run",
         abstract: "Build a scheme and launch it fresh (headless simulator by pinned-runtime UDID; macOS opens the .app)."
@@ -37,30 +38,30 @@ struct RunCommand: ParsableCommand {
     @Argument(parsing: .allUnrecognized, help: "Extra `simctl launch` arguments (e.g. -uitestItem <rc>).")
     var launchArguments: [String] = []
 
-    func run() throws {
+    func run() async throws {
         // One Xcode for the build, the boot and the install — the branch's pin, read before the first
         // child is spawned.
         let (developerDirectory, environment) = try ToolchainEnvironment.resolve()
-        let flow = try AppRunFlow.make(platform: platform,
-                                       scheme: scheme,
-                                       layout: ReleaseLayout.fromEnvironment(),
-                                       environment: environment,
-                                       developerDirectory: developerDirectory)
+        let flow = try await AppRunFlow.make(platform: platform,
+                                             scheme: scheme,
+                                             layout: ReleaseLayout.fromEnvironment(),
+                                             environment: environment,
+                                             developerDirectory: developerDirectory)
 
-        print("▶ building \(scheme) for \(platform.rawValue)…")
-        try flow.build()
-        let app = try flow.appURL()
+        ArmadorLog.output.info("▶ building \(scheme) for \(platform.rawValue)…")
+        try await flow.build()
+        let app = try await flow.appURL()
 
         if platform == .macOS {
-            try Shell.run("open", [app.path])
-            print("✓ launched \(app.path)")
+            try await Shell.run("open", [app.path])
+            ArmadorLog.output.info("✓ launched \(app.path)")
             return
         }
 
         let bundleID = try flow.bundleID(explicit: bundleId)
-        let udid = try flow.bootSimulator()
-        print("▶ installing \(app.path) → \(udid)")
-        try flow.installAndLaunch(udid: udid, app: app, bundleID: bundleID, launchArguments: launchArguments)
-        print("✓ launched \(bundleID) on \(platform.rawValue) (\(udid))")
+        let udid = try await flow.bootSimulator()
+        ArmadorLog.output.info("▶ installing \(app.path) → \(udid)")
+        try await flow.installAndLaunch(udid: udid, app: app, bundleID: bundleID, launchArguments: launchArguments)
+        ArmadorLog.output.info("✓ launched \(bundleID) on \(platform.rawValue) (\(udid))")
     }
 }

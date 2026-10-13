@@ -6,19 +6,55 @@
 //
 
 import ArmadorCore
+import Foundation
 import Testing
 
 @Suite("AppLocator")
 struct AppLocatorTests {
-    @Test("queries the PROJECT container, never the workspace")
-    func buildSettingsArguments() {
-        let arguments = AppLocator.showBuildSettingsArguments(
-            project: "ExampleApp.xcodeproj",
+    @Test("the settings query addresses the SAME container the build used (workspace, scheme, destination)")
+    func buildSettingsArguments() throws {
+        // Given: the invocation `armador run` builds with — the workspace is pinned on every platform.
+        let invocation = BuildInvocation(
             scheme: "ExampleApp",
-            destination: "platform=visionOS Simulator,name=Apple Vision Pro,OS=26.5"
+            destination: "platform=visionOS Simulator,name=Apple Vision Pro,OS=26.5",
+            workspace: URL(fileURLWithPath: "/checkout/ExampleApp.xcworkspace")
         )
-        #expect(arguments.contains("-project"))
-        #expect(!arguments.contains("-workspace"))
+
+        // When: the locator composes the `-showBuildSettings` query from that same invocation.
+        let arguments = AppLocator.showBuildSettingsArguments(for: invocation)
+        let built = invocation.tuistArguments
+
+        // Then: it names the container the build named, and the same scheme and destination.
+        let queriedWorkspace = try #require(value(after: "-workspace", in: arguments))
+        let builtWorkspace = try #require(value(after: "-workspace", in: built))
+        #expect(queriedWorkspace == builtWorkspace,
+                "the query must read the container the build wrote to, or it answers from stale DerivedData")
+        #expect(value(after: "-scheme", in: arguments) == value(after: "-scheme", in: built))
+        #expect(value(after: "-destination", in: arguments) == value(after: "-destination", in: built))
+
+        // Then: never a `-project` query — that hashes to a DIFFERENT DerivedData container (P83).
+        #expect(!arguments.contains("-project"))
+    }
+
+    @Test("each query names its own checkout's workspace, so two containers never cross")
+    func buildSettingsArgumentsOverTwoContainers() {
+        // Given: two worktrees, each with its own generated workspace and its own DerivedData.
+        let destination = "platform=iOS Simulator,id=00000000-0000-0000-0000-000000000000"
+        let first = BuildInvocation(scheme: "ExampleApp",
+                                    destination: destination,
+                                    workspace: URL(fileURLWithPath: "/checkouts/first/ExampleApp.xcworkspace"))
+        let second = BuildInvocation(scheme: "ExampleApp",
+                                     destination: destination,
+                                     workspace: URL(fileURLWithPath: "/checkouts/second/ExampleApp.xcworkspace"))
+
+        // When: each invocation composes its own settings query.
+        let firstArguments = AppLocator.showBuildSettingsArguments(for: first)
+        let secondArguments = AppLocator.showBuildSettingsArguments(for: second)
+
+        // Then: each names its own root, and the two never resolve to the same container.
+        #expect(value(after: "-workspace", in: firstArguments) == first.workspace.path)
+        #expect(value(after: "-workspace", in: secondArguments) == second.workspace.path)
+        #expect(value(after: "-workspace", in: firstArguments) != value(after: "-workspace", in: secondArguments))
     }
 
     @Test("extracts BUILT_PRODUCTS_DIR from -showBuildSettings output")
@@ -53,5 +89,13 @@ struct AppLocatorTests {
         #expect(throws: AppLocatorError.noBundleIdentifier(scheme: "Whatever")) {
             try AppLocator.bundleIdentifier(forScheme: "Whatever", explicit: nil, environment: [:])
         }
+    }
+
+    /// The argument following `flag`, or nil when the flag is absent or trailing.
+    private func value(after flag: String, in arguments: [String]) -> String? {
+        guard let index = arguments.firstIndex(of: flag), arguments.indices.contains(index + 1) else {
+            return nil
+        }
+        return arguments[index + 1]
     }
 }

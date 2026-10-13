@@ -26,6 +26,15 @@
 //  Zero matches and several matches are BOTH errors. Ambiguity is refused, never resolved: picking one
 //  silently is how a lane starts rendering snapshot references from an Xcode nobody chose.
 //
+//  "Several" counts BUNDLES, not NAMES. GitHub's hosted images list one Xcode under several
+//  `/Applications` entries (`Xcode_27.0.0.app` beside `Xcode_27.0.app`, `Xcode_27.app` and
+//  `Xcode.app` aliases — symbolic links to one directory). The listing does not resolve links and the
+//  probe and plist read follow them, so every alias qualifies with the same version. Each candidate is
+//  therefore CANONICALISED — every symbolic link in its path resolved — before the duplicate check,
+//  so aliases of one bundle collapse to one match, and the path written is that resolved real path,
+//  never whichever alias the listing happened to reach first. Two REAL copies reporting the same
+//  version are still two bundles, and still refused.
+//
 //  THE FIRST-RENDER WRINKLE. `mise install` renders `[env]` BEFORE its `postinstall` hook builds this
 //  binary, so on a fresh checkout or a cold CI VM the very first render has no `armador` to call. The
 //  `[env]` template guards on the binary being executable and renders `DEVELOPER_DIR` EMPTY for that
@@ -37,7 +46,8 @@
 //  binary now exists — resolves the pin for real, and a pin naming an absent or ambiguous Xcode fails
 //  the render loudly with the messages below.
 //
-//  Pure: the roots, a bundle lister and an Info.plist reader come in, the decision comes out.
+//  Pure: the roots, a bundle lister, an Info.plist reader and a link resolver come in, the decision
+//  comes out.
 //
 
 import Foundation
@@ -88,13 +98,18 @@ public enum XcodeInstallations {
     ///     does not exist answers empty.
     ///   - infoForBundle: the identifier + short version of a bundle, or `nil` when it is not an Xcode
     ///     (no developer directory, no readable `Info.plist`, missing keys).
-    /// - Returns: `<bundle>/Contents/Developer`.
+    ///   - canonicalBundle: the bundle's path with every symbolic link resolved, so that the aliases of
+    ///     one bundle compare equal. Matches are de-duplicated on this value, and it is what is returned.
+    /// - Returns: `<canonical bundle>/Contents/Developer` — the resolved real path, whichever alias led
+    ///   to it.
     /// - Throws: ``XcodeInstallationsError/notInstalled(version:roots:)`` when nothing matches, and
-    ///   ``XcodeInstallationsError/ambiguous(version:paths:)`` when several do.
+    ///   ``XcodeInstallationsError/ambiguous(version:paths:)`` when several distinct canonical bundles
+    ///   do (named by their canonical paths).
     public static func developerDirectory(version: String,
                                           home: String,
                                           bundlesInRoot: (String) -> [String],
-                                          infoForBundle: (String) -> BundleInfo?) throws -> String {
+                                          infoForBundle: (String) -> BundleInfo?,
+                                          canonicalBundle: (String) -> String) throws -> String {
         let searched = roots(home: home)
         var matches: [String] = []
         for root in searched {
@@ -104,9 +119,11 @@ public enum XcodeInstallations {
                       info.shortVersion == version else {
                     continue
                 }
-                // One bundle reachable through two roots is one Xcode, not an ambiguity.
-                if !matches.contains(bundle) {
-                    matches.append(bundle)
+                // One bundle reachable through two roots, or under several alias names, is one Xcode,
+                // not an ambiguity: compare where the path LEADS, not how it is spelled.
+                let canonical = canonicalBundle(bundle)
+                if !matches.contains(canonical) {
+                    matches.append(canonical)
                 }
             }
         }
@@ -125,7 +142,15 @@ public enum XcodeInstallations {
         try developerDirectory(version: version,
                                home: home,
                                bundlesInRoot: appBundles(in:),
-                               infoForBundle: bundleInfo(ofBundle:))
+                               infoForBundle: bundleInfo(ofBundle:),
+                               canonicalBundle: canonicalPath(ofBundle:))
+    }
+
+    /// `bundle` with every symbolic link in its path resolved (Foundation's
+    /// `resolvingSymlinksInPath()`, available on Linux too). A path that is not a link, or does not
+    /// exist, comes back as itself, standardised.
+    public static func canonicalPath(ofBundle bundle: String) -> String {
+        URL(fileURLWithPath: bundle).resolvingSymlinksInPath().path
     }
 
     /// Every `.app` directly inside `root`, sorted so a listing is stable; a missing root answers

@@ -15,9 +15,10 @@
 import ArgumentParser
 import ArmadorCore
 import Foundation
+import Logging
 import ReleaseCore
 
-struct BuildCommand: ParsableCommand {
+struct BuildCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "build",
         abstract: "Build a scheme for one platform's canonical destination (tuist xcodebuild | xcsift)."
@@ -29,24 +30,25 @@ struct BuildCommand: ParsableCommand {
     @Argument(help: "Scheme to build (default: \(ReleaseConfig.scheme)).")
     var scheme: String = ReleaseConfig.scheme
 
-    func run() throws {
+    func run() async throws {
         let layout = ReleaseLayout.fromEnvironment()
         // `tuist xcodebuild` and the `simctl` behind the destination must be one Xcode's, which the
         // branch's pin already guarantees — this reads it and says which.
         let (_, environment) = try ToolchainEnvironment.resolve()
         // Create this worktree's own device if it isn't there yet (TASK-0025) and address it BY UDID
         // (TC-70) — a name-based -destination is ambiguous the moment two devices share the name.
-        let destination = try SimulatorEnsure.destination(for: platform, environment: environment).destination
+        let destination = try await SimulatorEnsure.destination(for: platform, environment: environment).destination
         let invocation = BuildInvocation(
             scheme: scheme,
             destination: destination,
             workspace: layout.root.appendingPathComponent(ReleaseConfig.workspaceName)
         )
 
-        try Shell.pipe("tuist",
-                       invocation.tuistArguments,
-                       into: "xcsift",
-                       BuildInvocation.xcsiftArguments)
-        print("✓ build OK: \(platform.rawValue) \(scheme)")
+        try await Shell.pipe("tuist",
+                             invocation.tuistArguments,
+                             into: "xcsift",
+                             BuildInvocation.xcsiftArguments,
+                             producerEnvironment: BuildInvocation.producerEnvironment(from: ProcessInfo.processInfo.environment))
+        ArmadorLog.output.info("✓ build OK: \(platform.rawValue) \(scheme)")
     }
 }

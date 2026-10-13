@@ -8,9 +8,9 @@
 //  The one rule every numeric `armador test` option follows: a NEGATIVE value is a typo, and a typo
 //  fails the invocation (2026-09-10, review finding 9.5).
 //
-//  The three bounds disagreed before this. `InactivityWatchdogPlan.seconds(_:default:)` answered a
-//  negative by taking its constant, with the argument written beside it — "a typo must not be the reason
-//  a hang went unbounded". `--max-workers=-1` did the opposite: it dropped the memory-aware cap
+//  The bounds disagreed before this. The (since removed) inactivity watchdog answered a negative by
+//  taking its constant — "a typo must not be the reason a hang went unbounded". `--max-workers=-1` did
+//  the opposite: it dropped the memory-aware cap
 //  entirely, so the bound that exists because four simulator clones OOM-killed the 8 GB Codemagic runner
 //  disappeared on a typo. `--default-allowance=-5 --max-allowance=-5` clamped both to `0`, which is
 //  `-test-timeouts-enabled NO` — the shape of the 2026-07-07 CI outage, reachable by two typos.

@@ -178,4 +178,32 @@ struct SimulatorListTests {
                                    osVersion: "26.5",
                                    inListOutput: output) == "11111111-2222-3333-4444-555555555555")
     }
+
+    /// TC-80: the old `contains("<name> (")` match returned whichever clone was listed first.
+    @Test("udid(ofDevice:) is anchored to the exact name, not a clone listed before it")
+    func clonesDoNotMatch() {
+        // Given: Xcode's parallel-test clone and CoreSimulator's `(clone)` precede the real device.
+        let output = """
+        == Devices ==
+        -- iOS 26.5 --
+            Clone 1 of iPhone 17 Pro (wt) (11111111-1111-1111-1111-111111111111) (Booted)
+            iPhone 17 Pro (wt) (clone) (22222222-2222-2222-2222-222222222222) (Shutdown)
+            iPhone 17 Pro (wt) (33333333-3333-3333-3333-333333333333) (Shutdown)
+        """
+
+        // When: the device is resolved by name.
+        let udid = SimulatorList.udid(ofDevice: "iPhone 17 Pro (wt)",
+                                      heading: "iOS",
+                                      osVersion: "26.5",
+                                      inListOutput: output)
+
+        // Then: the exact-named device wins; with only clones listed, nothing does.
+        #expect(udid == "33333333-3333-3333-3333-333333333333")
+        let clonesOnly = output.split(separator: "\n").dropLast().joined(separator: "\n")
+        let cloneMatch = SimulatorList.udid(ofDevice: "iPhone 17 Pro (wt)",
+                                            heading: "iOS",
+                                            osVersion: "26.5",
+                                            inListOutput: clonesOnly)
+        #expect(cloneMatch == nil, "a clone is never the device")
+    }
 }

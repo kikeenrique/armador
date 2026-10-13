@@ -16,9 +16,10 @@
 
 import ArgumentParser
 import Foundation
+import Logging
 import ReleaseCore
 
-struct RetainCommand: ParsableCommand {
+struct RetainCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "retain",
         abstract: "Retain artifacts + dSYMs + manifest to a per-tag GitHub Release (draft), before upload."
@@ -33,14 +34,14 @@ struct RetainCommand: ParsableCommand {
     @Flag(name: .long, help: "Build the manifest + record but skip the `gh release` call (dry run).")
     var skipGitHub = false
 
-    func run() throws {
+    func run() async throws {
         let layout = ReleaseLayout.fromEnvironment()
         let fileManager = FileManager.default
 
         let version = try resolveVersion(layout)
         // Tag = marketing + build (unique per build), unless the caller overrides it.
         let tag = tagOverride ?? version.tag
-        let commit = try buildCommit(for: tag, layout: layout)
+        let commit = try await buildCommit(for: tag, layout: layout)
 
         // 1. Collect every type-tagged artifact this cycle produced.
         var artifacts: [ReleaseManifest.Artifact] = []
@@ -70,7 +71,7 @@ struct RetainCommand: ParsableCommand {
 
         // 2. Zip each archived platform's dSYMs (type-agnostic — one zip per platform).
         for platform in Platform.allCases {
-            if let zip = try zipDSYMs(platform: platform, version: version, layout: layout, fileManager: fileManager) {
+            if let zip = try await zipDSYMs(platform: platform, version: version, layout: layout, fileManager: fileManager) {
                 assetPaths.append(zip.path)
             }
         }
@@ -92,26 +93,26 @@ struct RetainCommand: ParsableCommand {
         try fileManager.createDirectory(at: recordsDir, withIntermediateDirectories: true)
         try manifest.jsonData().write(to: recordsDir.appendingPathComponent("\(tag).json"))
 
-        print("Retaining \(artifacts.count) artifact(s) for \(tag) — \(version.marketing) (\(version.build)):")
+        ArmadorLog.output.info("Retaining \(artifacts.count) artifact(s) for \(tag) — \(version.marketing) (\(version.build)):")
         for artifact in artifacts {
-            print("  • \(artifact.fileName)  \(artifact.sha256.prefix(12))…")
+            ArmadorLog.output.info("  •\(artifact.fileName)  \(artifact.sha256.prefix(12))…")
         }
 
         // 5. Ensure a real annotated git tag at the build commit. Git creates the tag (a first-class
         //    object), so its existence never depends on the GitHub Release being published — the Release
         //    only ever attaches to this tag.
-        try ensureLocalTag(tag, at: commit, version: version)
+        try await ensureLocalTag(tag, at: commit, version: version)
 
         // 6. Draft GitHub Release with everything attached.
         if skipGitHub {
-            print("↷ --skip-github: local tag + manifest + record written; `gh release` not called.")
+            ArmadorLog.output.info("↷ --skip-github: local tag + manifest + record written; `gh release` not called.")
             return
         }
 
         // The Release ATTACHES to the tag — it never creates it (creating it would defer the tag to
         // publish, the coupling we're avoiding). So the annotated tag must already be on the remote;
         // pushing it is the manual gate. Fail early with a clear message otherwise.
-        let remoteTag = try Shell.run("git", ["ls-remote", "--tags", "origin", "refs/tags/\(tag)"], echo: false)
+        let remoteTag = try await Shell.run("git", ["ls-remote", "--tags", "origin", "refs/tags/\(tag)"], echo: false)
             .trimmingCharacters(in: .whitespacesAndNewlines)
         guard !remoteTag.isEmpty else {
             throw ValidationError(
@@ -132,16 +133,16 @@ struct RetainCommand: ParsableCommand {
             ghArgs.append("--draft")
         }
         ghArgs.append(contentsOf: assetPaths)
-        try Shell.run("gh", ghArgs)
+        try await Shell.run("gh", ghArgs)
 
-        print("✓ retained \(tag) to a \(draft ? "draft " : "")GitHub Release (attached to the existing tag).")
+        ArmadorLog.output.info("✓ retained \(tag) to a \(draft ? "draft " : "")GitHub Release (attached to the existing tag).")
     }
 
     /// Create the annotated tag at the build commit if it doesn't exist yet (idempotent: a tag that
     /// already points at `commit` is reused; one pointing elsewhere is an error). Local only — pushing
     /// it is the caller's manual gate.
-    private func ensureLocalTag(_ tag: String, at commit: String, version: ReleaseVersion) throws {
-        let existing = (try? Shell.run("git", ["rev-list", "-n", "1", tag], echo: false))?
+    private func ensureLocalTag(_ tag: String, at commit: String, version: ReleaseVersion) async throws {
+        let existing = await (try? Shell.run("git", ["rev-list", "-n", "1", tag], echo: false))?
             .trimmingCharacters(in: .whitespacesAndNewlines)
         if let existing, !existing.isEmpty {
             guard existing == commit else {
@@ -152,11 +153,11 @@ struct RetainCommand: ParsableCommand {
             }
             return
         }
-        try Shell.run("git", [
+        try await Shell.run("git", [
             "tag", "-a", tag, commit,
             "-m", "Release \(version.marketing) (\(version.build))"
         ])
-        print("✓ created local annotated tag \(tag) → \(commit.prefix(12)). Push it:  git push origin \(tag)")
+        ArmadorLog.output.info("✓ created local annotated tag \(tag) → \(commit.prefix(12)). Push it:  git push origin \(tag)")
     }
 
     /// The commit this release's tag should pin to — the commit the build was *archived* from, not
@@ -167,10 +168,10 @@ struct RetainCommand: ParsableCommand {
     ///   1. the commit recorded at `archive` time (`VersionState`) — truthful across a moved `HEAD`;
     ///   2. else the existing tag's target, if a prior `retain` already created it;
     ///   3. else `HEAD` — the genuine first-retain case with nothing recorded yet.
-    private func buildCommit(for tag: String, layout: ReleaseLayout) throws -> String {
-        let tagged = try? Shell.run("git", ["rev-list", "-n", "1", tag], echo: false)
+    private func buildCommit(for tag: String, layout: ReleaseLayout) async throws -> String {
+        let tagged = try? await Shell.run("git", ["rev-list", "-n", "1", tag], echo: false)
             .trimmingCharacters(in: .whitespacesAndNewlines)
-        let head = try Shell.run("git", ["rev-parse", "HEAD"], echo: false)
+        let head = try await Shell.run("git", ["rev-parse", "HEAD"], echo: false)
             .trimmingCharacters(in: .whitespacesAndNewlines)
         // Pure selection lives in ReleaseCore so the priority order is unit-tested.
         return VersionState.resolveBuildCommit(recorded: VersionState.readCommit(layout), taggedTarget: tagged, head: head)
@@ -189,7 +190,7 @@ struct RetainCommand: ParsableCommand {
     private func zipDSYMs(platform: Platform,
                           version: ReleaseVersion,
                           layout: ReleaseLayout,
-                          fileManager: FileManager) throws -> URL? {
+                          fileManager: FileManager) async throws -> URL? {
         let dSYMsDir = layout.archiveURL(platform, version: version).appendingPathComponent("dSYMs")
         guard fileManager.fileExists(atPath: dSYMsDir.path) else {
             return nil
@@ -197,7 +198,7 @@ struct RetainCommand: ParsableCommand {
         let zipURL = layout.dSYMsZipURL(platform)
         try? fileManager.removeItem(at: zipURL)
         // `ditto -c -k` produces a standard zip; run from the dSYMs dir so paths aren't absolute.
-        try Shell.run("ditto", ["-c", "-k", "--keepParent", dSYMsDir.path, zipURL.path], echo: false)
+        try await Shell.run("ditto", ["-c", "-k", "--keepParent", dSYMsDir.path, zipURL.path], echo: false)
         return zipURL
     }
 }

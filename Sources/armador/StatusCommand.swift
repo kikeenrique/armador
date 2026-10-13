@@ -20,6 +20,7 @@ import Bagbutik_AppStore
 import Bagbutik_Core
 import Bagbutik_Models
 import Foundation
+import Logging
 
 // On Linux `URLSession` lives in FoundationNetworking, not Foundation; the package compiles there for
 // the measures CI lane (.github/workflows/measures.yml). `status` itself only ever runs on macOS.
@@ -93,22 +94,25 @@ struct StatusCommand: AsyncParsableCommand {
         ))
 
         guard !response.data.isEmpty else {
-            print("No builds found for app \(ReleaseConfig.appID)\(filterSuffix).")
+            ArmadorLog.output.info("No builds found for app \(ReleaseConfig.appID)\(filterSuffix).")
             return
         }
 
-        print("App Store Connect builds — app \(ReleaseConfig.appID)\(filterSuffix):\n")
-        print(BuildStatusTable.header())
+        // The table goes through the logger too: the timestamp prefix is fixed-width, so the columns
+        // stay aligned.
+        ArmadorLog.output.info("App Store Connect builds — app \(ReleaseConfig.appID)\(filterSuffix):\n")
+        ArmadorLog.output.info("\(BuildStatusTable.header())")
         for build in response.data {
             let pre = response.getPreReleaseVersion(for: build)?.attributes
-            print(BuildStatusTable.row([
+            let row = BuildStatusTable.row([
                 pre?.platform?.rawValue ?? "—",
                 pre?.version ?? "—",
                 build.attributes?.version ?? "—",
                 build.attributes?.processingState?.rawValue ?? "—",
                 BuildStatusTable.formatDate(build.attributes?.uploadedDate),
                 build.attributes?.expired == true ? "yes" : "no"
-            ]))
+            ])
+            ArmadorLog.output.info("\(row)")
         }
     }
 }

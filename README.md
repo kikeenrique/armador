@@ -22,15 +22,15 @@ The hook's second half pins the toolchain with the binary it just built: `armado
 `XCODE_VERSION` and writes `DEVELOPER_DIR` into the untracked `.env.local` (see `xcode-pin` under
 *Layout* below), so the pin is derived once per `mise install` rather than on every mise invocation.
 
-and `[env]`'s `_.path` puts `Projects/tools/Armador/.build/release` on PATH. All 27 task shims therefore
-call `armador <cmd> "$@"`. The former `swift run --package-path Projects/tools/Armador armador <cmd>`
+and `[env]`'s `_.path` puts `Projects/tools/Armador/.build/release` on PATH. Every task shim therefore
+calls `armador <cmd> "$@"`. The former `swift run --package-path Projects/tools/Armador armador <cmd>`
 form is gone: SwiftPM re-resolved and re-checked the package on every call (measured 2.1 s warm, 6.6 s
 cold, per invocation) and the first task of any lane silently compiled the tool. `mise install` is the
 bootstrap — in a fresh checkout, a task run before it fails with `command not found: armador`.
 `.build/` is gitignored; the binary is never committed. Rationale, including why mise's `spm:` backend
 cannot be used (it takes no local path):
-[`reference/commands.md`](../../../documentation/reference/commands.md) § *armador is installed by
-`mise install`*.
+[`specs/build-and-commands.md`](../../../documentation/specs/build-and-commands.md) § *armador is
+installed by `mise install`*.
 
 *Armador* — Spanish for the playmaker ("repartidor de juego") who assembles the play, and the
 shipowner who fits out a ship and sends it off. The package directs Apple's machinery
@@ -40,23 +40,39 @@ shipowner who fits out a ship and sends it off. The package directs Apple's mach
 
 - **`ReleaseCore`** — pure, unit-tested release-domain logic: version computation (`ReleaseVersion` /
   `VersionComputer`), `ExportOptions.plist` templating, the `Codable` `ReleaseManifest`, SHA-256
-  checksums, on-disk layout, and the `Process` runner (`Shell.run` / `Shell.pipe`). No ArgumentParser
-  dependency.
+  checksums, on-disk layout, and the async program runner (`Shell.run` / `Shell.pipe`, built on
+  swiftlang's swift-subprocess — [the spec](../../../documentation/specs/build-and-commands.md)
+  § *armador's `Shell`*). No ArgumentParser dependency.
 - **`ArmadorCore`** — pure, unit-tested logic for the migrated task families: `BuildDestination` /
   `BuildInvocation` (build), `TestInvocation` / `WorkerCap` / `ReplayForwarding` /
-  `TestResultsSummary` (test), `SimulatorList` / `AppLocator` (run/shot), `SimulatorHostResetPlan`
-  (the sim-restart-core sequence), `DeveloperDirectory` (the REQUIRED `DEVELOPER_DIR` preamble),
+  `TestResultsSummary` (test), the run summary every `armador test` writes after every run
+  (`TestRunSummary` renders the Markdown; `TestLaneTiming` is the test-time-against-wall-time line;
+  `TestLaneStatus` is armador's own verdict from its exit code, never xcsift's `status`;
+  `TestRunResults` renders the counts, Failed table and expected failures from the `.xcresult`'s
+  `XcresultTestCases` / `XcresultTestCounts`, xcsift's only as a marked fallback;
+  `XcresultTestSpan` is the bundle's test time for that line; `TestRunBuildErrors` decides from the
+  bundle whether the Build errors section appears at all (only for a build that failed);
+  `FlakyTestReconciliation` checks xcsift's flaky list against the bundle's attempts, and `RePressScan`
+  reads the UI tests' held-press activities into the re-pressed lines;
+  `XcsiftTestReport` decodes a second, internal `xcsift -f json` pass over the saved raw log;
+  `NearAllowanceCheck` lists passing tests above 70 % of the default per-test allowance, a warning that
+  never changes the exit code; `TestRunSummaryDestinations` resolves `build/TestSummary-<label>.md` and
+  `$GITHUB_STEP_SUMMARY`, and the executable's best-effort `TestRunSummaryPublisher` writes them),
+  `SimulatorList` / `AppLocator` (run/shot), `SimulatorEnsurePlan` (find-or-create the worktree's
+  device, failing loudly on a present-but-unavailable or duplicate one), `SimulatorHostResetPlan` (the `sim-restart-core`
+  sequence — the hand-run reset that no lane calls), `DeveloperDirectory` (the REQUIRED `DEVELOPER_DIR` preamble),
   `XcodeInstallations` (the locator that DERIVES it from the `XCODE_VERSION` pin) and `EnvLocalPin`
   (the minimal, idempotent `.env.local` rewrite that stores the result).
-  Reads the mise `[env]` single source of truth (DEST_* / SIM_* / *_BUNDLE_ID).
+  Reads the mise `[env]` single source of truth (`DEST_*` / `SIM_*` / `*_BUNDLE_ID`).
 - **`armador`** — the `swift-argument-parser` executable: `build <platform> [scheme]`,
   `test <platform> [scheme] [--label L] [xcodebuild args…]`,
   `snapshot-record <Module> [--visionos|--macos]` (record missing refs on that slice — ADR-0019 T3.6:
-  always the host-less `ExampleApp-Snapshot` scheme scoped by `-only-testing`), `run` / `shot` /
+  always the shared test scheme narrowed to its host-less snapshot plan and scoped by
+  `-only-testing`), `run` / `shot` /
   `sim-erase` / `sim-prep` (boot the pinned sim **headless**, via `simctl` — armador opens no simulator
-  GUI (2026-09-19) — and pre-grant privacy, the visionOS UITest precondition) / `sim-restart-core`
-  (`simctl shutdown all` + a graceful CoreSimulatorService stop — the TC-34 drawable-starvation
-  mitigation the device erase cannot do, never measured to help, and it quits no GUI; no platform
+  GUI (2026-09-19); it grants no permission — TC-128) / `sim-restart-core`
+  (`simctl shutdown all` + a graceful CoreSimulatorService stop — the TC-34 mitigation the device erase
+  cannot do, written against the drawable starvation TC-34 was then diagnosed as; never measured to help, and it quits no GUI; no platform
   argument, there is one world per host. **Hand-run only since 2026-09-20**: no task and no CI lane
   calls it), `xcode-locate <version>` (READ-ONLY: the developer directory
   of the Xcode with EXACTLY that version; stdout is the path and nothing else),
@@ -97,7 +113,7 @@ RELEASE products `mise install`'s hook builds, and the next install pays a ~100 
 [`reference/gotchas.md`](../../../documentation/reference/gotchas.md) § *A debug `swift test` in
 armador's shared `.build` invalidates the release binary*).
 
-`ReleaseCore` is fully unit-tested (Swift Testing). The `Process`-invoking subcommands drive
+`ReleaseCore` is fully unit-tested (Swift Testing). The subcommands that shell out drive
 `tuist`/`xcodebuild`/`altool`/`gh` and are exercised by a real end-to-end release run — they need signing
 credentials, so they aren't unit-tested here.
 

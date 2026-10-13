@@ -15,13 +15,15 @@ import ReleaseCore
 enum ReleaseConfig {
     static let scheme = env("RELEASE_SCHEME", default: "ExampleApp")
     /// Signing team, from the environment. No default: a team identifier is account-specific and
-    /// must not live in the repo (AGENTS.md § no machine-local or account-specific values). Set it in
+    /// must not live in the repo (AGENTS.md § Working agreements, *No machine-local or
+    /// account-specific values in the repo*). Set it in
     /// the untracked `mise.local.toml`; an archive without it fails loudly rather than signing as
     /// somebody else.
     static let teamID = env("DEVELOPMENT_TEAM", default: "")
     static let workspaceName = "ExampleApp.xcworkspace"
-    /// The generated PROJECT container — app-path queries must use this, never the workspace (their
-    /// DerivedData differ; the workspace answer is stale — see reference/gotchas.md).
+    /// The generated PROJECT container. No longer used to locate a built product: an app-path query
+    /// must name the container the build itself named, and the build pins `workspaceName` on every
+    /// platform (P83 — `AppRunFlow`, reference/gotchas.md).
     static let projectName = "ExampleApp.xcodeproj"
 
     /// App Store Connect app id (Apple ID) for `status` queries — one record, Universal Purchase across

@@ -39,6 +39,8 @@ struct VersionCommand: ParsableCommand {
             throw ValidationError("Computed version failed format/ceiling checks: \(version.marketing) (\(version.build))")
         }
 
+        // The version is the command's VALUE (`--build-only` exists to be captured), so these stay raw
+        // `print`s: a timestamp would become part of the captured number.
         if buildOnly {
             print(version.build)
         } else if marketingOnly {

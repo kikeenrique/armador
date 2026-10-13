@@ -18,7 +18,7 @@ struct TestInvocationTests {
                                 slowThreshold: TimeInterval = TestInvocation.slowTestThresholdSeconds,
                                 extraArguments: [String] = []) -> TestInvocation {
         TestInvocation(
-            scheme: "ExampleApp-Logic",
+            scheme: "ExampleApp-Tests",
             destination: "platform=iOS Simulator,name=iPhone 17 Pro,OS=26.5",
             workspace: URL(fileURLWithPath: "/repo/ExampleApp.xcworkspace"),
             resultBundle: URL(fileURLWithPath: "/repo/build/TestResults-Unit.xcresult"),
@@ -37,15 +37,37 @@ struct TestInvocationTests {
         #expect(arguments == [
             "test",
             "-workspace", "/repo/ExampleApp.xcworkspace",
-            "-scheme", "ExampleApp-Logic",
+            "-scheme", "ExampleApp-Tests",
             "-destination", "platform=iOS Simulator,name=iPhone 17 Pro,OS=26.5",
             "-parallel-testing-enabled", "YES",
             "-maximum-parallel-testing-workers", "3",
             "-test-timeouts-enabled", "YES",
             "-default-test-execution-time-allowance", "120",
             "-maximum-test-execution-time-allowance", "300",
+            "-collect-test-diagnostics", "never",
             "-resultBundlePath", "/repo/build/TestResults-Unit.xcresult"
         ])
+    }
+
+    @Test("a simulator run disables xcodebuild's own per-failure diagnostics collection")
+    func simulatorDisablesDiagnosticsCollection() throws {
+        // Given/When: the ordinary parallel simulator lane.
+        let arguments = makeInvocation().xcodebuildArguments
+
+        // Then: the flag is present with `never`, so a failed attempt never waits out the 600 s
+        // sysdiagnose collection that the `on-failure` default stalls in on the 27.0 runtimes.
+        let index = try #require(arguments.firstIndex(of: "-collect-test-diagnostics"))
+        #expect(arguments[index + 1] == "never")
+    }
+
+    @Test("a macOS in-process run disables the diagnostics collection too")
+    func macOSDisablesDiagnosticsCollection() throws {
+        // Given/When: the native macOS shape — no parallel clones.
+        let arguments = makeInvocation(parallel: false, workers: nil).xcodebuildArguments
+
+        // Then: the flag pair rides every platform, not just the simulator lanes.
+        let index = try #require(arguments.firstIndex(of: "-collect-test-diagnostics"))
+        #expect(arguments[index + 1] == "never")
     }
 
     @Test("nil workers lets xcodebuild auto-size (no cap flag)")
@@ -60,6 +82,68 @@ struct TestInvocationTests {
         let arguments = makeInvocation(parallel: false, workers: nil).xcodebuildArguments
         #expect(!arguments.contains("-parallel-testing-enabled"))
         #expect(arguments.contains("-test-timeouts-enabled"))
+    }
+
+    // MARK: - A cap of one worker is invoked as a direct-on-device run (TC-74)
+
+    /// The composition `TestCommand` performs between ``WorkerCap`` and this type: a simulator lane
+    /// asks for parallel testing, the cap resolves, and a cap of exactly `1` turns the request off.
+    private func makeSimulatorInvocation(override: Int?, performanceCores: Int, memoryGB: Int) -> TestInvocation {
+        let resolved = WorkerCap.resolution(override: override,
+                                            performanceCores: performanceCores,
+                                            memoryBytes: Int64(memoryGB) * 1_073_741_824)
+        let direct = WorkerCap.runsDirectOnDevice(workers: resolved.workers)
+        return makeInvocation(parallel: !direct, workers: direct ? nil : resolved.workers)
+    }
+
+    @Test("a resolved cap of 1 omits BOTH parallel flags — the lane runs direct on the device")
+    func oneWorkerOmitsTheParallelFlags() {
+        // Given/When: the shape `test-snapshot` (iOS) and `test-accessibility` run under —
+        // `--max-workers=1` on a roomy host.
+        let arguments = makeSimulatorInvocation(override: 1, performanceCores: 12, memoryGB: 36)
+            .xcodebuildArguments
+
+        // Then: no clone is requested, so the suite streams its test lines instead of buffering the
+        // whole session to the end (TC-74) — and the tests still run serially, which is what the cap
+        // was asking for. The per-test bounds are untouched.
+        #expect(!arguments.contains("-parallel-testing-enabled"))
+        #expect(!arguments.contains("-maximum-parallel-testing-workers"))
+        #expect(arguments.contains("-test-timeouts-enabled"))
+        #expect(arguments.contains("-resultBundlePath"))
+    }
+
+    @Test("a resolved cap of 2 keeps the parallel flags — clones are what it asked for")
+    func twoWorkersKeepTheParallelFlags() throws {
+        // Given/When: the smallest genuinely parallel cap (the 8 GB Codemagic box's memory bound).
+        let arguments = makeSimulatorInvocation(override: nil, performanceCores: 4, memoryGB: 8)
+            .xcodebuildArguments
+
+        // Then: both flags, carrying the resolved count.
+        let index = try #require(arguments.firstIndex(of: "-maximum-parallel-testing-workers"))
+        #expect(arguments[index + 1] == "2")
+        #expect(arguments.contains("-parallel-testing-enabled"))
+    }
+
+    @Test("--max-workers=0 still asks for parallel testing and lets xcodebuild auto-size")
+    func autoSizingOverrideStaysParallel() {
+        // Given/When: `0` means "no cap flag", NOT "one worker" — it must not be re-read as serial.
+        let arguments = makeSimulatorInvocation(override: 0, performanceCores: 12, memoryGB: 36)
+            .xcodebuildArguments
+
+        // Then: the parallel switch stays on with no explicit count.
+        #expect(arguments.contains("-parallel-testing-enabled"))
+        #expect(!arguments.contains("-maximum-parallel-testing-workers"))
+    }
+
+    @Test("a 1-perf-core box resolves to one worker on its own and also runs direct")
+    func tinyBoxRunsDirectWithoutAnOverride() {
+        // Given/When: no `--max-workers` at all, on a box whose CPU bound is 1 — the rule is about the
+        // RESOLVED count, so it fires without anyone typing a flag.
+        let arguments = makeSimulatorInvocation(override: nil, performanceCores: 1, memoryGB: 4)
+            .xcodebuildArguments
+
+        // Then: direct on the device, same as the explicit `--max-workers=1` lanes.
+        #expect(!arguments.contains("-parallel-testing-enabled"))
     }
 
     @Test("extra xcodebuild arguments append at the end")
@@ -78,7 +162,7 @@ struct TestInvocationTests {
     @Test("xcsift post-pass flags: the default set lists slow tests at the default threshold")
     func xcsiftArgumentsDefault() {
         #expect(makeInvocation().xcsiftArguments == [
-            "--xcbeautify", "-w", "-f", "toon", "--slow-threshold", "1.0"
+            "-w", "-f", "toon", "--slow-threshold", "1.0"
         ])
     }
 
@@ -91,8 +175,29 @@ struct TestInvocationTests {
     @Test("xcsift post-pass flags: --slow-threshold 0 omits the flag entirely")
     func xcsiftArgumentsThresholdDisabled() {
         let arguments = makeInvocation(slowThreshold: 0).xcsiftArguments
-        #expect(arguments == ["--xcbeautify", "-w", "-f", "toon"])
+        #expect(arguments == ["-w", "-f", "toon"])
         #expect(!arguments.contains("--slow-threshold"))
+    }
+
+    @Test("xcsift post-passes: never --xcbeautify — the input is armador's RAW xcodebuild tee (TC-82)")
+    func xcsiftPassesNeverParseAsXcbeautify() {
+        // Given: every shape the two passes take — slow listing on, off, custom; allowance on and off.
+        let invocations = [TimeInterval(0), 1.0, 2.5].flatMap { threshold in
+            [TimeInterval(0), TestInvocation.defaultAllowanceSeconds].map { allowance in
+                makeInvocation(defaultAllowance: allowance, slowThreshold: threshold)
+            }
+        }
+
+        for invocation in invocations {
+            // When: the TOON pass and the summary pass arguments are built.
+            let passes = [invocation.xcsiftArguments, invocation.xcsiftSummaryArguments]
+
+            // Then: neither asks for xcbeautify parsing, which takes Swift Testing's `✔ Test "…" passed`
+            // for an xcbeautify pass and reports the last started test as "did not complete".
+            for arguments in passes {
+                #expect(!arguments.contains("--xcbeautify"), "xcsift pass \(arguments) parses raw output")
+            }
+        }
     }
 
     @Test("xcsift post-pass flags: never -c (coverage is SwiftPM-only and cost ~14 s per suite)")
@@ -133,11 +238,9 @@ struct TestInvocationTests {
     func allowanceConstants() {
         // Given/When/Then: 120/300 are what `TEST_DEFAULT_ALLOWANCE ?? "120"` and
         // `TEST_MAX_ALLOWANCE ?? "300"` produced until 2026-09-10 — same numbers, now discoverable in
-        // `armador test --help` instead of hidden in a `??`. The maximum is also the value
-        // `InactivityWatchdogPlan.defaultTestingTimeout` is pinned to.
+        // `armador test --help` instead of hidden in a `??`.
         #expect(TestInvocation.defaultAllowanceSeconds == 120)
         #expect(TestInvocation.maximumAllowanceSeconds == 300)
-        #expect(TestInvocation.maximumAllowanceSeconds == InactivityWatchdogPlan.defaultTestingTimeout)
     }
 
     @Test("an explicit allowance pair reaches xcodebuild as whole seconds")

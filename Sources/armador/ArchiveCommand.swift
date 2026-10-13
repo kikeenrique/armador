@@ -13,9 +13,10 @@
 
 import ArgumentParser
 import Foundation
+import Logging
 import ReleaseCore
 
-struct ArchiveCommand: ParsableCommand {
+struct ArchiveCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "archive",
         abstract: "Archive one platform (type-agnostic .xcarchive)."
@@ -33,7 +34,7 @@ struct ArchiveCommand: ParsableCommand {
     )
     var build: String?
 
-    func run() throws {
+    func run() async throws {
         let layout = ReleaseLayout.fromEnvironment()
         let version = ReleaseVersion.resolve(micro: micro, buildOverride: build)
         let archiveURL = layout.archiveURL(platform, version: version)
@@ -45,7 +46,7 @@ struct ArchiveCommand: ParsableCommand {
         // Re-archiving the same build number overwrites its own prior archive rather than erroring.
         try? FileManager.default.removeItem(at: archiveURL)
 
-        try Shell.run("tuist", [
+        try await Shell.run("tuist", [
             "xcodebuild", "archive",
             "-scheme", ReleaseConfig.scheme,
             "-destination", platform.archiveDestination,
@@ -60,10 +61,10 @@ struct ArchiveCommand: ParsableCommand {
 
         // Record the stamped version AND the commit built from, so `retain` reports exactly what shipped
         // (not a drifted recompute) and pins the tag to the build commit even if `HEAD` moves on after.
-        let commit = try Shell.run("git", ["rev-parse", "HEAD"], echo: false)
+        let commit = try await Shell.run("git", ["rev-parse", "HEAD"], echo: false)
             .trimmingCharacters(in: .whitespacesAndNewlines)
         try VersionState.write(version, commit: commit, layout: layout)
 
-        print("✓ archived \(platform.rawValue): \(version.marketing) (\(version.build)) → \(archiveURL.path)")
+        ArmadorLog.output.info("✓ archived \(platform.rawValue): \(version.marketing) (\(version.build)) → \(archiveURL.path)")
     }
 }

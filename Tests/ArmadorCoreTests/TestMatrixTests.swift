@@ -1,0 +1,214 @@
+//
+//  TestMatrixTests.swift
+//  Tools
+//
+//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//
+
+import ReleaseCore
+import Testing
+@testable import ArmadorCore
+
+@Suite("TestMatrix — the measured matrix and its inputs")
+struct TestMatrixTests {
+    private static let plans = [
+        "Logic": #"{"testTargets": [{"target": {"name": "KitTests"}, "skippedTags": {"tags": [".live"]}}]}"#,
+        "Contract": #"{"testTargets": [{"target": {"name": "KitTests"}, "selectedTags": {"tags": [".live"]}}]}"#,
+        "Accessibility": #"{"testTargets": [{"target": {"name": "KitAccessibilityTests"}}]}"#
+    ]
+
+    private static let miseToml = """
+    SIM_OS_VERSION = "{{ env.SIM_OS_VERSION | default(value='27.0') }}"
+    SIM_DEVICE_TYPE_IOS = "{{ env.SIM_DEVICE_TYPE_IOS | default(value='iPhone 17 Pro') }}"
+    SIM_DEVICE_TYPE_VISIONOS = "Apple Vision Pro"
+    """
+
+    private static let sources = [
+        "Projects/Kit/Tests/KitTests.swift": """
+        @Suite("Kit")
+        struct KitTests {
+            @Test func one() {}
+            // Platform scope (R1): no such thing on visionOS.
+            #if os(iOS) || os(macOS)
+                @Test func flat() {}
+            #endif
+        }
+        """,
+        "Projects/Kit/Tests/KitLiveTests.swift": """
+        @Suite("Live", .tags(.live))
+        struct KitLiveTests {
+            @Test func live() {}
+        }
+        """,
+        "Projects/Kit/AccessibilityTests/KitAccessibilityTests.swift": """
+        @Test func a11y() {}
+        """
+    ]
+
+    /// Helpers shaped like `Tuist/ProjectDescriptionHelpers`: a default in `func target(name:…)`, unit
+    /// destinations through a property, snapshot destinations inline, UI through a property, and the
+    /// accessibility destinations through a property carrying `scope`'s comment.
+    private static func manifests(accessibilityScope: String) -> [String: String] {
+        [
+            "Helpers/Module+Target.swift": """
+            extension Module {
+                func target(name: String,
+                            destinations: Destinations = [.iPhone, .iPad],
+                            deploymentTargets: DeploymentTargets = .iOS("26.0"),
+                            product: Product) -> Target {
+                    .target(name: name)
+                }
+            }
+            """,
+            "Helpers/Module+UnitTests.swift": """
+            extension Module {
+                public var unitTestDestinations: Destinations {
+                    [.iPhone, .iPad, .mac, .appleVision]
+                }
+
+                var unitDeployment: DeploymentTargets {
+                    .multiplatform(iOS: "26.0", macOS: "26.0", visionOS: "26.0")
+                }
+
+                var unitTestTargets: [Target] {
+                    [target(name: unitTestsTargetName,
+                            destinations: unitTestDestinations,
+                            deploymentTargets: unitDeployment,
+                            product: .unitTests)]
+                }
+            }
+            """,
+            "Helpers/Module+SnapshotTests.swift": """
+            extension Module {
+                var snapshotTestTargets: [Target] {
+                    [target(name: snapshotTestsTargetName,
+                            destinations: [.iPhone, .iPad, .mac, .appleVision],
+                            deploymentTargets: .multiplatform(iOS: "26.0", macOS: "26.0", visionOS: "26.0"),
+                            product: .unitTests)]
+                }
+            }
+            """,
+            "Helpers/Module+UITests.swift": """
+            extension Module {
+                var uiTestsTargets: [Target] {
+                    [target(name: uiTestsTargetName,
+                            destinations: unitTestDestinations,
+                            deploymentTargets: unitDeployment,
+                            product: .uiTests)]
+                }
+            }
+            """,
+            "Helpers/Module+AccessibilityTests.swift": """
+            extension Module {
+                \(accessibilityScope)
+                var accessibilityTestDestinations: Destinations {
+                    [.iPhone, .iPad]
+                }
+
+                var accessibilityTestTargets: [Target] {
+                    [target(name: accessibilityTestsTargetName,
+                            destinations: accessibilityTestDestinations,
+                            product: .unitTests)]
+                }
+            }
+            """
+        ]
+    }
+
+    private static func matrix(accessibilityScope: String = "// Platform scope (R2): the framework is iOS-only.")
+        -> TestMatrix {
+        TestMatrix(sources: sources,
+                   manifests: manifests(accessibilityScope: accessibilityScope),
+                   plans: plans,
+                   miseToml: miseToml,
+                   referenceImages: [
+                       "Projects/Kit/SnapshotTests/__Snapshots__/S/a-ios.png",
+                       "Projects/Kit/AccessibilityTests/__Snapshots__/A/b.png"
+                   ])
+    }
+
+    @Test("the manifests are read through properties, inline literals and the function's defaults")
+    func manifestReading() throws {
+        // Given: the helpers above.
+        let files = Self.manifests(accessibilityScope: "// Platform scope (R2): the framework is iOS-only.")
+
+        // When: each kind's declaration is read.
+        let unit = try TestKindManifest(kind: .unit, files: files)
+        let snapshot = try TestKindManifest(kind: .snapshot, files: files)
+        let accessibility = try TestKindManifest(kind: .accessibility, files: files)
+
+        // Then: the destinations and minimum OS follow the property, the inline literal, and — for the
+        // accessibility deployment target the call leaves out — the default; the destinations' site is
+        // the property declaring them, whose comment is read.
+        #expect(unit.platforms == Set(Platform.allCases))
+        #expect(unit.deploymentTargets == [.iOS: "26.0", .macOS: "26.0", .visionOS: "26.0"])
+        #expect(unit.destinationsPath == "Helpers/Module+UnitTests.swift" && unit.destinationsLine == 2)
+        #expect(snapshot.destinations == ["iPhone", "iPad", "mac", "appleVision"])
+        #expect(accessibility.platforms == [.iOS])
+        #expect(accessibility.deploymentTargets == [.iOS: "26.0"])
+        #expect(accessibility.reading == .scope(PlatformScope(kind: .r2, why: "the framework is iOS-only.")))
+    }
+
+    @Test("rows partition the tests: a tag-selected test is its plan's, and runs follow guards, destinations and plans")
+    func rowsAndRuns() {
+        // Given/When: the matrix over the fixtures.
+        let matrix = Self.matrix()
+
+        // Then: nothing is wrong, the live test belongs to the Contract row, the flat test runs on two
+        // platforms, and the accessibility test on iOS alone.
+        #expect(matrix.problems.isEmpty, "\(matrix.problems)")
+        let byName = Dictionary(uniqueKeysWithValues: matrix.tests.map { ($0.declaration.name, $0) })
+        #expect(byName["live"]?.row == .taggedPlan("Contract"))
+        #expect(byName["one"]?.row == .kind(.unit))
+        #expect(byName["flat"]?.runsOn == [.iOS, .macOS])
+        #expect(byName["a11y"]?.runsOn == [.iOS])
+        #expect(matrix.pins?.osVersion == "27.0" && matrix.pins?.visionOSDeviceType == "Apple Vision Pro")
+    }
+
+    @Test("the document's tables count runs over declared, list scoped tests with their class, and file references")
+    func documentTables() {
+        // Given: the document over the fixtures.
+        let document = TestMatrixDocument(matrix: Self.matrix())
+
+        // When: its sections are rendered.
+        let runs = document.runsTable
+        let scoped = document.scopedTable
+        let corpus = document.corpusTable
+
+        // Then: the unit row ran 2 of 2 on iOS and 1 of 2 on visionOS; accessibility builds only for iOS;
+        // the flat test and the accessibility target are rows with their classes; the references are filed.
+        #expect(runs.contains("| Unit — `Logic` plan | 2 / 2 | 2 / 2 | 1 / 2 |"))
+        #expect(runs.contains("| Accessibility — `Accessibility` plan | 1 / 1 | — | — |"))
+        #expect(runs.contains("| Contract (`.live`) — `Contract` plan | 1 / 1 | 1 / 1 | 1 / 1 |"))
+        #expect(scoped.contains("| Unit | Kit | `KitTests/flat` | ✓ | ✓ | — | R1 | no such thing on visionOS. |"))
+        #expect(scoped.contains("| Accessibility | Kit | `KitAccessibilityTests` (1 test) | ✓ | — | — | R2 |"))
+        #expect(corpus.contains("| Kit | 1 | 0 | 0 | 0 | 0 | 1 | 2 |"))
+    }
+
+    @Test("a kind whose destinations leave a platform out must state its scope at the declaration")
+    func targetScopeRequired() {
+        // Given/When: the matrix with the accessibility destinations' scope comment removed.
+        let matrix = Self.matrix(accessibilityScope: "// Just a note.")
+
+        // Then: the problem names the helper and the declaration's line.
+        let expected = TestMatrixProblem.missingTargetScope(
+            path: "Helpers/Module+AccessibilityTests.swift",
+            line: 3,
+            kind: "Accessibility"
+        )
+        #expect(matrix.problems == [expected])
+    }
+
+    @Test("reference images are filed by trailing slug, case-sensitively", arguments: [
+        ("chrome-ios.png", ReferenceImageCorpus.Slot.iOSComponent),
+        ("searchBarButtonVisionOSGlass-scheme.visionOS-light-macos.png", .macOS),
+        ("card-visionos.png", .visionOSComponent),
+        ("loaded.visionOS-main.png", .visionOSWindow),
+        ("panel-dark.visionOS.png", .visionOSWindow),
+        ("loadedState-_.light.png", .iOSDevice)
+    ])
+    func referenceSlots(name: String, slot: ReferenceImageCorpus.Slot) {
+        // Given: a reference file name. When: it is filed. Then: it lands in its platform's slot.
+        #expect(ReferenceImageCorpus.slot(ofName: name) == slot, "\(name)")
+    }
+}
