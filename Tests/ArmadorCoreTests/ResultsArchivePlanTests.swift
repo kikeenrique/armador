@@ -99,7 +99,7 @@ struct ResultsArchivePlanTests {
     @Test("the run summary is archived at the same path the summary writer uses (TC-75)")
     func archivesTheRunSummary() {
         // Given: the path `armador test` writes the Markdown summary to for this label.
-        let written = TestRunSummaryDestinations(label: "Unit-macOS", buildDir: buildDir, environment: [:]).file
+        let written = TestRunSummaryDestinations(label: "Unit-macOS", buildDir: buildDir).file
 
         // When: the archive plan for the same label is built.
         let plan = plan(["GITHUB_RUN_NUMBER": "5", "GITHUB_RUN_ATTEMPT": "1"], label: "Unit-macOS")

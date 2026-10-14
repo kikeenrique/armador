@@ -205,7 +205,7 @@ struct TestRunRecordTests {
         // When/Then: a labelled and the unlabelled run name their record like their summary.
         #expect(TestRunRecord.fileURL(label: "UITests-3D", buildDir: build).lastPathComponent == "TestRun-UITests-3D.json")
         #expect(TestRunRecord.fileURL(label: "", buildDir: build).lastPathComponent == "TestRun.json")
-        #expect(TestRunSummaryDestinations(label: "Unit", buildDir: build, environment: [:]).record.lastPathComponent
+        #expect(TestRunSummaryDestinations(label: "Unit", buildDir: build).record.lastPathComponent
             == "TestRun-Unit.json")
     }
 
