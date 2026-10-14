@@ -39,12 +39,6 @@ extension Shell {
         return .inherit.updating(keyed(overrides).mapValues { Optional($0) })
     }
 
-    /// Exactly `replacement` — nothing of this process's environment survives — or this process's
-    /// environment when empty (the empty-means-inherit convention of `producerEnvironment`).
-    static func environment(replacingWith replacement: [String: String]) -> Subprocess.Environment {
-        replacement.isEmpty ? .inherit : .custom(keyed(replacement))
-    }
-
     /// `values` keyed by swift-subprocess's environment key type.
     static func keyed(_ values: [String: String]) -> [Subprocess.Environment.Key: String] {
         var keyed: [Subprocess.Environment.Key: String] = [:]

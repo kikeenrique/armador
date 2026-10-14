@@ -135,14 +135,12 @@ struct XcodebuildRouteBuildTests {
         #expect(launchRun.contains("Shell.pipe(program"))
     }
 
-    @Test("the build's producer inherits armador's environment: no producer environment is passed")
-    func producerEnvironmentIsNotStripped() throws {
+    @Test("the build's pipe filters at the output marker only when asked to")
+    func buildLaunchFiltersAtMarkerWhenAsked() throws {
         // Given: the one place a build is launched.
         let launchRun = try Self.source("BuildLaunch+Run.swift")
 
-        // When / Then: the pipe gets no `producerEnvironment` (so `GITHUB_ACTIONS` reaches Tuist and it
-        // keeps its GitHub CI attribution), and its line filter is the marker boundary when asked for.
-        #expect(!launchRun.contains("producerEnvironment"), "the TC-103 removal is retired with --verbose")
+        // When / Then: its line filter is the marker boundary when asked for, and no filter otherwise.
         #expect(launchRun.contains("lineFilter: boundsOutputAtMarker ? XcodebuildOutputBoundary() : nil"))
     }
 }

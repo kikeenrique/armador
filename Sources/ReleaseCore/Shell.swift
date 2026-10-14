@@ -17,6 +17,6 @@
 
 /// Runs external programs for armador:
 /// ``run(_:_:environment:echo:stream:mergeStandardError:input:inputLineFilter:timeout:)`` and
-/// ``pipe(_:_:into:_:producerEnvironment:lineFilter:echo:)``. A failure is a ``CommandError``.
+/// ``pipe(_:_:into:_:lineFilter:echo:)``. A failure is a ``CommandError``.
 public enum Shell {
 }

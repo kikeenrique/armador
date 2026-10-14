@@ -184,41 +184,21 @@ struct ShellTests {
         #expect(output == "to-stderr\n")
     }
 
-    @Test("a producer environment REPLACES the producer's environment — a dropped key is absent (TC-103)")
-    func producerEnvironmentDropsKeys() async throws {
-        // Given: this process's environment with GITHUB_ACTIONS forced on, then GITHUB_ACTIONS and HOME
-        // removed — the build path's shape. HOME is set in every test process, so its absence proves
-        // the producer did not inherit this process's environment; GITHUB_ACTIONS proves it on CI too.
-        let current = ProcessInfo.processInfo.environment.merging(["GITHUB_ACTIONS": "true"]) { _, new in new }
-        let producerEnvironment = EnvironmentVariables.removing(["GITHUB_ACTIONS", "HOME"], from: current)
+    @Test("both ends of a pipe inherit this process's environment")
+    func pipeInheritsEnvironment() async throws {
+        // Given: HOME, which is set in every test process — so a child that sees it inherited this
+        // process's environment (as `GITHUB_ACTIONS` must reach Tuist on a build).
+        #expect(ProcessInfo.processInfo.environment["HOME"] != nil, "the test needs HOME set")
 
-        // When: the producer prints both, and the consumer prints its own HOME after draining.
+        // When: the producer reports HOME into a consumer that drains it and reports its own.
         let output = try await Shell.pipe("sh",
-                                          ["-c", "echo \"p=${GITHUB_ACTIONS-unset} ph=${HOME-unset}\""],
+                                          ["-c", "echo \"p=${HOME:+set}\""],
                                           into: "sh",
-                                          ["-c", "cat; echo \"ch=${HOME:+set}\""],
-                                          producerEnvironment: producerEnvironment,
+                                          ["-c", "cat; echo \"c=${HOME:+set}\""],
                                           echo: false)
 
-        // Then: the producer lacked both keys; the consumer still inherited this process's environment.
-        #expect(output == "p=unset ph=unset\nch=set\n")
-    }
-
-    @Test("a producer environment leaves the consumer's alone")
-    func producerEnvironmentIsProducerOnly() async throws {
-        // Given: an environment for the producer that names a marker variable.
-        let producerEnvironment = ["PATH": "/usr/bin:/bin", "ARMADOR_PIPE_MARKER": "producer"]
-
-        // When: the producer echoes its value into a consumer that prints its own.
-        let output = try await Shell.pipe("sh",
-                                          ["-c", "echo \"p=${ARMADOR_PIPE_MARKER-unset}\""],
-                                          into: "sh",
-                                          ["-c", "cat; echo \"c=${ARMADOR_PIPE_MARKER-unset}\""],
-                                          producerEnvironment: producerEnvironment,
-                                          echo: false)
-
-        // Then: the producer saw the given environment and the consumer inherited this process's.
-        #expect(output == "p=producer\nc=unset\n")
+        // Then: both children saw it.
+        #expect(output == "p=set\nc=set\n")
     }
 
     @Test("a failing producer throws (pipefail), naming the producer, though the consumer succeeded")

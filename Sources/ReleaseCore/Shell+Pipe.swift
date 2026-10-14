@@ -27,9 +27,7 @@ extension Shell {
     /// Throws `CommandError` for whichever process exits non-zero, `first` checked first. This is the
     /// `tuist xcodebuild … | xcsift` contract the build/test tasks rely on (ADR-0022).
     ///
-    /// - A non-empty `producerEnvironment` REPLACES `first`'s whole environment; empty inherits this
-    ///   process's. `second` always inherits this process's environment. No armador command passes one
-    ///   today (the build's TC-103 use was retired with `--verbose`).
+    /// - Both `first` and `second` inherit this process's environment unchanged.
     /// - `echo` logs `→ <first> … | <second> …` through `ArmadorLog.diagnostics` first.
     /// - A program that cannot be launched counts as exiting 127 (not found) or 126 (not runnable), as
     ///   under `/usr/bin/env`; the launch error's text goes to this process's stderr.
@@ -41,7 +39,6 @@ extension Shell {
                             _ firstArguments: [String],
                             into second: String,
                             _ secondArguments: [String],
-                            producerEnvironment: [String: String] = [:],
                             lineFilter: (any ShellLineFilter)? = nil,
                             echo: Bool = true) async throws -> String {
         if echo {
@@ -52,7 +49,7 @@ extension Shell {
         let producer = Configuration(
             executable: executable(for: first),
             arguments: Arguments(firstArguments),
-            environment: environment(replacingWith: producerEnvironment),
+            environment: .inherit,
             platformOptions: boundedPlatformOptions()
         )
         let consumer = Configuration(
