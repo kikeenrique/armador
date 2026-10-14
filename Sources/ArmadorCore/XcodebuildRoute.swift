@@ -12,7 +12,7 @@
 //  `run`, `shot`, `archive` (and `release-all`, which forwards it).
 //
 //  One enum, per-command defaults: each command keeps the route it took before the option existed, so a
-//  command without `--xcodebuild` is unchanged. `armador test` defaults to ``testDefault`` (`direct`); the
+//  command without `--xcodebuild` runs the same program as before. `armador test` defaults to ``testDefault`` (`direct`); the
 //  build family and archive to ``buildDefault`` / ``archiveDefault`` (`via-tuist`). What each command does
 //  with a route lives beside it: `XcodebuildRoute+Test.swift`, `XcodebuildRoute+Build.swift`,
 //  `XcodebuildRoute+Archive.swift`.

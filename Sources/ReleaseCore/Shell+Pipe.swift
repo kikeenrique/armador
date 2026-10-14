@@ -28,7 +28,8 @@ extension Shell {
     /// `tuist xcodebuild … | xcsift` contract the build/test tasks rely on (ADR-0022).
     ///
     /// - A non-empty `producerEnvironment` REPLACES `first`'s whole environment; empty inherits this
-    ///   process's. `second` always inherits this process's environment (TC-103).
+    ///   process's. `second` always inherits this process's environment. No armador command passes one
+    ///   today (the build's TC-103 use was retired with `--verbose`).
     /// - `echo` logs `→ <first> … | <second> …` through `ArmadorLog.diagnostics` first.
     /// - A program that cannot be launched counts as exiting 127 (not found) or 126 (not runnable), as
     ///   under `/usr/bin/env`; the launch error's text goes to this process's stderr.

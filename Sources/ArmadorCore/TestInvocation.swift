@@ -211,8 +211,9 @@ public struct TestInvocation: Sendable {
     ///   not have; pointing `--coverage-path` at the DerivedData `ProfileData` directory or at the
     ///   `.xcresult` produced nothing either. The xcodebuild-side instrument is
     ///   `xcrun xccov view --report --json <bundle>.xcresult`, which xcsift does not touch.
-    /// - No `--xcbeautify` (TC-82), unlike the build path: armador tees **raw** xcodebuild output,
-    ///   while `tuist xcodebuild build` is formatted by Tuist's xcbeautify. In that mode xcsift 1.5.0,
+    /// - No `--xcbeautify` (TC-82), as on the build path: armador tees **raw** xcodebuild output on both
+    ///   routes (`--verbose` keeps `tuist xcodebuild` from formatting it through Tuist's xcbeautify), and
+    ///   the flag is right only for formatted input. In that mode xcsift 1.5.0,
     ///   re-checked on 1.6.0, claims every line starting `✔ ` as an xcbeautify pass — Swift Testing's
     ///   own `✔ Test "…" passed after …` included — so the pass never clears its last-started-test slot:
     ///   on any log with `** TEST FAILED **` the last Swift Testing test to start is reported as

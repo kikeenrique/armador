@@ -6,8 +6,9 @@
 //
 
 //  Pure transforms over a process environment, for the rare child process that must NOT inherit a
-//  variable armador itself runs with. The first user is the build path's `tuist xcodebuild` producer,
-//  which must run without `GITHUB_ACTIONS` (TC-103 — see ``BuildInvocation``'s producer environment).
+//  variable armador itself runs with. No armador command calls it today: its one user, the build path's
+//  `tuist xcodebuild` producer run without `GITHUB_ACTIONS` (TC-103), was retired when the via-tuist
+//  build took `--verbose` (`specs/build-and-commands.md` § *The xcodebuild route*).
 //
 
 import Foundation

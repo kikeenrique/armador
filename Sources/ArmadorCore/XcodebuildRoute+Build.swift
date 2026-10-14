@@ -25,7 +25,8 @@
 
 extension XcodebuildRoute {
     /// What `armador build`, `armador run` and `armador shot` get when `--xcodebuild` is not typed:
-    /// `via-tuist` (`tuist xcodebuild build`), unchanged from before the option existed.
+    /// `via-tuist` (`tuist xcodebuild build`, now with `--verbose`), the program it ran before the option
+    /// existed.
     public static let buildDefault: XcodebuildRoute = .viaTuist
 
     /// The launch that builds `invocation` through this route.
