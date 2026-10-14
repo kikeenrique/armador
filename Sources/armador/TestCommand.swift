@@ -148,6 +148,16 @@ struct TestCommand: AsyncParsableCommand {
           help: "Archive this run's TestResults-<label>.xcresult, log and summary to ~/ci-results/exampleapp (7-day retention).")
     var archiveResults: Bool = false
 
+    /// Which program runs the xcodebuild line (``TestRunner``): plain `xcodebuild` by default, or
+    /// `tuist xcodebuild` for Tuist's test insights. An option, not an environment variable, so `--help`
+    /// shows it and the `▶ runner:` banner line repeats it.
+    @Option(name: .customLong("runner"),
+            help: """
+            Run the xcodebuild line through plain xcodebuild, or through tuist xcodebuild, which uploads \
+            the run for Tuist's test insights.
+            """)
+    var runner: TestRunner = .defaultRunner
+
     // MARK: - Build once, test elsewhere
 
     // Two halves of one run, for two machines: one compiles the test products into an
@@ -273,6 +283,8 @@ struct TestCommand: AsyncParsableCommand {
         let recordingSummary = TestProcessVariables.summary(snapshotRecordMode: recordSnapshots,
                                                             replayRecordMode: recordReplays)
         ArmadorLog.diagnostics.info("▶ recording: \(recordingSummary)")
+        // The fifth: which program runs the xcodebuild line — and so whether the run is uploaded to Tuist.
+        ArmadorLog.diagnostics.info("▶ runner: \(runner.summary)")
 
         let rawLog = TestInvocation.rawLogURL(label: label, buildDir: layout.buildDir)
 
@@ -293,23 +305,11 @@ struct TestCommand: AsyncParsableCommand {
         TestProcessVariables.apply(TestProcessVariables.environmentPlan(snapshotRecordMode: recordSnapshots,
                                                                         replayRecordMode: recordReplays))
 
-        // `xcodebuild … 2>&1 | tee <raw>` — capture the exit code but keep going, exactly like the
-        // shell's `set +e` section: xcsift still summarizes a failed run.
-        var xcodebuildFailure: CommandError?
-        // Anything the pipeline throws that is NOT a child's exit code (it could not be spawned). Held,
-        // not thrown here, so the run summary below is still written before it propagates — nothing
-        // between here and the end of this method exits early (TC-75).
-        var pipelineError: (any Error)?
-        do {
-            try await Shell.pipe("xcodebuild",
-                                 invocation.xcodebuildArguments,
-                                 into: "tee",
-                                 [rawLog.path])
-        } catch let error as CommandError {
-            xcodebuildFailure = error
-        } catch {
-            pipelineError = error
-        }
+        // `<runner> … 2>&1 | tee <raw>` — capture the exit code but keep going, exactly like the shell's
+        // `set +e` section: xcsift still summarizes a failed run (`runTestLine`).
+        let testLine = await runTestLine(invocation: invocation, rawLog: rawLog)
+        let xcodebuildFailure = testLine.failure
+        var pipelineError = testLine.pipelineError
 
         // Structured summary from the saved log (same input as piping live, minus the blind spot).
         var xcsiftFailure: CommandError?
