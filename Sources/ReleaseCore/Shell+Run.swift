@@ -33,6 +33,8 @@ extension Shell {
     ///   NDJSON archive (B4 P80).
     /// - `input` feeds a file to the command's stdin (`armador test`'s second xcsift pass reads the
     ///   saved raw log this way); `nil` leaves stdin inherited.
+    /// - `inputLineFilter` feeds only the lines of `input` the filter admits (``ShellLineForwarding``),
+    ///   read whole into memory first; the file itself is not changed. Ignored without an `input`.
     /// - `timeout` (seconds) stops a command still running at the deadline with SIGTERM to the
     ///   launched process, then SIGKILL 5 s later, and throws `CommandError` with `timedOutAfter` set;
     ///   `nil` waits for as long as the command runs. Users: the `.xcresult` reads behind the timing
@@ -50,6 +52,7 @@ extension Shell {
                            stream: Bool = true,
                            mergeStandardError: Bool = true,
                            input: URL? = nil,
+                           inputLineFilter: (any ShellLineFilter)? = nil,
                            timeout: TimeInterval? = nil) async throws -> String {
         if echo {
             ArmadorLog.diagnostics.info("→ \(executable) \(arguments.joined(separator: " "))")
@@ -60,20 +63,19 @@ extension Shell {
             environment: Self.environment(merging: environment),
             platformOptions: boundedPlatformOptions()
         )
-        let standardInput = try standardInput(reading: input)
 
         let outcome: ShellCapture
         do {
-            outcome = if mergeStandardError {
+            outcome = if let input, let inputLineFilter {
                 try await capture(configuration,
-                                  input: standardInput,
-                                  error: .combinedWithOutput,
+                                  input: .data(filteredLines(of: input, through: inputLineFilter)),
+                                  mergeStandardError: mergeStandardError,
                                   stream: stream,
                                   timeout: timeout)
             } else {
                 try await capture(configuration,
-                                  input: standardInput,
-                                  error: .currentStandardError,
+                                  input: standardInput(reading: input),
+                                  mergeStandardError: mergeStandardError,
                                   stream: stream,
                                   timeout: timeout)
             }
@@ -113,6 +115,25 @@ extension Shell {
         return try .fileDescriptor(FileDescriptor.open(FilePath(file.path), .readOnly), closeAfterSpawningProcess: true)
     }
 
+    /// The lines of `file` that `filter` admits, byte for byte.
+    static func filteredLines(of file: URL, through filter: any ShellLineFilter) throws -> Data {
+        var forwarding = ShellLineForwarding(filter: filter)
+        return try forwarding.admittedLines(of: Data(contentsOf: file))
+    }
+
+    /// ``capture(_:input:error:stream:timeout:)`` with stderr merged into the capture or passed through.
+    static func capture(_ configuration: Configuration,
+                        input: some InputProtocol,
+                        mergeStandardError: Bool,
+                        stream: Bool,
+                        timeout: TimeInterval?) async throws -> ShellCapture {
+        if mergeStandardError {
+            try await capture(configuration, input: input, error: .combinedWithOutput, stream: stream, timeout: timeout)
+        } else {
+            try await capture(configuration, input: input, error: .currentStandardError, stream: stream, timeout: timeout)
+        }
+    }
+
     /// Platform options whose teardown — run by swift-subprocess when the calling task is cancelled —
     /// is the bounded stop, so a cancelled run ends the child the way a timed-out one does.
     static func boundedPlatformOptions() -> PlatformOptions {
@@ -125,7 +146,7 @@ extension Shell {
     /// and reads it to its end under `timeout`. Generic over the stderr routing because merged and
     /// passed-through stderr are different swift-subprocess types.
     static func capture(_ configuration: Configuration,
-                        input: FileDescriptorInput,
+                        input: some InputProtocol,
                         error: some ErrorOutputProtocol,
                         stream: Bool,
                         timeout: TimeInterval?) async throws -> ShellCapture {

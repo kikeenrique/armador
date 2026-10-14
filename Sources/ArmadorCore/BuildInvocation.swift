@@ -7,49 +7,31 @@
 
 //  The `armador build` invocation (ADR-0022, replacing mise/tasks/build{,-macos,-visionos}): builds
 //  <scheme> for a platform's canonical destination through `tuist xcodebuild build` (the default) or
-//  `xcodebuild build` directly (`--xcodebuild direct` — ``XcodebuildRoute/buildLaunch(for:environment:)``),
+//  `xcodebuild build` directly (`--xcodebuild direct` — ``XcodebuildRoute/buildLaunch(for:)``),
 //  piped into `xcsift` for structured output. The destination comes from ``BuildDestination`` (a simulator's
 //  resolved UDID, or DEST_MACOS from mise `[env]`) — this type only assembles arguments, so it is
 //  pure and unit-testable.
 //
 
 import Foundation
-import ReleaseCore
 
 public struct BuildInvocation: Sendable {
-    /// The xcsift flags of a build/run/shot through the default `--xcodebuild via-tuist` (`-q` is silent
-    /// on success, so a clean build prints nothing and the caller's "✓ …" line is the only output).
-    /// ``rawXcsiftArguments`` is the `--xcodebuild direct` set.
+    /// The xcsift flags of a build/run/shot on either `--xcodebuild` route (`-q` is silent on success, so a
+    /// clean build prints nothing and the caller's "✓ …" line is the only output).
     ///
-    /// `--xcbeautify` is right HERE and wrong on the test path (TC-82): `tuist xcodebuild build` runs
-    /// every xcodebuild line through Tuist's xcbeautify formatter unless `--verbose` is passed, so xcsift
-    /// reads xcbeautify-formatted input. ``TestInvocation/xcsiftArguments`` reads armador's raw tee.
-    public static let xcsiftArguments = ["--xcbeautify", "-w", "-W", "-E", "-f", "toon", "-q"]
+    /// No `--xcbeautify` (TC-82's rule — the flag is right only for input that really is
+    /// xcbeautify-formatted): direct `xcodebuild build` output is raw, and so is `tuist xcodebuild build
+    /// --verbose`'s (``tuistOptions``). `-W` promotes every warning line xcsift parses to a failure — an
+    /// actool warning included, on both routes (TC-157, measured).
+    public static let xcsiftArguments = ["-w", "-W", "-E", "-f", "toon", "-q"]
 
-    /// The xcsift flags for the `--xcodebuild direct` build: ``xcsiftArguments`` without `--xcbeautify`,
-    /// because direct `xcodebuild build` output is raw (TC-82's rule — the flag is right only for input that
-    /// really is xcbeautify-formatted). `-W` still promotes every warning line xcsift parses to a failure
-    /// (an actool warning included — TC-157, measured).
-    public static let rawXcsiftArguments = ["-w", "-W", "-E", "-f", "toon", "-q"]
-
-    /// The variables the `tuist xcodebuild build` PRODUCER runs without (TC-103): `GITHUB_ACTIONS` only.
-    ///
-    /// Tuist 4.207.0's `Formatter.renderer(for:)` picks xcbeautify's GitHub Actions renderer whenever
-    /// `GITHUB_ACTIONS` is truthy (`1`/`true`/`TRUE`/`yes`/`YES` — GitHub's runner sets `true`), and
-    /// that renderer prints a warning as `::warning file=…,line=…,col=…::<reason>`, which xcsift's
-    /// `--xcbeautify` mode does not parse: on GitHub a warning-only build read `status: success`, exit 0,
-    /// and the `-W` zero-warnings policy was silently off (measured on a scratch project; the terminal
-    /// renderer's `[!]` form of the same warning exits 1). Without the variable Tuist always renders for
-    /// the terminal, the form `--xcbeautify` was written for — so both CI services and a laptop feed
-    /// xcsift the same text.
-    ///
-    /// REMOVED, not set to `false`: Tuist's `CIController` names the CI provider "GitHub" on
-    /// `GITHUB_ACTIONS != nil`, so any value would keep that half. The cost is exactly that: this one
-    /// build's Tuist insights lose the GitHub provider/run attribution. `isCI` itself survives (it reads
-    /// `GITHUB_RUN_ID`), and the server auth here is `TUIST_TOKEN`, which this does not touch. Only this
-    /// producer is affected — `tuist generate`/`cache`/`inspect` and the xcsift consumer keep the
-    /// variable, and so xcsift's own `::error` annotations on GitHub are unchanged.
-    public static let producerRemovedVariables: Set<String> = ["GITHUB_ACTIONS"]
+    /// Tuist's own options, placed after the action as on the test side
+    /// (``TestInvocation/tuistOptions``): `--verbose`, so Tuist prints every xcodebuild line verbatim
+    /// instead of formatting it through its embedded xcbeautify. That formatter is what dropped actool's
+    /// warning line (TC-157) and what switched to a GitHub renderer on `GITHUB_ACTIONS` (TC-103) — so with
+    /// `--verbose` the producer needs no environment of its own. The price is Tuist's debug lines on the
+    /// same stream after xcodebuild exits, which ``XcodebuildOutputBoundary`` keeps out of xcsift.
+    public static let tuistOptions = ["--verbose"]
 
     public let scheme: String
     public let destination: String
@@ -69,21 +51,16 @@ public struct BuildInvocation: Sendable {
         ]
     }
 
-    /// Arguments for `tuist` (the default route, `via-tuist`) — `xcodebuild` and then ``xcodebuildArguments``
-    /// unchanged; mirrors the shell `xc_build` it replaced.
+    /// Arguments for `tuist` (the default route, `via-tuist`): `xcodebuild <action>`, ``tuistOptions``, then
+    /// the rest of ``xcodebuildArguments`` unchanged — the shape of ``TestInvocation/tuistArguments``.
     public var tuistArguments: [String] {
-        ["xcodebuild"] + xcodebuildArguments
+        let xcodebuild = xcodebuildArguments
+        return ["xcodebuild"] + xcodebuild.prefix(1) + Self.tuistOptions + xcodebuild.dropFirst()
     }
 
     public init(scheme: String, destination: String, workspace: URL) {
         self.scheme = scheme
         self.destination = destination
         self.workspace = workspace
-    }
-
-    /// The environment the `tuist xcodebuild build` producer runs with: `environment` minus
-    /// ``producerRemovedVariables``.
-    public static func producerEnvironment(from environment: [String: String]) -> [String: String] {
-        EnvironmentVariables.removing(producerRemovedVariables, from: environment)
     }
 }

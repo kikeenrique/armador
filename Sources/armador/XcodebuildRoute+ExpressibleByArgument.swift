@@ -20,8 +20,9 @@ extension XcodebuildRoute: ExpressibleByArgument {
     /// Every help below names the value `<route>`.
     static let buildHelp = ArgumentHelp(
         """
-        Build through tuist xcodebuild (via-tuist; read by xcsift --xcbeautify), or run xcodebuild directly \
-        (direct; read raw). Default for build, run and shot: via-tuist (armador test's is direct).
+        Build through tuist xcodebuild --verbose (via-tuist), or run xcodebuild directly (direct); xcsift \
+        reads xcodebuild's raw output either way. Default for build, run and shot: via-tuist (armador \
+        test's is direct).
         """,
         valueName: "route"
     )

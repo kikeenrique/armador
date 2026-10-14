@@ -49,7 +49,7 @@ struct BuildCommand: AsyncParsableCommand {
             workspace: layout.root.appendingPathComponent(ReleaseConfig.workspaceName)
         )
 
-        try await route.buildLaunch(for: invocation, environment: ProcessInfo.processInfo.environment).run()
+        try await route.buildLaunch(for: invocation).run()
         ArmadorLog.output.info("✓ build OK: \(platform.rawValue) \(scheme)")
     }
 }

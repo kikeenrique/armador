@@ -6,11 +6,13 @@
 //
 
 //  `armador build|run|shot --xcodebuild via-tuist|direct` (`XcodebuildRoute+Build.swift`): the default is
-//  the `tuist xcodebuild build | xcsift --xcbeautify …` launch the build family always ran, byte for byte;
-//  `direct` launches the same xcodebuild arguments itself, read raw by xcsift and with the environment
-//  unchanged. A source-level check pins that `armador run`/`shot` build through the same composition as
-//  `armador build` — the `armador` target has no test target of its own, so the check reads its sources
-//  through `#filePath`, as `RetiredEnvironmentKnobTests` does.
+//  `tuist xcodebuild build --verbose … | xcsift` (raw flags), bounded at xcodebuild's terminal marker;
+//  `direct` launches the same xcodebuild arguments itself, read raw and unbounded — unchanged. Neither
+//  producer gets an environment of its own any more (the TC-103 removal is retired). Source-level checks
+//  pin that `armador run`/`shot` build through the same composition as `armador build`, and that the launch
+//  runs with the boundary as its line filter and no producer environment — the `armador` target has no test
+//  target of its own, so the checks read its sources through `#filePath`, as `RetiredEnvironmentKnobTests`
+//  does.
 //
 
 import ArmadorCore
@@ -25,61 +27,80 @@ struct XcodebuildRouteBuildTests {
         workspace: URL(fileURLWithPath: "/repo/ExampleApp.xcworkspace")
     )
 
-    /// A GitHub runner's environment: Tuist's renderer switch, the run id, the Tuist token and a PATH.
-    private static let environment = [
-        "GITHUB_ACTIONS": "true",
-        "GITHUB_RUN_ID": "1",
-        "TUIST_TOKEN": "<token>",
-        "PATH": "/usr/bin"
-    ]
+    /// The `armador` target's sources, climbed from this file.
+    private static let armadorSources = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent() // ArmadorCoreTests
+        .deletingLastPathComponent() // Tests
+        .deletingLastPathComponent() // Armador
+        .appendingPathComponent("Sources/armador")
 
-    @Test("the build default is via-tuist, with the argv, xcsift flags and environment of before the option")
-    func defaultIsViaTuistUnchanged() {
+    private static func source(_ name: String) throws -> String {
+        try String(contentsOf: armadorSources.appendingPathComponent(name), encoding: .utf8)
+    }
+
+    @Test("the build default is via-tuist: tuist xcodebuild build --verbose, raw xcsift flags, bounded output")
+    func defaultIsViaTuistVerbose() {
         // Given: the route a build gets without `--xcodebuild`.
         let route = XcodebuildRoute.buildDefault
 
         // When: its launch is composed for an iOS build.
-        let launch = route.buildLaunch(for: Self.invocation, environment: Self.environment)
+        let launch = route.buildLaunch(for: Self.invocation)
 
-        // Then: exactly the pre-option launch — tuist, the same argv literal, --xcbeautify, and
-        // GITHUB_ACTIONS removed from the producer alone (TC-103).
+        // Then: tuist with --verbose after the action, xcsift without --xcbeautify, and xcsift's input
+        // bounded at xcodebuild's marker.
         #expect(route == .viaTuist)
         #expect(launch == BuildLaunch(
             program: "tuist",
             arguments: [
-                "xcodebuild", "build",
+                "xcodebuild", "build", "--verbose",
                 "-scheme", "ExampleApp",
                 "-destination", "platform=iOS Simulator,id=<udid>",
                 "-workspace", "/repo/ExampleApp.xcworkspace"
             ],
-            xcsiftArguments: ["--xcbeautify", "-w", "-W", "-E", "-f", "toon", "-q"],
-            producerEnvironment: ["GITHUB_RUN_ID": "1", "TUIST_TOKEN": "<token>", "PATH": "/usr/bin"]
+            xcsiftArguments: ["-w", "-W", "-E", "-f", "toon", "-q"],
+            boundsOutputAtMarker: true
         ))
     }
 
-    @Test("direct launches the same arguments through xcodebuild itself, read raw, environment unchanged")
-    func directIsRaw() {
+    @Test("direct is unchanged: the same xcodebuild arguments launched by xcodebuild itself, read raw, unbounded")
+    func directIsUnchanged() {
         // Given: `--xcodebuild direct`.
         let route = XcodebuildRoute.direct
 
         // When: its launch is composed for the same build.
-        let launch = route.buildLaunch(for: Self.invocation, environment: Self.environment)
+        let launch = route.buildLaunch(for: Self.invocation)
 
-        // Then: `xcodebuild build …` with tuist's argv minus its leading `xcodebuild`, xcsift without
-        // --xcbeautify but still gating warnings (-W) and errors (-E), and the environment as given.
-        #expect(launch.program == "xcodebuild")
-        #expect(launch.arguments == Array(Self.invocation.tuistArguments.dropFirst()))
-        #expect(launch.arguments.first == "build")
-        #expect(launch.xcsiftArguments == ["-w", "-W", "-E", "-f", "toon", "-q"])
-        #expect(!launch.xcsiftArguments.contains("--xcbeautify"), "direct xcodebuild output is raw (TC-82)")
-        #expect(launch.producerEnvironment == Self.environment, "xcodebuild has no GitHub renderer to switch off")
+        // Then: `xcodebuild build …` exactly as before — no Tuist option, xcsift raw and still gating
+        // warnings (-W) and errors (-E), and no line filter between the two.
+        #expect(launch == BuildLaunch(
+            program: "xcodebuild",
+            arguments: [
+                "build",
+                "-scheme", "ExampleApp",
+                "-destination", "platform=iOS Simulator,id=<udid>",
+                "-workspace", "/repo/ExampleApp.xcworkspace"
+            ],
+            xcsiftArguments: ["-w", "-W", "-E", "-f", "toon", "-q"],
+            boundsOutputAtMarker: false
+        ))
+        #expect(launch.arguments == Self.invocation.xcodebuildArguments)
+    }
+
+    @Test("both routes read xcsift with the same raw flags", arguments: XcodebuildRoute.allCases)
+    func sameXcsiftFlags(route: XcodebuildRoute) {
+        // Given / When: the launch of either route.
+        let launch = route.buildLaunch(for: Self.invocation)
+
+        // Then: the one raw set — so actool's warning (TC-157) is enforced on both.
+        #expect(launch.xcsiftArguments == BuildInvocation.xcsiftArguments)
+        #expect(!launch.xcsiftArguments.contains("--xcbeautify"))
     }
 
     @Test("neither route passes a -derivedDataPath: both build the workspace's own DerivedData folder",
           arguments: XcodebuildRoute.allCases)
     func noDerivedDataOverride(route: XcodebuildRoute) {
         // Given / When: the launch of either route.
-        let launch = route.buildLaunch(for: Self.invocation, environment: [:])
+        let launch = route.buildLaunch(for: Self.invocation)
 
         // Then: the workspace is pinned and DerivedData is left to Xcode, as AppLocator's lookup expects.
         #expect(!launch.arguments.contains("-derivedDataPath"))
@@ -98,29 +119,30 @@ struct XcodebuildRouteBuildTests {
 
     @Test("armador build, run and shot build through the one composition, and only BuildLaunch+Run launches it")
     func runAndShotShareTheComposition() throws {
-        // Given: the `armador` target's sources, climbed from this file.
-        let sources = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent() // ArmadorCoreTests
-            .deletingLastPathComponent() // Tests
-            .deletingLastPathComponent() // Armador
-            .appendingPathComponent("Sources/armador")
-        func text(_ name: String) throws -> String {
-            try String(contentsOf: sources.appendingPathComponent(name), encoding: .utf8)
-        }
-
-        // When: the build command, the run/shot flow and the launch's runner are read.
-        let build = try text("BuildCommand.swift")
-        let flow = try text("AppRunFlow.swift")
-        let launchRun = try text("BuildLaunch+Run.swift")
+        // Given / When: the build command, the run/shot flow and the launch's runner are read.
+        let build = try Self.source("BuildCommand.swift")
+        let flow = try Self.source("AppRunFlow.swift")
+        let launchRun = try Self.source("BuildLaunch+Run.swift")
 
         // Then: both callers compose through `route.buildLaunch(for:…).run()` and pipe nothing themselves,
         // and run/shot hand their own `--xcodebuild` route to the flow.
-        for (name, source) in [("BuildCommand.swift", build), ("AppRunFlow.swift", flow)] {
-            #expect(source.contains("route.buildLaunch(for:"), "\(name) must compose its build launch")
-            #expect(!source.contains("Shell.pipe("), "\(name) must not launch a build of its own")
+        for (name, text) in [("BuildCommand.swift", build), ("AppRunFlow.swift", flow)] {
+            #expect(text.contains("route.buildLaunch(for:"), "\(name) must compose its build launch")
+            #expect(!text.contains("Shell.pipe("), "\(name) must not launch a build of its own")
         }
-        #expect(try text("RunCommand.swift").contains("flow.build(route: route)"))
-        #expect(try text("ShotCommand.swift").contains("flow.build(route: route)"))
+        #expect(try Self.source("RunCommand.swift").contains("flow.build(route: route)"))
+        #expect(try Self.source("ShotCommand.swift").contains("flow.build(route: route)"))
         #expect(launchRun.contains("Shell.pipe(program"))
+    }
+
+    @Test("the build's producer inherits armador's environment: no producer environment is passed")
+    func producerEnvironmentIsNotStripped() throws {
+        // Given: the one place a build is launched.
+        let launchRun = try Self.source("BuildLaunch+Run.swift")
+
+        // When / Then: the pipe gets no `producerEnvironment` (so `GITHUB_ACTIONS` reaches Tuist and it
+        // keeps its GitHub CI attribution), and its line filter is the marker boundary when asked for.
+        #expect(!launchRun.contains("producerEnvironment"), "the TC-103 removal is retired with --verbose")
+        #expect(launchRun.contains("lineFilter: boundsOutputAtMarker ? XcodebuildOutputBoundary() : nil"))
     }
 }

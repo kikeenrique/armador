@@ -126,7 +126,7 @@ struct AppRunFlow {
     /// Both routes build the workspace into its one DerivedData folder, so ``appURL()`` finds the
     /// product either way.
     func build(route: XcodebuildRoute) async throws {
-        try await route.buildLaunch(for: buildInvocation, environment: ProcessInfo.processInfo.environment).run()
+        try await route.buildLaunch(for: buildInvocation).run()
     }
 
     /// The freshly-built .app, resolved from the same container ``build()`` used (see header).

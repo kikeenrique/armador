@@ -100,4 +100,28 @@ struct XcodebuildRouteTestTests {
         #expect(values == ["direct", "via-tuist"])
         #expect(programs == ["xcodebuild", "tuist"])
     }
+
+    @Test("both xcsift passes over the raw log read it only up to xcodebuild's marker, and the log is kept whole")
+    func xcsiftPassesAreBounded() throws {
+        // Given: the `armador` target's sources, climbed from this file (it has no test target of its own).
+        let sources = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent() // ArmadorCoreTests
+            .deletingLastPathComponent() // Tests
+            .deletingLastPathComponent() // Armador
+            .appendingPathComponent("Sources/armador")
+        func text(_ name: String) throws -> String {
+            try String(contentsOf: sources.appendingPathComponent(name), encoding: .utf8)
+        }
+
+        // When: the TOON pass (TestCommand), the JSON pass and the test line are read.
+        let command = try text("TestCommand.swift")
+        let summaryPass = try text("XcsiftSummaryPass.swift")
+        let testLine = try text("TestCommand+TestLine.swift")
+
+        // Then: each xcsift pass applies the boundary as its line filter; the tee writing the log has none,
+        // so the saved log stays a full (redacted) record.
+        #expect(command.contains("lineFilter: XcodebuildOutputBoundary()"), "the TOON pass must be bounded")
+        #expect(summaryPass.contains("inputLineFilter: XcodebuildOutputBoundary()"), "the JSON pass must be bounded")
+        #expect(!testLine.contains("XcodebuildOutputBoundary"), "the raw log itself is never truncated")
+    }
 }

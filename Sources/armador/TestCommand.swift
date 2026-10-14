@@ -308,10 +308,19 @@ struct TestCommand: AsyncParsableCommand {
         let xcodebuildFailure = testLine.failure
         var pipelineError = testLine.pipelineError
 
-        // Structured summary from the saved log (same input as piping live, minus the blind spot).
+        // Structured summary from the saved log (same input as piping live, minus the blind spot). Both
+        // xcsift passes read the log only up to xcodebuild's terminal marker (`XcodebuildOutputBoundary`):
+        // under via-tuist, Tuist's `--verbose` lines (HTTP traffic, the commit message, a reprint of a
+        // failed run's tail) follow it. A direct log ends at the marker, so there it changes nothing. The
+        // saved log itself stays whole.
         var xcsiftFailure: CommandError?
         do {
-            try await Shell.pipe("cat", [rawLog.path], into: "xcsift", invocation.xcsiftArguments, echo: false)
+            try await Shell.pipe("cat",
+                                 [rawLog.path],
+                                 into: "xcsift",
+                                 invocation.xcsiftArguments,
+                                 lineFilter: XcodebuildOutputBoundary(),
+                                 echo: false)
         } catch let error as CommandError {
             xcsiftFailure = error
         } catch {
