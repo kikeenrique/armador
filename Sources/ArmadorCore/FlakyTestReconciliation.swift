@@ -8,9 +8,8 @@
 //  xcsift's `flaky_tests` checked against the lane's `.xcresult` (TC-104). xcsift 1.5.0 reads an
 //  `XCTExpectFailure` block's issue line as a failure followed by the pass, so a test with an expected
 //  failure — TC-87's `testCascadeSelectionShowsDetail` — was listed as flaky on every run,
-//  while its bundle recorded ONE attempt with the result `Expected Failure`. Not re-measured on 1.6.0:
-//  no saved UITests log exists to run it over; the 1.5.1–1.6.0 parser changes are on the Swift Testing
-//  path and this test is XCTest, so it is expected unchanged — an inference, not a measurement. The
+//  while its bundle recorded ONE attempt with the result `Expected Failure`. Re-checked on 1.6.0 (iOS
+//  UI-test lane, 2026-10-14): xcsift still lists the test, so the drop path below still applies. The
 //  bundle is the source of truth for attempts (``XcresultTestCase/isFlaky``), so:
 //
 //  - an xcsift name the bundle shows as flaky is **confirmed**;
