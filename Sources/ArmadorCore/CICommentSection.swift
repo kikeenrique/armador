@@ -54,9 +54,10 @@ public struct CICommentSection: Sendable, Equatable {
     /// Every section heading starts with this; nothing else in the comment does.
     public static let headingPrefix = "### "
 
-    /// What a condensed section says in place of its details.
+    /// What a condensed section says in place of its details: where the full run summary is — each
+    /// run's `build/TestSummary-<label>.md`, uploaded in the job's raw-build-logs artifact.
     public static let condensedNote = "_The per-run details are left out to keep this comment under GitHub's size limit; "
-        + "the job's summary on its run page has them._"
+        + "each run's `build/TestSummary-<label>.md`, in the job's build-logs artifact, has them._"
 
     public let key: Key
     /// The heading line first; no trailing newline.

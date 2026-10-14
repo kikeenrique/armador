@@ -272,11 +272,14 @@ struct CICommentTests {
                                          now: now,
                                          limit: 20000)
 
-        // Then: it fits, every job keeps its row and status line, and a condensed section says so.
+        // Then: it fits, every job keeps its row and status line, and a condensed section says so,
+        // naming the run summary file that still has the details.
         #expect(merged.utf16.count <= 20000)
         let sections = CIComment.sections(in: merged)
         #expect(sections.count == 4 && sections.allSatisfy { $0.status != nil })
         #expect(merged.contains(CICommentSection.condensedNote))
+        #expect(CICommentSection.condensedNote.contains("`build/TestSummary-<label>.md`"),
+                "the note points at the run summary armador writes, not at a step summary it no longer writes")
         for name in ["Tests (iOS)", "Tests (macOS)", "Tests (visionOS)"] {
             #expect(merged.contains("| ❌ | pull-request / \(name) | 1 |"))
         }
