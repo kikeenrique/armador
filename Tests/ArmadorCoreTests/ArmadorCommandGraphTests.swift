@@ -111,6 +111,67 @@ struct ArmadorCommandGraphTests {
         ])
     }
 
+    @Test("a facet's launches are drawn only from the subcommands that name its members")
+    func facetsPerCommand() {
+        // Given: two commands sharing a route type; only build names the facet whose launch pipes into
+        // xcsift, archive names another facet and launches tuist itself, and a conformance file is core.
+        let files = [
+            Self.file("Tool.swift", """
+            struct Tool { static let configuration = CommandConfiguration(commandName: "armador",
+                subcommands: [BuildCommand.self, ArchiveCommand.self]) }
+            """),
+            Self.file("BuildCommand.swift", """
+            struct BuildCommand { static let configuration = CommandConfiguration(commandName: "build")
+                var route: Route = .viaTuist
+                func run() throws { try route.buildLaunch().go() } }
+            """),
+            Self.file("ArchiveCommand.swift", """
+            struct ArchiveCommand { static let configuration = CommandConfiguration(commandName: "archive")
+                var route: Route = .viaTuist
+                func run() throws { let arguments = route.archiveArguments(); try Shell.run("tuist", arguments) } }
+            """),
+            Self.file("Route.swift", "enum Route { case viaTuist }"),
+            Self.file("Route+Parsing.swift", "extension Route: Parsing { static let help = Help() }"),
+            Self.file("Route+Build.swift", "extension Route { func buildLaunch() -> Launch { Launch() } }"),
+            Self.file("Route+Archive.swift", "extension Route { func archiveArguments() -> [String] { [] } }"),
+            Self.file("Launch.swift", "struct Launch {}"),
+            Self.file("Launch+Go.swift", """
+            extension Launch { func go() throws { try Shell.pipe("tuist", [], into: "xcsift", []) } }
+            """)
+        ]
+
+        // When: the graph is derived.
+        let graph = ArmadorCommandGraph(files: files)
+
+        // Then: the route is no flow (its core launches nothing), build reaches xcsift through the build
+        // facet, and archive — which never names `buildLaunch` — does not.
+        #expect(!graph.problems.contains { !$0.isStaleDeclaration })
+        #expect(graph.flows.isEmpty)
+        #expect(graph.edges == [
+            CommandGraphEdge(.armador("build"), .tool("tuist")),
+            CommandGraphEdge(.armador("build"), .tool("xcsift")),
+            CommandGraphEdge(.armador("archive"), .tool("tuist"))
+        ])
+    }
+
+    @Test("a facet is a member-adding extension file; a type's own file and a conformance are not")
+    func facetMembers() {
+        // Given: a type's own file, a conformance extension, and a facet whose function has a local.
+        let own = Self.file("Route.swift", "enum Route { case direct; var program: String { \"x\" } }")
+        let conformance = Self.file("Route+Parsing.swift", "extension Route: Parsing { static let help = 1 }")
+        let facet = Self.file("Route+Build.swift", """
+        extension Route {
+            static let buildDefault: Route = .direct
+            func buildLaunch() -> Int { let local = 1; return local }
+        }
+        """)
+
+        // When / Then: only the facet has members, and only its top-level declarations count.
+        #expect(own.facetMembers.isEmpty)
+        #expect(conformance.facetMembers.isEmpty)
+        #expect(facet.facetMembers == ["buildDefault", "buildLaunch"])
+    }
+
     @Test("an unread Process() and an unresolved site are problems, never silent gaps")
     func problems() {
         // Given: a file starting its own Process and one with a computed executable.

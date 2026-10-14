@@ -10,11 +10,14 @@
 //      lists, so `TestSessionStartCommand` is `test-session start`;
 //    · what each type REFERENCES — the other types of the package whose names appear in its code
 //      (a file belongs to the type it is named after, `Type+Purpose.swift` included);
-//    · what each type LAUNCHES — `ArmadorLaunchScanner`, completed by `ArmadorLaunchDeclarations`.
-//  A FLOW is a non-command type that two or more subcommands reference directly and that launches
-//  something itself or through the types it references; it gets a node of its own so the shared
-//  work is drawn once. Every subcommand and flow then gets an edge to each tool it reaches through
-//  types that are neither, and to each subcommand or flow it references on the way.
+//    · what each file LAUNCHES — `ArmadorLaunchScanner`, completed by `ArmadorLaunchDeclarations`.
+//  A FLOW is a non-command type that two or more subcommands reference directly and whose core
+//  launches something itself or through the types it references; it gets a node of its own so the
+//  shared work is drawn once. Every subcommand and flow then gets an edge to each tool it reaches through
+//  types that are neither, and to each subcommand or flow it references on the way. A facet — a
+//  `Type+Purpose.swift` adding named members — is reached only from code that names one of them
+//  (`ArmadorTypeFiles`), so a type that each subcommand uses for a different purpose
+//  (`XcodebuildRoute`: build's xcsift launch, archive's argv) draws each subcommand's own tools.
 //
 
 /// The subcommands of armador and what each one runs or reuses.
@@ -46,7 +49,12 @@ public struct ArmadorCommandGraph: Sendable {
         problems = launches.problems
         let commandTypes = Set(tree.subcommands.keys)
         let passive = owners.subtracting(commandTypes).subtracting(tree.containers)
-        let flows = Self.flows(passive: passive, commands: commandTypes, references: references, tools: launches.tools)
+        let typeFiles = ArmadorTypeFiles(byOwner)
+        let flows = Self.flows(passive: passive,
+                               commands: commandTypes,
+                               references: references,
+                               files: typeFiles,
+                               tools: launches.tools)
         self.flows = flows
 
         var nodes: [String: CommandGraphNode] = [:]
@@ -57,23 +65,28 @@ public struct ArmadorCommandGraph: Sendable {
             nodes[type] = .flow(type)
         }
         // A subcommand or flow reached on the way is an edge, not more tools: its own tools are drawn from it.
+        // A subcommand starts from all its files; a flow from its core, so what a flow's facet launches is
+        // drawn from each subcommand that names the facet's members, not from the flow every user shares.
         let followed = passive.subtracting(flows)
         var edges: Set<CommandGraphEdge> = []
         for (type, node) in nodes {
-            for target in Self.reach(from: type, through: followed, references: references) {
-                if target != type, let other = nodes[target] {
+            let entering = commandTypes.contains(type) ? byOwner[type] ?? [] : typeFiles.core[type] ?? []
+            let reached = typeFiles.reach(from: type, entering: entering, through: followed, open: flows)
+            for target in reached.types where target != type {
+                if let other = nodes[target] {
                     edges.insert(CommandGraphEdge(node, other))
-                } else if target == type || followed.contains(target) {
-                    for tool in launches.tools[target] ?? [] {
-                        edges.insert(CommandGraphEdge(node, .tool(tool)))
-                    }
+                }
+            }
+            for file in reached.files {
+                for tool in launches.tools[file] ?? [] {
+                    edges.insert(CommandGraphEdge(node, .tool(tool)))
                 }
             }
         }
         self.edges = edges
     }
 
-    /// The tools each type launches (plumbing removed), and the launch problems.
+    /// The tools each file launches (plumbing removed), by file name, and the launch problems.
     static func launches(_ files: [ArmadorSourceFile], byOwner: [String: [ArmadorSourceFile]])
         -> (tools: [String: Set<String>], problems: [CommandsGraphError]) {
         var tools: [String: Set<String>] = [:]
@@ -88,12 +101,12 @@ public struct ArmadorCommandGraph: Sendable {
                 }
             }
             let sites = ArmadorLaunchScanner.sites(in: file, lookup: byOwner)
-            tools[file.owner, default: []].formUnion(sites.tools)
+            tools[file.name, default: []].formUnion(sites.tools)
             for expression in sites.unresolved {
                 let key = "\(file.name): \(expression)"
                 if let declared = ArmadorLaunchDeclarations.nonLiteralSites[key] {
                     used.insert(key)
-                    tools[file.owner, default: []].formUnion(declared)
+                    tools[file.name, default: []].formUnion(declared)
                 } else {
                     problems.append(.unresolvedLaunch(file: file.name, expression: expression))
                 }
@@ -108,33 +121,21 @@ public struct ArmadorCommandGraph: Sendable {
         return (tools.mapValues { $0.subtracting(ArmadorLaunchDeclarations.plumbing) }, problems)
     }
 
-    /// The passive types that two or more commands reference directly and that reach a tool.
+    /// The passive types that two or more commands reference directly and whose core reaches a tool
+    /// (`tools` is by file name). A type whose launches all sit in facets is no flow: which facet a
+    /// command reaches depends on the members it names, so those tools are drawn per command.
     static func flows(passive: Set<String>,
                       commands: Set<String>,
                       references: [String: Set<String>],
+                      files: ArmadorTypeFiles,
                       tools: [String: Set<String>]) -> Set<String> {
         passive.filter { type in
             let users = commands.filter { references[$0]?.contains(type) == true }
             guard users.count >= 2 else {
                 return false
             }
-            return reach(from: type, through: passive, references: references).contains { !(tools[$0] ?? []).isEmpty }
+            let reached = files.reach(from: type, entering: files.core[type] ?? [], through: passive)
+            return reached.files.contains { !(tools[$0] ?? []).isEmpty }
         }
-    }
-
-    /// `start`, plus every type it references, followed only through `through` (a reached type
-    /// outside it is included but not followed).
-    static func reach(from start: String, through: Set<String>, references: [String: Set<String>]) -> Set<String> {
-        var reached: Set<String> = [start]
-        var pending = [start]
-        while let type = pending.popLast() {
-            for next in references[type] ?? [] where !reached.contains(next) {
-                reached.insert(next)
-                if through.contains(next) {
-                    pending.append(next)
-                }
-            }
-        }
-        return reached
     }
 }
