@@ -59,7 +59,7 @@ public enum CIComment {
     ///
     /// - Parameters:
     ///   - existing: the comment's current body, or `nil` for a new comment.
-    ///   - own: this job's section at a level of detail (``jobSection(job:records:passes:detail:)``).
+    ///   - own: this job's section at a level of detail (``jobSection(job:records:detail:)``).
     ///   - limit: the size the body must stay within, in UTF-16 code units.
     public static func merge(existing: String?,
                              own: @escaping (TestReportDetail) -> CICommentSection,

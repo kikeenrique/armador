@@ -7,7 +7,7 @@
 
 //  `armador test-report [--session <id> | --all] [--output <path>]` — renders one Markdown report
 //  (``TestReport``) over the run records in `build/` (`TestRun-<label>.json`) that belong to a session,
-//  plus the pass verdicts the session's task noted, and writes it to `build/TestReport.md`.
+//  and writes it to `build/TestReport.md`.
 //
 //  The session is the current one by default, resolved exactly as `armador test` resolves the id it
 //  records (``TestSession``); `--session` names one; `--all` takes every record present. The report
@@ -31,7 +31,7 @@ struct TestReportCommand: AsyncParsableCommand {
         commandName: "test-report",
         abstract: "Render one Markdown report over a test session's run records (build/TestReport.md).",
         discussion: """
-        Reads build/TestRun-<label>.json and build/TestSession-passes.json. The session is the current \
+        Reads build/TestRun-<label>.json. The session is the current \
         one (build/TestSession.json, or the GitHub Actions run, attempt and job) unless --session or \
         --all says otherwise. Exits 0 whatever the tests did. With --post (GitHub Actions only), writes \
         the runs into the commit's pull-request comment as this job's section instead, through the gh \
@@ -89,7 +89,6 @@ struct TestReportCommand: AsyncParsableCommand {
         }
 
         let markdown = TestReport.markdown(records: records,
-                                           passes: scope.passes(readPasses(sessions), records: records),
                                            now: Date(),
                                            localBranch: GitCheckoutBranch.read(repositoryRoot: layout.root))
         let destination = output.map { URL(fileURLWithPath: $0, relativeTo: layout.root).standardizedFileURL }
@@ -113,16 +112,5 @@ struct TestReportCommand: AsyncParsableCommand {
             ArmadorLog.diagnostics.warning("⚠︎ test report: no current session (\(source)) — pass --session <id> or --all")
         }
         return .session(resolution.id)
-    }
-
-    /// The noted passes; an unreadable passes file is stated and reported as none.
-    func readPasses(_ sessions: TestSessionStore) -> TestSessionPasses {
-        do {
-            return try sessions.readPasses()
-        } catch {
-            ArmadorLog.diagnostics
-                .warning("⚠︎ test report: \(sessions.passesFile.path) could not be read (\(error)) — no pass verdicts shown")
-            return TestSessionPasses()
-        }
     }
 }

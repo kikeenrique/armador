@@ -12,7 +12,7 @@
 //  It REPORTS, it never gates: off GitHub Actions (`GITHUB_ACTIONS` is not `true`) it says so and exits 0,
 //  and every failure on CI — a runner variable missing, `gh` absent or refused (a fork's PR gets a
 //  read-only token), an answer that does not read — is one `warning:` line and exit 0. What it reads: the
-//  session's run records and noted passes in `build/` (the same scope as the report file); `GITHUB_REPOSITORY`,
+//  session's run records in `build/` (the same scope as the report file); `GITHUB_REPOSITORY`,
 //  `GITHUB_RUN_ID`, `GITHUB_RUN_ATTEMPT`, `GITHUB_WORKFLOW`, `GITHUB_EVENT_NAME`, `GITHUB_EVENT_PATH`,
 //  `GITHUB_SHA`, `GITHUB_REF_NAME`, `GITHUB_HEAD_REF` (``CICommentContext``); `gh` authenticates from
 //  `GH_TOKEN`.
@@ -73,7 +73,6 @@ extension TestReportCommand {
                                          jobName: name,
                                          jobStatus: jobStatus,
                                          records: records,
-                                         passes: scope.passes(readPasses(sessions), records: records),
                                          now: Date(),
                                          client: GitHubCLIClient(repository: context.repository,
                                                                  runner: Self.gh(buildDir: layout.buildDir))) {

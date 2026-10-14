@@ -5,28 +5,25 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  One run's `<details>` section in the test report: open when the run is not plainly green (it failed,
-//  had a flaky test, or its pass was ruled inconclusive), closed otherwise. Inside: the counts, the task's
-//  pass verdict, the failures, build errors, flaky tests, expected failures, the slowest tests and the
-//  near-allowance list — each omitted when empty, and the last two dropped at a lower
-//  ``TestReportDetail``. Every list is a bulleted list, not a table, so it reads on a phone. Pure.
+//  One run's `<details>` section in the test report: open when the run is not plainly green (it failed
+//  or had a flaky test), closed otherwise. Inside: the counts, the failures, build errors, flaky tests,
+//  expected failures, the slowest tests and the near-allowance list — each omitted when empty, and the
+//  last two dropped at a lower ``TestReportDetail``. Every list is a bulleted list, not a table, so it
+//  reads on a phone. Pure.
 //
 
 import Foundation
 
 extension TestReport {
-    static func runSectionLines(_ record: TestRunRecord, note: TestSessionPass?, detail: TestReportDetail) -> [String] {
-        let verdict = TestReportVerdict.run(record, note: note)
+    static func runSectionLines(_ record: TestRunRecord, detail: TestReportDetail) -> [String] {
+        let verdict = TestReportVerdict.run(record)
         var lines = [
             verdict == .passed ? "<details>" : "<details open>",
             "<summary>\(verdict.emoji) \(prose(runName(record))) · \(prose(record.platform)) · \(clock(record.wallSeconds))</summary>",
             "",
-            summaryLine(record)
+            summaryLine(record),
+            ""
         ]
-        if let note {
-            lines.append("Pass verdict: \(TestReportVerdict.pass(note).emoji) \(note.verdict.rawValue) — \(prose(note.reason))")
-        }
-        lines.append("")
         lines += failureLines(record, detail: detail)
         lines += buildErrorLines(record, detail: detail)
         lines += flakyLines(record)

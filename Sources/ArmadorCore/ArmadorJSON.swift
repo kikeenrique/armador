@@ -6,9 +6,9 @@
 //
 
 //  The one JSON shape armador writes its own files in — the run record (`build/TestRun-<label>.json`)
-//  and the session files (`build/TestSession.json`, `build/TestSession-passes.json`): pretty-printed with
-//  sorted keys, so a file diffs cleanly and two writes of the same value are byte-identical, and dates as
-//  UTC ISO-8601 (`2026-09-28T10:15:00Z`). Reading uses the matching date strategy.
+//  and the session file (`build/TestSession.json`): pretty-printed with sorted keys, so a file diffs
+//  cleanly and two writes of the same value are byte-identical, and dates as UTC ISO-8601
+//  (`2026-09-28T10:15:00Z`). Reading uses the matching date strategy.
 //
 
 import Foundation

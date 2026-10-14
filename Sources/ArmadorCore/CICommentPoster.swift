@@ -88,7 +88,6 @@ public struct CICommentPoster {
     public let jobName: String
     public let jobStatus: String?
     public let records: [TestRunRecord]
-    public let passes: [TestSessionPass]
     public let now: Date
     let client: GitHubClient
     let sleep: (TimeInterval) async -> Void
@@ -97,7 +96,6 @@ public struct CICommentPoster {
                 jobName: String,
                 jobStatus: String?,
                 records: [TestRunRecord],
-                passes: [TestSessionPass],
                 now: Date,
                 client: GitHubClient,
                 sleep: @escaping (TimeInterval) async -> Void) {
@@ -105,7 +103,6 @@ public struct CICommentPoster {
         self.jobName = jobName
         self.jobStatus = jobStatus
         self.records = records
-        self.passes = passes
         self.now = now
         self.client = client
         self.sleep = sleep
@@ -126,7 +123,7 @@ public struct CICommentPoster {
                                logURL: jobLogURL,
                                jobStatus: jobStatus)
         let own = { (detail: TestReportDetail) in
-            CIComment.jobSection(job: job, records: records, passes: passes, detail: detail)
+            CIComment.jobSection(job: job, records: records, detail: detail)
         }
         let pullRequest: Int? = if let number = context.pullRequest {
             number

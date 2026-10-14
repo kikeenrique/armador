@@ -26,7 +26,7 @@ struct TestReportTests {
         ]
 
         // When: the report is rendered.
-        let text = TestReport.markdown(records: records, passes: [], now: now, localBranch: "feature/x")
+        let text = TestReport.markdown(records: records, now: now, localBranch: "feature/x")
 
         // Then: the verdict is green, no section is open, and both runs have a row and a closed section.
         #expect(text.hasPrefix("## Test results — local · feature/x\n"))
@@ -35,7 +35,6 @@ struct TestReportTests {
         #expect(occurrences(of: "<details>", in: text) == 2)
         #expect(text.contains("| ✅ | Logic-a | macos | 12 · 0 · 1 · 0 | 0 | 0:34 | 1:23 |"))
         #expect(text.contains("<summary>✅ Logic-b · macos · 0:45</summary>"))
-        #expect(!text.contains("**Passes**"), "no pass was noted, so no Passes table")
         #expect(!text.contains("**Failed"), "an empty section is omitted")
     }
 
@@ -48,7 +47,7 @@ struct TestReportTests {
         ]
 
         // When: the report is rendered.
-        let text = TestReport.markdown(records: records, passes: [], now: now)
+        let text = TestReport.markdown(records: records, now: now)
 
         // Then: the overall verdict is red, only the red run is open, and its failure is located.
         #expect(text.contains("❌ **1 of 2 runs failed**"))
@@ -66,37 +65,13 @@ struct TestReportTests {
         let records = try [TestReportFixtures.record(label: "UI", confirmedFlaky: ["Mod.Suite testRetried"])]
 
         // When: the report is rendered.
-        let text = TestReport.markdown(records: records, passes: [], now: now)
+        let text = TestReport.markdown(records: records, now: now)
 
         // Then: the verdict warns, states the flaky count, and the section is open and lists it.
         #expect(text.contains("⚠️ **the run passed** · 1 flaky test"))
         #expect(text.contains("<details open>\n<summary>⚠️ UI · macos · 1:23</summary>"))
         #expect(text.contains("**Flaky (1)** — failed, then passed on a retry\n\n- `Mod.Suite testRetried`"))
         #expect(text.contains("| ⚠️ | UI | macos | 12 · 0 · 1 · 0 | 1 |"))
-    }
-
-    @Test("An inconclusive pass note renders ⚠️, a Passes table, and opens that run's section even on a red exit")
-    func inconclusivePass() throws {
-        // Given: a red audit run the task ruled inconclusive, and a green run it ruled passed.
-        let records = try [
-            TestReportFixtures.record(label: "1a"),
-            TestReportFixtures.record(label: "2", status: "failed", failures: TestReportFixtures.failures(1), offset: 90)
-        ]
-        let passes = [
-            TestReportFixtures.pass("1a", .passed, "flows green"),
-            TestReportFixtures.pass("2", .inconclusive, "the audit tool failed, not the app")
-        ]
-
-        // When: the report is rendered.
-        let text = TestReport.markdown(records: records, passes: passes, now: now)
-
-        // Then: the task's verdict wins over the exit code — a warning, not a failure — and is shown.
-        #expect(text.contains("⚠️ **all 2 runs passed** · 1 inconclusive pass"))
-        #expect(text.contains("**Passes**\n\n| Pass | Verdict | Reason |\n|---|---|---|\n| 1a | ✅ passed | flows green |\n"
-                + "| 2 | ⚠️ inconclusive | the audit tool failed, not the app |"))
-        #expect(text.contains("<details open>\n<summary>⚠️ 2 · macos · 1:23</summary>"))
-        #expect(text.contains("Pass verdict: ⚠️ inconclusive — the audit tool failed, not the app"))
-        #expect(occurrences(of: "<details open>", in: text) == 1)
     }
 
     @Test("A failure list is capped at 20 with a line naming how many more and the raw log")
@@ -107,7 +82,7 @@ struct TestReportTests {
                                                      failures: TestReportFixtures.failures(25))]
 
         // When: the report is rendered.
-        let text = TestReport.markdown(records: records, passes: [], now: now)
+        let text = TestReport.markdown(records: records, now: now)
 
         // Then: 20 are listed, the count is the full one, and the rest are pointed at.
         #expect(text.contains("**Failed (25)**"))
@@ -119,13 +94,13 @@ struct TestReportTests {
     func sizeCap() throws {
         // Given: a red run whose full report is measured.
         let records = try [TestReportFixtures.record(label: "Logic", status: "failed", failures: TestReportFixtures.failures(3))]
-        let full = TestReport.markdown(records: records, passes: [], now: now)
+        let full = TestReport.markdown(records: records, now: now)
         #expect(full.contains("**Slowest**") && full.contains("- `Mod.Suite testSlow` — 12.3 s"))
         #expect(full.contains("- `Mod.Suite testQuick` — < 0.1 s"))
 
         // When: it is rendered one character under its full size, and with a limit only an overview fits.
-        let trimmed = TestReport.markdown(records: records, passes: [], now: now, limit: full.utf16.count - 1)
-        let overview = TestReport.markdown(records: records, passes: [], now: now, limit: 900)
+        let trimmed = TestReport.markdown(records: records, now: now, limit: full.utf16.count - 1)
+        let overview = TestReport.markdown(records: records, now: now, limit: 900)
 
         // Then: the first drops the slowest list and keeps the failures; the second keeps only the tables.
         #expect(!trimmed.contains("**Slowest**") && trimmed.contains("**Failed (3)**"))
@@ -146,7 +121,7 @@ struct TestReportTests {
         }
 
         // When: the report is rendered at the default limit.
-        let text = TestReport.markdown(records: records, passes: [], now: now)
+        let text = TestReport.markdown(records: records, now: now)
 
         // Then: it fits, and every run still has its overview row.
         #expect(text.utf16.count <= TestReport.commentLimit)
@@ -171,7 +146,7 @@ struct TestReportTests {
         let records = try [TestReportFixtures.record(label: "Logic", ci: ci)]
 
         // When: the report is rendered, with a local branch that must be ignored.
-        let text = TestReport.markdown(records: records, passes: [], now: now, localBranch: "other")
+        let text = TestReport.markdown(records: records, now: now, localBranch: "other")
 
         // Then: the CI run names the commit and branch.
         #expect(text.hasPrefix("## Test results — 1a2b3c4 · feature/x\n"))
@@ -183,34 +158,29 @@ struct TestReportTests {
         let records = try [TestReportFixtures.record(label: "Logic")]
 
         // When: the report is rendered.
-        let text = TestReport.markdown(records: records, passes: [], now: now)
+        let text = TestReport.markdown(records: records, now: now)
 
         // Then: the title says local and nothing more; the last line states when it was rendered.
         #expect(text.hasPrefix("## Test results — local\n"))
         #expect(text.contains("_Rendered 2026-09-21 14:23:20 UTC from 1 run record."))
     }
 
-    @Test("A session scope keeps only that session's records and passes; --all keeps every record")
+    @Test("A session scope keeps only that session's records; --all keeps every record")
     func scope() throws {
-        // Given: two records of this session, one left by an earlier session, and passes for both.
+        // Given: two records of this session and one left by an earlier session.
         let records = try [
             TestReportFixtures.record(label: "a", session: "now"),
             TestReportFixtures.record(label: "old", session: "earlier"),
             TestReportFixtures.record(label: "b", session: "now")
         ]
-        let passes = TestSessionPasses()
-            .appending(TestReportFixtures.pass("a", .passed, "ok"), session: "now")
-            .appending(TestReportFixtures.pass("old", .failed, "red"), session: "earlier")
 
         // When: each scope selects.
         let session = TestReportScope.session("now")
         let all = TestReportScope.all
 
-        // Then: the session excludes the earlier record and its pass; --all keeps everything.
+        // Then: the session excludes the earlier record; --all keeps everything.
         #expect(session.records(records).map(\.label) == ["a", "b"])
-        #expect(session.passes(passes, records: session.records(records)).map(\.label) == ["a"])
         #expect(all.records(records).map(\.label) == ["a", "old", "b"])
-        #expect(Set(all.passes(passes, records: records).map(\.label)) == ["a", "old"])
         #expect(TestReportScope.session("none").records(records).isEmpty)
     }
 

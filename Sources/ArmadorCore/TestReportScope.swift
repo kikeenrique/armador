@@ -37,17 +37,4 @@ public enum TestReportScope: Sendable, Equatable {
             records
         }
     }
-
-    /// The noted passes of the sessions the selected records belong to — the one session's, or, for
-    /// ``all``, those of every session a selected record carries.
-    public func passes(_ passes: TestSessionPasses, records: [TestRunRecord]) -> [TestSessionPass] {
-        switch self {
-        case let .session(id):
-            return passes.passes(session: id)
-        case .all:
-            var seen: Set<String> = []
-            let sessions = records.map(\.sessionID).filter { seen.insert($0).inserted }
-            return sessions.flatMap { passes.passes(session: $0) }
-        }
-    }
 }

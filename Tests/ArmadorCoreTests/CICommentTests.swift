@@ -25,10 +25,8 @@ struct CICommentTests {
                      jobStatus: status)
     }
 
-    private func own(_ job: CICommentJob,
-                     _ records: [TestRunRecord],
-                     passes: [TestSessionPass] = []) -> (TestReportDetail) -> CICommentSection {
-        { detail in CIComment.jobSection(job: job, records: records, passes: passes, detail: detail) }
+    private func own(_ job: CICommentJob, _ records: [TestRunRecord]) -> (TestReportDetail) -> CICommentSection {
+        { detail in CIComment.jobSection(job: job, records: records, detail: detail) }
     }
 
     /// `job`'s section merged into `existing`, on branch `b`.
@@ -175,7 +173,7 @@ struct CICommentTests {
     func jobWithoutTests() {
         // Given: a job red before any test ran, and one green with no record.
         let red = own(job("pull-request", "Tests (visionOS)", status: "failure"), [])(.full)
-        let empty = CIComment.jobSection(job: job("pull-request", "Tests (macOS)"), records: [], passes: [], detail: .full)
+        let empty = CIComment.jobSection(job: job("pull-request", "Tests (macOS)"), records: [], detail: .full)
 
         // When/Then: the red one is ❌ with no results; the empty one is ⚠️; both explain themselves.
         #expect(red.status?.verdict == .failed && red.status?.tests == "no results")

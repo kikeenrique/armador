@@ -6,10 +6,10 @@
 //
 
 //  The posting job's section of the PR comment: the heading, the status line (``CICommentStatus``), then
-//  the job's runs as the session report renders them (``TestReport``'s Passes table and per-run
-//  `<details>`), at one ``TestReportDetail`` level so the comment's size budget can shrink it. The
-//  job's verdict is the worst of its runs' and noted passes' — and ❌ when the workflow says the job had
-//  already failed outside the test runs, ⚠️ when it recorded no run at all. Pure.
+//  the job's runs as the session report renders them (``TestReport``'s per-run `<details>`), at one
+//  ``TestReportDetail`` level so the comment's size budget can shrink it. The job's verdict is the worst
+//  of its runs' — and ❌ when the workflow says the job had already failed outside the test runs, ⚠️ when
+//  it recorded no run at all. Pure.
 //
 
 import Foundation
@@ -18,12 +18,11 @@ extension CIComment {
     /// The job's section at `detail`.
     public static func jobSection(job: CICommentJob,
                                   records: [TestRunRecord],
-                                  passes: [TestSessionPass],
                                   detail: TestReportDetail) -> CICommentSection {
         let ordered = records.sorted { lhs, rhs in
             lhs.startedAt == rhs.startedAt ? lhs.label < rhs.label : lhs.startedAt < rhs.startedAt
         }
-        var lines = [job.key.heading, status(job: job, records: ordered, passes: passes).line, ""]
+        var lines = [job.key.heading, status(job: job, records: ordered).line, ""]
         if job.failedOutsideTests, !ordered.contains(where: { $0.status == .failed }) {
             lines += ["_The job failed outside its test runs — the job log names the step._", ""]
         }
@@ -31,9 +30,8 @@ extension CIComment {
             lines += ["_No test run recorded in this job: it stopped before a test ran, or the run wrote no record._", ""]
         }
         if detail.showsRunSections {
-            lines += TestReport.passLines(passes)
             for record in ordered {
-                lines += TestReport.runSectionLines(record, note: TestReport.note(for: record, in: passes), detail: detail)
+                lines += TestReport.runSectionLines(record, detail: detail)
             }
         } else if !ordered.isEmpty {
             lines += [CICommentSection.condensedNote, ""]
@@ -45,9 +43,8 @@ extension CIComment {
     }
 
     /// The job's status line figures.
-    public static func status(job: CICommentJob, records: [TestRunRecord], passes: [TestSessionPass]) -> CICommentStatus {
-        let runVerdicts = records.map { TestReportVerdict.run($0, note: TestReport.note(for: $0, in: passes)) }
-        var verdict = TestReportVerdict.combined(runVerdicts + passes.map(TestReportVerdict.pass))
+    public static func status(job: CICommentJob, records: [TestRunRecord]) -> CICommentStatus {
+        var verdict = TestReportVerdict.combined(records.map(TestReportVerdict.run))
         if records.isEmpty {
             verdict = max(verdict, .warning)
         }

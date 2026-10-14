@@ -13,8 +13,8 @@
 import Foundation
 
 extension TestReport {
-    static func headerLines(records: [TestRunRecord], passes: [TestSessionPass], localBranch: String?) -> [String] {
-        [title(records: records, localBranch: localBranch), "", verdictLine(records: records, passes: passes), ""]
+    static func headerLines(records: [TestRunRecord], localBranch: String?) -> [String] {
+        [title(records: records, localBranch: localBranch), "", verdictLine(records: records), ""]
     }
 
     /// `## Test results — 1a2b3c4 · feature/x`, `## Test results — local · feature/x`, or
@@ -27,12 +27,12 @@ extension TestReport {
         return "## Test results — " + parts.joined(separator: " · ")
     }
 
-    /// The overall verdict — the worst of every run's and every noted pass's — then what makes it so, the
-    /// wall time and the finish: `❌ **1 of 3 runs failed** · 1 flaky test · wall 4:12 (first start to
-    /// last end) · finished 2026-09-28 12:34 UTC`.
-    static func verdictLine(records: [TestRunRecord], passes: [TestSessionPass]) -> String {
-        let runVerdicts = records.map { TestReportVerdict.run($0, note: note(for: $0, in: passes)) }
-        let verdict = TestReportVerdict.combined(runVerdicts + passes.map(TestReportVerdict.pass))
+    /// The overall verdict — the worst of every run's — then what makes it so, the wall time and the
+    /// finish: `❌ **1 of 3 runs failed** · 1 flaky test · wall 4:12 (first start to last end) · finished
+    /// 2026-09-28 12:34 UTC`.
+    static func verdictLine(records: [TestRunRecord]) -> String {
+        let runVerdicts = records.map(TestReportVerdict.run)
+        let verdict = TestReportVerdict.combined(runVerdicts)
         let failedRuns = runVerdicts.filter { $0 == .failed }.count
         let headline = switch (records.count, failedRuns) {
         case (1, 0):
@@ -48,15 +48,6 @@ extension TestReport {
         let flaky = records.map(flakyCount).reduce(0, +)
         if flaky > 0 {
             parts.append(plural(flaky, "flaky test"))
-        }
-        let inconclusive = passes.filter { $0.verdict == .inconclusive }.count
-        if inconclusive > 0 {
-            parts.append(plural(inconclusive, "inconclusive pass", "inconclusive passes"))
-        }
-        let labels = Set(records.map(\.label))
-        let failedNotesAlone = passes.filter { $0.verdict == .failed && !labels.contains($0.label) }.count
-        if failedNotesAlone > 0 {
-            parts.append("\(plural(failedNotesAlone, "pass", "passes")) noted failed with no run record")
         }
         parts.append(wallText(records))
         if let last = records.map(\.endedAt).max() {

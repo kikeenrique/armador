@@ -39,7 +39,6 @@ struct CICommentPosterTests {
                             jobName: job,
                             jobStatus: "success",
                             records: [TestReportFixtures.record(label: "Unit")],
-                            passes: [],
                             now: now,
                             client: client) { slept.values.append($0) }
     }
@@ -176,7 +175,7 @@ struct CICommentPosterTests {
         client.pullRequests["feature/x"] = [12]
         let other = CICommentJob(workflow: "pull-request", name: "Tests (iOS)", attempt: 1, logURL: nil, jobStatus: nil)
         let pending = CIComment.merge(existing: nil,
-                                      own: { CIComment.jobSection(job: other, records: [], passes: [], detail: $0) },
+                                      own: { CIComment.jobSection(job: other, records: [], detail: $0) },
                                       sha: sha,
                                       branch: "feature/x",
                                       now: now)

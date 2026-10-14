@@ -84,10 +84,6 @@ enum TestReportFixtures {
         return try ArmadorJSON.decoder().decode(TestRunRecord.self, from: data)
     }
 
-    static func pass(_ label: String, _ verdict: TestSessionPass.Verdict, _ reason: String) -> TestSessionPass {
-        TestSessionPass(label: label, verdict: verdict, reason: reason, notedAt: start)
-    }
-
     static func iso(_ date: Date) -> String {
         let formatter = ISO8601DateFormatter()
         formatter.timeZone = TimeZone(identifier: "UTC")
