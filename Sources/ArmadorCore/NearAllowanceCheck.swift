@@ -24,6 +24,13 @@
 //  in `flaky_tests` — a test rescued by a retry did pass, and a rescued test at 100 s is the drift this
 //  warning exists to show. The comparison is strict: a test at exactly the threshold is not listed.
 //
+//  Every test is measured against the DEFAULT allowance, never its own (TC-118). A test that raises its
+//  own `executionTimeAllowance` (the three `DetailWindowUITests` flows set 300 s) can be listed while
+//  far from its real limit. Its own value is not readable: xcsift does not report it, and
+//  `xcresulttool get test-results tests` carries no allowance field (checked on the pinned Xcode — the
+//  nodes hold name, result and duration only). So every printed share names the allowance it was
+//  measured against, and a listed warning closes with a line saying a test's own allowance is not read.
+//
 
 import Foundation
 
@@ -72,11 +79,17 @@ public struct NearAllowanceCheck: Sendable, Equatable {
             .sorted { $0.duration > $1.duration }
     }
 
-    /// A listed test's share of the allowance: `101.2 s, 84 % of the allowance`.
+    /// A listed test's share of the allowance it was measured against — always the default, named so a
+    /// reader can discount a test that sets its own: `101.2 s, 84 % of the 120 s default allowance`.
     public func shareText(_ test: XcsiftTestReport.TimedTest) -> String {
         let percent = defaultAllowance > 0 ? Int((test.duration / defaultAllowance * 100).rounded()) : 0
-        return "\(TestLaneTiming.secondsText(test.duration)) s, \(percent) % of the allowance"
+        let allowance = Self.secondsText(defaultAllowance)
+        return "\(TestLaneTiming.secondsText(test.duration)) s, \(percent) % of the \(allowance) s default allowance"
     }
+
+    /// The line closing a listed warning: the check cannot see a test's own `executionTimeAllowance`.
+    public static let ownAllowanceNote =
+        "    (measured against the default; a test that sets its own executionTimeAllowance is not read)"
 
     /// The lines printed after the run. Always at least one, so a log states the check ran and what it
     /// found rather than leaving silence to be read as "nothing to report".
@@ -96,5 +109,6 @@ public struct NearAllowanceCheck: Sendable, Equatable {
         let noun = listed.count == 1 ? "passing test" : "passing tests"
         return ["⚠︎ near allowance: \(listed.count) \(noun) over \(thresholdSummary):"]
             + listed.map { "    \($0.test) — \(shareText($0))" }
+            + [Self.ownAllowanceNote]
     }
 }

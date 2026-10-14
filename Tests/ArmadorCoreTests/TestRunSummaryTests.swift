@@ -312,7 +312,7 @@ struct TestRunSummaryTests {
         #expect(markdown.contains(
             "**Near the per-test allowance (1)** — passing tests over 84 s (70 % of the 120 s default allowance), "
                 + "from xcsift's reading of the raw log\n\n"
-                + "- Suite testSlow — 101.2 s, 84 % of the allowance\n"
+                + "- Suite testSlow — 101.2 s, 84 % of the 120 s default allowance\n"
         ))
     }
 

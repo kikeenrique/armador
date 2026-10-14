@@ -99,8 +99,39 @@ struct NearAllowanceCheckTests {
         #expect(clean == ["✓ near allowance: no passing test over 84 s (70 % of the 120 s default allowance)"])
         #expect(listed == [
             "⚠︎ near allowance: 1 passing test over 84 s (70 % of the 120 s default allowance):",
-            "    Suite testSlow — 101.2 s, 84 % of the allowance"
+            "    Suite testSlow — 101.2 s, 84 % of the 120 s default allowance",
+            "    (measured against the default; a test that sets its own executionTimeAllowance is not read)"
         ])
         #expect(unknown == ["▶ near allowance: unknown — no xcsift summary could be read"])
+    }
+
+    @Test("A test that raises its own allowance is still measured against the default, and the line says so")
+    func ownAllowanceIsNamedAsNotRead() {
+        // Given: CI run 38632895300's document audit, 89.8 s, a test that sets its own 300 s allowance the
+        // check cannot see.
+        let audit = "DetailWindowUITests testDetailDocumentPassesAuditAtEveryScrollOffset"
+        let run = report(slow: [(audit, 89.8)])
+
+        // When: the warning is printed.
+        let lines = check.warningLines(for: run)
+
+        // Then: the share names the 120 s default it was measured against, not a bare "the allowance",
+        // and the warning closes by saying a test's own allowance is not read.
+        #expect(lines.dropFirst().first?.hasSuffix("89.8 s, 75 % of the 120 s default allowance") == true,
+                "the share must name which allowance it was measured against")
+        #expect(lines.last == NearAllowanceCheck.ownAllowanceNote,
+                "the warning must say a test's own allowance is not read")
+    }
+
+    @Test("A moved default allowance is the one the share names")
+    func shareNamesMovedDefault() {
+        // Given: a run with `--default-allowance 200` and a passing test at 150 s.
+        let moved = NearAllowanceCheck(defaultAllowance: 200)
+
+        // When: its share is rendered.
+        let share = moved.shareText(.init(test: "Suite testSlow", duration: 150))
+
+        // Then: it names the 200 s default it was measured against.
+        #expect(share == "150.0 s, 75 % of the 200 s default allowance")
     }
 }
