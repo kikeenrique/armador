@@ -35,16 +35,15 @@ private let xcsiftOnPath: String? = (ProcessInfo.processInfo.environment["PATH"]
        .enabled(if: xcsiftOnPath != nil,
                 "xcsift is not on PATH — run `mise run test-armador`, which puts the pinned xcsift there"))
 struct XcsiftActoolWarningTests {
-
     /// A recorded actool warning (TC-157's probe, at a placeholder path), then xcodebuild's success
     /// marker — without the marker xcsift reports the run "incomplete" and exits 1 with or without `-W`,
     /// which would make the flag's effect unobservable.
     private static let recordedOutput = """
-        /repo/Projects/Application/Resources/Assets.xcassets:./ProbeImage.imageset/[universal][][][][][][][][][][][][][]: \
-        warning: The file "ProbeImage.png" for the image set "ProbeImage" does not exist.
-        ** BUILD SUCCEEDED **
+    /repo/Projects/Application/Resources/Assets.xcassets:./ProbeImage.imageset/[universal][][][][][][][][][][][][][]: \
+    warning: The file "ProbeImage.png" for the image set "ProbeImage" does not exist.
+    ** BUILD SUCCEEDED **
 
-        """
+    """
 
     /// `mise.toml` at the repository root, climbed from this file.
     private static let miseToml = URL(fileURLWithPath: #filePath)
@@ -59,7 +58,8 @@ struct XcsiftActoolWarningTests {
     /// Runs xcsift with `arguments` over ``recordedOutput``, through the build pipe's boundary filter.
     /// Returns the exit code and the captured TOON.
     private static func runXcsift(_ arguments: [String]) async throws -> (exitCode: Int32, output: String) {
-        let input = FileManager.default.temporaryDirectory
+        let input = FileManager.default
+            .temporaryDirectory
             .appendingPathComponent("xcsift-actool-\(UUID().uuidString).log")
         try Data(recordedOutput.utf8).write(to: input)
         defer {

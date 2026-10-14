@@ -40,6 +40,10 @@ public struct NearAllowanceCheck: Sendable, Equatable {
     /// threshold's edge is asserted exactly.
     public static let percent = 70
 
+    /// The line closing a listed warning: the check cannot see a test's own `executionTimeAllowance`.
+    public static let ownAllowanceNote =
+        "    (measured against the default; a test that sets its own executionTimeAllowance is not read)"
+
     /// The lane's default per-test allowance in seconds; `0` means xcodebuild got none and the check is
     /// off.
     public let defaultAllowance: TimeInterval
@@ -86,10 +90,6 @@ public struct NearAllowanceCheck: Sendable, Equatable {
         let allowance = Self.secondsText(defaultAllowance)
         return "\(TestLaneTiming.secondsText(test.duration)) s, \(percent) % of the \(allowance) s default allowance"
     }
-
-    /// The line closing a listed warning: the check cannot see a test's own `executionTimeAllowance`.
-    public static let ownAllowanceNote =
-        "    (measured against the default; a test that sets its own executionTimeAllowance is not read)"
 
     /// The lines printed after the run. Always at least one, so a log states the check ran and what it
     /// found rather than leaving silence to be read as "nothing to report".
