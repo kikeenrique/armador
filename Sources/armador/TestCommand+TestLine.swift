@@ -1,12 +1,12 @@
 //
-//  TestCommand+Runner.swift
+//  TestCommand+TestLine.swift
 //  Tools
 //
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The run itself, through the `--runner` program (`TestRunner`): `<runner> … 2>&1 | tee <raw log>`, and
-//  — for the Tuist runner — the file half of the presigned-URL redaction (`PresignedURLRedaction`,
+//  The run itself, through the `--xcodebuild` route (`XcodebuildRoute`): `<program> … 2>&1 | tee <raw log>`,
+//  and — for the via-tuist route — the file half of the presigned-URL redaction (`PresignedURLRedaction`,
 //  ArmadorCore, holds the pure half and why it is a redaction rather than a filter). Split out of
 //  `TestCommand.swift` (SwiftLint's body limits); the members are internal rather than private only
 //  because they live in this file.
@@ -17,18 +17,18 @@ import Foundation
 import ReleaseCore
 
 extension TestCommand {
-    /// Runs the test line through the `--runner` program, tee'd into `rawLog`, and hands back how it
+    /// Runs the test line through the `--xcodebuild` route, tee'd into `rawLog`, and hands back how it
     /// ended instead of throwing, so `run()` still summarizes a failed run.
     ///
-    /// - Returns: `failure`, the runner's non-zero exit (xcodebuild's, or Tuist's under `--runner tuist`),
-    ///   which is the run's verdict; `pipelineError`, anything else the pipeline threw (a child that could
-    ///   not be spawned) — held, not thrown, so the run summary is still written before it propagates
-    ///   (TC-75).
+    /// - Returns: `failure`, the launched program's non-zero exit (xcodebuild's, or Tuist's under
+    ///   `--xcodebuild via-tuist`), which is the run's verdict; `pipelineError`, anything else the pipeline
+    ///   threw (a child that could not be spawned) — held, not thrown, so the run summary is still written
+    ///   before it propagates (TC-75).
     func runTestLine(invocation: TestInvocation,
                      rawLog: URL) async -> (failure: CommandError?, pipelineError: (any Error)?) {
-        // The program and argv come from `--runner`: `xcodebuild …`, or the same line wrapped as
-        // `tuist xcodebuild …` (`TestRunner.command(for:)`).
-        let launch = runner.command(for: invocation)
+        // The program and argv come from `--xcodebuild`: `xcodebuild …` directly, or the same line wrapped
+        // as `tuist xcodebuild …` (`XcodebuildRoute.command(for:)`).
+        let launch = route.command(for: invocation)
         var failure: CommandError?
         var pipelineError: (any Error)?
         do {
@@ -43,7 +43,7 @@ extension TestCommand {
         }
         // Tuist's `--verbose` HTTP debug lines carry presigned storage URLs; their signature-bearing
         // parameters are redacted in the saved log before anything reads or archives it.
-        if runner.redactsRawLog {
+        if route.redactsRawLog {
             redactPresignedURLs(in: rawLog)
         }
         return (failure, pipelineError)

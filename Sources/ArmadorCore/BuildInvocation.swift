@@ -6,8 +6,9 @@
 //
 
 //  The `armador build` invocation (ADR-0022, replacing mise/tasks/build{,-macos,-visionos}): builds
-//  <scheme> for a platform's canonical destination through `tuist xcodebuild build`, piped into
-//  `xcsift` for structured output. The destination comes from ``BuildDestination`` (a simulator's
+//  <scheme> for a platform's canonical destination through `tuist xcodebuild build` (the default) or
+//  `xcodebuild build` directly (`--xcodebuild direct` — ``XcodebuildRoute/buildLaunch(for:environment:)``),
+//  piped into `xcsift` for structured output. The destination comes from ``BuildDestination`` (a simulator's
 //  resolved UDID, or DEST_MACOS from mise `[env]`) — this type only assembles arguments, so it is
 //  pure and unit-testable.
 //
@@ -16,13 +17,20 @@ import Foundation
 import ReleaseCore
 
 public struct BuildInvocation: Sendable {
-    /// The xcsift flags every build/run/shot task uses verbatim (`-q` is silent on success, so a clean
-    /// build prints nothing and the caller's "✓ …" line is the only output).
+    /// The xcsift flags of a build/run/shot through the default `--xcodebuild via-tuist` (`-q` is silent
+    /// on success, so a clean build prints nothing and the caller's "✓ …" line is the only output).
+    /// ``rawXcsiftArguments`` is the `--xcodebuild direct` set.
     ///
     /// `--xcbeautify` is right HERE and wrong on the test path (TC-82): `tuist xcodebuild build` runs
     /// every xcodebuild line through Tuist's xcbeautify formatter unless `--verbose` is passed, so xcsift
     /// reads xcbeautify-formatted input. ``TestInvocation/xcsiftArguments`` reads armador's raw tee.
     public static let xcsiftArguments = ["--xcbeautify", "-w", "-W", "-E", "-f", "toon", "-q"]
+
+    /// The xcsift flags for the `--xcodebuild direct` build: ``xcsiftArguments`` without `--xcbeautify`,
+    /// because direct `xcodebuild build` output is raw (TC-82's rule — the flag is right only for input that
+    /// really is xcbeautify-formatted). `-W` still promotes every warning line xcsift parses to a failure
+    /// (an actool warning included — TC-157, measured).
+    public static let rawXcsiftArguments = ["-w", "-W", "-E", "-f", "toon", "-q"]
 
     /// The variables the `tuist xcodebuild build` PRODUCER runs without (TC-103): `GITHUB_ACTIONS` only.
     ///
@@ -47,16 +55,24 @@ public struct BuildInvocation: Sendable {
     public let destination: String
     public let workspace: URL
 
-    /// Arguments for `tuist` — mirrors the shell `xc_build`, with the workspace pinned explicitly on
-    /// every platform (without `-workspace`, xcodebuild auto-detects and aborts if a stray
-    /// `Manifests.xcworkspace` from `tuist edit` is lying around).
-    public var tuistArguments: [String] {
+    /// The xcodebuild arguments, action first — what `--xcodebuild direct` launches as-is and
+    /// ``tuistArguments`` wraps. The workspace is pinned explicitly on every platform (without
+    /// `-workspace`, xcodebuild auto-detects and aborts if a stray `Manifests.xcworkspace` from
+    /// `tuist edit` is lying around). No `-derivedDataPath`: the workspace's own DerivedData folder is the
+    /// one `AppLocator`'s `-showBuildSettings` query reads, whichever route built it.
+    public var xcodebuildArguments: [String] {
         [
-            "xcodebuild", "build",
+            "build",
             "-scheme", scheme,
             "-destination", destination,
             "-workspace", workspace.path
         ]
+    }
+
+    /// Arguments for `tuist` (the default route, `via-tuist`) — `xcodebuild` and then ``xcodebuildArguments``
+    /// unchanged; mirrors the shell `xc_build` it replaced.
+    public var tuistArguments: [String] {
+        ["xcodebuild"] + xcodebuildArguments
     }
 
     public init(scheme: String, destination: String, workspace: URL) {

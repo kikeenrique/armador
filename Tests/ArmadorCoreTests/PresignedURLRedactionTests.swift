@@ -5,7 +5,7 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `PresignedURLRedaction`: the raw log of a `--runner tuist` run keeps every line, but the credential-
+//  `PresignedURLRedaction`: the raw log of a `--xcodebuild via-tuist` run keeps every line, but the credential-
 //  bearing query parameters of a presigned storage URL lose their values. The fixture line has the shape
 //  Tuist 4.212.0's `--verbose` HTTP debug output prints for an upload URL, with made-up values.
 //
@@ -57,7 +57,7 @@ struct PresignedURLRedactionTests {
     @Test("plain xcodebuild lines pass through byte-for-byte",
           arguments: [
               "Test Suite 'All tests' passed at 2026-10-14 16:07:29.123.",
-              "✔ Test \"the default runner is xcodebuild\" passed after 0.001 seconds.",
+              "✔ Test \"the test default is direct\" passed after 0.001 seconds.",
               "SwiftCompile normal arm64 Compiling\\ Foo.swift /repo/Sources/Foo.swift (in target 'Foo')",
               "** TEST SUCCEEDED **",
               ""

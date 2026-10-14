@@ -7,7 +7,8 @@
 
 //  The shared build→resolve→boot→install→launch sequence behind `armador run` / `armador shot`
 //  (ADR-0022, replacing xc_build/xc_app_path/xc_boot_sim/xc_install_launch in xcode-common.sh).
-//  Builds with the same tuist|xcsift contract as `armador build`, resolves the EXACT product from the
+//  Builds with the same `--xcodebuild` launch as `armador build` (`tuist xcodebuild | xcsift` by default),
+//  resolves the EXACT product from the
 //  container that build used, and targets the simulator by UDID on the pinned runtime, never `booted`
 //  (a co-booted iPhone sim would otherwise capture a visionOS install and fail "not made for this
 //  device").
@@ -120,13 +121,12 @@ struct AppRunFlow {
         }
     }
 
-    /// Build the scheme for the platform's canonical destination (skippable for a relaunch-only pass).
-    func build() async throws {
-        try await Shell.pipe("tuist",
-                             buildInvocation.tuistArguments,
-                             into: "xcsift",
-                             BuildInvocation.xcsiftArguments,
-                             producerEnvironment: BuildInvocation.producerEnvironment(from: ProcessInfo.processInfo.environment))
+    /// Build the scheme for the platform's canonical destination (skippable for a relaunch-only pass),
+    /// through `route` — the same launch `armador build` composes (``XcodebuildRoute/buildLaunch``).
+    /// Both routes build the workspace into its one DerivedData folder, so ``appURL()`` finds the
+    /// product either way.
+    func build(route: XcodebuildRoute) async throws {
+        try await route.buildLaunch(for: buildInvocation, environment: ProcessInfo.processInfo.environment).run()
     }
 
     /// The freshly-built .app, resolved from the same container ``build()`` used (see header).

@@ -36,8 +36,15 @@ public enum ArmadorLaunchDeclarations {
     public static let nonLiteralSites: [String: [String]] = [
         // `xcodebuild -version` through the pinned DEVELOPER_DIR's own binary path.
         "MachineCommand.swift: xcodebuild": ["xcodebuild"],
-        // `armador test`'s run, through `--runner` (`TestRunner.program`): `xcodebuild`, or `tuist xcodebuild`.
-        "TestCommand+Runner.swift: launch.program": ["xcodebuild", "tuist"],
+        // `armador test`'s run, through `--xcodebuild` (`XcodebuildRoute.program`): `xcodebuild` directly,
+        // or `tuist xcodebuild`.
+        "TestCommand+TestLine.swift: launch.program": ["xcodebuild", "tuist"],
+        // `armador build`'s build and `run`/`shot`'s, through `--xcodebuild` (`XcodebuildRoute.buildLaunch`):
+        // `tuist xcodebuild build` by default, or `xcodebuild build` directly.
+        "BuildLaunch+Run.swift: program": ["tuist", "xcodebuild"],
+        // `armador archive` (and `release-all`'s archives), through `--xcodebuild`
+        // (`XcodebuildRoute.archiveCommand`): `tuist xcodebuild archive` by default, or `xcodebuild archive`.
+        "ArchiveCommand.swift: launch.program": ["tuist", "xcodebuild"],
         // `timeoutRun`'s own body: runs `arguments[0]`, which its calls name as literals (``argvLaunchers``).
         "RemoteTags.swift: program": [],
         // Runs `SimulatorHostResetPlan.steps`, whose `Step(executable:arguments:)` literals are scanned.

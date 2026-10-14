@@ -18,6 +18,7 @@
 //
 
 import ArgumentParser
+import ArmadorCore
 import Foundation
 import Logging
 import ReleaseCore
@@ -39,6 +40,10 @@ struct ReleaseAllCommand: AsyncParsableCommand {
 
     @Option(name: .long, help: "Comma-separated platforms (default: ios,macos,visionos).")
     var platforms: String = Platform.allCases.map(\.rawValue).joined(separator: ",")
+
+    /// How every platform's archive reaches xcodebuild — forwarded to each `armador archive` run.
+    @Option(name: .customLong("xcodebuild"), help: XcodebuildRoute.archiveHelp)
+    var route: XcodebuildRoute = .archiveDefault
 
     /// Parse the comma-separated `--platforms` list (delegates to `ReleaseCore.Platform.parse`, mapping its
     /// error to a `ValidationError` for clean CLI output). Shared with `upload-all`.
@@ -83,7 +88,13 @@ struct ReleaseAllCommand: AsyncParsableCommand {
         let type = DistributionType.appStore
         for platform in targets {
             ArmadorLog.output.info("\n── \(platform.rawValue) ──")
-            try await ArchiveCommand.parse([platform.rawValue, "--build", version.build, "--micro", String(micro)]).run()
+            let archiveArguments = [
+                platform.rawValue,
+                "--build", version.build,
+                "--micro", String(micro),
+                "--xcodebuild=\(route.rawValue)"
+            ]
+            try await ArchiveCommand.parse(archiveArguments).run()
             try await ExportCommand.parse([platform.rawValue, type.rawValue]).run()
             try await ValidateCommand.parse([platform.rawValue]).run()
         }

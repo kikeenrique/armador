@@ -5,7 +5,7 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `armador test --runner tuist` needs Tuist's `--verbose` (``TestInvocation/tuistOptions``), and
+//  `armador test --xcodebuild via-tuist` needs Tuist's `--verbose` (``TestInvocation/tuistOptions``), and
 //  `--verbose` also prints Tuist's HTTP debug lines — the storage upload responses among them, whose
 //  bodies carry presigned S3-style URLs (`X-Amz-Credential`, `X-Amz-Signature`, `X-Amz-Expires=120`). CI
 //  uploads the raw log as an artifact, so those values are redacted in the saved log after the run.

@@ -44,6 +44,11 @@ struct ShotCommand: AsyncParsableCommand {
     @Option(name: .long, help: "Bundle id to launch (default: resolved from the scheme's mise [env] var).")
     var bundleId: String?
 
+    /// How the build reaches xcodebuild (``XcodebuildRoute``) — `via-tuist` unless typed, as for
+    /// `armador build`.
+    @Option(name: .customLong("xcodebuild"), help: XcodebuildRoute.buildHelp)
+    var route: XcodebuildRoute = .buildDefault
+
     @Flag(name: .long, help: "Skip the build (reuse the previous build+install for a second capture).")
     var noBuild = false
 
@@ -65,7 +70,7 @@ struct ShotCommand: AsyncParsableCommand {
 
         if !noBuild {
             ArmadorLog.output.info("▶ building \(scheme) for \(platform.rawValue)…")
-            try await flow.build()
+            try await flow.build(route: route)
         }
         let app = try await flow.appURL()
         let udid = try await flow.bootSimulator()

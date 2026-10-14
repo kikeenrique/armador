@@ -21,7 +21,7 @@ import ReleaseCore
 struct BuildCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "build",
-        abstract: "Build a scheme for one platform's canonical destination (tuist xcodebuild | xcsift)."
+        abstract: "Build a scheme for one platform's canonical destination (tuist xcodebuild | xcsift, or --xcodebuild direct)."
     )
 
     @Argument(help: "Platform to build for: ios | macos | visionos.")
@@ -29,6 +29,11 @@ struct BuildCommand: AsyncParsableCommand {
 
     @Argument(help: "Scheme to build (default: \(ReleaseConfig.scheme)).")
     var scheme: String = ReleaseConfig.scheme
+
+    /// How the build reaches xcodebuild (``XcodebuildRoute``) — `via-tuist` unless typed
+    /// (``XcodebuildRoute/buildDefault``).
+    @Option(name: .customLong("xcodebuild"), help: XcodebuildRoute.buildHelp)
+    var route: XcodebuildRoute = .buildDefault
 
     func run() async throws {
         let layout = ReleaseLayout.fromEnvironment()
@@ -44,11 +49,7 @@ struct BuildCommand: AsyncParsableCommand {
             workspace: layout.root.appendingPathComponent(ReleaseConfig.workspaceName)
         )
 
-        try await Shell.pipe("tuist",
-                             invocation.tuistArguments,
-                             into: "xcsift",
-                             BuildInvocation.xcsiftArguments,
-                             producerEnvironment: BuildInvocation.producerEnvironment(from: ProcessInfo.processInfo.environment))
+        try await route.buildLaunch(for: invocation, environment: ProcessInfo.processInfo.environment).run()
         ArmadorLog.output.info("✓ build OK: \(platform.rawValue) \(scheme)")
     }
 }

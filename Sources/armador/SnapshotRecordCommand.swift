@@ -24,6 +24,9 @@
 //  iOS-TEST_HOST unit target on macOS, both fatal. `--visionos` / `--macos` pick the slice; all three
 //  platforms' refs share the module's one `__Snapshots__/` folder (slug-suffixed names).
 //
+//  `--xcodebuild direct|via-tuist` is forwarded to both `armador test` passes (`--xcodebuild=<value>`),
+//  so the record and verify passes always run through the same program; the default is `armador test`'s.
+//
 
 import ArgumentParser
 import ArmadorCore
@@ -55,6 +58,11 @@ struct SnapshotRecordCommand: AsyncParsableCommand {
 
     @Flag(name: .customLong("macos"), help: "Record/verify the module's macOS slice (ADR-0019).")
     var macOSSlice = false
+
+    /// The xcodebuild route of BOTH passes, forwarded to each `armador test` run as `--xcodebuild=<value>`
+    /// — so the record pass and the verify pass always run through the same program.
+    @Option(name: .customLong("xcodebuild"), help: XcodebuildRoute.snapshotRecordHelp)
+    var route: XcodebuildRoute = .testDefault
 
     // The record pass and the verify pass below cannot be rendered by two different Xcodes, and
     // nothing here has to arrange that: both run in THIS process, under the one `DEVELOPER_DIR` the
@@ -117,6 +125,7 @@ struct SnapshotRecordCommand: AsyncParsableCommand {
             Self.testPlan,
             "--record-snapshots",
             SnapshotRecordMode.missing.rawValue,
+            "--xcodebuild=\(route.rawValue)",
             plan.onlyTestingArgument
         ])
         .run()
@@ -143,6 +152,7 @@ struct SnapshotRecordCommand: AsyncParsableCommand {
             Self.testPlan,
             "--record-snapshots",
             SnapshotRecordMode.never.rawValue,
+            "--xcodebuild=\(route.rawValue)",
             plan.onlyTestingArgument
         ])
         .run()

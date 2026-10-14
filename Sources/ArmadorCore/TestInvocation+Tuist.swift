@@ -5,11 +5,12 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The argv of `armador test --runner tuist` (``TestRunner/tuist``): `tuist xcodebuild <action>`, Tuist's
-//  own options, then the rest of ``TestInvocation/xcodebuildArguments`` unchanged. That property stays
-//  the single source of every xcodebuild flag; this only wraps it. Tuist 4.212.0 forwards its
-//  passthrough arguments to `xcrun xcodebuild` verbatim and keeps a caller's `-resultBundlePath` (it adds
-//  its own only when none is passed), so the result bundle, the plan and the selectors are armador's.
+//  The argv of `armador test --xcodebuild via-tuist` (``XcodebuildRoute/viaTuist``):
+//  `tuist xcodebuild <action>`, Tuist's own options, then the rest of
+//  ``TestInvocation/xcodebuildArguments`` unchanged. That property stays the single source of every
+//  xcodebuild flag; this only wraps it. Tuist 4.212.0 forwards its passthrough arguments to
+//  `xcrun xcodebuild` verbatim and keeps a caller's `-resultBundlePath` (it adds its own only when none
+//  is passed), so the result bundle, the plan and the selectors are armador's.
 //
 
 import Foundation

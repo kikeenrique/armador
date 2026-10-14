@@ -35,6 +35,11 @@ struct RunCommand: AsyncParsableCommand {
     @Option(name: .long, help: "Bundle id to launch (default: resolved from the scheme's mise [env] var).")
     var bundleId: String?
 
+    /// How the build reaches xcodebuild (``XcodebuildRoute``) — `via-tuist` unless typed, as for
+    /// `armador build`.
+    @Option(name: .customLong("xcodebuild"), help: XcodebuildRoute.buildHelp)
+    var route: XcodebuildRoute = .buildDefault
+
     @Argument(parsing: .allUnrecognized, help: "Extra `simctl launch` arguments (e.g. -uitestItem <rc>).")
     var launchArguments: [String] = []
 
@@ -49,7 +54,7 @@ struct RunCommand: AsyncParsableCommand {
                                              developerDirectory: developerDirectory)
 
         ArmadorLog.output.info("▶ building \(scheme) for \(platform.rawValue)…")
-        try await flow.build()
+        try await flow.build(route: route)
         let app = try await flow.appURL()
 
         if platform == .macOS {

@@ -148,15 +148,12 @@ struct TestCommand: AsyncParsableCommand {
           help: "Archive this run's TestResults-<label>.xcresult, log and summary to ~/ci-results/exampleapp (7-day retention).")
     var archiveResults: Bool = false
 
-    /// Which program runs the xcodebuild line (``TestRunner``): plain `xcodebuild` by default, or
-    /// `tuist xcodebuild` for Tuist's test insights. An option, not an environment variable, so `--help`
-    /// shows it and the `▶ runner:` banner line repeats it.
-    @Option(name: .customLong("runner"),
-            help: """
-            Run the xcodebuild line through plain xcodebuild, or through tuist xcodebuild, which uploads \
-            the run for Tuist's test insights.
-            """)
-    var runner: TestRunner = .defaultRunner
+    /// How the xcodebuild line is launched (``XcodebuildRoute``): `direct` by default
+    /// (``XcodebuildRoute/testDefault``), or `via-tuist` — `tuist xcodebuild`, for Tuist's test insights. An
+    /// option, not an environment variable, so `--help` shows it and the `▶ xcodebuild:` banner line
+    /// repeats it.
+    @Option(name: .customLong("xcodebuild"), help: XcodebuildRoute.testHelp)
+    var route: XcodebuildRoute = .testDefault
 
     // MARK: - Build once, test elsewhere
 
@@ -284,7 +281,7 @@ struct TestCommand: AsyncParsableCommand {
                                                             replayRecordMode: recordReplays)
         ArmadorLog.diagnostics.info("▶ recording: \(recordingSummary)")
         // The fifth: which program runs the xcodebuild line — and so whether the run is uploaded to Tuist.
-        ArmadorLog.diagnostics.info("▶ runner: \(runner.summary)")
+        ArmadorLog.diagnostics.info("▶ xcodebuild: \(route.testSummary)")
 
         let rawLog = TestInvocation.rawLogURL(label: label, buildDir: layout.buildDir)
 
@@ -305,7 +302,7 @@ struct TestCommand: AsyncParsableCommand {
         TestProcessVariables.apply(TestProcessVariables.environmentPlan(snapshotRecordMode: recordSnapshots,
                                                                         replayRecordMode: recordReplays))
 
-        // `<runner> … 2>&1 | tee <raw>` — capture the exit code but keep going, exactly like the shell's
+        // `<xcodebuild | tuist xcodebuild> … 2>&1 | tee <raw>` — capture the exit code but keep going, exactly like the shell's
         // `set +e` section: xcsift still summarizes a failed run (`runTestLine`).
         let testLine = await runTestLine(invocation: invocation, rawLog: rawLog)
         let xcodebuildFailure = testLine.failure
