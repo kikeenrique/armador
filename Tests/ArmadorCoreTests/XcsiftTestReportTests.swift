@@ -9,7 +9,8 @@ import ArmadorCore
 import Testing
 
 /// The fixtures are the SHAPES xcsift 1.5.0 printed over this repo's saved logs on 2026-09-25 (a
-/// retry-rescued probe log, a failed macOS UITest log, a clone-parallel log with no `test_time`).
+/// retry-rescued probe log, a failed macOS UITest log, a clone-parallel log with no `test_time`),
+/// re-checked on 1.6.0 — the rescued, clone-parallel and build-error shapes came out identical.
 @Suite("XcsiftTestReport")
 struct XcsiftTestReportTests {
     private let rescuedRun = """
@@ -85,8 +86,9 @@ struct XcsiftTestReportTests {
 
     @Test("A compile failure's errors decode with file and line, and a tool error with neither a path nor a line")
     func decodesBuildErrors() throws {
-        // Given: xcsift 1.5.0's `-f json` output, observed 2026-09-26, over a raw xcodebuild excerpt with one
-        // `file.swift:10:5: error:` line and `** TEST FAILED **`, plus a tool error with no source location.
+        // Given: xcsift 1.5.0's `-f json` output, observed 2026-09-26 and re-checked on 1.6.0, over a raw
+        // xcodebuild excerpt with one `file.swift:10:5: error:` line and `** TEST FAILED **`, plus a tool
+        // error with no source location.
         let output = """
         {
           "status" : "failed",

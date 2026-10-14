@@ -13,9 +13,9 @@
 //  A WARNING, never a verdict: it prints and it lands in the run summary, and it cannot change the exit
 //  code. No baseline file (owner decision; TC-19).
 //
-//  Where the durations come from, and why. xcsift 1.5.0 emits per-test durations only as
-//  `slow_tests[]` — the tests above `--slow-threshold` — so the internal JSON pass is given a threshold
-//  no higher than this one (``TestInvocation/xcsiftSummaryArguments``) and this type filters. The
+//  Where the durations come from, and why. xcsift 1.5.0, re-checked on 1.6.0, emits per-test durations
+//  only as `slow_tests[]` — the tests above `--slow-threshold` — so the internal JSON pass is given a
+//  threshold no higher than this one (``TestInvocation/xcsiftSummaryArguments``) and this type filters. The
 //  `.xcresult` was the alternative and was rejected as the source: it is unreadable on exactly the
 //  killed-run path this warning is most useful on (a run a CI timeout stopped — `reference/commands.md`
 //  § triage order), whereas the tee'd raw log exists up to the moment the run died.

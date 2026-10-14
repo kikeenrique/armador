@@ -212,12 +212,14 @@ public struct TestInvocation: Sendable {
     ///   `.xcresult` produced nothing either. The xcodebuild-side instrument is
     ///   `xcrun xccov view --report --json <bundle>.xcresult`, which xcsift does not touch.
     /// - No `--xcbeautify` (TC-82), unlike the build path: armador tees **raw** xcodebuild output,
-    ///   while `tuist xcodebuild build` is formatted by Tuist's xcbeautify. In that mode xcsift 1.5.0
-    ///   claims every line starting `✔ ` as an xcbeautify pass — Swift Testing's own
-    ///   `✔ Test "…" passed after …` included — so the pass never clears its last-started-test slot:
+    ///   while `tuist xcodebuild build` is formatted by Tuist's xcbeautify. In that mode xcsift 1.5.0,
+    ///   re-checked on 1.6.0, claims every line starting `✔ ` as an xcbeautify pass — Swift Testing's
+    ///   own `✔ Test "…" passed after …` included — so the pass never clears its last-started-test slot:
     ///   on any log with `** TEST FAILED **` the last Swift Testing test to start is reported as
     ///   "Test did not complete", and `passed_tests` over-counts on green runs too. Without the flag the
-    ///   counts match the `.xcresult`. ``xcsiftSummaryArguments`` omits it for the same reason.
+    ///   counts match the `.xcresult` on the serial lanes; on the parallel-worker unit lanes xcsift's
+    ///   `passed_tests` reads a few below the bundle's total on both versions, which is why the run
+    ///   summary's counts come from the bundle. ``xcsiftSummaryArguments`` omits it for the same reason.
     public var xcsiftArguments: [String] {
         var arguments = ["-w", "-f", "toon"]
         if slowThreshold > 0 {

@@ -8,8 +8,8 @@
 //  The one-word verdict `armador test`'s run summary opens with (TC-75). Taken from the SAME fact that
 //  decides the exit code — the exit code itself — and never from xcsift's own `status` field, which says
 //  `failed` for a retry-rescued run xcodebuild called green and `success` for a log that was cut short
-//  (measured on xcsift 1.5.0, see ``XcsiftTestReport``). A summary that could disagree with the step's
-//  colour would be worse than none.
+//  (measured on xcsift 1.5.0, re-checked on 1.6.0, see ``XcsiftTestReport``). A summary that could
+//  disagree with the step's colour would be worse than none.
 //
 
 public enum TestLaneStatus: String, Sendable, Equatable, Codable {
