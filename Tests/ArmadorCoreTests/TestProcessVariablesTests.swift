@@ -81,7 +81,7 @@ struct TestProcessVariablesTests {
         let variables = TestProcessVariables.variables(snapshotRecordMode: nil, replayRecordMode: mode)
 
         // Then: Replay's own variable under the `TEST_RUNNER_` prefix, carrying the mode verbatim.
-        // Replay 0.6.0's trait takes no `record:` — `provideScope` reads the variable inside the test
+        // Replay's trait takes no `record:` — `provideScope` reads the variable inside the test
         // process — so this is the only way a run can ask for recording from the command line.
         #expect(variables == ["TEST_RUNNER_REPLAY_RECORD_MODE": mode.rawValue])
         #expect(ReplayRecordMode.testRunnerVariable == "TEST_RUNNER_REPLAY_RECORD_MODE")
@@ -159,7 +159,7 @@ struct TestProcessVariablesTests {
 
     @Test("the Replay modes are Replay's own three names, `once` the safe one")
     func replayModeNames() {
-        // Given/When/Then: exactly `Replay.RecordMode`'s cases in 0.6.0, spelled its way — the flag
+        // Given/When/Then: exactly `Replay.RecordMode`'s cases, spelled its way — the flag
         // hands the value over verbatim, so a name of our own invention (`all` for `rewrite`, say)
         // would be rejected inside the test process, after the run had already started.
         #expect(ReplayRecordMode.allCases.map(\.rawValue) == ["none", "once", "rewrite"])

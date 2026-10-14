@@ -8,8 +8,8 @@
 //  Replay's record mode, as an `armador test --record-replays <mode>` value.
 //
 //  The second third-party switch on the test path with no programmatic equivalent a run can set from
-//  outside the test process — the same shape as ``SnapshotRecordMode``, for the same reason. Replay
-//  0.6.0's `ReplayTrait.init` takes name, matchers, filters, directory, rootURL, stubs and scope and
+//  outside the test process — the same shape as ``SnapshotRecordMode``, for the same reason. Replay's
+//  `ReplayTrait.init` takes name, matchers, filters, directory, rootURL, stubs and scope and
 //  **no `record:`**; `provideScope` calls `Replay.RecordMode.fromEnvironment()`, i.e. reads
 //  `REPLAY_RECORD_MODE`, on every test. There is no session hook that sets it either. So a
 //  "record what this run finds missing" switch from the command line is only reachable through the
@@ -25,7 +25,7 @@
 //  is decided entirely by which tests the run reaches — a plain `-only-testing:` a caller types.
 //
 
-/// How `Replay` treats a HAR archive during this run — the three values Replay 0.6.0 accepts, verbatim.
+/// How `Replay` treats a HAR archive during this run — the three values Replay accepts, verbatim.
 public enum ReplayRecordMode: String, Sendable, CaseIterable {
     /// Never record: play back, and fail a test whose archive is missing. Replay's own default, and what
     /// every run that does not pass the flag gets — because nothing is exported at all.
