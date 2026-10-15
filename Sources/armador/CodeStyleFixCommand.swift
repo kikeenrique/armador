@@ -6,10 +6,11 @@
 //
 
 //  `armador code-style-fix [paths…]` — apply the repository's Swift code style: the module-aware
-//  file headers, then SwiftFormat. The argv and the default paths are ArmadorCore
-//  (`CodeStyleFixInvocation`); this command moves to the repo root (paths are relative to it, as in
-//  the shell task's `cd`), clears `SDKROOT`, and runs the two children in order. The first child that
-//  fails stops the run with its own exit code. It fixes no SwiftLint, Markdown or workflow finding.
+//  file headers (ArmadorCore `CodeStyleHeaders`, in process), then SwiftFormat. The paths and the
+//  SwiftFormat argv are ArmadorCore (`CodeStyleFixInvocation`); this command moves to the repo root
+//  (paths are relative to it, as in the shell task's `cd`) and runs the two steps in order. A missing
+//  path or an unwritable file stops the run with exit 1; a SwiftFormat failure with its own exit code.
+//  It fixes no SwiftLint, Markdown or workflow finding.
 //
 
 import ArgumentParser
@@ -32,10 +33,20 @@ struct CodeStyleFixCommand: AsyncParsableCommand {
             ArmadorLog.diagnostics.error("✗ code-style-fix: cannot enter \(root.path)")
             throw ExitCode(1)
         }
-        unsetenv(CodeStyleFixInvocation.clearedVariable)
         let paths = CodeStyleFixInvocation.paths(paths)
         do {
-            try await Shell.run("swift", CodeStyleFixInvocation.headerArguments(paths: paths))
+            _ = try CodeStyleHeaders.run(mode: .fix,
+                                         paths: paths,
+                                         root: root,
+                                         formatter: CodeStyleHeaderFormatter(currentYear: CodeStyleHeaders.currentYear()))
+        } catch let error as CodeStyleHeaderError {
+            FileHandle.standardError.write(Data("\(error.message)\n".utf8))
+            throw ExitCode(1)
+        } catch {
+            FileHandle.standardError.write(Data("\(error.localizedDescription)\n".utf8))
+            throw ExitCode(1)
+        }
+        do {
             try await Shell.run("swiftformat", CodeStyleFixInvocation.swiftFormatArguments(paths: paths))
         } catch let error as CommandError {
             ArmadorLog.diagnostics.error("✗ `\(error.executable)` failed (exit \(error.exitCode))")

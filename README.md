@@ -65,8 +65,12 @@ shipowner who fits out a ship and sends it off. The package directs Apple's mach
   (the minimal, idempotent `.env.local` rewrite that stores the result), and `RoadmapReport` with the
   `Roadmap*` types (the roadmap view: board parsing, derived status, dependency order, state tags),
   `ScratchCleanOptions` / `ScratchCleanPlan` (what `clean-scratch` may delete, every guard checked
-  before the first delete), `ModulesGraphInvocation` (the `tuist graph` argv) and
-  `CodeStyleFixInvocation` (the header-fix and SwiftFormat argv).
+  before the first delete), `ModulesGraphInvocation` (the `tuist graph` argv),
+  `CodeStyleFixInvocation` (the paths and SwiftFormat argv), `CodeStyleHeaderFormatter` /
+  `CodeStyleHeaders` (the module-aware file header, checked or fixed), `MarkdownSpanCheck` with the
+  `Markdown*` scanner types (the CommonMark-shaped span, delimiter and list-shape check),
+  `SwiftLintConfigFile` / `SwiftLintRuleTable` / `SwiftLintConfigCheck` (the SwiftLint config check) and
+  `DiagramSources` (the Mermaid sources and their render targets).
   Reads the mise `[env]` single source of truth (`DEST_*` / `SIM_*` / `*_BUNDLE_ID`).
 - **`armador`** — the `swift-argument-parser` executable: `build <platform> [scheme]`,
   `test <platform> [scheme] [--label L] [xcodebuild args…]`,
@@ -90,7 +94,10 @@ shipowner who fits out a ship and sends it off. The package directs Apple's mach
   `clean-scratch [--build|--tmp|--all] [--dry-run] [--keep NAME]… [--root <path>]` empties `build/` and/or `tmp/` under the project root
   (usage errors exit 2, refusals 3). `modules-graph` renders the Tuist product graph into the
   Application DocC resources. `code-style-fix [paths…]` applies the module-aware headers, then
-  SwiftFormat. Plus the delivery
+  SwiftFormat; `code-style-headers --check|--fix [paths…]` is the header step alone.
+  `markdown-check [paths…]` and `swiftlint-config-check [config]` are `code-style-check`'s Markdown and
+  config steps (findings print raw, exit 1). `diagrams [Module] [--list]` renders the DocC Mermaid
+  diagrams with mmdr. Plus the delivery
   subcommands `version`, `archive`, `export`, `validate`, `retain`,
   `upload`, `status`, plus the `release-all` / `upload-all` orchestrators.
 

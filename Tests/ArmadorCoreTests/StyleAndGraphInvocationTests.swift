@@ -46,13 +46,10 @@ enum StyleAndGraphInvocationTests {
             #expect(given == ["Projects/tools/Armador"])
         }
 
-        @Test("the header step runs the header script with --fix over the paths")
-        func headerArguments() {
-            // Given/When: the header argv for two paths.
-            let arguments = CodeStyleFixInvocation.headerArguments(paths: ["A", "B"])
-
-            // Then: the script, the fix mode, the paths.
-            #expect(arguments == ["scripts/code-style-headers.swift", "--fix", "A", "B"])
+        @Test("the header step's default surface is the one code-style-fix uses")
+        func headerDefaults() {
+            // Given/When/Then: code-style-headers with no path reads the same list.
+            #expect(CodeStyleHeaders.defaultPaths == CodeStyleFixInvocation.defaultPaths)
         }
 
         @Test("the SwiftFormat step reads .swift-format, excludes the build and scratch trees, and caches nothing")
@@ -71,12 +68,6 @@ enum StyleAndGraphInvocationTests {
                 "--cache",
                 "ignore"
             ])
-        }
-
-        @Test("SDKROOT is the variable cleared before the children start")
-        func clearedVariable() {
-            // Given/When/Then: the shell task's `unset SDKROOT`.
-            #expect(CodeStyleFixInvocation.clearedVariable == "SDKROOT")
         }
     }
 }

@@ -22,7 +22,7 @@ struct MiseTaskScannerTests {
         armador test-session start
         armador test "$PLATFORM" ExampleApp-Tests --label Unit -testPlan Logic
         mise run diagrams
-        swift scripts/markdown-span-check.swift "$@"
+        swift scripts/capture-address-search-apple.swift "$@"
         tuist inspect dependencies --only implicit | xcsift -f toon
         """
 
@@ -32,7 +32,7 @@ struct MiseTaskScannerTests {
         // Then: every program appears once, as the right kind of node.
         #expect(nodes == [
             .task("diagrams"), .armador("test"), .armador("test-session start"),
-            .script("scripts/markdown-span-check.swift"), .tool("tuist"), .tool("xcsift")
+            .script("scripts/capture-address-search-apple.swift"), .tool("tuist"), .tool("xcsift")
         ])
     }
 

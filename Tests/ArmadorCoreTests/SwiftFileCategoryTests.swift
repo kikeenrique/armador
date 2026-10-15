@@ -30,7 +30,7 @@ struct SwiftFileCategoryTests {
         ("Tuist.swift", SwiftFileCategory.tooling),
         ("Tuist/Package.swift", SwiftFileCategory.tooling),
         ("Tuist/ProjectDescriptionHelpers/Module.swift", SwiftFileCategory.tooling),
-        ("scripts/render-diagrams.swift", SwiftFileCategory.tooling),
+        ("scripts/capture-address-search-apple.swift", SwiftFileCategory.tooling),
         ("Projects/tools/Armador/Sources/ArmadorCore/CodeSplit.swift", SwiftFileCategory.tooling),
         ("Projects/tools/Armador/Tests/ArmadorCoreTests/CodeSplitTests.swift", SwiftFileCategory.tooling),
         // A module manifest sits beside the module's directories, not inside one.

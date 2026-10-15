@@ -1,0 +1,47 @@
+//
+//  MarkdownSpanCheckFiles.swift
+//  Tools
+//
+//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//
+
+//  What `markdown-check` reads: with no argument, every tracked `*.md` file (`git ls-files -z -- '*.md'`,
+//  run by the command); otherwise each file argument as given and each directory argument as the
+//  `*.md` files beneath it, sorted, joined to the argument with one `/`.
+//
+
+import Foundation
+
+/// The files `markdown-check` reads.
+public enum MarkdownSpanCheckFiles {
+    /// The `git` arguments that list the tracked Markdown files, NUL-separated.
+    public static let gitArguments = ["ls-files", "-z", "--", "*.md"]
+
+    /// The paths in `git ls-files -z`'s output.
+    public static func tracked(gitOutput: String) -> [String] {
+        gitOutput.split(separator: "\0").map(String.init)
+    }
+
+    /// A file argument as given; a directory argument as the `*.md` files beneath it.
+    public static func files(in arguments: [String],
+                             fileManager: FileManager = .default) throws(MarkdownSpanCheckError) -> [String] {
+        var files: [String] = []
+        for argument in arguments {
+            var isDirectory: ObjCBool = false
+            guard fileManager.fileExists(atPath: argument, isDirectory: &isDirectory) else {
+                throw .noSuchFile(argument)
+            }
+            guard isDirectory.boolValue else {
+                files.append(argument)
+                continue
+            }
+            let base = argument.hasSuffix("/") ? String(argument.dropLast()) : argument
+            let found = (fileManager.enumerator(atPath: base)?.allObjects as? [String] ?? [])
+                .filter { $0.hasSuffix(".md") }
+                .sorted()
+                .map { "\(base)/\($0)" }
+            files.append(contentsOf: found)
+        }
+        return files
+    }
+}

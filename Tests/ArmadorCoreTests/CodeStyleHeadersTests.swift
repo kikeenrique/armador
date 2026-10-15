@@ -1,0 +1,163 @@
+//
+//  CodeStyleHeadersTests.swift
+//  Tools
+//
+//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//
+
+import ArmadorCore
+import Foundation
+import Testing
+
+/// `code-style-headers`: the header it writes, the files it reads, and check versus fix.
+enum CodeStyleHeadersTests {
+    @Suite("code-style-headers — the header")
+    struct Formatter {
+        @Test("a file already carrying its header is unchanged")
+        func unchanged() {
+            // Given: a file with the canonical header and a body.
+            let contents = CodeStyleHeadersTests.header("A.swift", "Tools", 2026) + "\nstruct A {}\n"
+
+            // When/Then: formatting changes nothing.
+            #expect(CodeStyleHeadersTests.formatter.formattedContents(relativePath: "Projects/tools/X/A.swift",
+                                                                      contents: contents) == contents)
+        }
+
+        @Test("a file without a header gets one dated the current year")
+        func missingHeader() {
+            // Given/When: a bare body.
+            let formatted = CodeStyleHeadersTests.formatter.formattedContents(relativePath: "Projects/Kit/Sources/B.swift",
+                                                                              contents: "struct B {}")
+
+            // Then: the header, a blank line, the body, one trailing newline.
+            #expect(formatted == CodeStyleHeadersTests.header("B.swift", "Kit", 2031) + "\nstruct B {}\n")
+        }
+
+        @Test("an Xcode header is replaced, its Created-by year kept and notes below it kept")
+        func xcodeHeader() {
+            // Given: a CRLF file with an Xcode template header dated 3/4/24 and a note under it.
+            let contents = "//\r\n//  Old.swift\r\n//  Whatever\r\n//\r\n//  Created by Someone on 3/4/24.\r\n//\r\n\r\n" +
+                "// A note.\r\nstruct C {}\r\n"
+
+            // When: it is formatted as a manifest file.
+            let formatted = CodeStyleHeadersTests.formatter.formattedContents(relativePath: "Tuist/C.swift",
+                                                                              contents: contents)
+
+            // Then: LF endings, the manifest header dated 2024, the note and the body.
+            #expect(formatted == CodeStyleHeadersTests.header("C.swift", "Manifests", 2024) + "\n// A note.\nstruct C {}\n")
+        }
+
+        @Test("a shebang and leading swiftlint directives stay above the header")
+        func prefix() {
+            // Given: a script with a shebang, a directive and a stale header.
+            let contents = "#!/usr/bin/env swift\n\n// swiftlint:disable all\n\n" +
+                CodeStyleHeadersTests.header("old.swift", "Scripts", 2025) + "\nprint(1)\n"
+
+            // When: it is formatted as a script.
+            let formatted = CodeStyleHeadersTests.formatter.formattedContents(relativePath: "scripts/d.swift",
+                                                                              contents: contents)
+
+            // Then: the prefix lines, a blank line, the fresh header keeping 2025, the body.
+            #expect(formatted == "#!/usr/bin/env swift\n// swiftlint:disable all\n\n" +
+                CodeStyleHeadersTests.header("d.swift", "Scripts", 2025) + "\nprint(1)\n")
+        }
+
+        @Test("the module comes from the path",
+              arguments: [
+                  ("Projects/DesignSystem/Sources/X.swift", "DesignSystem"),
+                  ("Projects/tools/Armador/Sources/X.swift", "Tools"),
+                  ("scripts/x.swift", "Scripts"),
+                  ("Tuist/ProjectDescriptionHelpers/X.swift", "Manifests"),
+                  ("Project.swift", "Manifests"),
+                  ("Tuist.swift", "Manifests"),
+                  ("Other/X.swift", "ExampleApp")
+              ])
+        func moduleName(path: String, module: String) {
+            // Given/When/Then: each repository area maps to its module name.
+            #expect(CodeStyleHeaderFormatter.moduleName(relativePath: path) == module)
+        }
+    }
+
+    @Suite("code-style-headers — arguments, check and fix")
+    struct Run {
+        @Test("the first --check or --fix is the mode, the rest are paths, none means the default surface")
+        func parse() throws {
+            // Given/When: a mode with paths, a mode alone, and no mode.
+            let withPaths = try CodeStyleHeaders.parse(["A", "--fix", "B"])
+            let alone = try CodeStyleHeaders.parse(["--check"])
+
+            // Then: the mode and the paths; the defaults; a usage error.
+            #expect(withPaths.mode == .fix)
+            #expect(withPaths.paths == ["A", "B"])
+            #expect(alone.mode == .check)
+            #expect(alone.paths == ["Projects", "Tuist", "Project.swift", "Tuist.swift", "scripts"])
+            #expect(throws: CodeStyleHeaderError.missingMode) {
+                try CodeStyleHeaders.parse(["A"])
+            }
+            #expect(CodeStyleHeaderError.missingMode.message == "Usage: armador code-style-headers --fix|--check [paths...]")
+        }
+
+        @Test("--check lists the stale files and writes nothing; --fix rewrites them; excluded trees are skipped")
+        func checkThenFix() throws {
+            // Given: a root with one good file, one stale file, and a stale file under a Derived directory.
+            let root = FileManager.default.temporaryDirectory.appendingPathComponent("headers-\(UUID().uuidString)")
+            let sources = root.appendingPathComponent("Projects/Kit/Sources")
+            try FileManager.default.createDirectory(at: sources.appendingPathComponent("Derived"),
+                                                    withIntermediateDirectories: true)
+            defer { try? FileManager.default.removeItem(at: root) }
+            let good = CodeStyleHeadersTests.header("Good.swift", "Kit", 2026) + "\nstruct Good {}\n"
+            try good.write(to: sources.appendingPathComponent("Good.swift"), atomically: true, encoding: .utf8)
+            try "struct Stale {}\n".write(to: sources.appendingPathComponent("Stale.swift"), atomically: true, encoding: .utf8)
+            try "struct Gen {}\n".write(
+                to: sources.appendingPathComponent("Derived/Gen.swift"),
+                atomically: true,
+                encoding: .utf8
+            )
+
+            // When: the tree is checked, then fixed, then checked again.
+            let formatter = CodeStyleHeadersTests.formatter
+            let checked = try CodeStyleHeaders.run(mode: .check, paths: ["Projects"], root: root, formatter: formatter)
+            let staleAfterCheck = try String(contentsOf: sources.appendingPathComponent("Stale.swift"), encoding: .utf8)
+            _ = try CodeStyleHeaders.run(mode: .fix, paths: ["Projects"], root: root, formatter: formatter)
+            let rechecked = try CodeStyleHeaders.run(mode: .check, paths: ["Projects"], root: root, formatter: formatter)
+
+            // Then: only the stale file is listed, untouched by the check, and clean after the fix.
+            #expect(checked == ["Projects/Kit/Sources/Stale.swift"])
+            #expect(staleAfterCheck == "struct Stale {}\n")
+            #expect(rechecked.isEmpty)
+            #expect(try String(contentsOf: sources.appendingPathComponent("Derived/Gen.swift"), encoding: .utf8) ==
+                "struct Gen {}\n")
+        }
+
+        @Test("a missing path is an error naming it")
+        func missingPath() {
+            // Given/When/Then: a path that does not exist under the root.
+            let root = FileManager.default.temporaryDirectory
+            #expect(throws: CodeStyleHeaderError.missingPath("no-such-\(0)")) {
+                try CodeStyleHeaders.swiftFiles(in: ["no-such-\(0)"], root: root)
+            }
+            #expect(CodeStyleHeaderError.missingPath("x").message == "Path does not exist: x")
+        }
+
+        @Test("the mismatch block names each file and the fix command")
+        func failureLines() {
+            // Given/When: two stale files.
+            let lines = CodeStyleHeaders.failureLines(mismatches: ["a.swift", "b.swift"])
+
+            // Then: the heading, one indented line each, the advice.
+            #expect(lines == [
+                "Code style headers need updating:",
+                "  - a.swift",
+                "  - b.swift",
+                "Run `mise run code-style-fix` to update them."
+            ])
+        }
+    }
+
+    static let formatter = CodeStyleHeaderFormatter(currentYear: 2031)
+
+    /// The canonical header for `name` in `module`, dated `year`.
+    static func header(_ name: String, _ module: String, _ year: Int) -> String {
+        "//\n//  \(name)\n//  \(module)\n//\n//  Copyright © \(year) Enrique Garcia Alvarez. All rights reserved.\n//\n"
+    }
+}
