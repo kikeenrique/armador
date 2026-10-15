@@ -11,8 +11,9 @@
 //    · a `Step(executable: "<program>", arguments: [...])`-shaped declaration (a labelled
 //      `executable:` holding a string literal), which a command runs later.
 //  The program is read from a string literal, or a local `let` holding one. For a dispatcher
-//  (`xcrun`) the drawn tool is the argv's first element: an array literal, a local `let` holding
-//  one, or the first array literal in the body of the `Type.member(…)` function that builds it.
+//  (`xcrun`) the drawn tool is the argv's first element that is not an option (`--find docc` is
+//  `docc`): an array literal, a local `let` holding one, or the first array literal in the body of
+//  the `Type.member(…)` function that builds it.
 //  Anything else is reported unresolved, for `ArmadorLaunchDeclarations.nonLiteralSites` to name.
 //
 
@@ -209,17 +210,38 @@ public enum ArmadorLaunchScanner {
                               in file: ArmadorSourceFile,
                               lookup: [String: [ArmadorSourceFile]]) -> String? {
         if argv.first == .punctuation("["), argv.count > 1 {
-            return argv[1].literal
+            return firstTool(inArrayElements: argv.dropFirst())
         }
         if argv.count == 1, let name = argv[0].identifier, let value = initialValue(of: name, in: file.tokens),
            value.first == .punctuation("[") {
-            return value.dropFirst().first?.literal
+            return firstTool(inArrayElements: value.dropFirst())
         }
         guard argv.count >= 4, let type = argv[0].identifier, argv[1] == .punctuation("."),
               let member = argv[2].identifier, argv[3] == .punctuation("(") else {
             return nil
         }
         return (lookup[type] ?? []).lazy.compactMap { firstArrayLiteral(inFunction: member, in: $0.tokens) }.first
+    }
+
+    /// The first element of an array literal's elements (the tokens after its `[`) that is not an
+    /// option: a dispatcher's own leading options are skipped (`xcrun --find docc` runs `docc`'s
+    /// lookup). `nil` when an element before the tool is not a string literal.
+    static func firstTool(inArrayElements tokens: ArraySlice<SwiftToken>) -> String? {
+        for token in tokens {
+            if token == .punctuation("]") {
+                return nil
+            }
+            if token == .punctuation(",") {
+                continue
+            }
+            guard let literal = token.literal else {
+                return nil
+            }
+            if !literal.hasPrefix("-") {
+                return literal
+            }
+        }
+        return nil
     }
 
     /// The tokens after `=` in the first `let <name>` / `var <name>` declaration.

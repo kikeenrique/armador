@@ -51,6 +51,22 @@ struct ArmadorCommandGraphTests {
         #expect(sites.unresolved.isEmpty)
     }
 
+    @Test("a dispatcher's leading options are skipped: the tool is the first argv element that is not an option")
+    func dispatcherOptions() {
+        // Given: xcrun asked to find docc, and xcrun with a non-literal before any tool.
+        let source = Self.file("DocsCommand.swift", """
+        try Shell.run("xcrun", ["--find", "docc"], echo: false)
+        try Shell.run("xcrun", ["--sdk", sdk, "clang"])
+        """)
+
+        // When: the file's launch sites are read.
+        let sites = ArmadorLaunchScanner.sites(in: source, lookup: [:])
+
+        // Then: docc is drawn; the argv whose tool cannot be read is left for a declaration.
+        #expect(sites.tools == ["docc"])
+        #expect(sites.unresolved == [#"["--sdk",sdk,"clang"]"#])
+    }
+
     @Test("a non-literal executable is reported unresolved under its expression")
     func unresolvedSite() {
         // Given: an executable computed at runtime.

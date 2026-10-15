@@ -69,8 +69,12 @@ shipowner who fits out a ship and sends it off. The package directs Apple's mach
   `CodeStyleFixInvocation` (the paths and SwiftFormat argv), `CodeStyleHeaderFormatter` /
   `CodeStyleHeaders` (the module-aware file header, checked or fixed), `MarkdownSpanCheck` with the
   `Markdown*` scanner types (the CommonMark-shaped span, delimiter and list-shape check),
-  `SwiftLintConfigFile` / `SwiftLintRuleTable` / `SwiftLintConfigCheck` (the SwiftLint config check) and
-  `DiagramSources` (the Mermaid sources and their render targets).
+  `SwiftLintConfigFile` / `SwiftLintRuleTable` / `SwiftLintConfigCheck` (the SwiftLint config check),
+  `DiagramSources` (the Mermaid sources and their render targets) and the `Docs*` types of the DocC
+  tasks: `DocsOptions`, `DocsLayout`, `DocsCatalogs` (catalog discovery), `DocsCheckInvocation` (the
+  `--check` docbuild and the third-party targets exempt from warnings-as-errors), `DocsCheckLog` /
+  `DocsCheckVerdict` (one module's verdict), `DocsBuildInvocation`, `DocsExportInvocation`,
+  `DocsServeInvocation` and `DocsSetupInvocation`.
   Reads the mise `[env]` single source of truth (`DEST_*` / `SIM_*` / `*_BUNDLE_ID`).
 - **`armador`** — the `swift-argument-parser` executable: `build <platform> [scheme]`,
   `test <platform> [scheme] [--label L] [xcodebuild args…]`,
@@ -97,7 +101,9 @@ shipowner who fits out a ship and sends it off. The package directs Apple's mach
   SwiftFormat; `code-style-headers --check|--fix [paths…]` is the header step alone.
   `markdown-check [paths…]` and `swiftlint-config-check [config]` are `code-style-check`'s Markdown and
   config steps (findings print raw, exit 1). `diagrams [Module] [--list]` renders the DocC Mermaid
-  diagrams with mmdr. Plus the delivery
+  diagrams with mmdr. `docs [--articles-only] [--clean] [--check [Module]]` builds the merged DocC
+  archive or checks the catalogs with warnings as errors; `docs-export [/base-path]`, `docs-serve` and
+  `docs-setup` export it as a static site, preview it, and warm Tuist's cache for it. Plus the delivery
   subcommands `version`, `archive`, `export`, `validate`, `retain`,
   `upload`, `status`, plus the `release-all` / `upload-all` orchestrators.
 
