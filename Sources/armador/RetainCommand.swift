@@ -112,7 +112,10 @@ struct RetainCommand: AsyncParsableCommand {
         // The Release ATTACHES to the tag — it never creates it (creating it would defer the tag to
         // publish, the coupling we're avoiding). So the annotated tag must already be on the remote;
         // pushing it is the manual gate. Fail early with a clear message otherwise.
-        let remoteTag = try await Shell.run("git", ["ls-remote", "--tags", "origin", "refs/tags/\(tag)"], echo: false)
+        let remoteTag = try await Shell.run("git",
+                                            ["ls-remote", "--tags", "origin", "refs/tags/\(tag)"],
+                                            echo: false,
+                                            stream: false)
             .trimmingCharacters(in: .whitespacesAndNewlines)
         guard !remoteTag.isEmpty else {
             throw ValidationError(
@@ -142,7 +145,7 @@ struct RetainCommand: AsyncParsableCommand {
     /// already points at `commit` is reused; one pointing elsewhere is an error). Local only — pushing
     /// it is the caller's manual gate.
     private func ensureLocalTag(_ tag: String, at commit: String, version: ReleaseVersion) async throws {
-        let existing = await (try? Shell.run("git", ["rev-list", "-n", "1", tag], echo: false))?
+        let existing = await (try? Shell.run("git", ["rev-list", "-n", "1", tag], echo: false, stream: false))?
             .trimmingCharacters(in: .whitespacesAndNewlines)
         if let existing, !existing.isEmpty {
             guard existing == commit else {
@@ -169,9 +172,9 @@ struct RetainCommand: AsyncParsableCommand {
     ///   2. else the existing tag's target, if a prior `retain` already created it;
     ///   3. else `HEAD` — the genuine first-retain case with nothing recorded yet.
     private func buildCommit(for tag: String, layout: ReleaseLayout) async throws -> String {
-        let tagged = try? await Shell.run("git", ["rev-list", "-n", "1", tag], echo: false)
+        let tagged = try? await Shell.run("git", ["rev-list", "-n", "1", tag], echo: false, stream: false)
             .trimmingCharacters(in: .whitespacesAndNewlines)
-        let head = try await Shell.run("git", ["rev-parse", "HEAD"], echo: false)
+        let head = try await Shell.run("git", ["rev-parse", "HEAD"], echo: false, stream: false)
             .trimmingCharacters(in: .whitespacesAndNewlines)
         // Pure selection lives in ReleaseCore so the priority order is unit-tested.
         return VersionState.resolveBuildCommit(recorded: VersionState.readCommit(layout), taggedTarget: tagged, head: head)

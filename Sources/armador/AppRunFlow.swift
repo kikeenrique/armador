@@ -135,7 +135,8 @@ struct AppRunFlow {
         let settings = try await Shell.run("xcodebuild",
                                            AppLocator.showBuildSettingsArguments(for: buildInvocation),
                                            environment: developerDirectory.environmentOverride,
-                                           echo: false)
+                                           echo: false,
+                                           stream: false)
         guard let dir = AppLocator.builtProductsDir(fromBuildSettings: settings) else {
             throw AppLocatorError.noBuiltProductsDir
         }

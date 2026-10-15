@@ -131,7 +131,10 @@ struct SnapshotRecordCommand: AsyncParsableCommand {
         .run()
 
         ArmadorLog.output.info("\n▶︎ References changed by the record pass:")
-        let changed = try await Shell.run("git", ["status", "--porcelain", "--", plan.snapshotsDirectory], echo: false)
+        let changed = try await Shell.run("git",
+                                          ["status", "--porcelain", "--", plan.snapshotsDirectory],
+                                          echo: false,
+                                          stream: false)
             .trimmingCharacters(in: .whitespacesAndNewlines)
         ArmadorLog.output.info(
             "\(changed.isEmpty ? "   (none — every reference already existed, or the run matched no tests)" : changed)"

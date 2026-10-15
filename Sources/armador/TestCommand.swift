@@ -457,7 +457,8 @@ struct TestCommand: AsyncParsableCommand {
     private func somethingRan(bundle: URL) async -> Bool {
         let summary = try? await Shell.run("xcrun",
                                            ["xcresulttool", "get", "test-results", "summary", "--path", bundle.path],
-                                           echo: false)
+                                           echo: false,
+                                           stream: false)
         let total = summary.flatMap { TestResultsSummary.totalTestCount(fromJSON: Data($0.utf8)) }
         guard let total, total > 0 else {
             ArmadorLog.diagnostics.error("❌ -only-testing matched 0 tests — nothing ran (filter identifier wrong?).")

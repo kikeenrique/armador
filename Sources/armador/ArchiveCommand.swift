@@ -68,7 +68,7 @@ struct ArchiveCommand: AsyncParsableCommand {
 
         // Record the stamped version AND the commit built from, so `retain` reports exactly what shipped
         // (not a drifted recompute) and pins the tag to the build commit even if `HEAD` moves on after.
-        let commit = try await Shell.run("git", ["rev-parse", "HEAD"], echo: false)
+        let commit = try await Shell.run("git", ["rev-parse", "HEAD"], echo: false, stream: false)
             .trimmingCharacters(in: .whitespacesAndNewlines)
         try VersionState.write(version, commit: commit, layout: layout)
 
