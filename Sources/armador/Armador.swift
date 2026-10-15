@@ -41,6 +41,7 @@ struct Armador: AsyncParsableCommand {
             DepsOutdatedCommand.self,
             CommandsGraphCommand.self,
             TestMatrixCommand.self,
+            RoadmapCommand.self,
             VersionCommand.self,
             ArchiveCommand.self,
             ExportCommand.self,

@@ -62,7 +62,8 @@ shipowner who fits out a ship and sends it off. The package directs Apple's mach
   device, failing loudly on a present-but-unavailable or duplicate one), `SimulatorHostResetPlan` (the `sim-restart-core`
   sequence — the hand-run reset that no lane calls), `DeveloperDirectory` (the REQUIRED `DEVELOPER_DIR` preamble),
   `XcodeInstallations` (the locator that DERIVES it from the `XCODE_VERSION` pin) and `EnvLocalPin`
-  (the minimal, idempotent `.env.local` rewrite that stores the result).
+  (the minimal, idempotent `.env.local` rewrite that stores the result), and `RoadmapReport` with the
+  `Roadmap*` types (the roadmap view: board parsing, derived status, dependency order, state tags).
   Reads the mise `[env]` single source of truth (`DEST_*` / `SIM_*` / `*_BUNDLE_ID`).
 - **`armador`** — the `swift-argument-parser` executable: `build <platform> [scheme]`,
   `test <platform> [scheme] [--label L] [xcodebuild args…]`,
@@ -81,7 +82,8 @@ shipowner who fits out a ship and sends it off. The package directs Apple's mach
   so the pin is derived ONCE per `mise install` rather than on every mise invocation; the rewrite
   replaces an existing uncommented assignment in place, appends one when there is none, creates the
   file when missing, and leaves every other byte alone). Those two are the only subcommands that do
-  not require `DEVELOPER_DIR`, since they produce it. Plus the delivery
+  not require `DEVELOPER_DIR`, since they produce it. `roadmap [--open]` prints the roadmap board or
+  every open item by state tag (read-only; any warning exits 1). Plus the delivery
   subcommands `version`, `archive`, `export`, `validate`, `retain`,
   `upload`, `status`, plus the `release-all` / `upload-all` orchestrators.
 
