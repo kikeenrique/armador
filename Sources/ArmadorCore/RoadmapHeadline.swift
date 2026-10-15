@@ -10,8 +10,8 @@
 //  because Xcode's Markdown preview breaks a span left open before an indented line — so a bold
 //  span that ends its line, followed by a line opening with `**`, is one headline. A span left open
 //  at the line's end continues on the next line too. An item with no leading bold span falls back to
-//  its first line's text. Markdown is stripped: code-span backticks, emphasis asterisks, and links
-//  down to their text.
+//  its first line's text. Markdown is stripped: code-span backticks, emphasis asterisks outside code
+//  spans, and links down to their text.
 //
 
 import Foundation
@@ -76,19 +76,31 @@ public enum RoadmapHeadline {
         return trimmed
     }
 
-    /// `text` with links reduced to their text, backticks and asterisks removed, and runs of
-    /// whitespace collapsed to one space.
+    /// `text` with links reduced to their text, backticks and emphasis asterisks removed, and runs of
+    /// whitespace collapsed to one space. Inside a code span every character is kept as written — a
+    /// `*` there is part of the literal (`scripts/*.swift`), not emphasis — and only its backticks go.
     static func strip(_ text: String) -> String {
         var output = ""
+        var inCode = false
         var index = text.startIndex
         while index < text.endIndex {
             let character = text[index]
+            if character == "`" {
+                inCode.toggle()
+                index = text.index(after: index)
+                continue
+            }
+            if inCode {
+                output.append(character)
+                index = text.index(after: index)
+                continue
+            }
             if character == "[", let link = linkText(in: text, at: index) {
                 output += link.text
                 index = link.end
                 continue
             }
-            if character != "`", character != "*" {
+            if character != "*" {
                 output.append(character)
             }
             index = text.index(after: index)

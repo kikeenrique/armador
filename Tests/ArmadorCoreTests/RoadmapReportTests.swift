@@ -155,6 +155,18 @@ struct RoadmapHeadlineTests {
         #expect(item.headline == "Wire SampleDownloadKit per the spec now")
     }
 
+    @Test("an asterisk inside a code span is kept; only the span's backticks and the emphasis go")
+    func asteriskInCodeSpan() throws {
+        // Given: a bold headline holding a glob in a code span and an italic word after it.
+        let text = "- [ ] `ready` **Port the `scripts/*.swift` wrappers *first***"
+
+        // When: the board is parsed.
+        let item = try #require(RoadmapBoard.parse(slug: "f", text: text, shipped: false).openItems.first)
+
+        // Then: the glob keeps its `*`; the backticks and the italic markers are gone.
+        #expect(item.headline == "Port the scripts/*.swift wrappers first")
+    }
+
     @Test("an item with no leading bold span falls back to its first line's text")
     func fallback() throws {
         // Given: a plain item that wraps onto a second line.

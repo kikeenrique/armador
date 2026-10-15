@@ -1,0 +1,41 @@
+//
+//  ModulesGraphInvocation.swift
+//  Tools
+//
+//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//
+
+//  `armador modules-graph`'s `tuist graph` call and where its picture lands. `tuist graph` always
+//  names its output `graph.<format>` inside `--output-path`, so the command renames it afterwards.
+//  Test targets and external dependencies are skipped, so the picture is the PRODUCT graph: an edge
+//  that exists only because a test bundle links a kit never shows there.
+//
+
+/// The `tuist graph` invocation behind the modules graph.
+public enum ModulesGraphInvocation {
+    /// The DocC resources directory the picture is written to, relative to the repo root.
+    public static let outputDirectory = "Projects/Application/Sources/Application.docc/Resources"
+    /// The file `tuist graph` writes inside the output directory.
+    public static let generatedFile = "graph.png"
+    /// The name the picture is kept under.
+    public static let outputFile = "modules-graph.png"
+
+    /// The output picture, relative to the repo root.
+    public static var outputPath: String {
+        outputDirectory + "/" + outputFile
+    }
+
+    /// `tuist`'s arguments for the project at `projectPath`, writing into `outputDirectory` (both as
+    /// given: relative paths resolve against the working directory).
+    public static func tuistArguments(projectPath: String, outputDirectory: String) -> [String] {
+        [
+            "graph",
+            "--format", "png",
+            "--skip-test-targets",
+            "--skip-external-dependencies",
+            "--no-open",
+            "--path", projectPath,
+            "--output-path", outputDirectory
+        ]
+    }
+}
