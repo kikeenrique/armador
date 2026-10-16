@@ -2,9 +2,12 @@
 
 Standalone Swift package: the single entry point for project tooling
 ([ADR-0022](../../../documentation/decisions/0022-mise-swift-tooling-migration.md)) — the build, test,
-run/screenshot, and visionOS-XCUITest families, plus the local-first TestFlight delivery pipeline
+run/screenshot, visionOS-XCUITest, code-style, DocC and housekeeping families, plus the local-first
+TestFlight delivery pipeline
 ([ADR-0020](../../../documentation/decisions/0020-testflight-delivery-architecture.md)). The migration
-is complete: `mise/lib/` is gone and every platform task shims this CLI. Decoupled from the Tuist app
+is complete: `mise/lib/` is gone, no mise task runs a standalone script, and every task shims this CLI
+except four — `test-armador` and `armador-linux` (which build armador itself), `deps-check` (one
+`tuist inspect` call) and `sample-index` (a separate package). Decoupled from the Tuist app
 graph. Invoked by thin `mise` task shims — you normally run the `mise run …` tasks, not this binary
 directly.
 
@@ -135,9 +138,11 @@ RELEASE products `mise install`'s hook builds, and the next install pays a ~100 
 [`reference/gotchas.md`](../../../documentation/reference/gotchas.md) § *A debug `swift test` in
 armador's shared `.build` invalidates the release binary*).
 
-`ReleaseCore` is fully unit-tested (Swift Testing). The subcommands that shell out drive
-`tuist`/`xcodebuild`/`altool`/`gh` and are exercised by a real end-to-end release run — they need signing
-credentials, so they aren't unit-tested here.
+Both library targets are unit-tested with Swift Testing: `ReleaseCore` (`Tests/ReleaseCoreTests`) and
+`ArmadorCore` (`Tests/ArmadorCoreTests`), where each command's parsing, planning, argv composition and
+output formats live as value types. What the `armador` executable itself does by shelling out to
+`tuist`/`xcodebuild`/`altool`/`gh` is exercised by real runs — a release needs signing credentials, so
+that path isn't unit-tested here.
 
 ## Prerequisites for a real run
 
