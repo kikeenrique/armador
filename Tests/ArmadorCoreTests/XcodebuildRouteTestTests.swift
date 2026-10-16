@@ -45,7 +45,7 @@ struct XcodebuildRouteTestTests {
         #expect(route == .direct)
         #expect(command.program == "xcodebuild")
         #expect(command.arguments == invocation.xcodebuildArguments)
-        #expect(!route.redactsRawLog, "a direct xcodebuild log is left as xcodebuild wrote it")
+        #expect(route.testLineFilter == nil, "a direct xcodebuild stream is left as xcodebuild wrote it")
         #expect(route.testSummary == "direct", "the `▶ xcodebuild:` banner names the route")
     }
 
@@ -63,7 +63,6 @@ struct XcodebuildRouteTestTests {
         let expected = ["xcodebuild", mode.action, "--verbose", "--skip-quarantine"] + xcodebuild.dropFirst()
         #expect(command.program == "tuist")
         #expect(command.arguments == expected)
-        #expect(XcodebuildRoute.viaTuist.redactsRawLog)
     }
 
     @Test("via-tuist wraps build-for-testing with --verbose only — that action takes no --skip-quarantine")

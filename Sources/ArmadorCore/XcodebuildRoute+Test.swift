@@ -16,13 +16,6 @@ extension XcodebuildRoute {
     /// What an `armador test` run gets when `--xcodebuild` is not typed: `direct`, unchanged.
     public static let testDefault: XcodebuildRoute = .direct
 
-    /// Whether the run's raw log is passed through ``PresignedURLRedaction`` after the run. Only the
-    /// via-tuist route prints presigned storage URLs (Tuist's `--verbose` HTTP debug lines); a direct
-    /// xcodebuild log is left byte-for-byte as xcodebuild wrote it.
-    public var redactsRawLog: Bool {
-        self == .viaTuist
-    }
-
     /// `armador test`'s pre-run `▶ xcodebuild:` line, e.g. `via-tuist (tuist xcodebuild; …)`.
     public var testSummary: String {
         switch self {

@@ -8,7 +8,8 @@
 //  `armador test --xcodebuild via-tuist` needs Tuist's `--verbose` (``TestInvocation/tuistOptions``), and
 //  `--verbose` also prints Tuist's HTTP debug lines — the storage upload responses among them, whose
 //  bodies carry presigned S3-style URLs (`X-Amz-Credential`, `X-Amz-Signature`, `X-Amz-Expires=120`). CI
-//  uploads the raw log as an artifact, so those values are redacted in the saved log after the run.
+//  publishes the console as the step log and uploads the raw log as an artifact, so those values are
+//  redacted in the stream, line by line, before either copy is written (``PresignedURLRedactingFilter``).
 //
 //  Why redaction and not a filter that keeps only xcodebuild's lines: in Tuist 4.212.0 they cannot be
 //  told apart. `XcodeBuildController.run` re-prints each xcodebuild stdout line with `logger.info` and each
@@ -17,8 +18,8 @@
 //  and Tuist's debug lines share one stream with no marker, and the HTTP bodies span several lines.
 //
 //  Only the VALUE of each signature-bearing query parameter is replaced; the line, the URL's host and
-//  path, and every other parameter stay, so the log still shows what was uploaded where. Pure: the file
-//  IO is the caller's (`TestCommand`).
+//  path, and every other parameter stay, so the log still shows what was uploaded where. Pure: the
+//  streaming is the caller's (``PresignedURLRedactingFilter``, `XcodebuildRoute.teeTestLine`).
 //
 
 import Foundation

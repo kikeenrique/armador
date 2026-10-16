@@ -7,7 +7,9 @@
 
 //  Splits a byte stream that arrives in arbitrary chunks into lines and keeps the ones a ``ShellLineFilter``
 //  admits — byte for byte, terminator included, so an admitted line reaches the consumer exactly as the
-//  producer wrote it. Pure (no I/O), so the splitting is unit-tested apart from any process.
+//  producer wrote it, unless the filter rewrites its text (``ShellLineFilter/replacement(for:)``), when the
+//  rewritten text goes on with the line's own terminator. Pure (no I/O), so the splitting is unit-tested
+//  apart from any process.
 //
 
 import Foundation
@@ -37,9 +39,9 @@ public struct ShellLineForwarding: Sendable {
         var admitted = Data()
         var lineStart = pending.startIndex
         while let newline = pending[lineStart...].firstIndex(of: UInt8(ascii: "\n")) {
-            let line = pending[lineStart ..< newline]
-            if filter.admits(Self.text(of: line)) {
-                admitted.append(pending[lineStart ... newline])
+            let text = Self.text(of: pending[lineStart ..< newline])
+            if filter.admits(text) {
+                admitted.append(forwarded(pending[lineStart ... newline], text: text))
             }
             lineStart = pending.index(after: newline)
         }
@@ -50,10 +52,24 @@ public struct ShellLineForwarding: Sendable {
     /// The last line, when the stream ended without a terminator: admitted or not, as any other line.
     public mutating func admittedRemainder() -> Data {
         defer { pending = Data() }
-        guard !pending.isEmpty, filter.admits(Self.text(of: pending[...])) else {
+        let text = Self.text(of: pending[...])
+        guard !pending.isEmpty, filter.admits(text) else {
             return Data()
         }
-        return pending
+        return forwarded(pending[...], text: text)
+    }
+
+    /// The bytes forwarded for an admitted `line` (terminator included) whose text is `text`: the line
+    /// unchanged, or the filter's ``ShellLineFilter/replacement(for:)`` followed by the line's own
+    /// terminator (`\r\n`, `\n`, `\r` or none). A line that is not valid UTF-8 — `text` then does not
+    /// account for its bytes — is never rewritten.
+    func forwarded(_ line: Data.SubSequence, text: String) -> Data {
+        let terminator = line.dropFirst(text.utf8.count)
+        guard terminator.allSatisfy({ $0 == UInt8(ascii: "\r") || $0 == UInt8(ascii: "\n") }),
+              let replacement = filter.replacement(for: text) else {
+            return Data(line)
+        }
+        return Data(replacement.utf8) + terminator
     }
 
     /// Every admitted line of a whole input at once — the two calls above, for input already in memory.

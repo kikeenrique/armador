@@ -8,7 +8,8 @@
 //  `ShellLineForwarding` (the pure splitter) and the two ways a `ShellLineFilter` is applied:
 //  `Shell.pipe(…lineFilter:)` between two live processes, and `Shell.run(…inputLineFilter:)` over an input
 //  file. The filter here is a test double that admits lines until one reads `STOP` (inclusive) — the shape
-//  of armador's xcodebuild boundary, without ReleaseCore knowing xcodebuild.
+//  of armador's xcodebuild boundary, without ReleaseCore knowing xcodebuild — and a second double that
+//  rewrites a word, the shape of armador's presigned-URL redaction.
 //
 
 import Foundation
@@ -26,6 +27,17 @@ struct ShellLineFilterTests {
             }
             stopped = line == "STOP"
             return true
+        }
+    }
+
+    /// Admits every line and rewrites `secret` to `xxx`.
+    struct Rewriting: ShellLineFilter {
+        mutating func admits(_: String) -> Bool {
+            true
+        }
+
+        func replacement(for line: String) -> String? {
+            line.contains("secret") ? line.replacingOccurrences(of: "secret", with: "xxx") : nil
         }
     }
 
@@ -61,6 +73,21 @@ struct ShellLineFilterTests {
         // Then: the open stream passes its tail; the closed one does not.
         #expect(openBody + openTail == Data("one\ntail".utf8))
         #expect(closedAll == Data("STOP\n".utf8))
+    }
+
+    @Test("a rewritten line keeps its own terminator; other lines and non-UTF-8 lines pass byte for byte")
+    func replacementKeepsTerminators() {
+        // Given: a rewriting forwarding, and a stream of LF, CRLF, blank, non-UTF-8 and unterminated lines.
+        var forwarding = ShellLineForwarding(filter: Rewriting())
+        let invalid = Data([0xFF, 0xFE]) + Data("secret\n".utf8)
+        let stream = Data("a secret\nplain\r\n\nsecret!\r\n".utf8) + invalid + Data("tail secret".utf8)
+
+        // When: the whole stream is forwarded.
+        let forwarded = forwarding.admittedLines(of: stream)
+
+        // Then: only the UTF-8 lines carrying `secret` change, each ending exactly as it did.
+        let expected = Data("a xxx\nplain\r\n\nxxx!\r\n".utf8) + invalid + Data("tail xxx".utf8)
+        #expect(forwarded == expected)
     }
 
     // MARK: Shell.pipe / Shell.run

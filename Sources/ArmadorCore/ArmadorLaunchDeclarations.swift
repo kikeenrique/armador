@@ -37,8 +37,8 @@ public enum ArmadorLaunchDeclarations {
         // `xcodebuild -version` through the pinned DEVELOPER_DIR's own binary path.
         "MachineCommand.swift: xcodebuild": ["xcodebuild"],
         // `armador test`'s run, through `--xcodebuild` (`XcodebuildRoute.program`): `xcodebuild` directly,
-        // or `tuist xcodebuild`.
-        "TestCommand+TestLine.swift: launch.program": ["xcodebuild", "tuist"],
+        // or `tuist xcodebuild` (`XcodebuildRoute.teeTestLine`, called by `TestCommand+TestLine.swift`).
+        "XcodebuildRoute+TestLine.swift: launch.program": ["xcodebuild", "tuist"],
         // `armador build`'s build and `run`/`shot`'s, through `--xcodebuild` (`XcodebuildRoute.buildLaunch`):
         // `tuist xcodebuild build` by default, or `xcodebuild build` directly.
         "BuildLaunch+Run.swift: program": ["tuist", "xcodebuild"],
