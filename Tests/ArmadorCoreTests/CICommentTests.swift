@@ -277,7 +277,7 @@ struct CICommentTests {
         #expect(sections.count == 4 && sections.allSatisfy { $0.status != nil })
         #expect(merged.contains(CICommentSection.condensedNote))
         #expect(CICommentSection.condensedNote.contains("`build/TestSummary-<label>.md`"),
-                "the note points at the run summary armador writes, not at a step summary it no longer writes")
+                "the note points at the run summary file, the one copy that is never cut (the step summary can be)")
         for name in ["Tests (iOS)", "Tests (macOS)", "Tests (visionOS)"] {
             #expect(merged.contains("| ❌ | pull-request / \(name) | 1 |"))
         }

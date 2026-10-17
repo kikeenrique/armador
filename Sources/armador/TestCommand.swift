@@ -19,7 +19,7 @@
 //  After the run, on every path — green, red, killed — a second, silent xcsift pass (`-f json`) feeds
 //  the timing line, the near-allowance warning, the run's record (`build/TestRun-<label>.json`, stamped
 //  with the session id — `TestSession`) and the Markdown run summary rendered from it
-//  (`build/TestSummary-<label>.md`). The timing line's test time
+//  (`build/TestSummary-<label>.md`, plus `$GITHUB_STEP_SUMMARY` on GitHub). The timing line's test time
 //  is read from the `.xcresult` first (`XcresultTestSpanPass`), xcsift's `test_time` only as the
 //  fallback. xcsift's `flaky_tests` is checked against the bundle's attempts (`XcresultTestCasesPass`,
 //  TC-104). The summary's counts and Failed table come from that same bundle read (TC-106), xcsift's
@@ -415,8 +415,8 @@ struct TestCommand: AsyncParsableCommand {
     }
 
     /// Reads the bundle's attempts, prints what they say, then builds the run's record and writes it to
-    /// `build/TestRun-<label>.json`, and its Markdown rendering to `build/TestSummary-<label>.md`.
-    /// Best-effort: it cannot change the exit code.
+    /// `build/TestRun-<label>.json`, and its Markdown rendering to `build/TestSummary-<label>.md`, plus
+    /// the GitHub step summary when the runner set one. Best-effort: it cannot change the exit code.
     private func publishSummary(timing: TestLaneTiming,
                                 invocation: TestInvocation,
                                 report: XcsiftTestReport?,
@@ -446,8 +446,13 @@ struct TestCommand: AsyncParsableCommand {
                                      bundle: bundleTestCases,
                                      context: context)
         // The `GITHUB_*` run variables in the record's `ci` are facts about where the run happened, read
-        // and never acted on; no environment variable decides where the summary lands.
-        let destinations = TestRunSummaryDestinations(label: label, buildDir: layout.buildDir)
+        // and never acted on. `GITHUB_STEP_SUMMARY` is the one delivery address among them: GitHub's
+        // runner sets it per step, nobody exports it, and it only adds a copy of the summary to the job's
+        // run page (`TestRunSummaryDestinations`). Read here, so the core type never reads the environment.
+        let stepSummaryPath = ProcessInfo.processInfo.environment[TestRunSummaryDestinations.stepSummaryVariable]
+        let destinations = TestRunSummaryDestinations(label: label,
+                                                      buildDir: layout.buildDir,
+                                                      stepSummaryPath: stepSummaryPath)
         TestRunSummaryPublisher.publish(summary.record, to: destinations)
     }
 

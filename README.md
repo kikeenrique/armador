@@ -59,8 +59,10 @@ shipowner who fits out a ship and sends it off. The package directs Apple's mach
   reads the UI tests' held-press activities into the re-pressed lines;
   `XcsiftTestReport` decodes a second, internal `xcsift -f json` pass over the saved raw log;
   `NearAllowanceCheck` lists passing tests above 70 % of the default per-test allowance, a warning that
-  never changes the exit code; `TestRunSummaryDestinations` resolves `build/TestSummary-<label>.md` and
-  `$GITHUB_STEP_SUMMARY`, and the executable's best-effort `TestRunSummaryPublisher` writes them),
+  never changes the exit code; `TestRunSummaryDestinations` resolves `build/TestSummary-<label>.md`,
+  `build/TestRun-<label>.json` and, when the command layer passes it in, `$GITHUB_STEP_SUMMARY`;
+  `TestRunSummaryWriter` writes them best-effort, appending to the step summary within GitHub's 1 MiB
+  per-step limit (`StepSummarySection`), and the executable's `TestRunSummaryPublisher` prints one line each),
   `SimulatorList` / `AppLocator` (run/shot), `SimulatorEnsurePlan` (find-or-create the worktree's
   device, failing loudly on a present-but-unavailable or duplicate one), `SimulatorHostResetPlan` (the `sim-restart-core`
   sequence — the hand-run reset that no lane calls), `DeveloperDirectory` (the REQUIRED `DEVELOPER_DIR` preamble),

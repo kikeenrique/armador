@@ -20,7 +20,8 @@
 //  opened with (`"\n── retain ──"`) is still a bare blank line in the log.
 //
 //  What never comes through here: output another program reads — JSON, TSV, a single value on stdout,
-//  a child process's own bytes, files (documentation/specs/build-and-commands.md § armador output).
+//  a child process's own bytes, files, the GitHub step summary (documentation/specs/build-and-commands.md
+//  § armador output).
 //
 
 import Foundation
