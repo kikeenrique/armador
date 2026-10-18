@@ -8,8 +8,8 @@
 //  Whether `armador test` builds and tests in one xcodebuild action (the default, `test`), only BUILDS
 //  the test products into an `.xctestproducts` bundle (`build-for-testing -testProductsPath`), or only
 //  RUNS tests out of such a bundle (`test-without-building -testProductsPath`). The two split modes let
-//  one machine build and another test without compiling — the PR lane's build-once macOS job
-//  (`documentation/specs/testing-strategy.md` § The matrix, as wired).
+//  one machine build and another test without compiling. No CI lane uses them today; the PR lane's
+//  macOS job did until 2026-10-18 (`documentation/specs/build-and-commands.md` § Build once, test elsewhere).
 //
 //  `.xctestproducts` is Xcode's "unified test product format" (Xcode 15 release notes; `man xcodebuild`
 //  § -testProductsPath): ONE bundle holding the built test products AND the run specifications, so it is
