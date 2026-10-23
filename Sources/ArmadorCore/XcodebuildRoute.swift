@@ -5,23 +5,13 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  How armador reaches xcodebuild, as an `--xcodebuild <route>` value: `direct` runs `xcodebuild <action> …`
-//  itself; `via-tuist` runs `tuist xcodebuild <action> …`, which runs the same xcodebuild line and then
-//  reports the run to Tuist. Every armador command that wraps xcodebuild in Tuist takes it (owner rule:
-//  each such command supports both): `armador test` (and `snapshot-record`, which forwards it), `build`,
-//  `run`, `shot`, `archive` (and `release-all`, which forwards it).
-//
-//  One enum, per-command defaults: each command keeps the route it took before the option existed, so a
-//  command without `--xcodebuild` runs the same program as before. `armador test` defaults to ``testDefault`` (`direct`); the
-//  build family and archive to ``buildDefault`` / ``archiveDefault`` (`via-tuist`). What each command does
-//  with a route lives beside it: `XcodebuildRoute+Test.swift`, `XcodebuildRoute+Build.swift`,
-//  `XcodebuildRoute+Archive.swift`.
-//
-//  The value is an option, never an environment variable (`specs/testing-strategy.md` § *Tuning flags,
-//  not environment variables*): `--help` lists it and its default.
-//
-
 /// How an xcodebuild line is launched — the two values `--xcodebuild` accepts, verbatim as raw values.
+///
+/// Taken by every armador command that can wrap xcodebuild in Tuist (`test`, `snapshot-record`,
+/// `build`, `run`, `shot`, `archive`, `release-all`), each with its own default (``testDefault``,
+/// ``buildDefault``, ``archiveDefault``); what a command does with a route lives in the
+/// `XcodebuildRoute+<Command>.swift` facets. `specs/build-and-commands.md` § The xcodebuild route:
+/// `--xcodebuild direct|via-tuist`; the decision is ADR-0058.
 ///
 /// A value that is not one of the raw values is refused by ArgumentParser before anything runs, through
 /// `init(rawValue:)` (`XcodebuildRoute+ExpressibleByArgument.swift` in the `armador` target).

@@ -203,7 +203,7 @@ enum MarkdownSpanCheckTests {
             let pass = MarkdownSpanCheck.summary(findings: 0, filesWithFindings: 0, files: 560)
             let fail = MarkdownSpanCheck.summary(findings: 3, filesWithFindings: 2, files: 10)
 
-            // Then: the old script's wording.
+            // Then: the pass line, or the counts and the pointer to the spec that explains each kind.
             #expect(pass == ["Markdown span check passed: 560 file(s)"])
             #expect(fail == [
                 "Markdown span check failed: 3 finding(s) in 2 of 10 file(s).",

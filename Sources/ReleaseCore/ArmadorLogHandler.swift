@@ -5,37 +5,22 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  armador's one swift-log handler. Every status line armador prints goes through it and reads
-//
-//      2026-09-28T12:29:26Z ✓ build OK: ios ExampleApp
-//      2026-09-28T12:29:26Z warning: ⚠︎ results archive: …
-//
-//  — a UTC ISO-8601 timestamp at second precision, then the level word for `warning`, `error` and
-//  `critical` only (info and notice are the ordinary case and carry none), then the message exactly as
-//  it was printed before swift-log. A CI log line is thereby placed in time without the service's own
-//  timestamps, and a warning or error can be grepped for.
-//
-//  A multi-line message gets the prefix on EVERY non-empty line, so an aligned `key: value` block or a
-//  table stays aligned (the prefix is fixed-width); empty lines stay empty, so the blank line a message
-//  opened with (`"\n── retain ──"`) is still a bare blank line in the log.
-//
-//  What never comes through here: output another program reads — JSON, TSV, a single value on stdout,
-//  a child process's own bytes, files, the GitHub step summary (documentation/specs/build-and-commands.md
-//  § armador output).
-//
-
 import Foundation
 import Logging
 
 /// Renders a swift-log event as one timestamped line per message line, on a fixed stream.
+///
+/// The timestamp places a CI log line in time without the service's own, and the level word lets a
+/// warning or error be grepped for. Every non-empty line of a message gets the fixed-width prefix, so
+/// an aligned block stays aligned. Output another program reads never comes through here
+/// (specs/build-and-commands.md § armador output).
 public struct ArmadorLogHandler: LogHandler {
     /// Receives the stream and the rendered text (trailing newline included). Injected by tests.
     public typealias Writer = @Sendable (ArmadorLogStream, String) -> Void
 
     /// The stream every event of this handler goes to.
     public let stream: ArmadorLogStream
-    /// Events below this level are dropped. `.info` by default: `debug`/`trace` exist but no command
-    /// logs at them yet.
+    /// Events below this level are dropped; `.info` by default.
     public var logLevel: Logger.Level
     /// Handler-wide metadata, appended to the message as sorted `key=value` pairs (armador logs none).
     public var metadata: Logger.Metadata = [:]
@@ -68,8 +53,8 @@ public struct ArmadorLogHandler: LogHandler {
             .joined(separator: "\n") + "\n"
     }
 
-    /// `2026-09-28T12:29:26Z` — UTC, second precision. `Date.ISO8601FormatStyle` is swift-foundation's,
-    /// so it exists on Linux too (the measures lane builds armador there).
+    /// UTC ISO-8601 at second precision. `Date.ISO8601FormatStyle` is swift-foundation's, so it exists on
+    /// Linux too.
     public static func timestamp(_ date: Date) -> String {
         date.formatted(Date.ISO8601FormatStyle(timeZone: .gmt))
     }

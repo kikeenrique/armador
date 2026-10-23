@@ -5,16 +5,13 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `.swiftlint.yml` as `swiftlint-config-check` reads it, line by line rather than through a YAML
-//  library: the four top-level rule lists (`analyzer_rules`, `disabled_rules`, `only_rules`,
-//  `opt_in_rules`) with each entry's position, the `custom_rules` ids (the keys indented two spaces
-//  under it), and every structural error found on the way — a list given an inline value, an entry
-//  that is empty or not a string, a top-level line that is not a key, a root that is not a mapping.
-//
-
 import Foundation
 
-/// The rule lists, custom rule ids and structural errors of one SwiftLint configuration.
+/// The rule lists, custom rule ids and structural errors of one SwiftLint configuration, read line by
+/// line rather than through a YAML library.
+///
+/// The structural errors are a list given an inline value, an entry that is empty or not a string, a
+/// top-level line that is not a key, and a root that is not a mapping.
 public struct SwiftLintConfigFile: Sendable {
     /// The top-level keys whose value is a list of rule identifiers.
     public static let ruleListKeys: Set = ["analyzer_rules", "disabled_rules", "only_rules", "opt_in_rules"]

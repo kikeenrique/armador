@@ -5,16 +5,11 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  Each `##` section of `documentation/reference/commands.md` that has a commands-graph diagram opens
-//  with it: the first content line under the heading is exactly
-//  `![<title> — how the commands depend on each other](commands-graph/<slug>.svg)`. The page is
-//  hand-maintained, so `armador commands-graph` does not write that line; it verifies it, and this
-//  is the pure part of the verification. A diagram linked from another section, or a link to a
-//  diagram no group draws, is a problem too, so a renamed section cannot leave a dead image behind.
-//  Fenced code is not read.
-//
-
 /// Whether every section of the commands index shows its own diagram, first, and only its own.
+///
+/// The page is hand-maintained, so `armador commands-graph` verifies its image lines and never
+/// writes them. See `specs/build-and-commands.md` § Style, docs, housekeeping (the commands graph,
+/// *Placement*).
 public struct CommandsDocumentImages: Sendable {
     /// What is wrong, in document order; empty when every section is right.
     public let problems: [CommandsGraphImageProblem]

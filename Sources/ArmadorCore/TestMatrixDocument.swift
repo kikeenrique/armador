@@ -5,16 +5,13 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The generated sections of `documentation/reference/test-matrix.md`, rendered from a
-//  ``TestMatrix``. Each section is owned by its heading (``MarkdownGeneratedSections``); the rest
-//  of the page is hand-written and never touched. The tables print full module names and plain
-//  platform marks (✓ / —) so the page reads without a glossary.
-//
-
 import Foundation
 import ReleaseCore
 
-/// Renders the generated sections of the test-matrix page.
+/// Renders the generated sections of the test-matrix page from a ``TestMatrix``.
+///
+/// Each section is owned by its heading (``MarkdownGeneratedSections``); the rest of the page is
+/// hand-written. Full module names and plain ✓ / — marks keep the page readable without a glossary.
 public struct TestMatrixDocument: Sendable {
     /// The command that writes the sections, as the banner names it.
     public static let command = "mise run test-matrix"

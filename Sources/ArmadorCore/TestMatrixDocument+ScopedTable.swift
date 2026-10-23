@@ -5,16 +5,12 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  § *Tests that don't run on every platform*: one row per test a platform guard scopes — or one per
-//  file when the guard covers every test in it — and one per target whose kind's destinations leave
-//  a platform out. The class and the reason are the guard's own `Platform scope` comment
-//  (``PlatformScope``), so the page cannot drift from the code. A guard that forks code inside a test
-//  body or a helper, or wraps imports only, scopes no test: every platform still runs the tests, so
-//  it is counted under the table, not listed.
-//
-
 import ReleaseCore
 
+/// § *Tests that don't run on every platform*: one row per scoped test (or per file when the guard
+/// covers all of it) and per target whose kind leaves a platform out. The class and reason are the
+/// guard's own `Platform scope` comment (``PlatformScope``), so the page cannot drift from the code. A
+/// guard that scopes no test is counted under the table, not listed.
 extension TestMatrixDocument {
     /// One row of the scoped-tests table, before rendering.
     struct ScopedRow {

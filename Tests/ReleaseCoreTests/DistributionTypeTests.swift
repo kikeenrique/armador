@@ -12,6 +12,7 @@ import Testing
 struct DistributionTypeTests {
     @Test("modern method value per type")
     func methods() {
+        // Given/When/Then: each type maps to Xcode's current ExportOptions method name.
         #expect(DistributionType.appStore.method == "app-store-connect")
         #expect(DistributionType.adHoc.method == "release-testing")
         #expect(DistributionType.development.method == "debugging")
@@ -20,6 +21,7 @@ struct DistributionTypeTests {
 
     @Test("filename tag per type")
     func tags() {
+        // Given/When/Then: each type has its artifact filename tag.
         #expect(DistributionType.appStore.artifactTag == "appstore")
         #expect(DistributionType.adHoc.artifactTag == "adhoc")
         #expect(DistributionType.development.artifactTag == "development")
@@ -28,6 +30,7 @@ struct DistributionTypeTests {
 
     @Test("only app-store is uploadable")
     func uploadable() {
+        // Given/When/Then: only the app-store artifact goes to App Store Connect.
         #expect(DistributionType.appStore.isUploadable)
         #expect(!DistributionType.adHoc.isUploadable)
         #expect(!DistributionType.development.isUploadable)
@@ -36,6 +39,7 @@ struct DistributionTypeTests {
 
     @Test("per-platform support matrix")
     func supports() {
+        // Given/When/Then: ad-hoc is not on macOS, developer-id is macOS only, the rest go everywhere.
         #expect(DistributionType.adHoc.supports(.iOS))
         #expect(DistributionType.adHoc.supports(.visionOS))
         #expect(!DistributionType.adHoc.supports(.macOS))

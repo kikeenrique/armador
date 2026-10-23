@@ -5,10 +5,9 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `armador sim-ensure <platform>` — create this worktree's canonical simulator if it isn't there
-//  yet, and print what it resolved to (TASK-0025). The build/test/run/erase arms already call
-//  ``SimulatorEnsure`` themselves, so this exists for the human case: seeing WHICH device a fresh
-//  worktree will use before a long suite, and provisioning it up front.
+//  `armador sim-ensure` — creates this worktree's simulator if missing and prints what it resolved to.
+//  Every arm already calls `SimulatorEnsure`; this is for a person who wants to see the device, or
+//  provision it, before a long suite.
 //
 
 import ArgumentParser
@@ -27,9 +26,8 @@ struct SimEnsureCommand: AsyncParsableCommand {
     var platform: Platform
 
     func run() async throws {
-        // Devices and runtimes are per-Xcode, so the `simctl` that lists and creates them must be
-        // the pinned Xcode's — otherwise a fresh worktree provisions its device under one Xcode and
-        // the suite then looks for it under another.
+        // Devices and runtimes are per Xcode, so the pinned one lists and creates them; otherwise the
+        // device is provisioned under one Xcode and looked for under another.
         let (_, environment) = try ToolchainEnvironment.resolve()
         let udid = try await SimulatorEnsure.udid(for: platform,
                                                   environment: environment,

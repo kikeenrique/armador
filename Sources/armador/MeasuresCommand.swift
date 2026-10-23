@@ -5,29 +5,17 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `armador measures [--json] [--record]` — measure the codebase and, on request, append a dated row
-//  to `documentation/reference/code-measures.md` (ADR-0022: the logic is in ArmadorCore, this command
-//  is the I/O around it).
-//
-//  Two sources, because neither is sufficient alone. sitrep knows what a TYPE is (structs, classes,
-//  enums, protocols, extensions, SwiftUI views) but walks a directory and counts untracked files too;
-//  git knows what is TRACKED and which target a path belongs to but nothing about Swift syntax. So the
-//  type counts come from `sitrep --format json` (bounded by the repo's `.sitrep.yml` exclusions) and
-//  the production/tests/tooling line split is computed here from `git ls-files '*.swift'` + `wc -l`
-//  semantics. The two file counts are expected to differ slightly; the doc says so.
-//
-//  Reporting degrades, recording does not. A missing sitrep prints a brew hint and `?` cells and still
-//  exits 0 (`DepsOutdatedCommand` precedent: a report is never a gate). With `--record` the same
-//  situation writes NOTHING and exits 2 — a `?`-filled row is not a measurement, and a red run is the
-//  right signal that the runner lost its tooling.
-//
-
 import ArgumentParser
 import ArmadorCore
 import Foundation
 import Logging
 import ReleaseCore
 
+/// `armador measures` — the codebase's measures, optionally appended as a row of `code-measures.md`.
+///
+/// Two sources, because neither suffices: sitrep knows Swift types but walks untracked files too; git
+/// knows what is tracked but no syntax. Reporting degrades to `?` cells; recording refuses, because a
+/// `?`-filled row is not a measurement (specs/build-and-commands.md § Style, docs, housekeeping).
 struct MeasuresCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "measures",
@@ -81,8 +69,7 @@ struct MeasuresCommand: AsyncParsableCommand {
     // MARK: The split — git ls-files + wc -l semantics
 
     private func split(root: URL, skipped: inout [String]) async -> [SwiftFileCategory: CodeSplit] {
-        // `core.quotePath=false` so a non-ASCII path arrives verbatim rather than octal-escaped and
-        // quoted, which would make it unopenable and misclassify it.
+        // `core.quotePath=false`: an octal-escaped, quoted non-ASCII path could not be opened.
         guard let listing = try? await Shell.run("git",
                                                  ["-C", root.path, "-c", "core.quotePath=false", "ls-files", "--", "*.swift"],
                                                  echo: false,
@@ -161,9 +148,8 @@ struct MeasuresCommand: AsyncParsableCommand {
         return value.isEmpty ? nil : value
     }
 
-    /// Today's UTC calendar date. UTC, not local: rows are written by CI on one machine and read
-    /// beside rows written by hand on another, and a date that shifts with the recorder's timezone
-    /// would put them out of order.
+    /// Today's UTC calendar date: rows recorded on different machines must sort the same whatever the
+    /// recorder's time zone.
     private func today() -> String {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withFullDate]

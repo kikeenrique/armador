@@ -5,15 +5,11 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The `armador archive` invocation (ADR-0020 phase 1a): the xcodebuild arguments that archive one platform
-//  into a type-agnostic `.xcarchive`, stamping the build number and marketing version as build settings.
-//  ``XcodebuildRoute/archiveCommand(for:)`` launches them through `tuist xcodebuild archive` (the default)
-//  or `xcodebuild archive` directly. Pure, so the argv is unit-testable without a signed archive.
-//
-
 import Foundation
 
-/// What `armador archive` archives: scheme, destination, workspace, archive path, signing team, versions.
+/// What `armador archive` archives into one type-agnostic `.xcarchive` (ADR-0020, phase 1a): scheme,
+/// destination, workspace, archive path, signing team and the versions stamped as build settings.
+/// ``XcodebuildRoute/archiveCommand(for:)`` picks the program.
 public struct ArchiveInvocation: Sendable {
     public let scheme: String
     public let destination: String

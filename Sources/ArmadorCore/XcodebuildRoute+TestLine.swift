@@ -5,23 +5,16 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `armador test`'s run itself: `<program> … 2>&1 | tee <raw log>`, the one place the test line's output
-//  reaches the console (`tee`'s stdout, which `Shell.pipe` echoes to stderr) and the saved raw log. On the
-//  via-tuist route Tuist's `--verbose` HTTP debug lines are in that stream, presigned storage URLs among
-//  them, so every line goes through ``PresignedURLRedactingFilter`` before `tee` — both copies are
-//  redacted as they stream. The direct route keeps the plain OS pipe it always ran, byte for byte.
-//
-//  Nothing parses this stream live: the xcsift passes read the saved raw log after the run, through
-//  `XcodebuildOutputBoundary`, and see the same bytes the post-run file redaction used to leave there.
-//
-
 import Foundation
 import ReleaseCore
 
+/// `armador test`'s run itself, `<program> … 2>&1 | tee <raw log>` — the one place the test line's
+/// output reaches the console and the saved raw log, so redacting it here redacts both copies as they
+/// stream. Nothing parses this stream live; the xcsift passes read the saved log after the run.
 extension XcodebuildRoute {
     /// The line filter on the test line's stream: ``PresignedURLRedactingFilter`` on the via-tuist route,
-    /// whose output carries Tuist's presigned URLs; none on the direct route, whose output is xcodebuild's
-    /// alone and passes through a plain OS pipe, as before the option existed.
+    /// whose `--verbose` output carries Tuist's presigned storage URLs; none on the direct route, whose
+    /// output is xcodebuild's alone and passes through a plain OS pipe.
     public var testLineFilter: (any ShellLineFilter)? {
         switch self {
         case .direct:

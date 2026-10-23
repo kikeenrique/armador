@@ -5,17 +5,14 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `ShellLineForwarding` (the pure splitter) and the two ways a `ShellLineFilter` is applied:
-//  `Shell.pipe(…lineFilter:)` between two live processes, and `Shell.run(…inputLineFilter:)` over an input
-//  file. The filter here is a test double that admits lines until one reads `STOP` (inclusive) — the shape
-//  of armador's xcodebuild boundary, without ReleaseCore knowing xcodebuild — and a second double that
-//  rewrites a word, the shape of armador's presigned-URL redaction.
-//
-
 import Foundation
 import Testing
 @testable import ReleaseCore
 
+/// `ShellLineForwarding` and the two ways a `ShellLineFilter` is applied: `Shell.pipe(…lineFilter:)`
+/// between two live processes, and `Shell.run(…inputLineFilter:)` over an input file. The doubles take
+/// the shapes of armador's two filters — an xcodebuild-style boundary and a redaction — without
+/// ReleaseCore knowing either.
 @Suite("Shell line filters")
 struct ShellLineFilterTests {
     /// Admits every line up to and including the first `STOP`, then none.
@@ -94,7 +91,7 @@ struct ShellLineFilterTests {
 
     @Test("pipe with a line filter: the consumer reads only the admitted lines, and the rest is printed nowhere")
     func pipeFilters() async throws {
-        // Given / When: a producer printing past STOP, into a consumer that prints what it read.
+        // Given/When: a producer printing past STOP, into a consumer that prints what it read.
         let output = try await Shell.pipe("printf",
                                           ["a\\nSTOP\\nhidden: warning\\n"],
                                           into: "cat",
@@ -108,7 +105,7 @@ struct ShellLineFilterTests {
 
     @Test("pipe with a line filter keeps pipefail: the producer's failure is still reported")
     func pipeFilterKeepsProducerVerdict() async {
-        // Given / When: a producer exiting 2 after the boundary, into a succeeding consumer.
+        // Given/When: a producer exiting 2 after the boundary, into a succeeding consumer.
         let error = await #expect(throws: CommandError.self) {
             try await Shell.pipe("sh",
                                  ["-c", "echo STOP; echo after; exit 2"],
@@ -126,7 +123,7 @@ struct ShellLineFilterTests {
 
     @Test("pipe with a line filter: a producer that cannot launch still ends the consumer's input")
     func pipeFilterMissingProducer() async {
-        // Given / When: a producer that does not exist.
+        // Given/When: a producer that does not exist.
         let error = await #expect(throws: CommandError.self) {
             try await Shell.pipe("armador-no-such-program", [], into: "cat", [], lineFilter: UntilStop(), echo: false)
         }

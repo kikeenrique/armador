@@ -5,13 +5,11 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  Which run records the test report covers: one session's (the current one by default, resolved by
-//  ``TestSession``'s rules, or one named with `--session`) or every record in `build/` (`--all`). A
-//  record left in `build/` by an earlier task carries another session's id and is excluded. Pure.
-//
-
 import Foundation
 
+/// Which run records the test report covers: one session's (``TestSession``'s current one, or
+/// `--session`), or every record in `build/` (`--all`). A record an earlier task left behind carries
+/// another session's id, so a session scope excludes it.
 public enum TestReportScope: Sendable, Equatable {
     /// The records whose `sessionID` is this one.
     case session(String)

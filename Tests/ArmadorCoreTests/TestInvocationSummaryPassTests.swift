@@ -9,7 +9,9 @@ import ArmadorCore
 import Foundation
 import Testing
 
-/// The second, internal xcsift pass (TC-75) and the near-allowance check the invocation derives.
+/// The second, internal xcsift pass and the near-allowance check the invocation derives
+/// (`specs/build-and-commands.md` § After every run: the timing line, the near-allowance warning, the run
+/// summary).
 @Suite("TestInvocation summary pass")
 struct TestInvocationSummaryPassTests {
     private func invocation(defaultAllowance: Double = TestInvocation.defaultAllowanceSeconds,
@@ -26,7 +28,7 @@ struct TestInvocationSummaryPassTests {
 
     @Test("The summary pass is JSON at the lower of the slow and near-allowance thresholds")
     func lowerThresholdWins() {
-        // Given / When: the defaults (1 s slow, 84 s near) and a slow threshold raised past 84 s.
+        // Given/When: the defaults (1 s slow, 84 s near) and a slow threshold raised past 84 s.
         let defaults = invocation().xcsiftSummaryArguments
         let raised = invocation(slowThreshold: 200).xcsiftSummaryArguments
 
@@ -37,7 +39,7 @@ struct TestInvocationSummaryPassTests {
 
     @Test("With the slow listing and the allowance both off, the pass carries no threshold")
     func bothOff() {
-        // Given / When: `--slow-threshold 0 --default-allowance 0`.
+        // Given/When: `--slow-threshold 0 --default-allowance 0`.
         let arguments = invocation(defaultAllowance: 0, slowThreshold: 0).xcsiftSummaryArguments
 
         // Then: a plain JSON pass.
@@ -46,7 +48,7 @@ struct TestInvocationSummaryPassTests {
 
     @Test("The user-facing TOON pass is unchanged by the summary pass")
     func toonPassUnchanged() {
-        // Given / When: the default invocation.
+        // Given/When: the default invocation.
         let arguments = invocation().xcsiftArguments
 
         // Then: `--slow-threshold` keeps its meaning on the pass the lane log shows.
@@ -55,7 +57,7 @@ struct TestInvocationSummaryPassTests {
 
     @Test("The near-allowance check follows --default-allowance")
     func nearAllowanceFollowsAllowance() {
-        // Given / When / Then: the default 120 s gives 84 s; a moved 200 s gives 140 s; 0 is off.
+        // Given/When/Then: the default 120 s gives 84 s; a moved 200 s gives 140 s; 0 is off.
         #expect(invocation().nearAllowanceCheck.threshold == 84)
         #expect(invocation(defaultAllowance: 200).nearAllowanceCheck.threshold == 140)
         #expect(invocation(defaultAllowance: 0).nearAllowanceCheck.threshold == nil)

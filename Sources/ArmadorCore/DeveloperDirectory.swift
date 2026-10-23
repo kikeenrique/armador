@@ -5,39 +5,21 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  WHICH Xcode armador runs under. There is exactly ONE answer and armador does not choose it:
-//  `DEVELOPER_DIR`, derived by `mise.toml` `[env]` from the branch's `XCODE_VERSION` pin, is
-//  REQUIRED. Unset is an error, not a fallback.
-//
-//  Two shapes were rejected on the way here (2026-09-19), both for the same reason — they left the
-//  Xcode UNDETERMINED:
-//
-//  * `xcode-select -p`. A machine-wide global, shared by every checkout, every agent session and
-//    every workflow on the host. A lane that reads it cannot say which of the host's Xcodes it got,
-//    and two branches on one machine cannot pin different ones. There is no `xcode-select` shell-out
-//    anywhere in armador any more.
-//  * A per-command `--developer-dir` option. Explicit, but per INVOCATION: the same lane could be
-//    run two ways, a task shim could forget to forward it, and the version would exist in as many
-//    places as there were call sites. There is no such option any more either.
-//
-//  The branch pins every version in one place — `mise.toml` `[env]`, next to `SIM_OS_VERSION` and
-//  the device types — and everything else DERIVES from that pin. armador is downstream of it, like
-//  every task: it reads the value, reports it, and passes it on. `armador machine`, which both CI
-//  services run first in every lane, is where the pin is CHECKED against the Xcode that actually
-//  answers (``ToolchainPinCheck``).
-//
-//  Pure: the environment and a file-exists probe come in, the decision comes out.
-//
-
 import Foundation
 
 /// The Xcode developer directory this run is pinned to, and the version pin it was derived from.
+///
+/// armador chooses no Xcode: `DEVELOPER_DIR`, which `armador xcode-pin` derives from the branch's
+/// `XCODE_VERSION` pin into `.env.local`, is required, and unset is an error rather than a fallback
+/// to `xcode-select`. `armador machine` checks the pin against the Xcode that answers
+/// (``ToolchainPinCheck``). See `specs/build-and-commands.md` § The Xcode pin: `xcode-pin` and
+/// `xcode-locate`; why there is no fallback: ADR-0060.
 public struct DeveloperDirectory: Sendable, Equatable {
-    /// The variable every Apple toolchain process reads, derived in `mise.toml` `[env]`.
+    /// The variable every Apple toolchain process reads.
     public static let variableName = "DEVELOPER_DIR"
 
-    /// The version pin `DEVELOPER_DIR` is derived FROM, carried alongside so a log line can name the
-    /// pin rather than only a path.
+    /// The version pin `DEVELOPER_DIR` is derived from, carried so a log line can name the pin
+    /// rather than only a path.
     public static let versionVariableName = "XCODE_VERSION"
 
     /// What a `.app` bundle path gains to become a developer directory.
@@ -49,8 +31,8 @@ public struct DeveloperDirectory: Sendable, Equatable {
     /// Absolute path, e.g. `/Applications/Xcode-26.6.app/Contents/Developer`.
     public let path: String
 
-    /// `XCODE_VERSION` from the same `[env]` block, or `nil` when the environment carries a
-    /// `DEVELOPER_DIR` without one (possible outside `mise run`, and reported as such).
+    /// `XCODE_VERSION`, or `nil` when the environment carries a `DEVELOPER_DIR` without one
+    /// (possible outside `mise run`).
     public let xcodeVersion: String?
 
     /// How a command names this Xcode in a log line: the pin when there is one, else the bare path.
@@ -61,10 +43,8 @@ public struct DeveloperDirectory: Sendable, Equatable {
         return "Xcode \(xcodeVersion) (\(Self.versionVariableName) pin) — \(path)"
     }
 
-    /// The variables to hand a child process EXPLICITLY.
-    ///
-    /// A child already inherits armador's whole environment, so this is belt and braces: a future
-    /// call site that builds a child environment from scratch cannot drop the Xcode.
+    /// The variables to hand a child process explicitly, so a call site that builds a child
+    /// environment from scratch cannot drop the Xcode.
     public var environmentOverride: [String: String] {
         var variables = [Self.variableName: path]
         if let xcodeVersion {
@@ -81,10 +61,8 @@ public struct DeveloperDirectory: Sendable, Equatable {
     /// Normalise a raw value: whitespace and newlines trimmed, trailing slashes dropped, and a
     /// `…/Xcode.app` BUNDLE path given the `Contents/Developer` it is missing.
     ///
-    /// > Important: a leading `~` is **not** expanded. The locator behind `[env]`
-    /// > (``XcodeInstallations``, run as `armador xcode-locate`) emits an absolute
-    /// > path, so a `~` here came from something hand-set; it is passed through unchanged so the
-    /// > error names the literal value that failed rather than a guess about what it meant.
+    /// > Important: A leading `~` is not expanded. `armador xcode-pin` writes an absolute path, so a
+    /// > `~` was set by hand, and the error names that literal value rather than a guess.
     ///
     /// - Returns: the normalised path, or `nil` when the value is empty or whitespace only — which
     ///   is what makes an empty `DEVELOPER_DIR` an error rather than "the root directory".
@@ -101,13 +79,12 @@ public struct DeveloperDirectory: Sendable, Equatable {
         return path
     }
 
-    /// The Xcode this run is pinned to. REQUIRED — there is no fallback.
+    /// The Xcode this run is pinned to; there is no fallback.
     ///
     /// - Parameters:
-    ///   - environment: the process environment, which under `mise run` / `mise exec` carries the
-    ///     derived `DEVELOPER_DIR` and the `XCODE_VERSION` it came from.
-    ///   - fileExists: probe for a path, injected so either Xcode generation can be described on any
-    ///     machine.
+    ///   - environment: the process environment, which under `mise run` / `mise exec` carries
+    ///     `DEVELOPER_DIR` and `XCODE_VERSION`.
+    ///   - fileExists: probe for a path, injected so tests can describe any machine.
     /// - Throws: ``DeveloperDirectoryError/notSet`` when the variable is missing or empty, and
     ///   ``DeveloperDirectoryError/notADeveloperDirectory(path:probedPath:)`` when it names something
     ///   that is not a toolchain.

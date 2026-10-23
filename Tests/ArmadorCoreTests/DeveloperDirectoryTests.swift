@@ -48,8 +48,8 @@ struct DeveloperDirectoryTests {
     @Test("an UNSET DEVELOPER_DIR is an error naming the pin it should have come from")
     func unsetIsAnError() {
         // Given: an environment with no DEVELOPER_DIR — armador run outside `mise`.
-        // When/Then: it refuses, and the message says where the value comes from. There is no
-        // `xcode-select` fallback to mention, because there is none anywhere in armador.
+        // When/Then: it refuses, and the message says where the value comes from and offers no
+        // `xcode-select` fallback, because armador has none.
         let error = #expect(throws: DeveloperDirectoryError.self) {
             try DeveloperDirectory.required(environment: [:],
                                             fileExists: Self.probe(validDirectories: []))

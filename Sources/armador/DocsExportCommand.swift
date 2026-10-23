@@ -5,11 +5,8 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `armador docs-export [/base-path]` — turn the merged DocC archive into a static site under
-//  `documentation/docc/site`, hosted under the base path (`/` by default). The argv is ArmadorCore
-//  (``DocsExportInvocation``); this command moves to the repo root, resolves the pinned Xcode,
-//  replaces the site and runs docc. docc's output is not shown unless it fails, and a failure exits
-//  with docc's code. The mise task depends on `docs`, which rebuilds the archive first.
+//  `armador docs-export` — the merged DocC archive as a static site under `documentation/docc/site`;
+//  the argv is ArmadorCore's `DocsExportInvocation` (specs/docc-documentation.md).
 //
 
 import ArgumentParser

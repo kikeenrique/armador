@@ -5,12 +5,9 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The run's build mode — build and test, build-for-testing, or test-without-building (`TestBuildMode`;
-//  the CI use is `documentation/specs/testing-strategy.md` § The matrix, as wired) — and the invocation
-//  built in it: resolving the mode from the three split-mode options, readying the `.xctestproducts`
-//  path, assembling the `TestInvocation`, and the closing line. Split out of `TestCommand.swift`
-//  (SwiftLint's body limits); the members are internal rather than private only because they live in
-//  this file.
+//  The run's build mode (`TestBuildMode`) and the `TestInvocation` built in it
+//  (specs/build-and-commands.md § Build once, test elsewhere). Internal rather than private only because
+//  they live in their own file.
 //
 
 import ArgumentParser
@@ -34,9 +31,8 @@ extension TestCommand {
     }
 
     /// Readies the `.xctestproducts` path of a split run before xcodebuild starts. Build-for-testing
-    /// replaces a bundle left by an earlier run (this run's output, like the result bundle, so a stale
-    /// bundle can never be shipped as this run's); test-without-building fails at once, naming the
-    /// path, when there is no bundle to read.
+    /// removes an earlier bundle, so a stale one is never shipped as this run's; test-without-building
+    /// fails at once, naming the path, when there is no bundle to read.
     func prepareTestProducts(for mode: TestBuildMode) throws {
         switch mode {
         case .buildAndTest:
@@ -52,8 +48,8 @@ extension TestCommand {
         }
     }
 
-    /// `destination` is already UDID-based for a simulator (TC-70), resolved by `SimulatorEnsure`
-    /// in ``run()`` so the device is known to exist before xcodebuild is asked to address it.
+    /// The run's `TestInvocation`; `destination` is the UDID-based one `SimulatorEnsure` resolved, so
+    /// the device exists before xcodebuild addresses it.
     func makeInvocation(layout: ReleaseLayout,
                         destination: String,
                         parallel: Bool,
@@ -69,8 +65,7 @@ extension TestCommand {
             defaultAllowance: defaultAllowance ?? TestInvocation.defaultAllowanceSeconds,
             maximumAllowance: maxAllowance ?? TestInvocation.maximumAllowanceSeconds,
             slowThreshold: slowThreshold,
-            // Verbatim, in the order they were typed: this command adds no `-only-testing:` and no
-            // `-skip-testing:` of its own, because it knows of no suite to add one for.
+            // Verbatim and in order: armador adds no selector of its own, knowing no suite.
             extraArguments: xcodebuildArguments,
             explicitOptions: explicitOptions,
             mode: resolvedBuildMode(root: layout.root)

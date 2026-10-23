@@ -20,7 +20,7 @@ struct TCCAccessStatementsTests {
 
     @Test("the column list is GitHub's 17, in its order")
     func columns() {
-        // Given / When / Then: 17 names, first service, last last_reminded.
+        // Given/When/Then: 17 names, first service, last last_reminded.
         #expect(TCCAccessStatements.columns.count == 17)
         #expect(TCCAccessStatements.columns.first == "service")
         #expect(TCCAccessStatements.columns.last == "last_reminded")
@@ -28,7 +28,7 @@ struct TCCAccessStatementsTests {
 
     @Test("the microphone row is GitHub's SimulatorTrampoline row, replaced by key")
     func microphoneRow() {
-        // Given / When: the statement at a fixed time.
+        // Given/When: the statement at a fixed time.
         let statement = TCCAccessStatements.microphoneGrant(now: Self.now)
 
         // Then: every column named, GitHub's values, the time in both stamps.

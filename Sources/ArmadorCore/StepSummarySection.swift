@@ -5,19 +5,16 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The text one `armador test` run appends to GitHub's step summary, kept under GitHub's limit: "each
-//  step is restricted to a maximum size of 1MiB", and over it "the upload for the step will fail and an
-//  error annotation will be created" (GitHub Docs, *Workflow commands* § Adding a job summary). The
-//  limit is the STEP's, and one step can hold several runs' sections, so the room left is the limit
-//  minus what the file already holds.
-//
-//  A summary that does not fit is cut at a line boundary and closed by a notice naming the `build/`
-//  file that holds it whole. When not even the notice fits, there is no section (`nil`): nothing is
-//  appended and the caller reports it. Pure; byte counts are UTF-8, as GitHub measures the file.
-//
-
 import Foundation
 
+/// The text one `armador test` run appends to GitHub's step summary, kept under GitHub's per-step
+/// limit, over which the step's summary upload fails (GitHub Docs, *Workflow commands* § Adding a job
+/// summary).
+///
+/// The limit is the step's and one step can hold several runs' sections, so the room is the limit
+/// minus what the file already holds. A summary that does not fit is cut at a line and closed by a
+/// notice naming the `build/` file; when not even the notice fits, there is no section. Byte counts are
+/// UTF-8, as GitHub measures the file.
 public struct StepSummarySection: Sendable, Equatable {
     /// GitHub's per-step job-summary limit, 1 MiB.
     public static let byteLimit = 1_048_576

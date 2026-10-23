@@ -9,11 +9,8 @@
 //  `.ipa`/`.pkg` never has to be fully resident in memory.
 //
 
-// CryptoKit is Apple-only. `armador measures` has to build on Linux (the measures CI lane runs in a
-// Swift container — .github/workflows/measures.yml), and ReleaseCore is linked by the one executable,
-// so this file compiles there too. swift-crypto's `Crypto` module exposes the identical `SHA256` API
-// and is a Linux-only package dependency (Package.swift), so macOS builds are byte-identical and pay
-// nothing. The retention path that calls this is macOS-bound in practice; only the compile must work.
+// CryptoKit is Apple-only and armador must compile on Linux for the measures lane: there, swift-crypto's
+// `Crypto` (a Linux-only dependency in Package.swift) gives the identical `SHA256` API.
 #if canImport(CryptoKit)
     import CryptoKit
 #else

@@ -12,7 +12,7 @@ import ReleaseCore
 /// NAME to target, the device TYPE (model) to create it from, and the pinned runtime it lives on.
 public struct SimulatorTarget: Equatable, Sendable {
     /// `SIM_DEVICE_IOS` / `SIM_DEVICE_VISIONOS` — the worktree-suffixed name, e.g.
-    /// `iPhone 17 Pro (exampleapp-1-first)`.
+    /// `iPhone 17 Pro (<checkout dir>)`.
     public let device: String
     /// `SIM_DEVICE_TYPE_IOS` / `SIM_DEVICE_TYPE_VISIONOS` — the model, e.g. `iPhone 17 Pro`. What the
     /// snapshot corpus is pinned to, and what `simctl create` needs.

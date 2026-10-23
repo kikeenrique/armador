@@ -5,17 +5,14 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  Structured parse of `simctl list devices [available]` (TC-80): each device line becomes a
-//  ``SimulatorDevice`` whose name is taken VERBATIM from before the UDID group, so name matching is
-//  string equality — never the old `contains("<name> (")`, which also matched Xcode's parallel-test
-//  clones (`Clone 1 of <name>`) and CoreSimulator's `<name> (clone)`. Text, not `simctl list -j`: the
-//  JSON keys devices by runtime IDENTIFIER (`…SimRuntime.xrOS-26-5`), which is not derivable from the
-//  `[env]` heading + version, while the text sections are exactly `-- <heading> <version> --`.
-//
-
 import Foundation
 import ReleaseCore
 
+/// The structured parse of `simctl list devices [available]` into ``SimulatorDevice`` values.
+///
+/// The text form, not `simctl list -j`: the JSON keys devices by runtime identifier
+/// (`…SimRuntime.xrOS-26-5`), which the `[env]` heading and version do not give, while the text
+/// sections are exactly `-- <heading> <version> --`.
 public extension SimulatorList {
     /// Every device in the `-- <heading> <osVersion> --` section of `simctl list devices` output
     /// (filtered or not), in listed order.
@@ -37,7 +34,6 @@ public extension SimulatorList {
     }
 
     /// One device line → ``SimulatorDevice``, or nil for anything that isn't one (headers, blanks).
-    /// Internal to the split, exposed for the parse tests.
     static func device(fromLine line: String, runtime: String) -> SimulatorDevice? {
         let udidGroup = " \\([0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}\\)"
         guard let range = line.range(of: udidGroup, options: .regularExpression) else {

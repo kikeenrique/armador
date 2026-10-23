@@ -9,9 +9,9 @@ import Foundation
 import ReleaseCore
 import Testing
 
-/// `Shell.run`'s bound (TC-75, TC-114): SIGTERM to the launched process at the deadline, SIGKILL 5 s
-/// later, and a `CommandError` whose `timedOutAfter` says the bound stopped it — kept unchanged by the
-/// move to swift-subprocess (TC-155).
+/// `Shell.run`'s bound: SIGTERM to the launched process at the deadline, SIGKILL 5 s later, and a
+/// `CommandError` whose `timedOutAfter` says the bound stopped it (specs/build-and-commands.md
+/// § armador's `Shell`).
 @Suite("Shell.run timeout")
 struct ShellRunTimeoutTests {
     @Test("A command still running at the deadline is terminated and throws, well before it would finish")
@@ -39,8 +39,8 @@ struct ShellRunTimeoutTests {
             try await Shell.run("false", [], echo: false, stream: false, timeout: 10)
         }
 
-        // Then: only the stopped one carries the bound — and SIGTERM's number as its status, as
-        // `Process.terminationStatus` reported it — so a caller can report a hang as a hang (TC-114).
+        // Then: only the stopped one carries the bound, with SIGTERM's number as its status, so a
+        // caller can report a hang as a hang.
         #expect(stopped?.timedOutAfter == 0.5)
         #expect(stopped?.exitCode == SIGTERM)
         #expect(stopped?.description.contains("stopped after") == true)
@@ -67,7 +67,7 @@ struct ShellRunTimeoutTests {
 
     @Test("Output printed before the deadline is kept in the timeout's error")
     func timeoutKeepsOutput() async {
-        // Given / When: a command that prints, then hangs past its bound.
+        // Given/When: a command that prints, then hangs past its bound.
         let error = await #expect(throws: CommandError.self) {
             try await Shell.run("sh", ["-c", "echo before; sleep 30"], echo: false, stream: false, timeout: 1)
         }
@@ -78,7 +78,7 @@ struct ShellRunTimeoutTests {
 
     @Test("A command that finishes inside the bound returns its output as usual")
     func fastCommandSucceeds() async throws {
-        // Given / When: a quick command with a generous bound.
+        // Given/When: a quick command with a generous bound.
         let output = try await Shell.run("echo", ["bounded"], echo: false, stream: false, timeout: 10)
 
         // Then: the output is captured exactly as without a timeout.

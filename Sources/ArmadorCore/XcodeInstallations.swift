@@ -5,55 +5,16 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  WHERE the pinned Xcode is. `mise.toml` `[env]` pins `XCODE_VERSION` and DERIVES `DEVELOPER_DIR`
-//  from it by calling `armador xcode-locate <version>`; this is what that command runs.
-//
-//  It exists because Apple ships no command that finds an Xcode BY VERSION. `xcode-select -p` and
-//  `xcrun` only report the machine-wide SELECTED Xcode — a global shared by every checkout, agent
-//  session and workflow on the box, which is exactly the thing the branch pin replaced. `mdfind`
-//  answers only while Spotlight has indexed /Applications, and returns nothing on a CI image that
-//  never finished indexing. `system_profiler SPDeveloperToolsDataType` costs seconds per call.
-//  `xcodes` is a third-party install this repo would then have to pin and provision. So the lookup is
-//  a directory walk, and it lives here, in the tool the repo already installs.
-//
-//  It has to be CHEAP, because `[env]` renders on EVERY `mise` invocation — every `mise run`, every
-//  `mise exec`, every shim. The `Contents/Developer/usr/bin/xcodebuild` probe below is what makes it
-//  so: only an Xcode bundle carries that file, so the Info.plist read happens for the two or three
-//  Xcodes on the host and for nothing else in /Applications. The probe is a STRUCTURE check, never a
-//  guess from the bundle NAME: the hosted-image convention `Xcode_26.6.app` does not hold on a
-//  self-hosted Mac or under Xcodes.app.
-//
-//  Zero matches and several matches are BOTH errors. Ambiguity is refused, never resolved: picking one
-//  silently is how a lane starts rendering snapshot references from an Xcode nobody chose.
-//
-//  "Several" counts BUNDLES, not NAMES. GitHub's hosted images list one Xcode under several
-//  `/Applications` entries (`Xcode_27.0.0.app` beside `Xcode_27.0.app`, `Xcode_27.app` and
-//  `Xcode.app` aliases — symbolic links to one directory). The listing does not resolve links and the
-//  probe and plist read follow them, so every alias qualifies with the same version. Each candidate is
-//  therefore CANONICALISED — every symbolic link in its path resolved — before the duplicate check,
-//  so aliases of one bundle collapse to one match, and the path written is that resolved real path,
-//  never whichever alias the listing happened to reach first. Two REAL copies reporting the same
-//  version are still two bundles, and still refused.
-//
-//  THE FIRST-RENDER WRINKLE. `mise install` renders `[env]` BEFORE its `postinstall` hook builds this
-//  binary, so on a fresh checkout or a cold CI VM the very first render has no `armador` to call. The
-//  `[env]` template guards on the binary being executable and renders `DEVELOPER_DIR` EMPTY for that
-//  one command, silently; the hook's own `swift build` then runs under the machine's default
-//  toolchain, which is acceptable because it builds a plain SwiftPM package with no Xcode-version
-//  dependency. The empty value cannot leak into a build or a test: ``DeveloperDirectory/required(environment:fileExists:)``
-//  treats unset AND empty alike as ``DeveloperDirectoryError/notSet``, so every armador command that
-//  spawns a toolchain child refuses to run rather than picking an Xcode. Every later render — the
-//  binary now exists — resolves the pin for real, and a pin naming an absent or ambiguous Xcode fails
-//  the render loudly with the messages below.
-//
-//  Pure: the roots, a bundle lister, an Info.plist reader and a link resolver come in, the decision
-//  comes out.
-//
-
 import Foundation
 
 /// Find the installed Xcode whose `CFBundleShortVersionString` is EXACTLY a requested version, and
-/// report its developer directory.
+/// report its developer directory — what `armador xcode-locate` and `armador xcode-pin` run.
+///
+/// A directory walk, because Apple ships no command that finds an Xcode by version. A match is a
+/// distinct bundle after symbolic links are resolved, so a hosted image's aliases of one Xcode are one
+/// match; zero matches and two real bundles are both errors, because picking one silently runs a lane on
+/// an Xcode nobody chose. Pure: the lister, plist reader and link resolver are injected.
+/// `specs/build-and-commands.md` § The Xcode pin: `xcode-pin` and `xcode-locate`.
 public enum XcodeInstallations {
     /// What `Contents/Info.plist` says about a candidate bundle.
     public struct BundleInfo: Sendable, Equatable {
@@ -136,7 +97,7 @@ public enum XcodeInstallations {
         return "\(only)/\(DeveloperDirectory.bundleSuffix)"
     }
 
-    /// Search the real file system, with the cheap structural filter described in the header.
+    /// Search the real file system, reading `Info.plist` only for bundles that carry `xcodebuild`.
     public static func developerDirectory(version: String,
                                           home: String = NSHomeDirectory()) throws -> String {
         try developerDirectory(version: version,
@@ -163,8 +124,8 @@ public enum XcodeInstallations {
             .map { "\(root)/\($0)" }
     }
 
-    /// Read a bundle's identifier + short version — but only after the `xcodebuild` probe says it is
-    /// an Xcode at all, which is what keeps this cheap enough to run on every `mise` invocation.
+    /// Read a bundle's identifier + short version — only after the `xcodebuild` probe says it is an
+    /// Xcode, a structural check rather than a guess from the bundle's name.
     public static func bundleInfo(ofBundle bundle: String) -> BundleInfo? {
         let probe = "\(bundle)/\(DeveloperDirectory.bundleSuffix)/\(DeveloperDirectory.probeRelativePath)"
         guard FileManager.default.isExecutableFile(atPath: probe) else {

@@ -5,13 +5,10 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `armador docs-serve`: the merged archive served on `localhost:$PORT` (8000 when `PORT` is unset or
-//  empty) by a small Python HTTP server, until Ctrl+C. DocC's renderer is a single-page app, so the
-//  server answers `/` with a redirect to `/documentation` and every path with no file behind it with
-//  the archive's `index.html`, and tells the browser to cache nothing. It logs no request.
-//
-
 /// The `docs-serve` server and its lines.
+///
+/// DocC's renderer is a single-page app, so the server redirects `/` to `/documentation` and answers
+/// every path with no file behind it with the archive's `index.html`.
 public enum DocsServeInvocation {
     /// The port served when `PORT` is unset or empty.
     public static let defaultPort = "8000"

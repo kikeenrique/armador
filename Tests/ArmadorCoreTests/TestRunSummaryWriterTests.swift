@@ -53,7 +53,7 @@ struct TestRunSummaryWriterTests {
         // When: the summary is written.
         let outcomes = TestRunSummaryWriter.write(markdown: first, to: destinations)
 
-        // Then: both copies hold the same Markdown, and the step line is the restored `▶ summary:` line.
+        // Then: both copies hold the same Markdown, and the step line is the `▶ summary:` line.
         #expect(try contents(destinations.file) == first)
         #expect(try contents(step) == first)
         let stepOutcome = try #require(outcomes.last)

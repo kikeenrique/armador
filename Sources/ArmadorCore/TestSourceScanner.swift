@@ -5,15 +5,13 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The line-by-line state machine behind ``TestSourceScan``: a stack of open `#if` groups, each
-//  remembering the platforms its parent admits, the ones its branches have already taken, and what
-//  it has seen inside — declarations, other code, imports.
-//
-
 import Foundation
 import ReleaseCore
 
 /// Reads one test source's lines into declarations, guards and problems (``TestSourceScan``).
+///
+/// A stack of open `#if` groups, each remembering the platforms its parent admits, the ones its
+/// branches have taken, and what it has seen inside.
 struct TestSourceScanner {
     /// An open `#if` group.
     struct Frame {

@@ -5,14 +5,10 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The fixed set of state tags an OPEN roadmap item carries, in display order. The tag sits in
-//  backticks right after the checkbox (`- [ ] `ready` **…**`); the rule's one home is
-//  `documentation/ways-of-working.md` § Roadmap item states.
-//
-
 import Foundation
 
-/// What an open roadmap item waits on, spelled as the tag a board writes after its checkbox.
+/// What an open roadmap item waits on, spelled as the tag a board writes in backticks after its
+/// checkbox. The rule is `documentation/ways-of-working.md` § Roadmap item states.
 ///
 /// `allCases` is the display order: the board rows and `armador roadmap --open` list states in it.
 public enum RoadmapItemState: String, CaseIterable, Sendable {

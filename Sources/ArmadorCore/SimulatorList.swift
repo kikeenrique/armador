@@ -5,23 +5,15 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  Device resolution for the run/shot tasks (from mise/lib/sim-version.sh `sim_udid_for`): the UDID of
-//  a named device on the PINNED `SIM_OS_VERSION` runtime — so installs land on the pinned runtime, not
-//  whichever same-named device is booted on a newer one (e.g. the 27.0 Apple Vision Pro). `simctl list
-//  devices` groups output under `-- <platform> <version> --` headers (a runtime-identifier filter
-//  argument does not work), so the parse scopes to that section. Device names and the runtime version
-//  stay the mise `[env]` single source of truth (SIM_DEVICE_IOS / SIM_DEVICE_VISIONOS /
-//  SIM_OS_VERSION). Parsing is pure and unit-testable.
-//
-//  Also resolves what CREATING that device needs (TASK-0025 — the per-worktree device name means the
-//  device may simply not exist yet): the `simctl` device-type and runtime IDENTIFIERS behind the
-//  human names in `[env]`. `SimulatorTarget` is the one place the four `[env]` reads (name, model,
-//  section heading, runtime version) are gathered, so the erase / boot / ensure arms can't drift.
-//
-
 import Foundation
 import ReleaseCore
 
+/// Pure parsing of `simctl list` output: the UDID of a named device on the pinned `SIM_OS_VERSION`
+/// runtime, and the device-type and runtime identifiers that creating it needs.
+///
+/// Scoped to the runtime's `-- <platform> <version> --` section, so an install never lands on a
+/// same-named device of another runtime (`simctl` takes no runtime filter). The `[env]` reads are
+/// gathered once in ``SimulatorTarget``, so the erase, boot and ensure arms cannot drift.
 public enum SimulatorList {
     /// The mise `[env]` variable holding a platform's canonical simulator device name (nil for macOS —
     /// no simulator).
@@ -51,7 +43,7 @@ public enum SimulatorList {
     /// The UDID of the device named EXACTLY `device` in the `-- <heading> <osVersion> --` section of
     /// `simctl list devices available` output, or nil if that device/runtime pair doesn't exist.
     ///
-    /// Exact, not `contains` (TC-80): `Clone 1 of <name>` and `<name> (clone)` are other devices. When
+    /// Exact, not `contains`: `Clone 1 of <name>` and `<name> (clone)` are other devices. When
     /// several devices share the name this returns the first — ``SimulatorEnsurePlan`` is what refuses
     /// that ambiguity; this lookup only answers "which UDID is listed under that name".
     public static func udid(ofDevice device: String,
@@ -122,9 +114,8 @@ public enum SimulatorList {
     }
 
     /// The `SimRuntime` identifier for `heading` + `osVersion`, from `simctl list runtimes available`
-    /// output (`visionOS 26.5 (26.5 - 23O470) - com.apple.…SimRuntime.xrOS-26-5`). Note the identifier
-    /// is NOT derivable from the heading — visionOS runtimes are still `xrOS-*` — which is why this
-    /// reads it off the list instead of composing it.
+    /// output (`visionOS 26.5 (26.5 - 23O470) - com.apple.…SimRuntime.xrOS-26-5`). Read off the list,
+    /// not composed, because it does not follow the heading: visionOS runtimes are `xrOS-*`.
     public static func runtimeIdentifier(heading: String,
                                          osVersion: String,
                                          inRuntimesOutput output: String) -> String? {

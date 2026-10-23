@@ -5,23 +5,14 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `armador swiftlint-config-check [config]` — verify the SwiftLint configuration (default
-//  `.swiftlint.yml`) without linting any source: it is structurally valid, names no rule SwiftLint does
-//  not know, makes SwiftLint emit no config warning, enables every opt-in rule it lists, and its
-//  `custom_rules` keys match `code-style-check`'s `--only-rule` lines. The checks are ArmadorCore
-//  (`SwiftLintConfigFile`, `SwiftLintRuleTable`, `SwiftLintConfigCheck`); this command moves to the
-//  repo root, runs `swiftlint rules` twice and prints.
-//
-//  The list of every known rule is read in an empty temporary directory, so no configuration there
-//  colours it. A failure prints, raw on stderr, `SwiftLint config check failed for <path>:` and one
-//  `- <error>` line per problem, and exits 1; a pass prints two timestamped status lines.
-//
-
 import ArgumentParser
 import ArmadorCore
 import Foundation
 import ReleaseCore
 
+/// `armador swiftlint-config-check` — the I/O around ArmadorCore's `SwiftLintConfigCheck`, which
+/// verifies the SwiftLint config without linting a source (specs/build-and-commands.md § Style, docs,
+/// housekeeping).
 struct SwiftLintConfigCheckCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "swiftlint-config-check",
@@ -31,8 +22,8 @@ struct SwiftLintConfigCheckCommand: AsyncParsableCommand {
     @Argument(help: "The configuration file, relative to the repo root.")
     var config: String = ".swiftlint.yml"
 
-    /// Every rule SwiftLint knows, from `swiftlint rules` run in an empty temporary directory; the
-    /// working directory is restored afterwards.
+    /// Every rule SwiftLint knows, from `swiftlint rules` run in an empty temporary directory so no
+    /// configuration colours it; the working directory is restored afterwards.
     private static func knownRules() async throws -> [String] {
         let fileManager = FileManager.default
         let directory = fileManager.temporaryDirectory

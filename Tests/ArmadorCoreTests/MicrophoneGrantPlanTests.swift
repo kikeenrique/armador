@@ -31,7 +31,7 @@ struct MicrophoneGrantPlanTests {
 
     @Test("the read statement selects auth_value for exactly that service and client")
     func readStatementKey() {
-        // Given / When: the read statement.
+        // Given/When: the read statement.
         let statement = MicrophoneGrantPlan.readStatement
 
         // Then: it filters on service, client and client type.
@@ -56,7 +56,7 @@ struct MicrophoneGrantPlanTests {
 
     @Test("an answer that is not a number is an error, never a guess")
     func rejectsGarbage() {
-        // Given: sqlite3 printed words. When / Then: parsing throws, naming them.
+        // Given: sqlite3 printed words. When/Then: parsing throws, naming them.
         #expect(throws: MicrophoneGrantError.unexpectedOutput("Error: nope")) {
             try MicrophoneGrantPlan.state(fromReadOutput: "Error: nope\n")
         }
@@ -64,7 +64,7 @@ struct MicrophoneGrantPlanTests {
 
     @Test("only a state other than allowed grants")
     func decisions() {
-        // Given / When / Then: allowed is left alone; absent, denied and unknown are granted.
+        // Given/When/Then: allowed is left alone; absent, denied and unknown are granted.
         #expect(MicrophoneGrantPlan.decision(for: .allowed) == .alreadyAllowed)
         #expect(MicrophoneGrantPlan.decision(for: .absent) == .grant)
         #expect(MicrophoneGrantPlan.decision(for: .notAllowed(authValue: 0)) == .grant)
@@ -73,7 +73,7 @@ struct MicrophoneGrantPlanTests {
 
     @Test("reads open the database read-only, writes do not, both wait for a lock")
     func sqliteArguments() {
-        // Given / When: the arguments for a read and for a write.
+        // Given/When: the arguments for a read and for a write.
         let read = MicrophoneGrantPlan.sqliteArguments(databasePath: "db", statement: "S", readOnly: true)
         let write = MicrophoneGrantPlan.sqliteArguments(databasePath: "db", statement: "S", readOnly: false)
 
@@ -94,7 +94,7 @@ struct MicrophoneGrantPlanTests {
         // When: it is described.
         let text = error.description
 
-        // Then: it quotes sqlite3, names the remedy and the unchanged state, and no longer blames SIP.
+        // Then: it quotes sqlite3, names the remedy and the unchanged state, and does not blame SIP.
         #expect(text.contains("authorization denied"))
         #expect(text.contains("Full Disk Access"))
         #expect(text.contains("macOS 26 and earlier"))

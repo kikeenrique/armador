@@ -9,7 +9,7 @@ import Foundation
 import ReleaseCore
 
 /// What `SimulatorEnsure` does next with the canonical device, as decided by
-/// ``SimulatorEnsurePlan`` (TC-80).
+/// ``SimulatorEnsurePlan``.
 public enum SimulatorEnsureDecision: Equatable, Sendable {
     /// Exactly one available device carries the name — use it.
     case use(udid: String)

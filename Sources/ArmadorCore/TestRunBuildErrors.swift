@@ -5,29 +5,16 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The run summary's Build errors section: xcsift's `errors[]` from the raw log, shown only for a run whose
-//  build failed. xcsift puts every `error:` line of the log in that list — a test assertion's too (a green
-//  build with one failed UI test listed its `XCTAssertGreaterThan failed …` both as a failed test and as a
-//  build error) — so two guards keep the section to the build:
-//
-//  1. The bundle decides whether the build failed. A `.xcresult` that records at least one test is a build
-//     that compiled and ran, and then there is no section at all: whatever xcsift called an error is a test
-//     issue (the Failed table has it) or a diagnostic that did not stop the build. A bundle with no tests is
-//     a failed build, and the section is shown. An unreadable bundle cannot say, so the section is shown as
-//     before, labelled ``unreadableBundleNote``.
-//  2. Wherever the section is shown, an entry that is a test issue is dropped: one in XCTest's own
-//     issue-report shape, `-[Module.Class testMethod] : message` — the shape XCTest prints for EVERY issue
-//     (any `XCTAssert…`, `XCTFail`, a thrown error), so it does not depend on an assertion's name, and no
-//     compiler or tool diagnostic starts with it — and one whose message is a failure message the bundle or
-//     xcsift's `failed_tests` already lists (a shape this rule does not know yet). Swift Testing's
-//     `recorded an issue` lines were not in xcsift's `errors[]` on the saved logs (measured 2026-09-27 on
-//     a macOS probe lane with three of them), so the XCTest shape is the one observed.
-//
-//  Pure: every input is injected, and rendering never fails.
-//
-
 import Foundation
 
+/// The run summary's Build errors section: xcsift's `errors[]` from the raw log, for a run whose build
+/// failed.
+///
+/// xcsift lists every `error:` line, test assertions included, so two guards keep the section to the
+/// build. The bundle decides whether the build failed: one that records a test compiled, and then there
+/// is no section; an unreadable one cannot say, so the section shows, labelled ``unreadableBundleNote``.
+/// And an entry that is a test issue is dropped — XCTest's issue prefix, which XCTest prints for every
+/// issue and no compiler diagnostic starts with, or a failure message already listed.
 public struct TestRunBuildErrors: Sendable, Equatable {
     /// How the section is marked when the bundle could not say whether the build failed.
     public static let unreadableBundleNote = "result bundle unreadable, so the failed build is inferred from the log"

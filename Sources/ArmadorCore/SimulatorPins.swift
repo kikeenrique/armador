@@ -5,15 +5,11 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The simulator the test lanes run on, read from `mise.toml` `[env]` as written — the default each
-//  `{{ env.X | default(value='…') }}` template falls back to, or a plain quoted value — never from
-//  the process environment, so a one-off override cannot leak into a generated document. macOS has no
-//  simulator: its tests run on the host Mac (`DEST_MACOS`).
-//
-
 import ReleaseCore
 
-/// The canonical simulator runtime and device types `mise.toml` pins.
+/// The canonical simulator runtime and device types `mise.toml` pins, read from its `[env]` text as
+/// written — never from the process environment, so a one-off override cannot leak into a generated
+/// document.
 public struct SimulatorPins: Equatable, Sendable {
     /// `SIM_OS_VERSION` — the iOS and visionOS simulator runtime version.
     public let osVersion: String

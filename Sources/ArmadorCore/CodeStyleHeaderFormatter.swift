@@ -5,25 +5,13 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The module-aware Swift file header `code-style-headers` writes:
-//
-//      //
-//      //  <FileName>.swift
-//      //  <Module>
-//      //
-//      //  Copyright © <year> Enrique Garcia Alvarez. All rights reserved.
-//      //
-//
-//  formatted from the file's text alone. A `#!` line and leading SwiftLint disable / enable
-//  directives stay above it; every stacked Xcode-style header below them is replaced (the match is
-//  intentionally narrow: only the initial Xcode metadata lines go, and notes below the file/module
-//  header are kept as source comments). The year is the old header's copyright year, else its
-//  "Created by … on d/m/yy" year, else the current one. CRLF becomes LF, and the file ends in one LF.
-//
-
 import Foundation
 
-/// Formats one Swift file's header.
+/// Formats one Swift file's module-aware header from the file's text alone.
+///
+/// The match of an old Xcode-style header is narrow on purpose: only its metadata lines are
+/// replaced, so a note below the header survives as a source comment. See
+/// `specs/build-and-commands.md` § Style, docs, housekeeping (the header check).
 public struct CodeStyleHeaderFormatter: Sendable {
     /// The copyright holder.
     public static let owner = "Enrique Garcia Alvarez"

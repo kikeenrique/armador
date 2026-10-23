@@ -5,8 +5,8 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `armador test --xcodebuild direct|via-tuist` (`XcodebuildRoute`, test side): the default launches exactly
-//  the xcodebuild line every lane always ran; `via-tuist` wraps that same line as
+//  `armador test --xcodebuild direct|via-tuist` (`XcodebuildRoute`, test side): the default launches the
+//  xcodebuild line itself; `via-tuist` wraps that same line as
 //  `tuist xcodebuild <action> <options> …` with the options each action accepts; anything else is not a
 //  route.
 //
@@ -82,7 +82,7 @@ struct XcodebuildRouteTestTests {
     @Test("only the two route names are values; the program names and other spellings are refused",
           arguments: ["xcodebuild", "tuist", "viaTuist", "via_tuist", "Direct", "VIA-TUIST", "", "bazel"])
     func unknownValueIsRejected(value: String) {
-        // Given / When: a value ArgumentParser would hand to `init(rawValue:)` for `--xcodebuild`.
+        // Given/When:a value ArgumentParser would hand to `init(rawValue:)` for `--xcodebuild`.
         let route = XcodebuildRoute(rawValue: value)
 
         // Then: there is no such route, so the invocation fails before the run starts.
@@ -91,7 +91,7 @@ struct XcodebuildRouteTestTests {
 
     @Test("the two accepted values are exactly direct and via-tuist, launching xcodebuild and tuist")
     func acceptedValues() {
-        // Given / When: every route's raw value and program.
+        // Given/When:every route's raw value and program.
         let values = XcodebuildRoute.allCases.map(\.rawValue)
         let programs = XcodebuildRoute.allCases.map(\.program)
 

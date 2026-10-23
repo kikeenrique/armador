@@ -5,27 +5,16 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `armador test-matrix [--check]` — measure which tests exist, which platforms each compiles for
-//  and which plans run it, from the test sources, the Tuist helpers, the checked-in test plans and
-//  `mise.toml` — never a test run — and write the generated sections of
-//  `documentation/reference/test-matrix.md`. The measurement and the rendering are ArmadorCore
-//  (`TestMatrix`, `TestMatrixDocument`, `MarkdownGeneratedSections`); this command is the I/O around
-//  them.
-//
-//  Every platform guard that keeps a test off a platform must carry a `// Platform scope (<class>):
-//  <why>` comment, and the measurement fails, naming file:line, when one does not — in both modes,
-//  before anything is written. `--check` writes nothing: it fails when a generated section is missing,
-//  differs from a fresh measurement, or holds anything but its banner and generated content.
-//  `mise run code-style-check` runs it, so a test added, moved or re-guarded without regenerating the
-//  page goes red.
-//
-
 import ArgumentParser
 import ArmadorCore
 import Foundation
 import Logging
 import ReleaseCore
 
+/// `armador test-matrix` — the I/O around ArmadorCore's `TestMatrix`: measures the tests from the tree,
+/// never a run, into `test-matrix.md`'s generated sections, and fails on a platform guard without its
+/// `Platform scope` comment before anything is written (specs/build-and-commands.md § Style, docs,
+/// housekeeping).
 struct TestMatrixCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "test-matrix",

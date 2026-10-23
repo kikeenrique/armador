@@ -5,34 +5,15 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `armador markdown-check` — Markdown that Xcode's preview renders wrongly. First, a code, bold,
-//  italic or `~~` span open at a line end before an indented line: Xcode renders each line on its
-//  own, so the indented continuation nests later list items deeper (1-3 spaces) or shows a gray code
-//  block (4 or more). Over a column-0 continuation, and on GitHub, the same span renders fine, so
-//  only that is flagged.
-//
-//  Flow:
-//
-//  text -> MarkdownBlockScanner.paragraphs() -> one paragraph per run of inline text
-//          |              (fenced and indented code, HTML blocks, headings, table rows, front
-//          |              matter and link definitions are left out, line by line through
-//          |              MarkdownLine; a blank line or a new list item ends a paragraph)
-//          v
-//  MarkdownInlineParser.parse() -> code spans + emphasis matched by CommonMark's delimiter algorithm
-//          v
-//  a MATCHED span that closes on a later line flags each line it is open at the end of, when the
-//  next line is indented.
-//
-//  It flags a 2+-backtick code span outside `.docc/` (Xcode has none), an all-whitespace one, and
-//  every `*`, `_`, `~~` or backtick run CommonMark leaves UNMATCHED in its paragraph: literal there,
-//  but Xcode pairs a stray `**` and opens a code span at a lone ```. Finally,
-//  MarkdownListShapeScanner flags the `indent` and `marker` list shapes. The rules and how to fix
-//  each: documentation/specs/build-and-commands.md § Style, docs, housekeeping.
-//
-
 import Foundation
 
 /// The Markdown span check over one file's text, and the lines it prints.
+///
+/// `MarkdownBlockScanner` splits the text into paragraphs of inline text, `MarkdownInlineParser`
+/// matches code spans and emphasis by CommonMark's delimiter algorithm, and a matched span that
+/// closes on a later line flags each line it is open at the end of when the next line is indented.
+/// The parser's unmatched runs and `MarkdownListShapeScanner`'s list shapes add the other findings.
+/// What each kind means: `specs/build-and-commands.md` § Style, docs, housekeeping.
 public enum MarkdownSpanCheck {
     /// Per source line (0-based), what the passes found there before they are ordered.
     struct Collected {

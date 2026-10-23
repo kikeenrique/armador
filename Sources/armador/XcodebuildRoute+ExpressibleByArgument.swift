@@ -5,11 +5,8 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `--xcodebuild direct|via-tuist` — the CLI half of ``XcodebuildRoute``, shared by `armador test`,
-//  `snapshot-record`, `build`, `run`, `shot`, `archive` and `release-all`. The enum itself lives in
-//  ArmadorCore, which deliberately carries no ArgumentParser dependency so it stays trivially
-//  unit-testable; the conformance lives here, as ``ReplayRecordMode``'s does. A value that is not a raw
-//  value is refused by ArgumentParser with the accepted values listed.
+//  The CLI half of `XcodebuildRoute`. The conformance lives in the executable because ArmadorCore
+//  carries no ArgumentParser dependency.
 //
 
 import ArgumentParser

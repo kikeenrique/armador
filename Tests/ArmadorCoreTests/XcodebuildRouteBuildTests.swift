@@ -5,14 +5,10 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `armador build|run|shot --xcodebuild via-tuist|direct` (`XcodebuildRoute+Build.swift`): the default is
-//  `tuist xcodebuild build --verbose … | xcsift` (raw flags), bounded at xcodebuild's terminal marker;
-//  `direct` launches the same xcodebuild arguments itself, read raw and unbounded — unchanged. Neither
-//  producer gets an environment of its own any more (the TC-103 removal is retired). Source-level checks
-//  pin that `armador run`/`shot` build through the same composition as `armador build`, and that the launch
-//  runs with the boundary as its line filter and no producer environment — the `armador` target has no test
-//  target of its own, so the checks read its sources through `#filePath`, as `RetiredEnvironmentKnobTests`
-//  does.
+//  `armador build|run|shot --xcodebuild via-tuist|direct` (`XcodebuildRoute+Build.swift`; the spec:
+//  `specs/build-and-commands.md` § On `armador build`, `run` and `shot`). The `armador` target has no
+//  test target of its own, so the checks that `run`/`shot` build through the same composition as
+//  `build` read its sources through `#filePath`.
 //
 
 import ArmadorCore
@@ -70,7 +66,7 @@ struct XcodebuildRouteBuildTests {
         // When: its launch is composed for the same build.
         let launch = route.buildLaunch(for: Self.invocation)
 
-        // Then: `xcodebuild build …` exactly as before — no Tuist option, xcsift raw and still gating
+        // Then: `xcodebuild build …` with no Tuist option, xcsift raw and still gating
         // warnings (-W) and errors (-E), and no line filter between the two.
         #expect(launch == BuildLaunch(
             program: "xcodebuild",
@@ -88,10 +84,10 @@ struct XcodebuildRouteBuildTests {
 
     @Test("both routes read xcsift with the same raw flags", arguments: XcodebuildRoute.allCases)
     func sameXcsiftFlags(route: XcodebuildRoute) {
-        // Given / When: the launch of either route.
+        // Given/When:the launch of either route.
         let launch = route.buildLaunch(for: Self.invocation)
 
-        // Then: the one raw set — so actool's warning (TC-157) is enforced on both.
+        // Then: the one raw set — so an asset-catalog (actool) warning fails the build on both.
         #expect(launch.xcsiftArguments == BuildInvocation.xcsiftArguments)
         #expect(!launch.xcsiftArguments.contains("--xcbeautify"))
     }
@@ -99,7 +95,7 @@ struct XcodebuildRouteBuildTests {
     @Test("neither route passes a -derivedDataPath: both build the workspace's own DerivedData folder",
           arguments: XcodebuildRoute.allCases)
     func noDerivedDataOverride(route: XcodebuildRoute) {
-        // Given / When: the launch of either route.
+        // Given/When:the launch of either route.
         let launch = route.buildLaunch(for: Self.invocation)
 
         // Then: the workspace is pinned and DerivedData is left to Xcode, as AppLocator's lookup expects.
@@ -110,7 +106,7 @@ struct XcodebuildRouteBuildTests {
     @Test("an unknown --xcodebuild value is refused, for the build family as for test",
           arguments: ["tuist", "xcodebuild", "bazel", "Via-Tuist", ""])
     func unknownValueIsRejected(value: String) {
-        // Given / When: a value ArgumentParser would hand to `init(rawValue:)` for `--xcodebuild`.
+        // Given/When:a value ArgumentParser would hand to `init(rawValue:)` for `--xcodebuild`.
         let route = XcodebuildRoute(rawValue: value)
 
         // Then: there is no such route, so the command fails before anything builds.
@@ -119,7 +115,7 @@ struct XcodebuildRouteBuildTests {
 
     @Test("armador build, run and shot build through the one composition, and only BuildLaunch+Run launches it")
     func runAndShotShareTheComposition() throws {
-        // Given / When: the build command, the run/shot flow and the launch's runner are read.
+        // Given/When:the build command, the run/shot flow and the launch's runner are read.
         let build = try Self.source("BuildCommand.swift")
         let flow = try Self.source("AppRunFlow.swift")
         let launchRun = try Self.source("BuildLaunch+Run.swift")
@@ -140,7 +136,7 @@ struct XcodebuildRouteBuildTests {
         // Given: the one place a build is launched.
         let launchRun = try Self.source("BuildLaunch+Run.swift")
 
-        // When / Then: its line filter is the marker boundary when asked for, and no filter otherwise.
+        // When/Then: its line filter is the marker boundary when asked for, and no filter otherwise.
         #expect(launchRun.contains("lineFilter: boundsOutputAtMarker ? XcodebuildOutputBoundary() : nil"))
     }
 }

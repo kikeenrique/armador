@@ -5,20 +5,12 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The markdown half of `armador measures`: one ``CodeMeasures`` rendered as a table row, and a PURE
-//  append that decides where that row goes in an existing document.
-//
-//  The append is idempotent and keyed by the COMMIT cell, because the recording caller is CI: a
-//  workflow re-dispatch, a re-run of a failed job, or a second local `--record` all hand the same
-//  commit to the same document, and every one of them must leave it byte-identical. That is also why
-//  the caller can compare the returned string with what it read and skip the write entirely.
-//
-//  No file I/O lives here — the command reads and writes, this decides.
-//
-
 import Foundation
 
 /// Renders ``CodeMeasures`` rows and appends them to the history document.
+///
+/// The append is idempotent and keyed by the commit cell, because CI re-runs and a second local
+/// `--record` hand the same commit to the same document and must leave it byte-identical.
 public enum CodeMeasuresTable {
     /// The column titles, in row order.
     public static let columns = [
@@ -51,8 +43,8 @@ public enum CodeMeasuresTable {
         return "\(titleRow)\n\(separator)"
     }
 
-    /// One measurement as a markdown row. Per-category file counts and the branch are deliberately
-    /// absent — they live in `--json`, and the table is already sixteen columns wide.
+    /// One measurement as a markdown row. The file counts and the branch are only in `--json`, to
+    /// keep the table narrow.
     public static func row(_ measures: CodeMeasures) -> String {
         let cells = [
             measures.date,
@@ -83,10 +75,8 @@ public enum CodeMeasuresTable {
     ///   the history reads oldest-first and any prose below it survives.
     /// - Otherwise the header and the row are appended after the existing prose.
     ///
-    /// > Important: the table is found by matching this type's own header line, **not** by looking for
-    /// > the last `|` in the document. The doc around the history is prose with tables of its own (a
-    /// > column legend, for one), and anchoring on "the last table line" appended the first ever row
-    /// > to the legend instead — measured, not hypothetical.
+    /// > Important: The table is found by this type's own header line, not by the last `|` in the
+    /// > document, because the document holds other tables (a column legend) a row must not join.
     public static func append(row: String, to document: String) -> String {
         var lines = document.components(separatedBy: "\n")
         while let last = lines.last, last.isEmpty {

@@ -119,7 +119,7 @@ struct TestRunResultsTests {
         // Given: no bundle and no xcsift document.
         let results = TestRunResults(bundle: nil, report: nil, repositoryRoot: "/repo")
 
-        // When / Then: the counts line says so and there is no table.
+        // When/Then: the counts line says so and there is no table.
         #expect(results.countsText
             == "**no test results** — the `.xcresult` was unreadable and the raw log gave no xcsift summary")
         #expect(results.failedTestLines.isEmpty)

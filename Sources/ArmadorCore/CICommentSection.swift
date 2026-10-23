@@ -5,13 +5,11 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  One job's section of the PR comment (``CIComment``): the text from its visible heading
-//  `### <workflow> / <job>` up to the next section, with no trailing blank line. The line after the
-//  heading is the job's status line (``CICommentStatus``), which the comment's overview row is regenerated
-//  from; the rest is the per-run detail. A section another job wrote is kept byte for byte — only
-//  ``condensed()`` ever rewrites it, to fit the comment under GitHub's size limit. Pure.
-//
-
+/// One job's section of the PR comment (``CIComment``): its heading, the status line the overview
+/// row is regenerated from (``CICommentStatus``), then the per-run detail.
+///
+/// A section another job wrote is kept byte for byte; only ``condensed()`` rewrites it, to fit the
+/// comment under GitHub's size limit.
 public struct CICommentSection: Sendable, Equatable {
     /// A section's identity: its workflow and job display name, ordered workflow first.
     public struct Key: Sendable, Hashable, Comparable {
@@ -54,8 +52,7 @@ public struct CICommentSection: Sendable, Equatable {
     /// Every section heading starts with this; nothing else in the comment does.
     public static let headingPrefix = "### "
 
-    /// What a condensed section says in place of its details: where the full run summary is — each
-    /// run's `build/TestSummary-<label>.md`, uploaded in the job's raw-build-logs artifact.
+    /// What a condensed section says in place of its details: where each run's full summary is.
     public static let condensedNote = "_The per-run details are left out to keep this comment under GitHub's size limit; "
         + "each run's `build/TestSummary-<label>.md`, in the job's build-logs artifact, has them._"
 

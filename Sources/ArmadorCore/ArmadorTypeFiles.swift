@@ -5,15 +5,12 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  armador's files by the type they belong to, and the walk the commands graph takes over them. Writing
-//  a type's name reaches its CORE — every file of the type that is not a facet; a facet
-//  (`ArmadorSourceFile.facetMembers`) is reached only once code already reached also writes one of the
-//  facet's member names. So the walk is per starting point: `armador build` names
-//  `XcodebuildRoute.buildLaunch(for:)` and reaches `XcodebuildRoute+Build.swift` and its xcsift;
-//  `armador archive` names `archiveCommand(for:)` and reaches `XcodebuildRoute+Archive.swift` only.
-//
-
-/// armador's source files grouped by type, split into each type's core and its facets.
+/// armador's source files grouped by type, split into each type's core and its facets, and the walk
+/// the commands graph takes over them.
+///
+/// A facet is reached only once code already reached names one of its members, so the walk depends
+/// on its starting point: `armador build` reaches `XcodebuildRoute+Build.swift`, `armador archive`
+/// does not.
 struct ArmadorTypeFiles {
     /// Every type that owns a file.
     let types: Set<String>

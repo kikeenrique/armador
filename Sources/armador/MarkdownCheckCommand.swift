@@ -5,23 +5,14 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `armador markdown-check [paths…]` — find the Markdown Xcode's preview renders wrongly: a span open
-//  at a line end before an indented line, a code span holding a backtick or nothing, an unmatched
-//  delimiter or backtick run, and the `indent` / `marker` list shapes. With no path, every tracked
-//  `*.md` file (`git ls-files`); a directory means the `*.md` files under it. The check is ArmadorCore
-//  (`MarkdownSpanCheck`); this command moves to the repo root (paths are relative to it, as in the
-//  shell task's `cd`), reads the files and prints.
-//
-//  Each finding prints raw, as `<file>:<line>: <message>` and the source line indented below it — the
-//  format editors and greps read; the closing summary is a timestamped status line. Exit 1 on any
-//  finding, 2 when a path is missing, a file is not UTF-8 or git cannot list the files.
-//
-
 import ArgumentParser
 import ArmadorCore
 import Foundation
 import ReleaseCore
 
+/// `armador markdown-check` — the I/O around ArmadorCore's `MarkdownSpanCheck`, which finds the
+/// Markdown Xcode's preview renders wrongly. Findings print raw as `<file>:<line>: <message>`, the
+/// format editors and greps read (specs/build-and-commands.md § Style, docs, housekeeping).
 struct MarkdownCheckCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "markdown-check",

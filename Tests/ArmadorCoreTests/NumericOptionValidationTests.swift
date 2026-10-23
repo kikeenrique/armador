@@ -35,20 +35,18 @@ struct NumericOptionValidationTests {
         // workers, omit an allowance flag, omit the slow-tests table).
         let message = NumericOptionValidation.negativeValueMessage(flag: flag, value: 0)
 
-        // Then: accepted. `0` is a deliberate mode and stays one; only a NEGATIVE is a typo.
+        // Then: accepted. `0` is a deliberate mode; only a negative is a typo.
         #expect(message == nil)
     }
 
     @Test("a negative value is refused on every option, naming the flag", arguments: flags)
     func negativeIsRefused(flag: String) {
-        // Given/When: the `--flag=-1` spelling, the only one that ever reached validation (`--flag -1`
-        // fails earlier, as a missing value).
+        // Given/When: the `--flag=-1` spelling, the only one that reaches validation (`--flag -1`
+        // fails earlier in ArgumentParser, as a missing value).
         let message = NumericOptionValidation.negativeValueMessage(flag: flag, value: -1)
 
-        // Then: a refusal naming the flag and echoing the value as typed, and pointing at the two
-        // legitimate ways to get a non-default bound. Before this, `--max-workers=-1` silently dropped
-        // the memory-aware cap and `--default-allowance=-5 --max-allowance=-5` silently produced
-        // `-test-timeouts-enabled NO`.
+        // Then: a refusal naming the flag and echoing the value as typed, because a negative would
+        // otherwise silently disarm a bound (drop the worker cap, or turn the test timeouts off).
         #expect(message?.contains(flag) == true)
         #expect(message?.contains("(got -1)") == true, "the value echoes as typed, not as -1.0")
         #expect(message?.contains("must not be negative") == true)

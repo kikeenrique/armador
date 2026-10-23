@@ -119,13 +119,13 @@ struct XcodebuildOutputBoundaryTests {
               "** BUILD  SUCCEEDED **"
           ])
     func lookAlikesAreNotMarkers(line: String) {
-        // Given / When / Then: none of these is xcodebuild's terminal marker.
+        // Given/When/Then:none of these is xcodebuild's terminal marker.
         #expect(!XcodebuildOutputBoundary.isTerminalMarker(line), "'\(line)' must not close the boundary")
     }
 
     @Test("surrounding whitespace and a carriage return do not hide a marker")
     func markerWithWhitespace() {
-        // Given / When / Then: the marker as it can appear with a CR or indentation.
+        // Given/When/Then:the marker as it can appear with a CR or indentation.
         #expect(XcodebuildOutputBoundary.isTerminalMarker("** BUILD SUCCEEDED **\r"))
         #expect(XcodebuildOutputBoundary.isTerminalMarker("  ** TEST FAILED **  "))
     }

@@ -5,37 +5,15 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The ONE pull-request comment per commit that CI keeps: every test job of both GitHub workflows (the
-//  push lane and the PR lane) for that head commit, each in its own section, the whole comment edited in
-//  place as jobs finish and as a job is re-run. `armador test-report --post` writes it (``CICommentPoster``).
-//
-//      ## CI results — 1a2b3c4 · feature/x
-//
-//      ❌ **1 of 2 jobs failed** · 1 flaky test · updated 2026-09-28 12:34 UTC
-//
-//      | | Job | Attempt | Tests | Flaky | Test runs | Log |
-//      … one row per section, regenerated from each section's status line …
-//
-//      ### pull-request / Tests (iOS)
-//      ❌ **failed** · attempt 2 · tests … · wall … · [job log](…)
-//      … the job's runs, as the session report renders them (``TestReport``) …
-//
-//  MERGING (``merge(existing:own:sha:branch:now:limit:)``): the existing body is split into sections by
-//  their visible `### <workflow> / <job>` headings (``sections(in:)``), the posting job's section replaces
-//  its own (or is added), every other section is kept byte for byte, and the title, verdict line and
-//  overview are regenerated. The sections are ordered by workflow, then job name, so the order never
-//  depends on which job finished first.
-//
-//  SIZE: the body stays within ``TestReport/commentLimit`` UTF-16 units. The posting job's section shrinks
-//  first, through ``TestReportDetail``'s levels; then the other sections' details go, largest first, down
-//  to their heading and status line (``CICommentSection/condensed()``). A job's row is never dropped.
-//
-//  Pure: no network, no clock. The comment states facts only — no ticket ids, no hidden markers; the
-//  headings the merge reads are the comment's own visible text.
-//
-
 import Foundation
 
+/// The one pull-request comment per commit that CI keeps, one section per test job, edited in place
+/// as jobs finish or re-run; ``CICommentPoster`` writes it.
+///
+/// The merge reads only the comment's visible `### <workflow> / <job>` headings, never a hidden
+/// marker, and orders sections by workflow then job name so the order never depends on which job
+/// finished first. Layout, merge and size rules: `specs/testing-strategy.md` § The PR comment — one
+/// per commit, every test job.
 public enum CIComment {
     /// `## CI results — 1a2b3c4` — the start every body of the commit's comment has, and what the
     /// comment is found by.

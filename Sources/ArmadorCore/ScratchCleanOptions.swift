@@ -5,17 +5,12 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `armador clean-scratch`'s arguments, parsed by hand rather than by ArgumentParser so the shell
-//  task's contract survives the port word for word: the last scope flag wins, `--keep` takes the next
-//  argument whatever it is, and every usage error is one `clean-scratch:` line with exit 2 (an
-//  ArgumentParser usage error exits 64). `--keep NAME` and `--keep=NAME` both take a bare entry name —
-//  no `/`, not `..`, not empty; the shell task checked only the first spelling.
-//
-//  `--root <path>` is new: it points the run at another checkout (a test fixture). The root still has
-//  to pass every guard of ``ScratchCleanPlan``, so it widens nothing.
-//
-
 /// What one `clean-scratch` run was asked to do.
+///
+/// Parsed by hand rather than by ArgumentParser so a usage error is one `clean-scratch:` line with
+/// exit 2 (ArgumentParser's exits 64): the last scope flag wins and `--keep` takes the next argument
+/// whatever it is. `--root` points the run at a fixture, but the root still passes every guard of
+/// ``ScratchCleanPlan``.
 public struct ScratchCleanOptions: Equatable, Sendable {
     /// The usage line every unknown argument names.
     static let usage = "use --build, --tmp, --all, --dry-run, --keep NAME"

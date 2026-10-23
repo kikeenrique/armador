@@ -5,24 +5,15 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The guard that keeps xcsift reading xcodebuild's output and nothing else. Under `--xcodebuild via-tuist`
-//  Tuist runs with `--verbose` (so xcodebuild's lines reach xcsift raw), and `--verbose` also prints Tuist's
-//  own debug lines on the same stream once xcodebuild has exited — HTTP requests and responses, presigned
-//  URLs, the HEAD commit message verbatim, and on a failure a reprint of xcodebuild's tail. A commit
-//  message line shaped like `File.swift:12:3: warning: …` would read as a diagnostic, and with `-W` turn a
-//  green build red. xcodebuild ends its own output with one terminal marker line (`** BUILD SUCCEEDED **`,
-//  `** TEST FAILED **`, …), so the boundary is that line: it and everything before it pass, nothing after.
-//  A run with no marker at all (killed, crashed) passes whole, so a failure is never hidden.
-//
-//  Used by `armador build|run|shot` as a streaming filter between the producer and xcsift
-//  (`Shell.pipe(…lineFilter:)`), and by `armador test` on its two xcsift passes over the raw log, whose
-//  saved copy stays whole (`specs/build-and-commands.md` § *The xcodebuild route*).
-//
-
 import Foundation
 import ReleaseCore
 
 /// Admits every line up to and including xcodebuild's first terminal marker, then none.
+///
+/// It keeps xcsift reading xcodebuild's output only: under `via-tuist`, Tuist's `--verbose` debug
+/// lines follow the marker, and a commit message shaped like a diagnostic would fail a green build under
+/// `-W`. Output with no marker (a killed run) passes whole, so a failure is never hidden.
+/// `specs/build-and-commands.md` § The xcodebuild route: `--xcodebuild direct|via-tuist`; ADR-0058.
 public struct XcodebuildOutputBoundary: ShellLineFilter, Equatable {
     /// The last word of a terminal marker: how xcodebuild's action ended.
     static let outcomes: Set<Substring> = ["SUCCEEDED", "FAILED", "INTERRUPTED"]

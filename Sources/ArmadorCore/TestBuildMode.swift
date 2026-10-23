@@ -5,22 +5,15 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  Whether `armador test` builds and tests in one xcodebuild action (the default, `test`), only BUILDS
-//  the test products into an `.xctestproducts` bundle (`build-for-testing -testProductsPath`), or only
-//  RUNS tests out of such a bundle (`test-without-building -testProductsPath`). The two split modes let
-//  one machine build and another test without compiling. No CI lane uses them today; the PR lane's
-//  macOS job did until 2026-10-18 (`documentation/specs/build-and-commands.md` § Build once, test elsewhere).
-//
-//  `.xctestproducts` is Xcode's "unified test product format" (Xcode 15 release notes; `man xcodebuild`
-//  § -testProductsPath): ONE bundle holding the built test products AND the run specifications, so it is
-//  a single path to hand between machines — chosen over `-xctestrun <file>` plus a copied DerivedData
-//  `Build/Products` tree, which is two coupled paths whose `.xctestrun` names the products relative to
-//  itself. Per the man page, `-testProductsPath` cannot be combined with `-workspace` / `-project` for
-//  `test-without-building`: that run reads everything it needs out of the bundle.
-//
-
 import Foundation
 
+/// Whether `armador test` builds and tests in one action, only builds the test products into an
+/// `.xctestproducts` bundle, or only runs tests out of one — so one machine can build and another test
+/// (`specs/build-and-commands.md` § Build once, test elsewhere).
+///
+/// `.xctestproducts` is Xcode's unified test-product format (`man xcodebuild` § -testProductsPath): one
+/// bundle holding the products and the run specifications, so a single path to hand between machines,
+/// unlike `-xctestrun` plus a copied `Build/Products` tree.
 public enum TestBuildMode: Sendable, Equatable {
     /// `xcodebuild test`: build and run in one action — every lane's mode.
     case buildAndTest

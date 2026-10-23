@@ -5,25 +5,21 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  A source-level tripwire for the 2026-09-10 retirement of armador's `TEST_*` environment knobs
-//  (owner rule: "env vars go always tied to hidden forgettable problems"). The behavioural tests
-//  elsewhere pin what the OPTIONS do; this one pins that no code path reads the variables back,
-//  because that is the regression a behavioural test cannot see — an `environment["TEST_…"]` added
-//  beside an option would leave every existing assertion green while restoring the hidden knob.
-//
-//  It reads armador's own sources through `#filePath`, the same climb the repo's Replay support files
-//  use, so it needs no bundle resources and no test-only copy of the tree.
-//
-
 import Foundation
 import Testing
 
+/// A source-level tripwire: armador's test switches are options, never environment variables
+/// (`specs/build-and-commands.md` § *`armador test` — options, banner, exit codes*).
+///
+/// The behavioural tests pin what the options do; this one pins that no code path reads a retired
+/// variable back, the regression a behavioural test cannot see — an `environment["TEST_…"]` beside an
+/// option leaves every assertion green while restoring the hidden knob. It reads armador's own sources
+/// through `#filePath`, so it needs no bundle resources.
 @Suite("Retired environment knobs")
 struct RetiredEnvironmentKnobTests {
-    /// The seven variables `armador test` read until 2026-09-10. The first three are now options of the
-    /// same meaning (`--max-workers`, `--default-allowance`, `--max-allowance`); the four watchdog
-    /// thresholds became options that day and were removed outright with the inactivity watchdog on
-    /// 2026-09-26. All seven stay on this list: none may ever be read again.
+    /// Variables `armador test` must never read. The first three are options of the same meaning
+    /// (`--max-workers`, `--default-allowance`, `--max-allowance`); the four inactivity-watchdog
+    /// thresholds have no replacement, because armador has no watchdog.
     private static let retired = [
         "TEST_MAX_WORKERS",
         "TEST_DEFAULT_ALLOWANCE",
@@ -34,15 +30,12 @@ struct RetiredEnvironmentKnobTests {
         "TEST_WALL_TIMEOUT"
     ]
 
-    /// Variables armador used to READ from the ambient environment and re-export for the test process
-    /// (`ReplayForwarding`, deleted 2026-09-10).
+    /// Replay variables armador must never read from the ambient environment and forward.
     ///
-    /// `TEST_RUNNER_REPLAY_RECORD_MODE` is deliberately NOT on this list: it is the framework's own
-    /// switch, and `--record-replays` sets it (``ReplayRecordMode``) — the thing that was wrong with
-    /// forwarding was reading the *ambient* value, not writing the prefixed one. So the unprefixed names
-    /// stay retired, which is what pins that a stray `REPLAY_RECORD_MODE=rewrite` in somebody's shell
-    /// still cannot reach a run. `REPLAY_PLAYBACK_MODE` is gone outright, in both spellings; nothing in
-    /// the repository ever read it.
+    /// `TEST_RUNNER_REPLAY_RECORD_MODE` is not on the list: it is the framework's own switch, which
+    /// `--record-replays` sets (``ReplayRecordMode``). What is barred is reading an ambient value, so a
+    /// stray `REPLAY_RECORD_MODE=rewrite` in a shell cannot reach a run. Nothing reads
+    /// `REPLAY_PLAYBACK_MODE`, in either spelling.
     private static let retiredForwarding = [
         "REPLAY_RECORD_MODE",
         "REPLAY_PLAYBACK_MODE",
@@ -60,10 +53,8 @@ struct RetiredEnvironmentKnobTests {
 
     /// Every `.swift` file under `directory`.
     ///
-    /// The emptiness check lives HERE rather than in each caller (review finding 9.3):
-    /// `noTestPrefixedEnvironmentRead` and `noReplayModeForwarding` copied the walk without it, so
-    /// moving this file one directory deeper — or renaming `Sources` — made their loops iterate nothing
-    /// and report green, disarming the very tripwires the suite exists to be.
+    /// It expects at least one file, so a `#filePath` climb that stops matching — this file moved, or
+    /// `Sources` renamed — fails instead of every caller's loop iterating nothing and passing.
     private static func swiftFiles(under directory: URL) throws -> [URL] {
         let files = FileManager.default
             .enumerator(at: directory, includingPropertiesForKeys: nil)?
@@ -76,10 +67,9 @@ struct RetiredEnvironmentKnobTests {
 
     @Test("no armador source carries a retired TEST_* knob as a string literal")
     func noRetiredKnobIsALiteral() throws {
-        // Given: every Swift file under `Projects/tools/Armador/Sources`. A quoted name is the ONLY
-        // shape in which one of these can still be live code — an environment key, a `setenv`, or a
-        // help string. Prose is deliberately allowed: the header notes recording WHICH variable each
-        // option replaced are what make the retirement legible to the next reader.
+        // Given: every Swift file under `Projects/tools/Armador/Sources`. A quoted name is the only
+        // shape in which one of these can be live code — an environment key, a `setenv`, or a help
+        // string — so a comment naming a variable is allowed.
         let sources = try Self.swiftFiles(under: Self.sourcesDirectory)
 
         // When: each is searched for the seven retired names in quotes.
@@ -109,13 +99,12 @@ struct RetiredEnvironmentKnobTests {
 
     @Test("armador no longer forwards Replay's modes from the ambient environment")
     func noReplayModeForwarding() throws {
-        // Given: the same sources, after `ReplayForwarding` was deleted.
+        // Given: the same sources.
         let sources = try Self.swiftFiles(under: Self.sourcesDirectory)
 
-        // When/Then: none of the three forwarding names survives as a literal. Armador derives Replay's
-        // record mode from `--record-replays` and from nothing else, so a stray
-        // `REPLAY_RECORD_MODE=rewrite` in a shell cannot reach a run — which matters here more than
-        // anywhere: `rewrite` would overwrite dated outage fixtures that cannot be recreated.
+        // When/Then: none of the three names is a literal, so Replay's record mode comes from
+        // `--record-replays` alone and a stray `REPLAY_RECORD_MODE=rewrite` cannot overwrite outage
+        // fixtures that only a real maintenance window can recreate.
         for file in sources {
             let text = try String(contentsOf: file, encoding: .utf8)
             for name in Self.retiredForwarding {

@@ -5,23 +5,14 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  A test session: the passes one mise test task runs, grouped under one id so the records they write
-//  (`build/TestRun-<label>.json`) can be told from a previous task's. `armador test-session start` writes
-//  `build/TestSession.json`; every `armador test` stamps the id into its record.
-//
-//  THE ID RULES (``resolve(environment:stored:freshID:)``):
-//  1. On GitHub Actions (`GITHUB_RUN_ID` set) the id is `<GITHUB_RUN_ID>-<GITHUB_RUN_ATTEMPT>-<GITHUB_JOB>`,
-//     whatever the file says. The self-hosted runner shares one `build/` between jobs, so a file or a record
-//     left by an earlier job must never carry the id of this one.
-//  2. Otherwise the id in `build/TestSession.json`, when the file is there and readable.
-//  3. Otherwise a fresh id for this run alone.
-//
-//  Pure: the environment and the stored file are injected. The files are read and written by
-//  ``TestSessionStore``.
-//
-
 import Foundation
 
+/// A test session: the passes one mise test task runs, grouped under one id so their records can be
+/// told from a previous task's.
+///
+/// On GitHub Actions the id is the run's, whatever `build/TestSession.json` says, because the
+/// self-hosted runner shares one `build/` between jobs (``resolve(environment:stored:freshID:)``).
+/// ``TestSessionStore`` reads and writes the file.
 public struct TestSession: Sendable, Equatable, Codable {
     /// Which rule gave the id.
     public enum Source: String, Sendable, Equatable {

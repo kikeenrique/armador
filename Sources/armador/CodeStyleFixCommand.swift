@@ -5,12 +5,9 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `armador code-style-fix [paths…]` — apply the repository's Swift code style: the module-aware
-//  file headers (ArmadorCore `CodeStyleHeaders`, in process), then SwiftFormat. The paths and the
-//  SwiftFormat argv are ArmadorCore (`CodeStyleFixInvocation`); this command moves to the repo root
-//  (paths are relative to it, as in the shell task's `cd`) and runs the two steps in order. A missing
-//  path or an unwritable file stops the run with exit 1; a SwiftFormat failure with its own exit code.
-//  It fixes no SwiftLint, Markdown or workflow finding.
+//  `armador code-style-fix` — the module-aware headers in process, then SwiftFormat; the paths and the
+//  argv are ArmadorCore's `CodeStyleFixInvocation` (specs/build-and-commands.md § Style, docs,
+//  housekeeping).
 //
 
 import ArgumentParser

@@ -5,15 +5,11 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The few YAML scalar rules `swiftlint-config-check` needs to read `.swiftlint.yml`'s rule lists line
-//  by line: an inline `#` comment (outside quotes, after whitespace) ends the value, a quoted scalar
-//  loses its quotes, and a value that is a mapping, a flow collection, a boolean or null is not a rule
-//  identifier string.
-//
-
 import Foundation
 
-/// Line-level YAML scalar helpers.
+/// The few YAML scalar rules `swiftlint-config-check` needs to read rule lists line by line: an inline
+/// `#` comment (outside quotes, after whitespace) ends the value, a quoted scalar loses its quotes, and
+/// a mapping, flow collection, boolean or null is not a rule identifier.
 enum SwiftLintConfigYAML {
     static func trim(_ string: String) -> String {
         string.trimmingCharacters(in: .whitespacesAndNewlines)

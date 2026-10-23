@@ -6,9 +6,9 @@
 //
 
 //  `armador archive --xcodebuild via-tuist|direct` (`ArchiveInvocation`, `XcodebuildRoute+Archive.swift`):
-//  the default is the `tuist xcodebuild archive …` argv `ArchiveCommand` wrote inline before the option
-//  existed, byte for byte; `direct` launches the same arguments through xcodebuild itself. A source-level
-//  check pins that `armador release-all` forwards its route to every archive it runs.
+//  the default is `tuist xcodebuild archive …`, pinned literally; `direct` launches the same arguments
+//  through xcodebuild itself. A source-level check pins that `armador release-all` forwards its route to
+//  every archive it runs.
 //
 
 import ArmadorCore
@@ -35,7 +35,7 @@ struct XcodebuildRouteArchiveTests {
         // When: its command is built.
         let command = route.archiveCommand(for: Self.invocation)
 
-        // Then: `tuist xcodebuild archive …`, every argument in the pre-option order.
+        // Then: `tuist xcodebuild archive …`, every argument in its fixed order.
         #expect(route == .viaTuist)
         #expect(command.program == "tuist")
         #expect(command.arguments == [
@@ -78,7 +78,7 @@ struct XcodebuildRouteArchiveTests {
                                            build: "1",
                                            marketing: "1.0.1")
 
-        // When / Then: the setting is still passed, empty — the inline argv did the same.
+        // When/Then: the setting is still passed, empty.
         #expect(invocation.xcodebuildArguments.contains("DEVELOPMENT_TEAM="))
     }
 

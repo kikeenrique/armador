@@ -5,17 +5,12 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  One test source file, read line by line for `armador test-matrix`: its test declarations, the
-//  platforms each compiles for, and its `#if` groups. A declaration is a line starting `@Test`
-//  followed by a non-letter (so `@Testing.Tag` is not one), or a line starting `func test` in a file
-//  that imports XCTest — the counting rules of `reference/test-matrix.md` § *How the numbers are
-//  counted*. Guards nest: each `#if` / `#elseif` / `#else` branch admits its parent's platforms that
-//  its condition admits and no earlier branch took (``PlatformCondition``). A group that keeps a
-//  declared test off a platform its parent admits must carry a ``PlatformScope`` comment; one that
-//  does not scope a test must not. Pure — the text is the only input (``TestSourceScanner``).
-//
-
-/// The test declarations and platform guards of one Swift test source.
+/// The test declarations and platform guards of one Swift test source, for `armador test-matrix`.
+///
+/// What counts as a declaration is `reference/test-matrix.md` § *How the numbers are counted*. Each
+/// `#if` branch admits the parent's platforms its condition admits and no earlier branch took
+/// (``PlatformCondition``); a group that keeps a declared test off a platform its parent admits must
+/// carry a ``PlatformScope`` comment, and one that scopes no test must not.
 public struct TestSourceScan: Sendable {
     /// The file's path, as given.
     public let path: String

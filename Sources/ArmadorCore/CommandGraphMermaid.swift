@@ -5,13 +5,11 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  Mermaid source for one commands-graph diagram, rendered to SVG by `mmdr`. Kept to what mmdr
-//  renders: a flat `flowchart LR` (no subgraphs — mmdr panics on deep nesting), one `classDef` per
-//  node kind in plain hex colours (never `rect rgb()`, which mmdr panics on), and `class` lines.
-//  Every listing is sorted, so the same graph always produces the same bytes.
-//
-
-/// Renders commands-graph diagrams as Mermaid.
+/// Renders commands-graph diagrams as Mermaid for `mmdr`.
+///
+/// Kept to what mmdr renders: a flat `flowchart LR` with no subgraphs and plain hex colours, because
+/// mmdr panics on deep nesting and on `rect rgb()`. Every listing is sorted, so the same graph always
+/// produces the same bytes.
 public enum CommandGraphMermaid {
     /// The fill, stroke and text colour of each node kind.
     public static let styles: [CommandGraphNode.Kind: String] = [

@@ -5,26 +5,15 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `armador test --xcodebuild via-tuist` needs Tuist's `--verbose` (``TestInvocation/tuistOptions``), and
-//  `--verbose` also prints Tuist's HTTP debug lines — the storage upload responses among them, whose
-//  bodies carry presigned S3-style URLs (`X-Amz-Credential`, `X-Amz-Signature`, `X-Amz-Expires=120`). CI
-//  publishes the console as the step log and uploads the raw log as an artifact, so those values are
-//  redacted in the stream, line by line, before either copy is written (``PresignedURLRedactingFilter``).
-//
-//  Why redaction and not a filter that keeps only xcodebuild's lines: in Tuist 4.212.0 they cannot be
-//  told apart. `XcodeBuildController.run` re-prints each xcodebuild stdout line with `logger.info` and each
-//  stderr line with `logger.error`; Tuist's own debug lines are `logger.debug`; and the console handler
-//  (`StandardLogHandler`) writes every level below `.error` to stdout, unprefixed. So xcodebuild's stdout
-//  and Tuist's debug lines share one stream with no marker, and the HTTP bodies span several lines.
-//
-//  Only the VALUE of each signature-bearing query parameter is replaced; the line, the URL's host and
-//  path, and every other parameter stay, so the log still shows what was uploaded where. Pure: the
-//  streaming is the caller's (``PresignedURLRedactingFilter``, `XcodebuildRoute.teeTestLine`).
-//
-
 import Foundation
 
 /// Redacts the credential-bearing query parameters of presigned storage URLs in text.
+///
+/// Tuist's `--verbose` on the via-tuist test route prints its HTTP debug lines, whose upload responses
+/// carry presigned URLs, into the same unprefixed stream as xcodebuild's lines, so they cannot be
+/// filtered out and are redacted instead. Only each parameter's value is replaced, so the log still
+/// shows what was uploaded where; the streaming is ``PresignedURLRedactingFilter``'s.
+/// `specs/build-and-commands.md` § On `armador test`.
 public enum PresignedURLRedaction {
     /// The query parameters whose values are replaced, matched case-insensitively: the signature, the
     /// access-key credential scope, and a temporary-credentials session token when one is present.

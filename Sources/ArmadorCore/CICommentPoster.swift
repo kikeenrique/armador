@@ -5,31 +5,14 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  Posts one job's section into the commit's PR comment (``CIComment``) — `armador test-report --post`.
-//
-//  1. THE JOB LOG LINK: the run attempt's jobs list, the entry whose display name is the job's. A failed
-//     or empty lookup is a warning and the section goes without a link.
-//  2. THE PR: the event's own PR number (a `pull_request` event), else the lowest-numbered open PR whose
-//     head is the branch (a push). None: nothing is posted, and that is not a failure.
-//  3. THE COMMENT: the oldest comment on the PR written by `github-actions[bot]` whose body starts with
-//     `## CI results — <short sha>`. None: one is created. Found: this job's section is merged into it.
-//  4. A CONCURRENT EDIT: another job of the same commit may edit the comment between our read and our
-//     write. Before each PATCH the comment is read again; if its `updated_at` moved, the merge is redone
-//     against the new body — up to ``maxAttempts`` tries, sleeping 1 s and then 2 s between them. A write
-//     that lands inside the instant between that read and our PATCH is not seen: GitHub offers no
-//     conditional update for comments, so this narrows the window, it does not close it.
-//  5. A RACE ON CREATE: two jobs that both found no comment both create one. After every write the PR
-//     is listed again; when the commit has more than one comment, every newer one is merged into the
-//     oldest (a section both carry is taken from the later attempt) and the newer ones are deleted —
-//     only ever the bot's own CI comments for this commit.
-//
-//  Every GitHub call goes through the injected ``GitHubClient``, and the sleep is injected, so the whole
-//  flow is tested with no network and no waiting. The caller turns a thrown ``CICommentError`` into a
-//  warning: reporting never fails a job.
-//
-
 import Foundation
 
+/// Posts one job's section into the commit's PR comment (``CIComment``) — `armador test-report --post`.
+///
+/// GitHub has no conditional update for comments, so a concurrent edit is detected by re-reading
+/// `updated_at` before each write, and two comments created in the same instant are folded into the
+/// oldest afterwards. The caller turns a thrown ``CICommentError`` into a warning: reporting never
+/// fails a job. See `specs/testing-strategy.md` § The PR comment — one per commit, every test job.
 public struct CICommentPoster {
     /// What the post did.
     public enum Outcome: Sendable, Equatable {
@@ -49,37 +32,35 @@ public struct CICommentPoster {
     /// Tries at merging into a comment that keeps changing under us.
     public static let maxAttempts = 3
 
-    /// How long one `gh` call may take before it is stopped. Sized so ``worstCaseSeconds`` stays under
-    /// ``stepTimeout``: 20 s, the first choice, gives 16 × 20 + 6 = 326 s.
+    /// How long one `gh` call may take before it is stopped, sized so ``worstCaseSeconds`` stays under
+    /// ``stepTimeout``.
     public static let perCallTimeout: TimeInterval = 6
 
     /// The workflows' `Post test report` step limit, in seconds — the bound the whole post must fit under.
     public static let stepTimeout: TimeInterval = 120
 
-    /// The most duplicate CI comments one commit can carry: the five test jobs that share its comment
-    /// (the push lane's `Build & Unit Tests` and the PR lane's four test jobs) all creating one in the
-    /// same instant, less the one that is kept.
+    /// The most duplicate CI comments one commit is expected to carry: five jobs all creating one in
+    /// the same instant, less the one that is kept. Four test jobs share a comment, so the bound is
+    /// loose, not short.
     public static let maxDuplicates = 4
 
-    /// The most `gh` calls one post makes, counted from ``post()``: the job-URL lookup (1), the PR lookup
-    /// on a push (1), the comment list (1), the merge into the existing comment — every try but the last
-    /// reads a changed comment, the last reads and writes, so ``maxAttempts`` + 1 — the re-list after the
-    /// write (1), the duplicate fold into the oldest (``maxAttempts`` + 1 again) and one delete per
-    /// duplicate (``maxDuplicates``): 4 + 2 × (3 + 1) + 4 = 16. Creating instead of merging costs one
-    /// call, fewer than the merge it replaces.
+    /// The most `gh` calls one post makes, counted from ``post()``: the job-URL lookup, the PR lookup on
+    /// a push, the comment list and the re-list after the write (4); the merge and the duplicate fold,
+    /// each ``maxAttempts`` reads plus one write; and one delete per duplicate (``maxDuplicates``).
+    /// Creating instead of merging costs fewer calls than the merge it replaces.
     public static var maxCalls: Int {
         4 + 2 * (maxAttempts + 1) + maxDuplicates
     }
 
-    /// The waits one merge sleeps through when every try but the last finds the comment changed: 1 + 2 s.
+    /// The waits one merge sleeps through when every try but the last finds the comment changed.
     public static var mergeWaits: TimeInterval {
         (0 ..< maxAttempts - 1).map(backoff(afterTry:)).reduce(0, +)
     }
 
     /// The longest one post can take: every call running to ``perCallTimeout`` and both merges sleeping
-    /// through ``mergeWaits`` — 16 × 6 + 2 × 3 = 102 s, under the 120 s step limit with 18 s left for
-    /// `mise run` and armador to start. It assumes `gh` exits on the SIGTERM the bound sends, as a Go
-    /// program does by default; one that ignored it would add `Shell`'s 5 s kill grace to each call.
+    /// through ``mergeWaits``. It must leave ``stepTimeout`` room for `mise run` and armador to start.
+    /// It assumes `gh` exits on the SIGTERM the bound sends, as a Go program does by default; one that
+    /// ignored it would add `Shell`'s kill grace to each call.
     public static var worstCaseSeconds: TimeInterval {
         TimeInterval(maxCalls) * perCallTimeout + 2 * mergeWaits
     }
@@ -108,7 +89,7 @@ public struct CICommentPoster {
         self.sleep = sleep
     }
 
-    /// The wait before the retry that follows try `index` (0-based): 1 s, then 2 s.
+    /// The wait before the retry that follows try `index` (0-based), doubling from 1 s.
     public static func backoff(afterTry index: Int) -> TimeInterval {
         TimeInterval(1 << index)
     }

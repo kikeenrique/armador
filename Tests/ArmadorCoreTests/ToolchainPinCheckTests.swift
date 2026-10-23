@@ -55,6 +55,7 @@ struct ToolchainPinCheckTests {
     func xcodeVersionDriftFails() {
         // Given: the pin says 26.6 but the toolchain at DEVELOPER_DIR reports 27.0 — a stale
         // exported value, or a bundle whose Info.plist and xcodebuild disagree.
+        // When: the pins are checked.
         let failures = ToolchainPinCheck.failures(pins: Self.pins,
                                                   reportedXcodeVersion: "27.0",
                                                   developerDirectory: Self.developerDirectory,
@@ -71,6 +72,7 @@ struct ToolchainPinCheckTests {
     @Test("an xcodebuild that printed no version line fails rather than passing vacuously")
     func missingVersionLineFails() {
         // Given: output with no `Xcode <v>` line — the tool did not answer the question.
+        // When: the pins are checked.
         let failures = ToolchainPinCheck.failures(pins: Self.pins,
                                                   reportedXcodeVersion: nil,
                                                   developerDirectory: Self.developerDirectory,
@@ -86,6 +88,7 @@ struct ToolchainPinCheckTests {
     func missingRuntimeFails() {
         // Given: the right Xcode, but its visionOS runtime for the pinned version is not installed —
         // which would otherwise surface mid-lane, after a build had already been paid for.
+        // When: the pins are checked.
         let failures = ToolchainPinCheck.failures(pins: Self.pins,
                                                   reportedXcodeVersion: "26.6",
                                                   developerDirectory: Self.developerDirectory,
@@ -100,9 +103,9 @@ struct ToolchainPinCheckTests {
 
     @Test("a CI service selector that drifted from the pin fails — the duplicate is checked, not trusted")
     func serviceSelectorDriftFails() {
-        // Given: mise.toml pins 26.6 while codemagic.yaml's `xcode:` still selects 26.5. That key
-        // cannot be derived from mise, so it is a necessary duplicate — and an unchecked duplicate
-        // is one that diverges.
+        // Given: mise.toml pins 26.6 while codemagic.yaml's `xcode:` selects 26.5. That key cannot be
+        // derived from mise, so it is a necessary duplicate — and an unchecked duplicate diverges.
+        // When: the pins are checked.
         let failures = ToolchainPinCheck.failures(pins: Self.pins,
                                                   reportedXcodeVersion: "26.6",
                                                   developerDirectory: Self.developerDirectory,
@@ -118,6 +121,7 @@ struct ToolchainPinCheckTests {
     @Test("every drift is reported at once, in a fixed order, as ✗ lines")
     func allDriftsAreReportedTogether() {
         // Given: a host where all three checks fail — the state a half-finished bump leaves behind.
+        // When: the pins are checked.
         let failures = ToolchainPinCheck.failures(pins: Self.pins,
                                                   reportedXcodeVersion: "27.0",
                                                   developerDirectory: Self.developerDirectory,
@@ -125,7 +129,7 @@ struct ToolchainPinCheckTests {
                                                   serviceSelectedXcodeVersion: "26.5")
 
         // Then: all three, in order, so one run of the preamble lists everything still to fix rather
-        // than making the owner rediscover them one red lane at a time.
+        // than one red lane at a time.
         #expect(failures.map(\.subject) == ["Xcode version", "simulator runtime", "CI service selector"])
         let report = ToolchainPinCheck.report(failures,
                                               pins: Self.pins,
@@ -137,6 +141,7 @@ struct ToolchainPinCheckTests {
     @Test("a service that has no version key of its own is not checked against the pin")
     func noServiceSelectorIsNotAFailure() {
         // Given: GitHub, which has no `xcode:` key — its jobs derive everything from mise.
+        // When: the pins are checked with no service selector.
         let failures = ToolchainPinCheck.failures(pins: Self.pins,
                                                   reportedXcodeVersion: "26.6",
                                                   developerDirectory: Self.developerDirectory,

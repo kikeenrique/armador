@@ -19,7 +19,7 @@ struct ProtectedTCCDatabasePlanTests {
 
     @Test("every sudo vector is non-interactive and names its tool by absolute path")
     func sudoVectors() {
-        // Given / When: the four argument vectors.
+        // Given/When: the four argument vectors.
         let vectors = [
             ProtectedTCCDatabasePlan.findArguments,
             ProtectedTCCDatabasePlan.lsofArguments,
@@ -36,7 +36,7 @@ struct ProtectedTCCDatabasePlanTests {
 
     @Test("find searches the container six levels down, for files on GitHub's path pattern")
     func findVector() {
-        // Given / When: the find vector.
+        // Given/When: the find vector.
         let arguments = ProtectedTCCDatabasePlan.findArguments
 
         // Then: base, depth 6..6, regular files, the TCC.db path pattern, -print.
@@ -50,7 +50,7 @@ struct ProtectedTCCDatabasePlanTests {
 
     @Test("sqlite3 runs through sudo -n with the same arguments as the legacy path")
     func sqliteVector() {
-        // Given / When: a read and a write vector.
+        // Given/When: a read and a write vector.
         let read = ProtectedTCCDatabasePlan.sqliteArguments(databasePath: "db", statement: "S", readOnly: true)
         let write = ProtectedTCCDatabasePlan.sqliteArguments(databasePath: "db", statement: "S", readOnly: false)
 
@@ -79,7 +79,7 @@ struct ProtectedTCCDatabasePlanTests {
 
     @Test("an empty find output is no database")
     func parsesEmptyFind() {
-        // Given / When / Then: nothing printed means nothing found.
+        // Given/When/Then: nothing printed means nothing found.
         #expect(ProtectedTCCDatabasePlan.databasePaths(fromFindOutput: "").isEmpty)
     }
 
@@ -107,7 +107,7 @@ struct ProtectedTCCDatabasePlanTests {
 
     @Test("no candidate resolves to none; one resolves to itself without lsof")
     func resolvesZeroAndOne() {
-        // Given / When / Then: zero → none; one → it, whatever lsof said.
+        // Given/When/Then: zero → none; one → it, whatever lsof said.
         #expect(ProtectedTCCDatabasePlan.resolve(candidates: [], openPaths: []) == .none)
         #expect(ProtectedTCCDatabasePlan.resolve(candidates: [Self.first], openPaths: []) == .one(path: Self.first))
     }
@@ -142,13 +142,13 @@ struct ProtectedTCCDatabasePlanTests {
         ("", false)
     ])
     func passwordRefusal(output: String, expected: Bool) {
-        // Given: what sudo printed. When / Then: only a password or terminal demand is a refusal.
+        // Given: what sudo printed. When/Then: only a password or terminal demand is a refusal.
         #expect(ProtectedTCCDatabasePlan.isPasswordRefusal(output) == expected, "\(output.debugDescription)")
     }
 
     @Test("killall's 'no matching processes' is recognised as not an error")
     func noMatchingProcesses() {
-        // Given / When / Then: killall's text when no tccd runs, and a real failure.
+        // Given/When/Then: killall's text when no tccd runs, and a real failure.
         #expect(ProtectedTCCDatabasePlan.isNoMatchingProcesses("No matching processes were found\n"))
         #expect(!ProtectedTCCDatabasePlan.isNoMatchingProcesses("killall: Operation not permitted"))
     }
@@ -172,7 +172,7 @@ struct ProtectedTCCDatabasePlanTests {
         let ambiguous = MicrophoneGrantError.ambiguousContainerDatabase(candidates: [Self.first, Self.second], open: [])
             .description
 
-        // When / Then: both say nothing changed; the sudo one names the requirement and macOS 27.
+        // When/Then: both say nothing changed; the sudo one names the requirement and macOS 27.
         #expect(sudo.hasPrefix("password-free sudo is required on macOS 27; nothing changed."))
         #expect(sudo.contains("sudo -n /usr/bin/find"))
         #expect(ambiguous.contains("nothing changed"))

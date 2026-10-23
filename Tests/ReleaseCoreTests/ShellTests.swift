@@ -9,17 +9,16 @@ import Foundation
 import Testing
 @testable import ReleaseCore
 
-/// `Shell.run` / `Shell.pipe` on swift-subprocess (TC-155) keep the contract of the `Process`-based
-/// `Shell` they replaced — every case of its `ShellTests`, `ShellRunInputTests` and `ShellPipeTests` —
-/// plus the cases the move to swift-subprocess puts at risk (path vs name, a missing program,
-/// environment replacement, a large capture).
+/// The contract of `Shell.run` / `Shell.pipe` (specs/build-and-commands.md § armador's `Shell`),
+/// including what swift-subprocess makes easy to get wrong: path vs name, a missing program,
+/// environment merging, a large capture.
 @Suite("Shell")
 struct ShellTests {
     // MARK: run — capture and failure
 
     @Test("captures stdout of a successful command")
     func success() async throws {
-        // Given / When: a command that prints a token.
+        // Given/When: a command that prints a token.
         let output = try await Shell.run("echo", ["hello-shell"], echo: false)
 
         // Then: the capture holds it.
@@ -28,7 +27,7 @@ struct ShellTests {
 
     @Test("echoes the command line and still captures when echo is enabled")
     func echoesCommand() async throws {
-        // Given / When: a command run with the default echo.
+        // Given/When: a command run with the default echo.
         let output = try await Shell.run("echo", ["with-echo"])
 
         // Then: the echo line goes to the log, not into the capture, and the capture is whole.
@@ -37,7 +36,7 @@ struct ShellTests {
 
     @Test("captures stdout ONLY when stderr is not merged (B4 P80)")
     func separatesStandardError() async throws {
-        // Given / When: one command writing to both streams, captured merged and separated.
+        // Given/When: one command writing to both streams, captured merged and separated.
         let merged = try await Shell.run("sh", ["-c", "echo out; echo err 1>&2"], echo: false, stream: false)
         let separated = try await Shell.run("sh",
                                             ["-c", "echo out; echo err 1>&2"],
@@ -53,7 +52,7 @@ struct ShellTests {
 
     @Test("throws CommandError reporting the executable and a non-zero exit code")
     func failure() async {
-        // Given / When: a command that exits 1.
+        // Given/When: a command that exits 1.
         let error = await #expect(throws: CommandError.self) {
             try await Shell.run("false", [], echo: false)
         }
@@ -67,7 +66,7 @@ struct ShellTests {
 
     @Test("a non-zero exit keeps the output the command printed in the error")
     func failureKeepsOutput() async {
-        // Given / When: a command that prints, then fails.
+        // Given/When: a command that prints, then fails.
         let error = await #expect(throws: CommandError.self) {
             try await Shell.run("sh", ["-c", "echo said-this; exit 3"], echo: false, stream: false)
         }
@@ -81,7 +80,7 @@ struct ShellTests {
 
     @Test("an absolute path runs that file, not a PATH lookup")
     func absolutePathRuns() async throws {
-        // Given / When: `echo` named by its absolute path (a name with `/` cannot be a PATH lookup).
+        // Given/When: `echo` named by its absolute path (a name with `/` cannot be a PATH lookup).
         let output = try await Shell.run("/bin/echo", ["by-path"], echo: false, stream: false)
 
         // Then: it ran.
@@ -98,8 +97,8 @@ struct ShellTests {
             try await Shell.run(program, [], echo: false, stream: false)
         }
 
-        // Then: callers see what `/usr/bin/env` gave them before TC-155 — a CommandError, exit 127,
-        // naming the program, with the reason in the output.
+        // Then: a CommandError with a shell's not-found status, 127, naming the program, with the
+        // reason in the output.
         #expect(error?.exitCode == 127)
         #expect(error?.executable == program)
         #expect(error?.output.contains(program) == true)
@@ -107,7 +106,7 @@ struct ShellTests {
 
     @Test("an absolute path that does not exist is exit 127 too")
     func missingPathIs127() async {
-        // Given / When: a path to nothing.
+        // Given/When: a path to nothing.
         let error = await #expect(throws: CommandError.self) {
             try await Shell.run("/nonexistent/armador-tc155", [], echo: false, stream: false)
         }
@@ -168,7 +167,7 @@ struct ShellTests {
 
     @Test("pipes the first command's output into the second and returns the result")
     func pipes() async throws {
-        // Given / When: two lines piped into a filter for the second.
+        // Given/When: two lines piped into a filter for the second.
         let output = try await Shell.pipe("printf", ["one\\ntwo\\n"], into: "grep", ["two"], echo: false)
 
         // Then: only the consumer's output comes back.
@@ -177,7 +176,7 @@ struct ShellTests {
 
     @Test("the producer's stderr is merged into the consumer's stdin")
     func producerStandardErrorIsPiped() async throws {
-        // Given / When: a producer that writes only to stderr, into a consumer that counts lines.
+        // Given/When: a producer that writes only to stderr, into a consumer that counts lines.
         let output = try await Shell.pipe("sh", ["-c", "echo to-stderr 1>&2"], into: "cat", [], echo: false)
 
         // Then: the consumer received it (2>&1 on the producer).
@@ -203,7 +202,7 @@ struct ShellTests {
 
     @Test("a failing producer throws (pipefail), naming the producer, though the consumer succeeded")
     func producerFailureThrows() async {
-        // Given / When: a producer that exits 1 into a consumer that exits 0.
+        // Given/When: a producer that exits 1 into a consumer that exits 0.
         let error = await #expect(throws: CommandError.self) {
             try await Shell.pipe("false", [], into: "cat", [], echo: false)
         }
@@ -215,7 +214,7 @@ struct ShellTests {
 
     @Test("pipefail: when both fail, the producer's failure is the one reported")
     func producerFailureIsReportedFirst() async {
-        // Given / When: a producer exiting 3 into a consumer that drains and exits 4.
+        // Given/When: a producer exiting 3 into a consumer that drains and exits 4.
         let error = await #expect(throws: CommandError.self) {
             try await Shell.pipe("sh", ["-c", "echo p; exit 3"], into: "sh", ["-c", "cat; exit 4"], echo: false)
         }
@@ -229,7 +228,7 @@ struct ShellTests {
 
     @Test("a failing consumer throws, naming the consumer")
     func consumerFailureThrows() async {
-        // Given / When: a clean producer into a consumer that drains stdin, then exits 1.
+        // Given/When: a clean producer into a consumer that drains stdin, then exits 1.
         let error = await #expect(throws: CommandError.self) {
             try await Shell.pipe("printf", ["x"], into: "sh", ["-c", "cat > /dev/null; exit 1"], echo: false)
         }
@@ -242,7 +241,7 @@ struct ShellTests {
     @Test("a missing producer is exit 127 for the producer and does not hang the consumer",
           .timeLimit(.minutes(1)))
     func missingProducer() async {
-        // Given / When: a producer nothing on PATH answers to.
+        // Given/When: a producer nothing on PATH answers to.
         let error = await #expect(throws: CommandError.self) {
             try await Shell.pipe("armador-tc155-no-such-program", [], into: "cat", [], echo: false)
         }
@@ -254,7 +253,7 @@ struct ShellTests {
 
     @Test("a missing consumer throws and does not hang the producer", .timeLimit(.minutes(1)))
     func missingConsumer() async {
-        // Given / When: a consumer nothing on PATH answers to.
+        // Given/When: a consumer nothing on PATH answers to.
         // Then: the pipe returns with a CommandError (the producer may be reported first, SIGPIPEd).
         await #expect(throws: CommandError.self) {
             try await Shell.pipe("printf", ["x"], into: "armador-tc155-no-such-program", [], echo: false)

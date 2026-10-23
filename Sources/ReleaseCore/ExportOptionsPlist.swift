@@ -8,16 +8,15 @@
 //  The `-exportOptionsPlist` for `xcodebuild -exportArchive`, generated from the `DistributionType`
 //  rather than kept as a static file per platform (ADR-0020 facet b / plan § ExportOptions). Only
 //  `method` — and, for the macOS `.pkg`, the installer certificate — varies; everything else is
-//  constant. Keys verified from `xcodebuild -help` (Xcode 26); `uploadBitcode` is gone (dropped in
-//  Xcode 14+). `manageAppVersionAndBuildNumber = false` keeps App Store Connect from clobbering our
-//  date-time build number (ADR-0020 facet c).
+//  constant; the keys are the ones `xcodebuild -help` lists. `manageAppVersionAndBuildNumber = false`
+//  keeps App Store Connect from clobbering our date-time build number (ADR-0020 facet c).
 //
 
 import Foundation
 
 public enum ExportOptionsPlist {
-    /// The default App Store installer identity for the macOS `.pkg`. (`developer-id` uses
-    /// "Developer ID Installer" instead — supplied by the caller when that sub-flow lands.)
+    /// The default App Store installer identity for the macOS `.pkg`. A `developer-id` export needs
+    /// "Developer ID Installer" instead, supplied by the caller.
     public static let macAppStoreInstallerCertificate = "Mac Installer Distribution"
 
     public static func make(distributionType: DistributionType,

@@ -5,10 +5,8 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  Phase 3 of a coordinated release (ADR-0020): upload every requested platform's app-store artifact to
-//  App Store Connect. The deliberate second half of the `release-all` / `upload-all` split — nothing here
-//  builds or re-signs; it only pushes the already-built, already-retained artifacts, so a failed upload is
-//  a pure retry. Drives the per-platform `UploadCommand` so there is one upload implementation.
+//  Phase 3 of a coordinated release (ADR-0020), the deliberate second half after `release-all`: it
+//  runs `UploadCommand` per platform, so there is one upload implementation.
 //
 
 import ArgumentParser

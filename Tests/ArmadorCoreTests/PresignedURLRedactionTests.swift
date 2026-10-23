@@ -5,17 +5,16 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `PresignedURLRedaction`: the raw log of a `--xcodebuild via-tuist` run keeps every line, but the credential-
-//  bearing query parameters of a presigned storage URL lose their values. The fixture line has the shape
-//  Tuist 4.212.0's `--verbose` HTTP debug output prints for an upload URL, with made-up values.
-//
-
 import ArmadorCore
 import Testing
 
+/// The raw log of a `--xcodebuild via-tuist` run keeps every line, but the credential-bearing query
+/// parameters of a presigned storage URL lose their values
+/// (`specs/build-and-commands.md` § *On `armador test`*).
 @Suite("PresignedURLRedaction")
 struct PresignedURLRedactionTests {
-    /// A Tuist upload response line, as `--verbose` prints it — fabricated account, ids and signature.
+    /// A Tuist upload response line in the shape `--verbose` prints it, with a fabricated account, ids
+    /// and signature.
     private static let presignedLine = """
       - Body: {"data":{"url":"https://storage.example.dev/bucket/account/project/runs/0000/result_bundle.zip\
     ?partNumber=1&uploadId=1111-2222&X-Amz-Algorithm=AWS4-HMAC-SHA256\

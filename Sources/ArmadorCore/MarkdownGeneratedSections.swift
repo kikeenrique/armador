@@ -5,18 +5,13 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  Generated sections inside a hand-written Markdown document. Xcode's Markdown preview prints an
-//  HTML comment as text, so no invisible marker can delimit a generated region (`reference/gotchas.md`
-//  § *Xcode's Markdown preview draws images but not Mermaid, and prints HTML comments as text*).
-//  A generated section is therefore owned by its HEADING — a line the generator knows exactly — and
-//  runs to the next heading of the same or a higher level. Its content is fixed: a blank line, the
-//  visible italic banner naming the command that writes it, a blank line, the generated body, and a
-//  blank line before the next heading. Anything else in it — a hand edit, a stray note — is a
-//  difference. Everything outside the owned sections is never touched. Headings inside fenced code
-//  are not read. Pure — no file system.
-//
-
 /// Writes and checks the generated sections of a Markdown document.
+///
+/// Xcode's Markdown preview prints an HTML comment as text, so no invisible marker can delimit a
+/// generated region: a section is owned by a heading the generator knows exactly and runs to the next
+/// heading of the same or a higher level. Its content is a blank line, the visible banner, a blank
+/// line, the body and a blank line; anything else in it is a difference, and nothing outside the
+/// owned sections is touched. Headings inside fenced code are not read.
 public struct MarkdownGeneratedSections: Sendable {
     /// One generated section: the exact heading line that owns it, and its body.
     public struct Section: Equatable, Sendable {

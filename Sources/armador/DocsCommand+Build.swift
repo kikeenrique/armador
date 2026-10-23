@@ -5,11 +5,9 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `armador docs [--articles-only]`: the two builds of the merged archive (``DocsBuildInvocation``).
-//  Each gathers its per-module archives in a temporary directory, deleted when the build ends, and
-//  merges what is there. docc's and xcodebuild's own output is captured, never streamed: the articles
-//  build keeps each catalog's in its log file, the full build shows xcsift's summary only when it
-//  fails.
+//  The two builds of `armador docs`' merged archive (`DocsBuildInvocation`). docc's and xcodebuild's
+//  output is captured, never streamed: the articles build keeps each catalog's in a log file, the full
+//  build shows xcsift's summary only when it fails.
 //
 
 import ArgumentParser

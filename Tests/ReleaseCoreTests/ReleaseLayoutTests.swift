@@ -16,12 +16,14 @@ struct ReleaseLayoutTests {
 
     @Test("build + export-options dirs derive from the root")
     func dirs() {
+        // Given/When/Then: a layout rooted at /repo puts its working dirs under build/.
         #expect(layout.buildDir.path == "/repo/build")
         #expect(layout.exportOptionsDir.path == "/repo/build/export-options")
     }
 
     @Test("type-tagged artifact + dSYM + export dir + export-options names")
     func artifacts() {
+        // Given/When/Then: every per-platform, per-type name carries both.
         #expect(layout.artifactURL(.iOS, .appStore).lastPathComponent == "ExampleApp-ios-appstore.ipa")
         #expect(layout.artifactURL(.macOS, .appStore).lastPathComponent == "ExampleApp-macos-appstore.pkg")
         #expect(layout.artifactURL(.visionOS, .adHoc).lastPathComponent == "ExampleApp-visionos-adhoc.ipa")
@@ -32,7 +34,9 @@ struct ReleaseLayoutTests {
 
     @Test("archiveURL lives under the build-dated Organizer folder with a per-build name")
     func archive() {
+        // Given/When: the iOS archive path for a recorded version.
         let url = layout.archiveURL(.iOS, version: version)
+        // Then: it sits in the Organizer's folder for the build's date, named by the build.
         #expect(url.lastPathComponent == "ExampleApp-ios 2607190836.xcarchive")
         #expect(url.deletingLastPathComponent().lastPathComponent == "2026-07-19")
         #expect(url.path.hasSuffix("Library/Developer/Xcode/Archives/2026-07-19/ExampleApp-ios 2607190836.xcarchive"))
@@ -40,6 +44,7 @@ struct ReleaseLayoutTests {
 
     @Test("fromEnvironment resolves a non-empty root")
     func fromEnvironment() {
+        // Given/When/Then: the layout built from the process environment has a root.
         #expect(!ReleaseLayout.fromEnvironment().root.path.isEmpty)
     }
 }

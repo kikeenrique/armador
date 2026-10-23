@@ -5,24 +5,24 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `xcresulttool` JSON taken from real bundles with the pinned Xcode (2026-09-27), for the TC-104
-//  readers. Trimmed — sibling tests, device lists and repeated repetitions removed as each
-//  fixture says — and every absolute `sourceLocation` path dropped (no machine-local values); the node
-//  types, names, identifiers and results kept are verbatim.
+//  `xcresulttool` JSON taken from real bundles with the pinned Xcode, for the readers that reconcile
+//  xcsift's flaky list with the bundle. Trimmed — sibling tests, device lists and repeated repetitions
+//  removed as each fixture says — and every absolute `sourceLocation` path dropped (no machine-local
+//  values); the node types, names, identifiers and results kept are verbatim.
 //
 
 import Foundation
 
 enum XcresultFixtures {
-    /// xcsift 1.5.0's `flaky_tests` spelling of TC-87's cascade test, as it printed it for the 3D UI pass.
+    /// xcsift's `flaky_tests` spelling of the 3D cascade test, as it printed it for the 3D UI pass.
     static let cascadeXcsiftName = "FeatureSample3DUITests.FeatureSample3DUITests "
         + "testCascadeSelectionShowsDetail"
-    /// …and of the 3D mode-bar test, as it printed it for the TC-89 fix run.
+    /// …and of the 3D mode-bar test, as it printed it for the iterated run below.
     static let modeBarXcsiftName = "FeatureSample3DUITests.FeatureSample3DUITests "
         + "testModeSwitchDrivesSelectionMode"
 
     /// `get test-results tests` on `build/TestResults-UITests-3D.xcresult` — the iOS UI lane's 3D pass,
-    /// run with `-retry-tests-on-failure`. Two of its twelve tests: TC-87's cascade test, ONE attempt with
+    /// run with `-retry-tests-on-failure`. Two of its twelve tests: the cascade test, ONE attempt with
     /// an `XCTExpectFailure` block (result `Expected Failure`, no `Repetition` children), and the
     /// mode-bar test, passed first time. xcsift listed the cascade test in `flaky_tests` for this run.
     static let uiLaneExpectedFailure = """
@@ -48,8 +48,8 @@ enum XcresultFixtures {
     "name":"UITests","nodeType":"Test Plan","result":"Passed"}]}
     """
 
-    /// `get test-results tests` on `build/TestResults-TC89-fix.xcresult` — the two TC-89 tests run with
-    /// `-test-iterations 10`. Three of each test's ten `Repetition` nodes are kept: the cascade test's
+    /// `get test-results tests` on a bundle of the same two 3D UI tests run with `-test-iterations 10`.
+    /// Three of each test's ten `Repetition` nodes are kept: the cascade test's
     /// are all `Expected Failure` (all ten were), and the mode-bar test keeps two passes and its one
     /// `Failed` repetition (the 8th of 10). xcsift listed BOTH tests in `flaky_tests` for this run.
     static let tc89Iterations = """

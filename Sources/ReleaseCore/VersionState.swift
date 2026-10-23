@@ -18,8 +18,8 @@ public enum VersionState {
     private struct Stored: Codable {
         let marketing: String
         let build: String
-        /// The commit the archive was built from (`git rev-parse HEAD` at archive time). Optional so an
-        /// older `build/` record written before this field existed still decodes.
+        /// The commit the archive was built from (`git rev-parse HEAD` at archive time). Optional so a
+        /// record without it still decodes.
         let commit: String?
     }
 
@@ -37,7 +37,7 @@ public enum VersionState {
     }
 
     /// The commit the recorded archive was built from, or nil if not recorded (no archive this cycle, or
-    /// an older record predating the field). `retain` prefers this over `HEAD` so it pins the tag to the
+    /// a record without the field). `retain` prefers this over `HEAD` so it pins the tag to the
     /// build commit even after later commits move `HEAD` forward.
     public static func readCommit(_ layout: ReleaseLayout) -> String? {
         readStored(layout)?.commit

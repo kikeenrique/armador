@@ -5,20 +5,17 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  Path/target derivations for `armador snapshot-record <Module>` (ADR-0022, from the shell task):
-//  snapshot tests live in the dedicated `<Module>SnapshotTests` target under
-//  `Projects/<Module>/SnapshotTests/`, references under its `__Snapshots__/`. Pure and unit-testable.
-//
-
+/// The target and paths `armador snapshot-record <Module>` works on: the module's dedicated
+/// `<Module>SnapshotTests` target under `Projects/<Module>/SnapshotTests/`, references in its
+/// `__Snapshots__/`.
 public struct SnapshotRecordPlan: Sendable {
     public let module: String
 
     /// Optional narrowing inside the module's snapshot target: a suite name (`MacPanelSnapshotTests`)
     /// or a single case (`MacPanelSnapshotTests/places`). `nil` records the whole target.
     ///
-    /// This is the module's escape from recording by SCHEME. The app's own scheme (`ExampleApp`) tests
-    /// every Application target, XCUITests included — recording two PNGs through it once paid 655 s
-    /// and the TC-34 3D-orbit flake for renders neither test touches.
+    /// It spares recording by scheme: the app's scheme also runs every XCUITest, which costs minutes and
+    /// the 3D UI tests' flakiness for renders the recorded suite never touches.
     public let suite: String?
 
     public var target: String {

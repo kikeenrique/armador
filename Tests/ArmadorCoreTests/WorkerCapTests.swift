@@ -14,43 +14,45 @@ struct WorkerCapTests {
 
     @Test("an explicit --max-workers wins")
     func explicitOverride() {
+        // Given/When/Then: an override of 5 on a 2-core box resolves to 5.
         #expect(WorkerCap.resolve(override: 5, performanceCores: 2, memoryBytes: 8 * gb) == 5)
     }
 
     @Test("--max-workers 0 (or less) lets xcodebuild auto-size")
     func autoSize() {
-        // `0` is the semantics `TEST_MAX_WORKERS=0`/empty carried before the variable was retired
-        // (2026-09-10): no `-maximum-parallel-testing-workers` flag at all.
+        // Given/When/Then: an override of 0 or less resolves to no cap, i.e. no
+        // `-maximum-parallel-testing-workers` flag at all.
         #expect(WorkerCap.resolve(override: 0, performanceCores: 8, memoryBytes: 32 * gb) == nil)
         #expect(WorkerCap.resolve(override: -1, performanceCores: 8, memoryBytes: 32 * gb) == nil)
     }
 
     @Test("CPU-bound box: perf cores capped at 8")
     func cpuBound() {
-        // 64 GB → memCap 20; 10 perf cores → cpuCap 8 (hard cap) → tighter is 8.
+        // Given/When/Then: 64 GB → memCap 20; 10 perf cores → cpuCap 8 (hard cap) → tighter is 8.
         #expect(WorkerCap.resolve(override: nil, performanceCores: 10, memoryBytes: 64 * gb) == 8)
     }
 
     @Test("memory-bound box: ~3 GB per worker after a 2 GB host reserve")
     func memoryBound() {
-        // 16 GB → (16-2)/3 = 4; 8 perf cores → cpuCap 8 → tighter is 4.
+        // Given/When/Then: 16 GB → (16-2)/3 = 4; 8 perf cores → cpuCap 8 → tighter is 4.
         #expect(WorkerCap.resolve(override: nil, performanceCores: 8, memoryBytes: 16 * gb) == 4)
     }
 
     @Test("small box is floored at 2, never throttled to serial by the memory bound")
     func smallBoxFloor() {
-        // 8 GB → (8-2)/3 = 2 (the Codemagic M2 mini case).
+        // Given/When/Then: 8 GB → (8-2)/3 = 2, an 8 GB CI VM's shape.
         #expect(WorkerCap.resolve(override: nil, performanceCores: 4, memoryBytes: 8 * gb) == 2)
     }
 
     @Test("a failed memory read (0 bytes) falls back to the floor of 2")
     func failedMemoryRead() {
+        // Given/When/Then: a memory read of 0 bytes resolves to the floor of 2.
         #expect(WorkerCap.resolve(override: nil, performanceCores: 4, memoryBytes: 0) == 2)
     }
 
     @Test("the summary names the big Codemagic VM's shape and its cap")
     func summaryForLargeCodemagicShape() {
-        // Given: the fast `mac_mini_m2` of 2026-09-08 — 4 performance cores, 16 GB.
+        // Given: the larger of two VMs behind one `mac_mini_m2` label — 4 performance cores, 16 GB.
         // When: the cap is resolved with no --max-workers.
         let resolution = WorkerCap.resolution(override: nil, performanceCores: 4, memoryBytes: 16 * gb)
 
@@ -61,12 +63,12 @@ struct WorkerCapTests {
 
     @Test("the summary names the small Codemagic VM's shape and its cap")
     func summaryForSmallCodemagicShape() {
-        // Given: the slow `mac_mini_m2` of the same day — same 4 cores, half the RAM.
+        // Given: the smaller VM behind the same label — same 4 cores, half the RAM.
         // When: the cap is resolved with no --max-workers.
         let resolution = WorkerCap.resolution(override: nil, performanceCores: 4, memoryBytes: 8 * gb)
 
-        // Then: the memory bound (8-2)/3 = 2 is tighter than the CPU bound of 4 — the 4→2 split
-        // that had to be inferred backwards from the xcodebuild flag before this line existed.
+        // Then: the memory bound (8-2)/3 = 2 is tighter than the CPU bound of 4, and the line shows
+        // both, so the shape is read off the log rather than inferred from the xcodebuild flag.
         #expect(resolution.workers == 2)
         #expect(resolution.summary == "workers=2 (perf cores 4 → cap 4, RAM 8 GB → cap 2, override none)")
     }
@@ -101,7 +103,7 @@ struct WorkerCapTests {
         #expect(resolution.summary == "workers=1 (perf cores 1 → cap 1, RAM 4 GB → cap 2, override none)")
     }
 
-    // MARK: - One worker is not a parallel run (TC-74)
+    // MARK: - One worker is not a parallel run
 
     @Test("exactly one worker runs direct on the device; every other cap keeps its clones")
     func oneWorkerRunsDirect() {
@@ -116,7 +118,7 @@ struct WorkerCapTests {
 
     @Test("a lane's own --max-workers=1 resolves to one worker, which is the direct-on-device shape")
     func serialLaneOverrideResolvesToOne() {
-        // Given: the shape `test-snapshot` (iOS) and `test-accessibility` default to.
+        // Given/When: `--max-workers=1` resolved on a roomy host.
         let resolution = WorkerCap.resolution(override: 1, performanceCores: 12, memoryBytes: 36 * gb)
 
         // Then: one worker, so the run drops the clone.
@@ -126,7 +128,7 @@ struct WorkerCapTests {
 
     @Test("the direct-on-device rendering keeps the bounds that produced the 1, beside the reason")
     func summaryForDirectOnDevice() {
-        // Given: a serial lane on this record host — 12 performance cores, 36 GB, `--max-workers=1`.
+        // Given: a serial run on a 12-core, 36 GB host with `--max-workers=1`.
         let resolved = WorkerCap.resolution(override: 1, performanceCores: 12, memoryBytes: 36 * gb)
 
         // When: the run is re-rendered as the direct-on-device one it will actually be.

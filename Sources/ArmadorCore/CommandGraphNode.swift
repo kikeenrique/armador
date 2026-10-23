@@ -5,10 +5,6 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  One box of the commands graph (`armador commands-graph`): a mise task, an armador subcommand, an
-//  internal armador flow that several subcommands share, a repository script, or an external tool.
-//
-
 /// One box of the commands graph: what kind of command it is, and its name.
 public struct CommandGraphNode: Hashable, Comparable, Sendable, CustomStringConvertible {
     /// What a node stands for. The case order is the order the emitter declares nodes in.

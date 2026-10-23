@@ -5,19 +5,14 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `armador build <platform> [scheme]` — the build family's Swift home (ADR-0022), replacing the
-//  build / build-macos / build-visionos shell tasks with one argument-style command (no privileged
-//  platform, uniform default scheme). Simulator destinations are composed from the ensured device's
-//  UDID (TC-70) and macOS reads DEST_MACOS from mise [env]; output goes through xcsift like every
-//  build task before it.
-//
-
 import ArgumentParser
 import ArmadorCore
 import Foundation
 import Logging
 import ReleaseCore
 
+/// `armador build` — the compile-only check, through xcsift under the warning policy
+/// (specs/build-and-commands.md § Project & build).
 struct BuildCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "build",
@@ -37,11 +32,10 @@ struct BuildCommand: AsyncParsableCommand {
 
     func run() async throws {
         let layout = ReleaseLayout.fromEnvironment()
-        // `tuist xcodebuild` and the `simctl` behind the destination must be one Xcode's, which the
-        // branch's pin already guarantees — this reads it and says which.
+        // The build and the `simctl` behind the destination run under the one pinned Xcode.
         let (_, environment) = try ToolchainEnvironment.resolve()
-        // Create this worktree's own device if it isn't there yet (TASK-0025) and address it BY UDID
-        // (TC-70) — a name-based -destination is ambiguous the moment two devices share the name.
+        // This worktree's own device, by UDID: a name-based destination is ambiguous once two devices
+        // share the name.
         let destination = try await SimulatorEnsure.destination(for: platform, environment: environment).destination
         let invocation = BuildInvocation(
             scheme: scheme,

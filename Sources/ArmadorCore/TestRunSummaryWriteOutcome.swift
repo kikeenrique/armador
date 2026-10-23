@@ -5,13 +5,10 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  What ``TestRunSummaryWriter`` did with one destination, and the status line that says so. The
-//  executable prints the lines; a failure is a warning, never an exit code (the summary is a
-//  convenience, not a gate).
-//
-
 import Foundation
 
+/// What ``TestRunSummaryWriter`` did with one destination, and the status line that says so. A
+/// failure is a warning, never an exit code: the summary is a convenience, not a gate.
 public struct TestRunSummaryWriteOutcome: Sendable, Equatable {
     /// Which of ``TestRunSummaryDestinations``' files this is about.
     public enum Destination: Sendable, Equatable {

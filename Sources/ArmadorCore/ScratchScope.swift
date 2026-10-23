@@ -5,12 +5,9 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  Which of the two scratch directories `armador clean-scratch` empties. The raw value is the word
-//  its closing line prints (`clean-scratch: done (default, 3 entries)`), so the unflagged run keeps
-//  saying `default` although it clears exactly what `--tmp` clears.
-//
-
-/// The scope of one `clean-scratch` run.
+/// The scope of one `clean-scratch` run. The raw value is the word its closing line prints
+/// (`clean-scratch: done (default, 3 entries)`), which is why the unflagged run reads `default`
+/// although it clears what `--tmp` clears.
 public enum ScratchScope: String, Sendable, CaseIterable {
     /// No scope flag: `tmp/`, reported as `default`.
     case unspecified = "default"

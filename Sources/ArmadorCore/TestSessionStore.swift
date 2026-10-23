@@ -5,15 +5,10 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The session file in `build/`: `TestSession.json` (the current session, ``TestSession``). Plain
-//  `FileManager` and `Data` calls, so it builds on Linux like the rest of armador.
-//
-//  A missing or unreadable session file reads as "no session" — the id rules then fall through to a
-//  fresh id (``TestSession/resolve(environment:stored:freshID:)``).
-//
-
 import Foundation
 
+/// The current ``TestSession`` file in `build/`. Plain `FileManager` and `Data`, so it builds on Linux.
+/// A missing or unreadable file reads as no session.
 public struct TestSessionStore: Sendable {
     public let buildDir: URL
 

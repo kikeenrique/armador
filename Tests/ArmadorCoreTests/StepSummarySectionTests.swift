@@ -18,7 +18,7 @@ struct StepSummarySectionTests {
 
     @Test("GitHub's per-step limit is 1 MiB")
     func limitIsOneMebibyte() {
-        // Given / When / Then: the documented limit, in bytes.
+        // Given/When/Then: the documented limit, in bytes.
         #expect(StepSummarySection.byteLimit == 1_048_576)
     }
 
@@ -55,7 +55,7 @@ struct StepSummarySectionTests {
 
     @Test("No section at all when not even the notice fits")
     func fullStepSummary() {
-        // Given / When: a step file already at the limit.
+        // Given/When: a step file already at the limit.
         let section = StepSummarySection(markdown: markdown,
                                          summaryFileName: fileName,
                                          existingBytes: StepSummarySection.byteLimit)

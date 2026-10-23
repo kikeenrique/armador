@@ -5,18 +5,16 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The SQL `armador sim-grant-microphone --apply` runs on macOS 27, where the per-user privacy database
-//  lives in a protected system container and is written as root (TC-123, a CI fix the owner authorized).
-//  The row is the one GitHub's macOS 27 image writes in `configure-tccdb-macos-27.sh`
-//  (actions/runner-images): an insert that names all 17 columns of the `access` table, with GitHub's
-//  values. Two differences, both deliberate: `INSERT OR REPLACE` instead of `INSERT OR IGNORE`, so an
-//  undecided or denied row becomes allowed; and `last_modified` / `last_reminded` are the time of the
-//  write instead of GitHub's fixed 2019 stamp. TCC's on-disk layout is undocumented (Apple DTS), so this
-//  statement may stop matching a future macOS; the read-back after the write is what says it worked.
-//
-
 import Foundation
 
+/// The SQL `armador sim-grant-microphone --apply` runs on macOS 27, where the per-user privacy database
+/// lives in a protected container and is written as root (`specs/build-and-commands.md` § Run,
+/// screenshot, inspect).
+///
+/// The row is the one GitHub's macOS 27 runner image writes (`configure-tccdb-macos-27.sh`), with two
+/// deliberate differences: `INSERT OR REPLACE`, so an undecided or denied row becomes allowed, and the
+/// time of the write in place of GitHub's fixed timestamps. TCC's layout is undocumented, so the
+/// read-back after the write is what says it worked.
 public enum TCCAccessStatements {
     /// The 17 columns GitHub's macOS 27 insert names, in its order.
     public static let columns = [

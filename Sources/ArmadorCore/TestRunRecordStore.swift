@@ -5,14 +5,12 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  Reads every run record in `build/` — `TestRun.json` and `TestRun-<label>.json` (``TestRunRecord``) —
-//  for the test report. A file that cannot be decoded, or whose `schemaVersion` is not the one this
-//  armador writes, is not a record it can read: it is returned by name so the caller can say so, never
-//  guessed at. Plain `FileManager` and `Data` calls, so it builds on Linux like the rest of armador.
-//
-
 import Foundation
 
+/// Reads every run record (``TestRunRecord``) in `build/` for the test report.
+///
+/// A file that does not decode, or carries another `schemaVersion`, is returned by name so the caller
+/// can say so, never guessed at. Plain `FileManager` and `Data`, so it builds on Linux.
 public struct TestRunRecordStore: Sendable {
     /// What a read of `build/` found.
     public struct Contents: Sendable, Equatable {

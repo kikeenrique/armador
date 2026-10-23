@@ -5,13 +5,8 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `armador docs`' arguments, read by hand as the shell task read them: `--articles-only`, `--clean`
-//  and `--check` anywhere, in any order; any other argument starting with `--` is ignored; any other
-//  argument names the module `--check` judges, the last one winning (an empty one clears it). The
-//  module is read without `--check` too, and then unused.
-//
-
-/// What one `armador docs` run does.
+/// What one `armador docs` run does, from arguments read by hand (`specs/docc-documentation.md`
+/// § Tasks).
 public struct DocsOptions: Equatable, Sendable {
     /// `--articles-only`: convert each catalog with `docc convert`, without xcodebuild.
     public var articlesOnly: Bool
@@ -29,8 +24,9 @@ public struct DocsOptions: Equatable, Sendable {
         self.moduleFilter = moduleFilter
     }
 
-    /// The options `arguments` select. Nothing is refused: an unknown `--` flag is ignored, as in the
-    /// shell task.
+    /// The options `arguments` select, flags in any order. Nothing is refused: an unknown `--` flag
+    /// is ignored, and any other argument names the module, the last one winning (an empty one
+    /// clears it).
     public static func parse(_ arguments: [String]) -> DocsOptions {
         var options = DocsOptions()
         for argument in arguments {

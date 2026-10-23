@@ -5,17 +5,9 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `armador test-report --post` — this job's section of the commit's pull-request comment
-//  (``CIComment``), written by ``CICommentPoster`` through the `gh` CLI. The workflows run it as each test
-//  job's last step, `Post test report`, after a red test step too.
-//
-//  It REPORTS, it never gates: off GitHub Actions (`GITHUB_ACTIONS` is not `true`) it says so and exits 0,
-//  and every failure on CI — a runner variable missing, `gh` absent or refused (a fork's PR gets a
-//  read-only token), an answer that does not read — is one `warning:` line and exit 0. What it reads: the
-//  session's run records in `build/` (the same scope as the report file); `GITHUB_REPOSITORY`,
-//  `GITHUB_RUN_ID`, `GITHUB_RUN_ATTEMPT`, `GITHUB_WORKFLOW`, `GITHUB_EVENT_NAME`, `GITHUB_EVENT_PATH`,
-//  `GITHUB_SHA`, `GITHUB_REF_NAME`, `GITHUB_HEAD_REF` (``CICommentContext``); `gh` authenticates from
-//  `GH_TOKEN`.
+//  `armador test-report --post` — this job's section of the commit's PR comment, through `gh`. It
+//  reports and never gates: off GitHub Actions, and on any failure (a fork's PR gets a read-only token),
+//  it prints one warning and exits 0 (specs/build-and-commands.md § Test sessions and the session report).
 //
 
 import ArmadorCore

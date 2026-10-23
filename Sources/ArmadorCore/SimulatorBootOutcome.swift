@@ -8,7 +8,7 @@
 import Foundation
 import ReleaseCore
 
-/// What a `simctl boot` call amounted to, as classified by ``SimulatorBootPlan`` (TC-114).
+/// What a `simctl boot` call amounted to, as classified by ``SimulatorBootPlan``.
 public enum SimulatorBootOutcome: Equatable, Sendable {
     /// `simctl boot` exited 0 — this run started the device.
     case booted

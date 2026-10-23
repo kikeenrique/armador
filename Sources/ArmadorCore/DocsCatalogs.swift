@@ -5,16 +5,12 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The modules the DocC tasks know are the ones with a catalog: every directory named `*.docc` at
-//  most three levels below `Projects/` (`Projects/<Module>/Sources/<Module>.docc`), as the shell
-//  task's `find Projects -maxdepth 3 -name "*.docc" -type d` found them — hidden directories
-//  included, a symbolic link never followed nor matched. A module without a catalog is not checked
-//  at all. Paths and names are listed in `sort`'s order here: case folded, then bytes.
-//
-
 import Foundation
 
-/// Finding the DocC catalogs.
+/// Finding the DocC catalogs: every `*.docc` directory at most three levels below `Projects/`.
+///
+/// The modules the DocC tasks know are the ones with a catalog, so a module without one is never
+/// checked. Hidden directories count; a symbolic link is neither followed nor matched.
 public enum DocsCatalogs {
     /// How many levels below `Projects/` a catalog may sit.
     public static let maximumDepth = 3

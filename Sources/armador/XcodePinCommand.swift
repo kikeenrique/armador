@@ -5,33 +5,20 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `armador xcode-pin` — resolve the `XCODE_VERSION` pin ONCE, at install time, and write the
-//  resulting `DEVELOPER_DIR` into the untracked `.env.local`.
-//
-//  It is called by `mise.toml` `[hooks] postinstall`, right after the hook has built this binary, and
-//  it runs with the project root as cwd (mise guarantees that for `preinstall`/`postinstall`), which
-//  is what makes the relative `.env.local` below the repo's own file.
-//
-//  WHY install time rather than every render. Until 2026-09-20 `[env]` derived the value on EVERY
-//  mise invocation through an `exec()` template calling `armador xcode-locate`. That is a directory
-//  walk plus a process spawn on every `mise run`, every shim, every `mise env` — to recompute a value
-//  that changes only when the pin changes or Xcode is moved. Both of those are `mise install` events.
-//  So the derivation moved to the install, and `[env] _.file` simply LOADS the answer.
-//
-//  It is the ONE subcommand besides `xcode-locate` that does NOT go through
-//  `ToolchainEnvironment.resolve()`: that preamble REQUIRES `DEVELOPER_DIR`, and this command is what
-//  produces it. Running it here would be a cycle, and would refuse to run in precisely the situation
-//  the command exists for — a fresh checkout that has no pinned value yet.
-//
-//  `xcode-locate` stays, unchanged, as the read-only query: same locator, prints and writes nothing.
-//
-
 import ArgumentParser
 import ArmadorCore
 import Foundation
 import Logging
 import ReleaseCore
 
+/// `armador xcode-pin` — resolves `XCODE_VERSION` once, at `mise install`, and writes `DEVELOPER_DIR`
+/// into the untracked `.env.local` (specs/build-and-commands.md § The Xcode pin: `xcode-pin` and
+/// `xcode-locate`).
+///
+/// Install time, because the value moves only when the pin or an Xcode does, both `mise install`
+/// events. It skips `ToolchainEnvironment.resolve()`, which requires the very value this produces. The
+/// postinstall hook runs it from the project root, which is what makes the relative `.env.local` the
+/// repo's own.
 struct XcodePinCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "xcode-pin",

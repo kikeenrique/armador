@@ -20,7 +20,7 @@ struct BuildInvocationTests {
             workspace: URL(fileURLWithPath: "/repo/ExampleApp.xcworkspace")
         )
 
-        // When / Then: --verbose sits right after the action, where the test side puts it, and the
+        // When/Then: --verbose sits right after the action, where the test side puts it, and the
         // arguments pin the workspace explicitly.
         #expect(invocation.tuistArguments == [
             "xcodebuild", "build", "--verbose",
@@ -32,14 +32,14 @@ struct BuildInvocationTests {
 
     @Test("xcsift reads raw xcodebuild output on every route: no --xcbeautify, warnings and errors gated")
     func xcsiftArguments() {
-        // Given / When / Then: the flags every build/run/shot passes, verbatim.
+        // Given/When/Then: the flags every build, run and shot passes, verbatim.
         #expect(BuildInvocation.xcsiftArguments == ["-w", "-W", "-E", "-f", "toon", "-q"])
         #expect(!BuildInvocation.xcsiftArguments.contains("--xcbeautify"), "both routes feed raw output (TC-82)")
     }
 
     @Test("Tuist's only option on the build is --verbose, which bypasses its xcbeautify formatter")
     func tuistOptions() {
-        // Given / When / Then: no other Tuist flag rides along.
+        // Given/When/Then: no other Tuist flag rides along.
         #expect(BuildInvocation.tuistOptions == ["--verbose"])
     }
 }

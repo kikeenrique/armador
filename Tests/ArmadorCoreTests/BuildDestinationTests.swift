@@ -13,16 +13,19 @@ import Testing
 struct BuildDestinationTests {
     @Test("only macOS reads its destination from a mise [env] variable")
     func environmentVariables() {
+        // Given/When: each platform's variable. Then: macOS has one; the simulators have none.
         #expect(BuildDestination.environmentVariable(for: .macOS) == "DEST_MACOS")
         #expect(BuildDestination.environmentVariable(for: .iOS) == nil)
         #expect(BuildDestination.environmentVariable(for: .visionOS) == nil)
     }
 
-    /// The point of TC-70: `id=<udid>` and no `name=`, so two devices sharing a name can never make
-    /// xcodebuild ambiguous. No `OS=` either — the UDID already identifies the runtime.
+    /// `id=<udid>` and no `name=`, so two devices sharing a name never make xcodebuild ambiguous; no
+    /// `OS=` either, because the UDID already identifies the runtime.
     @Test("a simulator destination addresses the device by UDID, not by name")
     func simulatorDestinations() {
+        // Given: a UDID.
         let udid = "3C1B3FB9-1111-2222-3333-444455556666"
+        // When/Then: each simulator platform composes the UDID form; macOS has no simulator form.
         #expect(BuildDestination.simulatorDestination(for: .iOS, udid: udid)
             == "platform=iOS Simulator,id=\(udid)")
         #expect(BuildDestination.simulatorDestination(for: .visionOS, udid: udid)
@@ -32,9 +35,12 @@ struct BuildDestinationTests {
 
     @Test("resolve composes the UDID form for iOS and visionOS, ignoring the environment")
     func resolvesSimulatorsFromUDID() throws {
+        // Given: a resolved UDID and a stale name-based DEST_IOS in the environment.
         let udid = "03F7F2F7-AAAA-BBBB-CCCC-DDDDEEEEFFFF"
         let stale = ["DEST_IOS": "platform=iOS Simulator,name=iPhone 17 Pro (clone),OS=26.5"]
+        // When: resolving iOS and visionOS.
         let ios = try BuildDestination.resolve(.iOS, simulatorUDID: udid, environment: stale)
+        // Then: both are the UDID form; the stale variable is ignored.
         #expect(ios == "platform=iOS Simulator,id=\(udid)")
 
         let visionOS = try BuildDestination.resolve(.visionOS, simulatorUDID: udid, environment: [:])
@@ -43,7 +49,9 @@ struct BuildDestinationTests {
 
     @Test("macOS is unchanged — still DEST_MACOS from the environment, UDID irrelevant")
     func resolvesMacOSFromEnvironment() throws {
+        // Given: DEST_MACOS in the environment.
         let environment = ["DEST_MACOS": "platform=macOS,arch=arm64"]
+        // When/Then: macOS resolves to it with or without a UDID.
         #expect(try BuildDestination.resolve(.macOS, simulatorUDID: nil, environment: environment)
             == "platform=macOS,arch=arm64")
         #expect(try BuildDestination.resolve(.macOS,
@@ -53,6 +61,7 @@ struct BuildDestinationTests {
 
     @Test("a missing DEST_MACOS throws, naming the variable")
     func missingThrows() {
+        // Given: an empty environment. When: resolving macOS. Then: the error names DEST_MACOS.
         #expect(throws: BuildDestinationError.missing(variable: "DEST_MACOS")) {
             try BuildDestination.resolve(.macOS, simulatorUDID: nil, environment: [:])
         }
@@ -60,6 +69,7 @@ struct BuildDestinationTests {
 
     @Test("an empty DEST_MACOS is treated as missing")
     func emptyThrows() {
+        // Given: DEST_MACOS set to "". When: resolving macOS. Then: it throws as if unset.
         #expect(throws: BuildDestinationError.missing(variable: "DEST_MACOS")) {
             try BuildDestination.resolve(.macOS, simulatorUDID: nil, environment: ["DEST_MACOS": ""])
         }
@@ -67,6 +77,8 @@ struct BuildDestinationTests {
 
     @Test("a simulator platform without a resolved UDID throws instead of falling back to a name")
     func unresolvedSimulatorThrows() {
+        // Given: no UDID, once with a name-based DEST_IOS available.
+        // When/Then: both simulator platforms throw rather than use the name.
         #expect(throws: BuildDestinationError.unresolvedSimulator(platform: "ios")) {
             try BuildDestination.resolve(.iOS,
                                          simulatorUDID: nil,
@@ -79,7 +91,9 @@ struct BuildDestinationTests {
 
     @Test("the error messages point at mise.toml and at SimulatorEnsure")
     func errorMessages() {
+        // Given/When: both errors' descriptions.
         let missing = BuildDestinationError.missing(variable: "DEST_MACOS").description
+        // Then: each names its subject and where to fix it.
         #expect(missing.contains("DEST_MACOS"))
         #expect(missing.contains("mise.toml"))
 

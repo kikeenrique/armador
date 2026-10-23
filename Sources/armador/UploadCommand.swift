@@ -5,10 +5,9 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  Phase 3 (ADR-0020 facet d): artifact-in upload to App Store Connect / TestFlight. Receives an
-//  already-built, already-retained `.ipa`/`.pkg` and only pushes it — no archive, export, or re-sign —
-//  so a failed upload is a pure, retryable retry from the retained copy. `altool --upload-package`
-//  auto-detects the platform (iOS/macOS/visionOS), so there is no per-platform flag.
+//  Release phase 3 (ADR-0020): pushes an already retained `.ipa`/`.pkg` to App Store Connect and
+//  nothing else, so a failed upload is a plain retry from the retained copy. `altool --upload-package`
+//  detects the platform itself.
 //
 
 import ArgumentParser

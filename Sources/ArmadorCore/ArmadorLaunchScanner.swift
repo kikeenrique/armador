@@ -5,19 +5,13 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  Finds where an armador source file launches a program, and which program. A launch site is
-//    · `Shell.run(<program>, <argv>, …)` and `Shell.pipe(<program>, <argv>, into: <program>, <argv>, …)`;
-//    · a call of a declared argv launcher (`timeoutRun(["git", …], …)`);
-//    · a `Step(executable: "<program>", arguments: [...])`-shaped declaration (a labelled
-//      `executable:` holding a string literal), which a command runs later.
-//  The program is read from a string literal, or a local `let` holding one. For a dispatcher
-//  (`xcrun`) the drawn tool is the argv's first element that is not an option (`--find docc` is
-//  `docc`): an array literal, a local `let` holding one, or the first array literal in the body of
-//  the `Type.member(…)` function that builds it.
-//  Anything else is reported unresolved, for `ArmadorLaunchDeclarations.nonLiteralSites` to name.
-//
-
-/// Reads launch sites out of armador source files.
+/// Reads launch sites out of armador source files: `Shell.run` / `Shell.pipe` calls, calls of a
+/// declared argv launcher (`timeoutRun`), and `Step(executable:arguments:)`-shaped declarations.
+///
+/// The program is read from a string literal or a local `let` holding one; for a dispatcher
+/// (`xcrun`) the tool is the argv's first non-option element. Anything else is reported unresolved,
+/// for ``ArmadorLaunchDeclarations/nonLiteralSites`` to name. See `specs/build-and-commands.md`
+/// § Style, docs, housekeeping (the commands graph).
 public enum ArmadorLaunchScanner {
     /// The launch sites of `file`. `lookup` maps a type to its files, to read argv builders in other types.
     public static func sites(in file: ArmadorSourceFile, lookup: [String: [ArmadorSourceFile]]) -> ArmadorLaunchSites {

@@ -5,17 +5,12 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The posting job's section of the PR comment: the heading, the status line (``CICommentStatus``), then
-//  the job's runs as the session report renders them (``TestReport``'s per-run `<details>`), at one
-//  ``TestReportDetail`` level so the comment's size budget can shrink it. The job's verdict is the worst
-//  of its runs' — and ❌ when the workflow says the job had already failed outside the test runs, ⚠️ when
-//  it recorded no run at all. Pure.
-//
-
 import Foundation
 
 extension CIComment {
-    /// The job's section at `detail`.
+    /// The job's section at `detail`, a level the comment's size budget can lower: the heading, the
+    /// status line, then the job's runs as the session report renders them. The verdict is the worst
+    /// of its runs', ❌ when the workflow says the job failed outside them, ⚠️ when it recorded no run.
     public static func jobSection(job: CICommentJob,
                                   records: [TestRunRecord],
                                   detail: TestReportDetail) -> CICommentSection {

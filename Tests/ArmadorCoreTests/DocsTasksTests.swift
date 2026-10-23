@@ -110,7 +110,7 @@ enum DocsTasksTests {
             // Given/When: the argv for one module.
             let arguments = DocsCheckInvocation.xcodebuildArguments(module: "DesignSystem")
 
-            // Then: the shell task's argv, in its order.
+            // Then: the docbuild argv, in its order, every lenient target named.
             #expect(arguments == [
                 "docbuild",
                 "-workspace", "ExampleApp.xcworkspace",
@@ -135,7 +135,7 @@ enum DocsTasksTests {
 
         @Test("the headline names the module when one is given; the closing lines name the failures or the count")
         func lines() {
-            // Given/When/Then: the shell task's lines.
+            // Given/When/Then: the headline with and without a module, the failure line and the pass line.
             #expect(DocsCheckInvocation.headline(moduleFilter: nil) == "Checking DocC (warnings-as-errors)...")
             #expect(DocsCheckInvocation.headline(moduleFilter: "DesignSystem")
                 == "Checking DocC (warnings-as-errors) — DesignSystem...")
@@ -227,7 +227,7 @@ enum DocsTasksTests {
     struct BuildInvocation {
         @Test("the full build doc-builds the workspace scheme into build/docc")
         func xcodebuildArguments() {
-            // Given/When/Then: the shell task's argv.
+            // Given/When/Then: the docbuild argv, verbatim.
             #expect(DocsBuildInvocation.xcodebuildArguments() == [
                 "docbuild",
                 "-workspace", "ExampleApp.xcworkspace",

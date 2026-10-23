@@ -5,13 +5,11 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The part of the commands graph that is DECLARED rather than read from the code. Everything here
-//  is checked against the sources on every run: a launch site the scanner cannot read and that is
-//  not listed fails the run, and a listed entry that matches nothing fails it too, so the table can
-//  neither hide a new launch nor outlive an old one.
-//
-
 /// How armador launches programs, where the code alone does not say.
+///
+/// Every entry is checked against the sources on every run — an unlisted unreadable launch site
+/// fails, and so does an entry that matches nothing — so the table can neither hide a new launch nor
+/// outlive an old one.
 public enum ArmadorLaunchDeclarations {
     /// Programs that only dispatch to the tool named by their first argument; the graph draws that
     /// tool (`xcrun simctl …` is `simctl`).
@@ -25,8 +23,8 @@ public enum ArmadorLaunchDeclarations {
     /// element of their first argument (`timeoutRun(["git", …], timeout:)`).
     public static let argvLaunchers: Set<String> = ["timeoutRun"]
 
-    /// The files that start programs themselves — swift-subprocess's `Subprocess.run` inside `Shell`
-    /// (TC-155). A direct launch (``ArmadorLaunchScanner/launchesDirectly(_:)``) anywhere else fails
+    /// The files that start programs themselves — swift-subprocess's `Subprocess.run` inside `Shell`.
+    /// A direct launch (``ArmadorLaunchScanner/launchesDirectly(_:)``) anywhere else fails
     /// the scan, and so does a file listed here that no longer launches anything.
     public static let launcherImplementations: Set<String> = ["Shell+Run.swift", "Shell+Pipe.swift"]
 

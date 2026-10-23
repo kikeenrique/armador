@@ -5,18 +5,12 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The comment that states why a platform guard keeps a test off a platform. The convention
-//  (`specs/testing-strategy.md` § *Platform scope comments*) is the LAST paragraph of the comment block
-//  directly above the guard — no blank line between — starting
-//
-//      // Platform scope (<class>): <why>
-//
-//  and running on through any further `//` lines down to the guard. `<class>` is one of R1, R2, R3 or
-//  Variant (`reference/test-matrix.md` § 4); `<why>` is the reason, which the matrix prints as is.
-//  Explanatory comment lines may sit above that paragraph and are not read.
-//
-
 /// A guard's stated platform scope: its class and the reason, read from the comment above it.
+///
+/// The scope is the last paragraph of the comment block directly above the guard, starting
+/// `// Platform scope (<class>): <why>` and running on through any further `//` lines down to the
+/// guard; lines above that paragraph are not read. `specs/testing-strategy.md` § Platform scope
+/// comments.
 public struct PlatformScope: Equatable, Sendable {
     /// Why a test is scoped to fewer platforms (`reference/test-matrix.md` § 4).
     public enum Kind: String, CaseIterable, Sendable {

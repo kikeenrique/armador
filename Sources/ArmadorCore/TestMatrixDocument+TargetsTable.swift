@@ -6,8 +6,8 @@
 //
 
 //  § *Test targets by kind*: one row per kind of test target and per tag-selecting plan, with the
-//  destinations and the minimum OS the manifests declare, and — in a separate column, because the
-//  two were read as one — the OS the lanes test on, from `mise.toml`'s simulator pins.
+//  destinations and the minimum OS the manifests declare, and — in a separate column, so the two are
+//  not read as one — the OS the lanes test on, from `mise.toml`'s simulator pins.
 //
 
 import ReleaseCore

@@ -5,23 +5,14 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `armador roadmap [--open]` — print the roadmap view over `documentation/roadmap/<feature>.md` and
-//  `archive/<feature>.md`: the board grouped by status with per-state counts and the dependency
-//  order, or with `--open` every open item grouped by its state tag. It reads only; it writes and
-//  commits nothing. The parsing, ordering, validation and rendering are ArmadorCore (`RoadmapReport`
-//  and the `Roadmap*` types); this command reads the two folders and prints.
-//
-//  The view is printed raw, without the logger's timestamp: it is a generated page whose columns are
-//  the format, the same lines the board view has always printed. Any warning — an unknown
-//  `depends_on`, a done board left unarchived, a dependency cycle, an open item without a valid state
-//  tag — is listed at the end and exits 1.
-//
-
 import ArgumentParser
 import ArmadorCore
 import Foundation
 import ReleaseCore
 
+/// `armador roadmap` — reads the roadmap folders and prints ArmadorCore's `RoadmapReport`, raw: the
+/// view is a generated page whose columns are its format (specs/build-and-commands.md § Style, docs,
+/// housekeeping).
 struct RoadmapCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "roadmap",

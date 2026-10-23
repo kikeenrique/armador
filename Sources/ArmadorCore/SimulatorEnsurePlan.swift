@@ -5,18 +5,15 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The pure decision behind `SimulatorEnsure` (TC-80): given the devices `simctl` lists on the pinned
-//  runtime, use / re-check / create — or fail loudly. Three weaknesses of the old inline check are
-//  closed here: a miss in the `available`-filtered list is no longer taken as "missing" (the caller
-//  re-lists without the filter), a device that turns up only unfiltered is reported instead of
-//  shadowed by a same-named `simctl create`, and two devices with the name are an error naming both.
-//  Name matching is exact (``SimulatorDevice/name``), so `Clone 1 of <name>` / `<name> (clone)` never
-//  count as the device.
-//
-
 import Foundation
 import ReleaseCore
 
+/// The pure decision behind `SimulatorEnsure`: given the devices `simctl` lists on the pinned runtime,
+/// use, re-check or create the worktree's device — or fail loudly.
+///
+/// A miss in the `available` list is re-checked unfiltered, so an unavailable device is reported rather
+/// than shadowed by a same-named `simctl create`, and two devices with the name are an error naming
+/// both. Names match exactly, so `Clone 1 of <name>` and `<name> (clone)` never count.
 public enum SimulatorEnsurePlan {
     /// First pass, over the pinned section of `simctl list devices available`.
     ///

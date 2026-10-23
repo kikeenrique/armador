@@ -5,18 +5,14 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  An open item's headline: its LEADING bold text. Boards wrap a long bold span by closing it at
-//  the line's end and reopening it on the next line (`**… an OWNER**` / `**decision, filed …**`),
-//  because Xcode's Markdown preview breaks a span left open before an indented line — so a bold
-//  span that ends its line, followed by a line opening with `**`, is one headline. A span left open
-//  at the line's end continues on the next line too. An item with no leading bold span falls back to
-//  its first line's text. Markdown is stripped: code-span backticks, emphasis asterisks outside code
-//  spans, and links down to their text.
-//
-
 import Foundation
 
 /// Headline extraction and the column-bounded truncation every roadmap line uses.
+///
+/// A headline is an open item's leading bold text. Boards wrap a long bold span by closing it at the
+/// line's end and reopening it on the next line, because Xcode's preview breaks a span left open
+/// before an indented line, so such a pair is one headline; a span left open continues too. With no
+/// leading bold span the first line's text is used.
 public enum RoadmapHeadline {
     /// The widest line `armador roadmap` prints for an item, in characters.
     public static let lineWidth = 130

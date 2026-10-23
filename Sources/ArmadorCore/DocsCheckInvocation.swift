@@ -5,23 +5,13 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `armador docs --check [Module]`: each module's scheme is doc-built with warnings as errors into a
-//  clean `build/docc-check` (an incremental docbuild caches warnings and would false-pass), so an
-//  orphaned symbol or image reference, an ambiguous link or a missing diagram fails the run instead
-//  of surfacing only when someone opens Xcode. The verdict is ``DocsCheckVerdict``'s.
-//
-//  `--warnings-as-errors` is scoped by TARGET NAME, not passed as a flat `OTHER_DOCC_FLAGS`: a
-//  command-line build setting applies to every target in the build, dependencies included, and a
-//  third-party catalog that is not warnings-clean fails the whole build (exit 65) before our own
-//  catalog is judged. `OTHER_DOCC_FLAGS` resolves per target through
-//  `EXAMPLEAPP_DOCC_MODE_<TARGET_NAME>`: unset (every target of ours) → `STRICT` → the flag; set to
-//  `LENIENT` for the dependencies in ``lenientTargets`` → an undefined setting → no flag, so those
-//  catalogs still compile and only their warnings stop being fatal.
-//
-
 /// The `--check` docbuild of one module, and the lines around the run.
+///
+/// See `specs/docc-documentation.md` § What `--check` judges and § Third-party catalogs are not held
+/// to warnings-as-errors.
 public enum DocsCheckInvocation {
-    /// The check's DerivedData, deleted before the first module is built.
+    /// The check's DerivedData, deleted before the first module is built, because an incremental
+    /// docbuild caches warnings and would false-pass.
     public static let buildDirectory = "build/docc-check"
 
     /// Third-party targets whose DocC is not warnings-clean, so warnings-as-errors is NOT applied to
@@ -38,13 +28,14 @@ public enum DocsCheckInvocation {
     /// - `ZIPFoundation` — `Archive+Progress.swift` documents a parameter (`entry`) its method does
     ///   not have and leaves `url` undocumented. Reached through SampleDownloadKit.
     ///
-    /// SwiftEarcut was a red catalog once; it is warnings-clean at its current pin and is not listed.
     /// A project generated with its externals from the binary cache builds no dependency
     /// documentation at all, so this list only bites on a from-source generation. Name a target here
     /// only when its DocC is red for reasons outside this repository, and say which — never one of ours.
     public static let lenientTargets = ["XMLCoder", "TelemetryDeck", "SnapshotTesting", "ZIPFoundation"]
 
-    /// The build settings that scope `--warnings-as-errors` by target name.
+    /// The build settings that scope `--warnings-as-errors` by target name: a flat command-line
+    /// `OTHER_DOCC_FLAGS` would reach every dependency too, and a red third-party catalog would fail
+    /// the build before ours is judged.
     public static var buildSettings: [String] {
         [
             "OTHER_DOCC_FLAGS=$(EXAMPLEAPP_DOCC_FLAGS_$(EXAMPLEAPP_DOCC_MODE_$(TARGET_NAME):default=STRICT))",

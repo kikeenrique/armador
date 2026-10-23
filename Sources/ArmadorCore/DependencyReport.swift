@@ -5,16 +5,11 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The dependency-freshness report (ADR-0022, from the deps-outdated Swift script): a REPORT, not a
-//  gate. This file holds the PURE pieces — the row/section model, the fixed-width table formatter, the
-//  parsers for each source (mise `[tools]` TOML, `Tuist/Package.resolved`, GitHub Actions `uses:`
-//  pins, informational other-pins), and the outdated-decision helpers — all unit-testable. The
-//  network/process side (git ls-remote tag lookups, `mise outdated`) lives in the `deps-outdated`
-//  command, which feeds resolved data into these.
-//
-
 import Foundation
 
+/// The pure half of `armador deps-outdated`, a report and never a gate: the section formatter, the
+/// parser of each pin source and the outdated decisions. The command does the network lookups and
+/// feeds their results in.
 public enum DependencyReport {
     public struct PackagePin: Equatable, Sendable {
         public let identity: String
@@ -28,7 +23,7 @@ public enum DependencyReport {
         case unparsable
     }
 
-    /// A fixed-width table for one section (matching the script's layout), returned as text.
+    /// A fixed-width table for one section, returned as text.
     public static func renderSection(title: String, rows: [DependencyRow]) -> String {
         var lines = ["\n\(title)"]
         guard !rows.isEmpty else {
@@ -168,14 +163,9 @@ public enum DependencyReport {
 
     // MARK: Other pins (informational)
 
-    /// Informational rows with no automated "latest" source: the TOOLCHAIN PINS, both of which live
-    /// in `mise.toml` `[env]` — `XCODE_VERSION` and `SIM_OS_VERSION`. Callers pass the file contents
-    /// (nil if it is absent).
-    ///
-    /// `XCODE_VERSION` used to be read out of a CI workflow, which was true while each workflow
-    /// carried its own literal. Since 2026-09-19 the branch pins it here and every lane derives from
-    /// it (`DEVELOPER_DIR`, `codemagic.yaml`'s `xcode:` key, both GitHub lanes), so the workflow is
-    /// no longer a source of truth to report — there is one place, and this reads it.
+    /// Informational rows with no automated "latest" source: the toolchain pins `XCODE_VERSION` and
+    /// `SIM_OS_VERSION`, read from `mise.toml` `[env]` because every lane derives its Xcode from
+    /// there. Callers pass the file contents (nil if it is absent).
     public static func otherPins(miseTOML: String?) -> [DependencyRow] {
         guard let toml = miseTOML else {
             return []

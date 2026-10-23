@@ -5,9 +5,8 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `--record-snapshots never|missing|failed|all` — the CLI half of ``SnapshotRecordMode``. The enum itself
-//  lives in ArmadorCore, which deliberately carries no ArgumentParser dependency so it stays trivially
-//  unit-testable; the conformance lives here, as `Platform`'s does.
+//  The CLI half of `SnapshotRecordMode`. The conformance lives in the executable because ArmadorCore
+//  carries no ArgumentParser dependency.
 //
 
 import ArgumentParser

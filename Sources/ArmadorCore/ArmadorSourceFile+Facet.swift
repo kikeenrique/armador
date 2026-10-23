@@ -5,15 +5,6 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  A FACET is a `Type+Purpose.swift` file that adds named members to its type and no conformance:
-//  `XcodebuildRoute+Build.swift` (`buildDefault`, `buildLaunch(for:)`). Code reaches a facet only by
-//  writing one of those names, so the commands graph follows a facet only from code that does — and
-//  `armador archive`, which names `archiveCommand(for:)`, does not reach the build facet's xcsift.
-//  Every other file of a type (its own `Type.swift`, a conformance such as
-//  `XcodebuildRoute+ExpressibleByArgument.swift`, whose members a framework calls without naming them)
-//  is reached whenever the type's name is written.
-//
-
 extension ArmadorSourceFile {
     /// The keywords whose next identifier names a declared member.
     static let memberKeywords: Set<String> = ["func", "var", "let"]
@@ -21,6 +12,9 @@ extension ArmadorSourceFile {
     /// The names this file declares at the top level of its extension, when it is a facet: a
     /// `Type+Purpose.swift` file whose extension adds no conformance and declares at least one named
     /// member. Empty for every other file.
+    ///
+    /// The commands graph follows a facet only from code that names one of these members. A
+    /// conformance file is never a facet, because a framework calls its members without naming them.
     public var facetMembers: Set<String> {
         guard name.dropFirst(owner.count).hasPrefix("+") else {
             return []

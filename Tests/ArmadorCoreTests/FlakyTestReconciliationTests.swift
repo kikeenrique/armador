@@ -36,7 +36,8 @@ struct FlakyTestReconciliationTests {
 
     @Test("The TC-89 iteration bundle: the real flake is confirmed, the expected failure is dropped")
     func tc89BundleSplit() throws {
-        // Given: xcsift's real flaky_tests for the TC-89 fix run (both tests), and that run's bundle.
+        // Given: xcsift's real flaky_tests for a run that held both a real flake and an
+        // expected-failure cascade, and that run's bundle.
         let bundle = try cases(XcresultFixtures.tc89Iterations)
 
         // When: they are reconciled.
@@ -63,7 +64,7 @@ struct FlakyTestReconciliationTests {
 
     @Test("An unreadable bundle keeps xcsift's list, marked unconfirmed")
     func unreadableBundleKeepsList() {
-        // Given / When: xcsift's list and no bundle.
+        // Given/When: xcsift's list reconciled with no bundle.
         let flaky = FlakyTestReconciliation(xcsiftFlakyTests: [cascade], bundle: nil)
 
         // Then: the name stays, marked as xcsift's word only.
@@ -94,7 +95,7 @@ struct FlakyTestReconciliationTests {
         // Given: the retry bundle and three spellings of its rescued test.
         let bundle = try cases(XcresultFixtures.retryRun)
 
-        // When / Then: every spelling is confirmed.
+        // When/Then: every spelling is confirmed.
         for name in [
             "RetryProbeTests.ProbeTests testFlakyThenPasses",
             "-[RetryProbeTests.ProbeTests testFlakyThenPasses]",

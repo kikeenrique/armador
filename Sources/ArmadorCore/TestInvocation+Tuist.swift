@@ -5,31 +5,22 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The argv of `armador test --xcodebuild via-tuist` (``XcodebuildRoute/viaTuist``):
-//  `tuist xcodebuild <action>`, Tuist's own options, then the rest of
-//  ``TestInvocation/xcodebuildArguments`` unchanged. That property stays the single source of every
-//  xcodebuild flag; this only wraps it. Tuist 4.212.0 forwards its passthrough arguments to
-//  `xcrun xcodebuild` verbatim and keeps a caller's `-resultBundlePath` (it adds its own only when none
-//  is passed), so the result bundle, the plan and the selectors are armador's.
-//
-
 import Foundation
 
+/// The argv of `armador test --xcodebuild via-tuist`: ``TestInvocation/xcodebuildArguments`` wrapped,
+/// never duplicated. Tuist forwards them to xcodebuild verbatim and keeps a caller's
+/// `-resultBundlePath`, so the bundle, the plan and the selectors stay armador's.
 extension TestInvocation {
-    /// Tuist's own options, placed BEFORE the passthrough xcodebuild arguments (its `xcodebuild`
-    /// subcommands capture everything from the first unrecognised token on and hand it to xcodebuild).
+    /// Tuist's own options, placed before the passthrough arguments, which Tuist hands to xcodebuild
+    /// from the first token it does not recognise on.
     ///
-    /// - `--verbose`, every action: without it Tuist runs every xcodebuild line through its xcbeautify
-    ///   formatter (`XcodeBuildController.run` formats unless verbose), and armador's tee + xcsift
-    ///   contract is RAW xcodebuild output (``xcsiftArguments`` carries no `--xcbeautify`, TC-82). With it
-    ///   each xcodebuild line is printed verbatim — and Tuist's own debug lines, its HTTP requests among
-    ///   them, are interleaved on the same stream (``PresignedURLRedaction``). Tuist strips `--verbose`
-    ///   from its argv before parsing, so it is valid on every subcommand.
-    /// - `--skip-quarantine`, `test` and `test-without-building` only: by default Tuist appends a
-    ///   `-skip-testing` for each test the server lists as quarantined and turns a red run green when only
-    ///   quarantined tests failed. armador owns the verdict and holds no test back
-    ///   (`WrapperHasNoProjectKnowledgeTests`), so the server must not either. `build-for-testing` has no
-    ///   such flag (it runs no test) — passed there it would be forwarded to xcodebuild as an argument.
+    /// - `--verbose`, every action: without it Tuist formats every xcodebuild line through xcbeautify,
+    ///   and armador reads raw output. It also interleaves Tuist's debug lines (``PresignedURLRedaction``).
+    /// - `--skip-quarantine`, on the actions that run tests: otherwise Tuist skips the tests its server
+    ///   quarantines, which can turn a red run green, and armador owns the verdict. `build-for-testing`
+    ///   would forward the flag to xcodebuild.
+    ///
+    /// Why each: `specs/build-and-commands.md` § *On `armador test`*.
     public var tuistOptions: [String] {
         switch mode {
         case .buildAndTest,

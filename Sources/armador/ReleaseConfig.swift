@@ -5,32 +5,27 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  App/signing facts (single source of truth: mise.toml `[env]` + Project.swift). Overridable via the
-//  environment so a one-off run or a fork can retarget without editing code.
-//
-
 import Foundation
 import ReleaseCore
 
+/// The app and signing facts the release commands need, each overridable from the environment so a
+/// one-off run or a fork can retarget without editing code.
 enum ReleaseConfig {
     static let scheme = env("RELEASE_SCHEME", default: "ExampleApp")
-    /// Signing team, from the environment. No default: a team identifier is account-specific and
-    /// must not live in the repo (AGENTS.md § Working agreements, *No machine-local or
-    /// account-specific values in the repo*). Set it in
-    /// the untracked `mise.local.toml`; an archive without it fails loudly rather than signing as
-    /// somebody else.
+    /// Signing team, from the environment, with no default: a team identifier is account-specific and
+    /// never lives in the repo (AGENTS.md § Working agreements). It comes from the untracked
+    /// `.env.local`; an archive without it fails loudly rather than signing as somebody else.
     static let teamID = env("DEVELOPMENT_TEAM", default: "")
     static let workspaceName = "ExampleApp.xcworkspace"
-    /// The generated PROJECT container. No longer used to locate a built product: an app-path query
-    /// must name the container the build itself named, and the build pins `workspaceName` on every
-    /// platform (P83 — `AppRunFlow`, reference/gotchas.md).
+    /// The generated project. Not used to locate a built product: that query names the workspace the
+    /// build named (`AppRunFlow`).
     static let projectName = "ExampleApp.xcodeproj"
 
-    /// App Store Connect app id (Apple ID) for `status` queries — one record, Universal Purchase across
-    /// iOS/macOS/visionOS (ADR-0020 § ASC prerequisite).
+    /// App Store Connect app id for `status` queries — one record, Universal Purchase across
+    /// iOS/macOS/visionOS (ADR-0020).
     static let appID = env("ASC_APP_ID", default: "1584551312")
 
-    /// Marketing MICRO counter default (ADR-0020 facet c: starts at 100).
+    /// Marketing MICRO counter default (ADR-0020).
     static let defaultMicro = 100
 
     private static func env(_ key: String, default fallback: String) -> String {

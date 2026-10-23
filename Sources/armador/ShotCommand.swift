@@ -5,24 +5,17 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `armador shot <platform> [scheme] --output <png> [launch args…]` — launch fresh, settle, and
-//  capture the simulator's composited scene via `simctl io <udid> screenshot` (ADR-0022, replacing
-//  the vision-shots / vision-volume-shot shell bodies). On visionOS this captures the SPATIAL
-//  composite (window placement/size) that XCUITest screenshots render blank — see
-//  documentation/reference/gotchas.md § visionOS. `--no-build` reuses the last build+install for a
-//  second capture of the same binary (e.g. detail screen then 3D volume).
-//
-//  No simulator GUI is opened (2026-09-19): `simctl io … screenshot` reads the device's framebuffer,
-//  so the capture needs no window on screen. A human who wants to watch opens Device Hub themselves
-//  (Xcode ▸ Open Developer Tool ▸ Device Hub).
-//
-
 import ArgumentParser
 import ArmadorCore
 import Foundation
 import Logging
 import ReleaseCore
 
+/// `armador shot` — launches fresh, settles, and captures the simulator's framebuffer with
+/// `simctl io screenshot`, which needs no window on screen.
+///
+/// On visionOS it captures the spatial composite that XCUITest screenshots render blank
+/// (specs/build-and-commands.md § Run, screenshot, inspect).
 struct ShotCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "shot",
@@ -44,8 +37,7 @@ struct ShotCommand: AsyncParsableCommand {
     @Option(name: .long, help: "Bundle id to launch (default: resolved from the scheme's mise [env] var).")
     var bundleId: String?
 
-    /// How the build reaches xcodebuild (``XcodebuildRoute``) — `via-tuist` unless typed, as for
-    /// `armador build`.
+    /// How the build reaches xcodebuild (``XcodebuildRoute``) — `via-tuist` unless typed.
     @Option(name: .customLong("xcodebuild"), help: XcodebuildRoute.buildHelp)
     var route: XcodebuildRoute = .buildDefault
 

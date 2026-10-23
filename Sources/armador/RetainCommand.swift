@@ -5,20 +5,17 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  Phase 2 (ADR-0020 facet d): retain the exact bytes permanently, keyed to the `v` tag, BEFORE upload —
-//  so a failed or not-yet-run upload never loses a binary (TestFlight expires builds after ~90 days, so
-//  App Store Connect is not archival). Scans `build/` for every produced type-tagged artifact, zips each
-//  platform's dSYMs, writes a checksummed manifest, drops it into the git-tracked
-//  `documentation/releases/` record, creates a real annotated git tag at the build commit, and — once
-//  that tag is pushed — drafts a GitHub Release ATTACHED to it. The tag is a first-class git object, not
-//  something the Release conjures on publish; publishing the draft is then a pure visibility flip.
-//
-
 import ArgumentParser
 import Foundation
 import Logging
 import ReleaseCore
 
+/// Release phase 2 (ADR-0020): retains the exact bytes, keyed to the tag, before upload — TestFlight
+/// expires builds, so App Store Connect is not an archive.
+///
+/// Collects every exported artifact and each platform's dSYMs, writes a checksummed manifest and its
+/// git-tracked record under `documentation/releases/`, creates the annotated tag at the build commit,
+/// and, once that tag is pushed, drafts a GitHub Release attached to it.
 struct RetainCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "retain",
@@ -98,9 +95,7 @@ struct RetainCommand: AsyncParsableCommand {
             ArmadorLog.output.info("  •\(artifact.fileName)  \(artifact.sha256.prefix(12))…")
         }
 
-        // 5. Ensure a real annotated git tag at the build commit. Git creates the tag (a first-class
-        //    object), so its existence never depends on the GitHub Release being published — the Release
-        //    only ever attaches to this tag.
+        // 5. Git creates the tag, so it never depends on the Release being published.
         try await ensureLocalTag(tag, at: commit, version: version)
 
         // 6. Draft GitHub Release with everything attached.
@@ -109,9 +104,8 @@ struct RetainCommand: AsyncParsableCommand {
             return
         }
 
-        // The Release ATTACHES to the tag — it never creates it (creating it would defer the tag to
-        // publish, the coupling we're avoiding). So the annotated tag must already be on the remote;
-        // pushing it is the manual gate. Fail early with a clear message otherwise.
+        // The Release attaches to the tag and never creates it, so the tag must already be on the
+        // remote; pushing it is the manual gate.
         let remoteTag = try await Shell.run("git",
                                             ["ls-remote", "--tags", "origin", "refs/tags/\(tag)"],
                                             echo: false,
@@ -141,9 +135,8 @@ struct RetainCommand: AsyncParsableCommand {
         ArmadorLog.output.info("✓ retained \(tag) to a \(draft ? "draft " : "")GitHub Release (attached to the existing tag).")
     }
 
-    /// Create the annotated tag at the build commit if it doesn't exist yet (idempotent: a tag that
-    /// already points at `commit` is reused; one pointing elsewhere is an error). Local only — pushing
-    /// it is the caller's manual gate.
+    /// Creates the annotated tag at the build commit unless it already points there; one pointing
+    /// elsewhere is an error. Local only — pushing it is the caller's manual gate.
     private func ensureLocalTag(_ tag: String, at commit: String, version: ReleaseVersion) async throws {
         let existing = await (try? Shell.run("git", ["rev-list", "-n", "1", tag], echo: false, stream: false))?
             .trimmingCharacters(in: .whitespacesAndNewlines)
@@ -163,11 +156,8 @@ struct RetainCommand: AsyncParsableCommand {
         ArmadorLog.output.info("✓ created local annotated tag \(tag) → \(commit.prefix(12)). Push it:  git push origin \(tag)")
     }
 
-    /// The commit this release's tag should pin to — the commit the build was *archived* from, not
-    /// wherever `HEAD` happens to be at retain time. `retain` is commonly re-run after the archive to
-    /// attach the GitHub Release once the tag is pushed, and by then the after-run docs commit has moved
-    /// `HEAD` on; deriving the build commit from `HEAD` would then disagree with the (correctly build-
-    /// pinned) tag and abort. Resolution order:
+    /// The commit the build was archived from, not wherever `HEAD` is: `retain` is re-run once the tag
+    /// is pushed, by which time `HEAD` may have moved on. Resolution order:
     ///   1. the commit recorded at `archive` time (`VersionState`) — truthful across a moved `HEAD`;
     ///   2. else the existing tag's target, if a prior `retain` already created it;
     ///   3. else `HEAD` — the genuine first-retain case with nothing recorded yet.
@@ -176,7 +166,6 @@ struct RetainCommand: AsyncParsableCommand {
             .trimmingCharacters(in: .whitespacesAndNewlines)
         let head = try await Shell.run("git", ["rev-parse", "HEAD"], echo: false, stream: false)
             .trimmingCharacters(in: .whitespacesAndNewlines)
-        // Pure selection lives in ReleaseCore so the priority order is unit-tested.
         return VersionState.resolveBuildCommit(recorded: VersionState.readCommit(layout), taggedTarget: tagged, head: head)
     }
 

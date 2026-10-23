@@ -5,15 +5,12 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  One module's `--check` verdict and the lines that report it. A module fails on either of two
-//  things: a diagnostic of its own (``DocsCheckLog/moduleDiagnostics(in:module:)``), or a non-zero
-//  xcodebuild exit with none. The second exists because a build that fails WITHOUT a diagnostic
-//  under `Projects/<Module>/` — a missing scheme, a signing failure, an ambiguous container, a
-//  dependency's documentation step — once printed "ok", so the check could pass while every module
-//  aborted. The exit status is the authority; the log's errors and tail say why.
-//
-
 /// How one module's DocC check ended.
+///
+/// A module fails on a diagnostic of its own or on a non-zero xcodebuild exit with none, because a
+/// build can fail with no diagnostic under `Projects/<Module>/` (a missing scheme, an ambiguous
+/// container, a dependency's documentation step). The exit status is the authority; the log's
+/// errors and tail say why.
 public enum DocsCheckVerdict: Equatable, Sendable {
     /// No diagnostic of the module's own, and xcodebuild exited 0.
     case clean

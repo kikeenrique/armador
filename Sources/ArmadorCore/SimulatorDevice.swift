@@ -8,7 +8,7 @@
 import Foundation
 import ReleaseCore
 
-/// One device line of `simctl list devices` output, parsed (TC-80):
+/// One device line of `simctl list devices` output, parsed:
 /// `    iPhone 17 Pro (<worktree>) (<udid>) (Shutdown)`, optionally followed by
 /// ` (unavailable, <reason>)` when the list is unfiltered.
 ///

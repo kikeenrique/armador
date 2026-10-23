@@ -5,23 +5,17 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `armador clean-scratch [--build|--tmp|--all] [--dry-run] [--keep NAME]… [--root <path>]` — the
-//  sanctioned, prompt-free way for an agent to empty `build/` and/or `tmp/` under the project root
-//  (`rm -rf` from an agent's shell is prompt-gated on purpose; `mise` is allowlisted). It runs only
-//  when the owner asks: `tmp/` holds the owner's own files too.
-//
-//  The arguments, the guards and the plan are ArmadorCore (`ScratchCleanOptions`, `ScratchCleanPlan`);
-//  this command resolves the root, removes the planned entries and logs. Every guard is checked for
-//  the whole plan before the first delete. Exit 2 is a usage error, 3 a refusal, 1 a delete that
-//  failed. The root is `--root`, else `MISE_PROJECT_ROOT`, else `MISE_CONFIG_ROOT`, else the working
-//  directory — the shell task's order.
-//
-
 import ArgumentParser
 import ArmadorCore
 import Foundation
 import ReleaseCore
 
+/// `armador clean-scratch` — the prompt-free way to empty `build/` or `tmp/`, run only when the owner
+/// asks, because `tmp/` holds the owner's files too.
+///
+/// The options, guards and plan are ArmadorCore's (`ScratchCleanOptions`, `ScratchCleanPlan`); this
+/// resolves the root, removes the planned entries and logs (specs/build-and-commands.md § Style, docs,
+/// housekeeping).
 struct CleanScratchCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "clean-scratch",
@@ -43,7 +37,7 @@ struct CleanScratchCommand: ParsableCommand {
             ArmadorLog.diagnostics.error("\(error.message)")
             throw ExitCode(error.exitCode)
         } catch {
-            // A delete that failed part-way (the shell task's `rm -rf` under `set -e` exited 1 too).
+            // A delete that failed part-way.
             ArmadorLog.diagnostics.error("clean-scratch: \(error.localizedDescription)")
             throw ExitCode(1)
         }

@@ -5,48 +5,27 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The part of xcsift's `-f json` document that `armador test`'s run summary reads (TC-75): the pass
-//  and fail counts, `test_time`, `failed_tests`, `flaky_tests`, `slow_tests` and the build `errors`. Decoded from the
-//  SECOND, internal xcsift pass over the saved raw log — the first pass, the TOON one the lane log
-//  shows, is unchanged.
-//
-//  What xcsift 1.5.0 actually emits, measured 2026-09-25 over this repo's saved logs, re-checked on
-//  1.6.0 (2026-10-14: 1.5.0 and 1.6.0 run side by side over the same seven saved lane logs and the same
-//  hand-written excerpts — every point below came out identical on both):
-//  - `slow_tests[]{test,duration}` is the ONLY per-test duration a green run carries — there is no
-//    all-tests table, only the tests above `--slow-threshold`. A test's name is the display name
-//    (`Suite testName` for XCTest, the `@Test("…")` string for Swift Testing), with no separate suite —
-//    except on a parallel-worker lane, whose `Test case '…' passed on '…'` lines give xcodebuild's
-//    `Suite/method()` instead (both versions).
-//  - A test that failed and never recovered is in `failed_tests` and NOT in `slow_tests`; a test that
-//    failed and then passed on retry is in `failed_tests`, `flaky_tests` AND (with its passing
-//    attempt's duration) `slow_tests`.
-//  - `summary.test_time` is a string (`"18.335s"`) and is ABSENT on a lane whose log has no serial
-//    run-total line (`Executed N tests…`, `Test run with N tests…`) — the parallel-worker lanes: the iOS
-//    and visionOS unit lanes on simulator clones, and the macOS unit lane too — so it is optional here.
-//    (The accessibility lane now runs direct on the device and its log carries one.)
-//  - `status` says `failed` for a retry-rescued run xcodebuild itself called green, and `success` for a
-//    log cut short mid-test (a killed run; a log cut during the BUILD reads `incomplete`), so the
-//    summary never takes its verdict from this field (``TestLaneStatus``).
-//  - A build that fails to compile carries `errors[]{file,message,line}` (measured 2026-09-26 on a raw
-//  xcodebuild excerpt with two `file.swift:L:C: error:` lines and `** TEST FAILED **`, re-checked on
-//  1.6.0): `file` is the absolute path, the column is dropped, and warnings are counted but not listed
-//  (the pass has no `-w`). An error with no source location keeps the TOOL's name in `file`
-//  (`xcodebuild`, `clang`) and has no `line` — so both are optional here.
-//  - With `GITHUB_ACTIONS` set, xcsift appends `::error`/`::notice` workflow-command lines AFTER the
-//    JSON document, which is why ``parse(_:)`` drops those lines before decoding.
-//
-//  What 1.6.0 changed for this document (both measured only on hand-written excerpts — no saved lane
-//  log has a skipped test or a red Swift Testing run): a skipped Swift Testing test is no longer
-//  counted in `passed_tests` (1.5.0 did), and a red run no longer reports the last Swift Testing test
-//  to start, unquoted `name()` form, as "Test did not complete" when it passed.
-//
-//  Every field is optional or defaulted: a future xcsift that drops or renames one degrades the summary
-//  instead of failing the run — the summary is the index, never the evidence.
-//
-
 import Foundation
 
+/// The part of xcsift's `-f json` document that `armador test`'s run summary reads, decoded from the
+/// second, silent xcsift pass over the saved raw log.
+///
+/// What the document carries, and so what this type can rely on:
+/// - `slow_tests` is the only per-test duration of a green run, and only above `--slow-threshold`. A
+///   name is the display name (`Suite testName`, or the `@Test("…")` string), except on a
+///   parallel-worker lane, whose lines give xcodebuild's `Suite/method()`.
+/// - A test that never recovered is in `failed_tests` only; one rescued by a retry is in
+///   `failed_tests`, `flaky_tests` and, with its passing duration, `slow_tests`.
+/// - `summary.test_time` is a string (`"18.335s"`), absent when the log has no serial run-total line
+///   (the parallel-worker lanes).
+/// - `status` is not a verdict: it reads `failed` for a retry-rescued green run and `success` for a log
+///   cut mid-test (``TestLaneStatus``).
+/// - `errors[]` holds a failed compile's errors with an absolute `file` and no column; an error with no
+///   source location has the tool's name in `file` and no `line`.
+/// - With `GITHUB_ACTIONS` set, `::` workflow-command lines follow the JSON, so ``parse(_:)`` drops them.
+///
+/// Every field is optional or defaulted, so an xcsift that drops or renames one degrades the summary
+/// instead of failing the run.
 public struct XcsiftTestReport: Sendable, Equatable, Decodable {
     /// One `failed_tests[]` entry.
     public struct FailedTest: Sendable, Equatable, Decodable {

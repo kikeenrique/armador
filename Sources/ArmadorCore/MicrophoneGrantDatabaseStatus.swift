@@ -9,11 +9,9 @@ import Foundation
 
 /// What the file system says about the legacy per-user privacy database, decided before `sqlite3` runs.
 ///
-/// Since macOS 27 the per-user `TCC.db` no longer lives under `~/Library/Application Support/com.apple.TCC/`:
-/// the system moves it into a protected system container owned by `tccd`, and the legacy folder is gone.
-/// `sqlite3` answers both "no such file" and "not allowed to open it" with the same "unable to open database
-/// file", so the command checks the path itself first. `FileManager.fileExists` is no help here — it also
-/// answers `false` for a file macOS refuses to show — so the decision is made from the `errno` of a plain
+/// On macOS 27 the legacy path is missing: the per-user `TCC.db` is in a `tccd`-owned container.
+/// `sqlite3` answers "no such file" and "not allowed to open it" alike, and `FileManager.fileExists`
+/// answers `false` for a file macOS refuses to show, so the decision comes from the `errno` of a plain
 /// existence check.
 public enum MicrophoneGrantDatabaseStatus: Equatable, Sendable {
     /// The file exists and the check could see it.

@@ -5,22 +5,12 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  What `armador clean-scratch` would delete, decided before anything is: the entries directly in
-//  `build/` and/or `tmp/` under the project root, minus the `--keep` names. The task exists so an
-//  agent can reset scratch without `rm -rf`, so every guard refuses (exit 3) rather than guesses:
-//
-//    · the root must be a non-empty absolute path with no `..` component and hold a `.git` entry —
-//      a misresolved root never turns this into a delete of something the repo does not own;
-//    · a scratch directory that is itself a symbolic link is refused: emptying it would empty
-//      whatever it points at, outside the root;
-//    · every listed entry must be a bare name, so a target is always `<root>/<build|tmp>/<name>`.
-//
-//  An entry that is a symbolic link is a target like any other; the command removes the link, never
-//  what it points at. Entries are listed in zsh's glob order (ASCII case folded, then byte order),
-//  the order the shell task printed them in.
-//
-
-/// The entries one `clean-scratch` run deletes and spares.
+/// The entries one `clean-scratch` run deletes and spares, decided whole before anything is deleted.
+///
+/// Every guard refuses rather than guesses: a root that is not an absolute, `..`-free path holding a
+/// `.git` entry, a `build/` or `tmp/` that is itself a symbolic link (emptying it would empty what it
+/// points at), and an entry that is not a bare name. An entry that is a link is removed as the link.
+/// `specs/build-and-commands.md` § Style, docs, housekeeping.
 public struct ScratchCleanPlan: Equatable, Sendable {
     /// The build scratch directory, relative to the root.
     public static let buildDirectory = "build"
@@ -78,7 +68,8 @@ public struct ScratchCleanPlan: Equatable, Sendable {
         !name.isEmpty && !name.contains("/") && name != "." && name != ".."
     }
 
-    /// zsh's glob order: letters compared case-folded, then the bytes as written.
+    /// zsh's glob order — letters compared case-folded, then the bytes as written — so entries print
+    /// as a shell listing would.
     static func globOrder(_ lhs: String, _ rhs: String) -> Bool {
         let folded = (lhs.lowercased(), rhs.lowercased())
         if folded.0 != folded.1 {
@@ -92,7 +83,7 @@ public struct ScratchCleanPlan: Equatable, Sendable {
         root + "/" + relative
     }
 
-    /// Runs the plan: `emit` gets each line the shell task printed, in its order, and `remove` each
+    /// Runs the plan: `emit` gets each status line, in order, and `remove` each
     /// target's absolute path (never called on a dry run). A `remove` error stops the run.
     public func execute(dryRun: Bool, remove: (String) throws -> Void, emit: (String) -> Void) rethrows {
         for entry in kept {

@@ -182,7 +182,7 @@ struct ArmadorCommandGraphTests {
         }
         """)
 
-        // When / Then: only the facet has members, and only its top-level declarations count.
+        // When/Then: only the facet has members, and only its top-level declarations count.
         #expect(own.facetMembers.isEmpty)
         #expect(conformance.facetMembers.isEmpty)
         #expect(facet.facetMembers == ["buildDefault", "buildLaunch"])
@@ -218,7 +218,7 @@ struct ArmadorCommandGraphTests {
         // Given: one file holding the source.
         let file = Self.file("Some.swift", source)
 
-        // When / Then: only a real call that starts a program counts as a direct launch.
+        // When/Then: only a real call that starts a program counts as a direct launch.
         #expect(ArmadorLaunchScanner.launchesDirectly(file) == launches, "\(source)")
     }
 

@@ -5,13 +5,10 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The run's ``TestRunRecord``, built from the summary's inputs: the SAME figures the Markdown summary
-//  shows (which is rendered from this record), plus the run's identity from ``TestRunSummary/context``.
-//  Pure.
-//
-
 import Foundation
 
+/// The run's ``TestRunRecord``, built from the summary's inputs plus the run's identity
+/// (``TestRunSummary/context``).
 extension TestRunSummary {
     /// The structured record `armador test` writes as `build/TestRun-<label>.json`.
     public var record: TestRunRecord {

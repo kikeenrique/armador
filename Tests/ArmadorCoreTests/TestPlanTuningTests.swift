@@ -5,27 +5,17 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The tuning guard (owner decision, 2026-09-30): **every lane's tuning lives in its test plan**, and
-//  `armador test` writes no tuning flag for a `-testPlan` run unless the caller typed one
-//  (`TestInvocation.planOwnsTuning`). So the plan files are now the only place a lane's parallelism,
-//  per-test timeouts and diagnostics policy are written, and a plan that loses one of them changes the
-//  lane silently — a UI plan flipped to "Execute in parallel" co-hosts two RealityViews again, a plan
-//  without timeouts lets a hang run to the CI service's cap, a plan without `diagnosticCollectionPolicy`
-//  waits out the 600 s collection stall after every red test. This suite makes each of those a red test.
-//
-//  The keys are the ones Xcode 27's plan model uses (`IDETestPlan` options: `testTimeoutsEnabled`,
-//  `defaultTestExecutionTimeAllowance`, `maximumTestExecutionTimeAllowance`, `diagnosticCollectionPolicy`,
-//  `testRepetitionMode`; `parallelizable` per test target). `diagnosticCollectionPolicy` takes the
-//  policy's own description — `Never`, `Always`, capitalised — and nothing else: Xcode compares the
-//  string exactly, and a plan carrying `never` or xcodebuild's `on-failure` spelling fails with "the test
-//  plan could not be read" before a single test runs (observed 2026-09-30 on Xcode 27.0). It reads the
-//  plans through `#filePath`, like `TestPlanMembershipTests`.
-//
-
 import ArmadorCore
 import Foundation
 import Testing
 
+/// Every lane's tuning lives in its test plan (ADR-0028): a `-testPlan` run gets no tuning flag the
+/// caller did not type (`TestInvocation.planOwnsTuning`), so a plan that loses its parallelism, timeouts
+/// or diagnostics policy changes the lane silently. This suite makes each of those a red test.
+///
+/// The keys are Xcode's plan model's. `diagnosticCollectionPolicy` takes the policy's own capitalised
+/// description (`Never`): Xcode compares it exactly, and `never` or xcodebuild's `on-failure` spelling
+/// makes the plan unreadable before any test runs. The plans are read through `#filePath`.
 @Suite("Test plan tuning")
 struct TestPlanTuningTests {
     // MARK: - The plan file's tuning fields
@@ -58,10 +48,8 @@ struct TestPlanTuningTests {
         var name: String
     }
 
-    /// Whether each lane's targets "Execute in parallel" — the lane's run shape before 2026-09-30,
-    /// moved into the plan: Logic ran on the memory-capped clones; Snapshot, Accessibility and Contract
-    /// ran their lanes' `--max-workers=1`, i.e. direct on the device; UITests runs serially because two
-    /// RealityViews must never be co-resident (`specs/testing-strategy.md` § UI-test lane).
+    /// Whether each lane's targets "Execute in parallel": only Logic runs on clones; UITests is serial
+    /// because two RealityViews must never be co-resident (`specs/testing-strategy.md` § UI-test lane).
     /// Internal, not private: `@Test(arguments:)` evaluates its collection outside the type's own
     /// access context.
     static let parallelByPlan: [(plan: String, parallel: Bool)] = [
@@ -112,10 +100,9 @@ struct TestPlanTuningTests {
         // Given: one plan, its defaults and every configuration.
         let plan = try Self.loadPlan(named: planName)
 
-        // When/Then: `Never` diagnostics (exactly that spelling — see the header) — the on-failure
-        // default stalls 600 s per failed test on the 27.0 runtimes — and no repetition mode anywhere:
-        // no lane retries a test (owner decision, 2026-09-30), and a configuration could reintroduce
-        // one past the defaults.
+        // When/Then: `Never` diagnostics (exactly that spelling), because the on-failure default can
+        // stall after every failed test; and no repetition mode anywhere, in the defaults or a
+        // configuration — no test plan repeats a test (AGENTS.md § CI/CD Pipeline).
         #expect(plan.defaultOptions.diagnosticCollectionPolicy == "Never",
                 "\(planName).xctestplan does not set diagnosticCollectionPolicy to Never")
         #expect(plan.defaultOptions.testRepetitionMode == nil,

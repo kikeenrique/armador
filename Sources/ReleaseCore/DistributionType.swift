@@ -6,9 +6,9 @@
 //
 
 //  The opt-in export "menu" (ADR-0020 facet b). One archive per platform is re-exported per requested
-//  type; a typical release exports `app-store` only. `method` values verified from `xcodebuild -help`
-//  (Xcode 26) — the modern names; the old aliases (`app-store`/`ad-hoc`/`development`) still parse but
-//  the CLI emits the modern ones.
+//  type; a typical release exports `app-store` only. `method` takes the modern names `xcodebuild -help`
+//  lists; the old aliases (`app-store`/`ad-hoc`/`development`) still parse, but the CLI emits the
+//  modern ones.
 //
 
 import Foundation

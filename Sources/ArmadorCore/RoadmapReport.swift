@@ -5,20 +5,14 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  Everything `armador roadmap` knows, computed from the board files' names and texts — no I/O, so
-//  the whole view is unit-testable from inline fixtures. The roadmap is a FOLDER, one file per
-//  feature, so branches never collide on a shared file; this is the generated view over it.
-//
-//  File contract: `documentation/roadmap/<feature>.md` is an active board, `archive/<feature>.md` a
-//  shipped one, and `<feature>.log.md` is the prose changelog beside a board, never read here. The
-//  warnings, in order: an unknown `depends_on`, an active board with no open item left, a dependency
-//  cycle, then every open item of an ACTIVE board without a valid state tag. Archived boards are
-//  frozen history, so their items are counted but never tag-checked.
-//
-
 import Foundation
 
 /// The roadmap view: active and shipped boards, their dependency order, and the warnings.
+///
+/// Computed from the board files' names and texts with no I/O. `<feature>.md` under
+/// `documentation/roadmap/` is an active board, `archive/<feature>.md` a shipped one, and a
+/// `<feature>.log.md` changelog is never read. Archived boards are frozen, so their items are counted
+/// but never tag-checked. `specs/build-and-commands.md` § Style, docs, housekeeping.
 public struct RoadmapReport: Equatable, Sendable {
     /// Active boards, in file-name order.
     public let active: [RoadmapBoard]

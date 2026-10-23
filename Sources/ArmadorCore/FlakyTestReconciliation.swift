@@ -5,30 +5,20 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  xcsift's `flaky_tests` checked against the lane's `.xcresult` (TC-104). xcsift 1.5.0 reads an
-//  `XCTExpectFailure` block's issue line as a failure followed by the pass, so a test with an expected
-//  failure — TC-87's `testCascadeSelectionShowsDetail` — was listed as flaky on every run,
-//  while its bundle recorded ONE attempt with the result `Expected Failure`. Re-checked on 1.6.0 (iOS
-//  UI-test lane, 2026-10-14): xcsift still lists the test, so the drop path below still applies. The
-//  bundle is the source of truth for attempts (``XcresultTestCase/isFlaky``), so:
-//
-//  - an xcsift name the bundle shows as flaky is **confirmed**;
-//  - an xcsift name the bundle shows as NOT flaky (one attempt, or no failed attempt) is **dropped** —
-//    it is still printed, once, as "not flaky", so the filter is never silent;
-//  - an xcsift name the bundle does not contain, or every name when the bundle could not be read, is
-//    kept as **unconfirmed — xcsift only**;
-//  - a test the bundle shows as flaky that xcsift did NOT list is added to the confirmed list.
-//
-//  Pure. Matching is by ``XcresultTestCase/matchKeys`` (xcsift's `Target.Class method`, and softer
-//  spellings for Swift Testing display names).
-//
-
 import Foundation
 
+/// xcsift's `flaky_tests` checked against the lane's `.xcresult`, which is the source of truth for
+/// attempts (``XcresultTestCase/isFlaky``).
+///
+/// xcsift reads an `XCTExpectFailure` block's issue line as a failure followed by a pass, so it lists
+/// a test with an expected failure as flaky although the bundle records one attempt. A name the bundle
+/// confirms is kept, one it contradicts is dropped but still printed once as "not flaky", one it cannot
+/// check is kept as unconfirmed, and a flaky test only the bundle has is added. Names match by
+/// ``XcresultTestCase/matchKeys``.
 public struct FlakyTestReconciliation: Sendable, Equatable {
     /// The flaky tests the bundle confirms, xcsift's order first, then the ones only the bundle had.
     public let confirmed: [String]
-    /// xcsift names the bundle shows ran once or never failed — not flaky (TC-104).
+    /// xcsift names the bundle shows ran once or never failed — not flaky.
     public let dropped: [String]
     /// xcsift names the bundle could not confirm — unreadable bundle, or a name it does not contain.
     public let unconfirmed: [String]

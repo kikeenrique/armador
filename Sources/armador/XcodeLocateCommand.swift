@@ -5,25 +5,18 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `armador xcode-locate <version>` — print the `Contents/Developer` path of the installed Xcode whose
-//  `CFBundleShortVersionString` is EXACTLY that version, and NOTHING ELSE on stdout.
-//
-//  It is called by `mise.toml` `[env]`, which captures stdout into `DEVELOPER_DIR`; anything else
-//  printed there would become part of the path. Diagnostics therefore go to stderr, and a failure
-//  exits 1 so the `[env]` render fails loudly with the locator's own message (``XcodeInstallations``
-//  for why the lookup is a directory walk, and for the first-render wrinkle).
-//
-//  It is the ONE subcommand that does NOT go through `ToolchainEnvironment.resolve()`: that preamble
-//  REQUIRES `DEVELOPER_DIR`, which is the value this command produces. Running it here would be a
-//  cycle — and would refuse to run in exactly the situation the command exists for.
-//
-
 import ArgumentParser
 import ArmadorCore
 import Foundation
 import Logging
 import ReleaseCore
 
+/// `armador xcode-locate` — prints only the developer directory of the installed Xcode whose version
+/// matches in full, on stdout, so a caller can capture it; diagnostics go to stderr.
+///
+/// The read-only query `xcode-pin` shares; like it, it skips `ToolchainEnvironment.resolve()`, which
+/// requires the value this produces (specs/build-and-commands.md § The Xcode pin: `xcode-pin` and
+/// `xcode-locate`).
 struct XcodeLocateCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "xcode-locate",
@@ -35,7 +28,7 @@ struct XcodeLocateCommand: ParsableCommand {
 
     func run() throws {
         do {
-            // The path is the command's VALUE, captured by a caller — a raw `print`, never the logger.
+            // The path is the command's value, captured by a caller: a raw `print`, never the logger.
             try print(XcodeInstallations.developerDirectory(version: version))
         } catch let error as XcodeInstallationsError {
             ArmadorLog.diagnostics.error("\(error.description)")

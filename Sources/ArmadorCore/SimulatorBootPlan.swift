@@ -5,26 +5,20 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The pure decisions behind armador's simulator boot (TC-114): is a `simctl boot` result a boot, the
-//  already-booted success, or a failure; and how long may the wait for the boot to finish still run.
-//  Until TC-114 the boot ran under `try?` — every failure was swallowed — and the `simctl bootstatus`
-//  after it had no bound, so a boot that failed with `NSPOSIXErrorDomain code=22 (Invalid argument)`
-//  left `armador sim-prep visionos` waiting, silent, until GitHub killed the step 29 minutes later.
-//  Now only the already-booted refusal is tolerated, and the wait has a deadline.
-//
-
 import Foundation
 import ReleaseCore
 
+/// The pure decisions behind armador's simulator boot: whether a `simctl boot` result is a boot, the
+/// already-booted success or a failure, and how long the wait for it may still run.
+///
+/// Only the already-booted refusal is tolerated and the wait has a deadline, so a device that will not
+/// boot is a red step with a diagnosis rather than a silent hang
+/// (`reference/gotchas.md` § `simctl boot` failing with EINVAL, then silence).
 public enum SimulatorBootPlan {
     /// The most the whole boot — `simctl boot` plus the wait for it to finish — may take, in seconds.
     ///
-    /// Chosen from the green CI logs, not guessed: a visionOS `sim-prep` boot is ready in about 13 s,
-    /// and the slowest green boot measured, an iOS boot straight after `sim-erase` (the first boot
-    /// migrates the fresh data volume), takes about 55 s. Five minutes is over five times the slowest
-    /// one, so a slow-but-healthy boot never trips it, and still a sixth of the 29-minute step limit
-    /// that ended the red run — a device that will not boot is a red step with a diagnosis long before
-    /// the CI service kills the step with none.
+    /// Several times the slowest healthy boot (an iOS boot right after `sim-erase`, which migrates the
+    /// fresh data volume), and well inside a CI job's timeout.
     public static let bootWaitLimit: TimeInterval = 300
 
     /// The text `simctl boot` prints when it refuses a device that is already booted (CoreSimulator

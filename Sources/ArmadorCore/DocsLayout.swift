@@ -5,17 +5,7 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  Where the DocC tasks read and write, relative to the repo root (armador runs them from it), and
-//  the `xcodebuild docbuild` line the full build and `--check` share. Everything under
-//  `documentation/docc/` and `build/` is generated and gitignored.
-//
-//  `-workspace` is explicit: with only `-scheme`, xcodebuild picks the container by scanning the
-//  directory, and a stray `Manifests.xcworkspace` (left by `tuist edit`) makes it abort as ambiguous
-//  before it emits a single diagnostic. The destination is the generic iOS Simulator, so a symbol
-//  compiled only for another platform is absent from the graph a link resolves against.
-//
-
-/// The DocC tasks' paths and their shared docbuild argv.
+/// The DocC tasks' paths, relative to the repo root, and their shared docbuild argv.
 public enum DocsLayout {
     /// The merged archive `docs` produces and `docs-serve` / `docs-export` read.
     public static let mergedArchive = "documentation/docc/merged.doccarchive"
@@ -25,9 +15,11 @@ public enum DocsLayout {
     public static let fullBuildDirectory = "build/docc"
     /// What `--clean` deletes, in this order.
     public static let cleanedPaths = [mergedArchive, site, fullBuildDirectory]
-    /// The workspace every docbuild names.
+    /// The workspace every docbuild names explicitly, because auto-detection aborts as ambiguous when a
+    /// stray `Manifests.xcworkspace` from `tuist edit` is present.
     public static let workspace = "ExampleApp.xcworkspace"
-    /// The one destination every docbuild uses.
+    /// The one destination every docbuild uses, so a symbol compiled only for another platform is
+    /// absent from the graph a link resolves against.
     public static let destination = "generic/platform=iOS Simulator"
     /// The directory the catalogs are found under.
     public static let projectsDirectory = "Projects"

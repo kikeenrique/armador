@@ -5,12 +5,13 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `xcresulttool get test-results tests` JSON for the TC-106 counts and Failed table, taken from real
-//  bundles with the pinned Xcode (2026-09-27). Each fixture keeps EVERY test case of its bundle, so its
-//  counts can be compared with that bundle's `get test-results summary`; what is trimmed is the device
-//  list (it carries a device id), the locale-formatted `duration` strings (`durationInSeconds` is kept),
-//  `Runtime Warning` nodes, and the absolute root of each `sourceLocation` path, replaced by `/repo` (no
-//  machine-local values). Node types, names, identifiers, results, messages and lines are verbatim.
+//  `xcresulttool get test-results tests` JSON for the run summary's counts and Failed table, taken from
+//  real bundles with the pinned Xcode. Each fixture but the green unit lane keeps every test case of its
+//  bundle, so its counts can be compared with that bundle's `get test-results summary`; what is trimmed
+//  is the device list (it carries a device id), the locale-formatted `duration` strings
+//  (`durationInSeconds` is kept), `Runtime Warning` nodes, and the absolute root of each
+//  `sourceLocation` path, replaced by `/repo` (no machine-local values). Node types, names,
+//  identifiers, results, messages and lines are verbatim.
 //
 
 import Foundation
@@ -120,8 +121,8 @@ enum XcresultResultFixtures {
     """#
 
     /// The WHOLE `build/TestResults-UITests-3D.xcresult` tree — the iOS UI lane's 3D pass, green, all
-    /// twelve tests: eleven passes and TC-87's cascade test as an `Expected Failure` (xcsift listed that
-    /// test under `failed_tests` and counted `2 failed` for this run, TC-104). Its `summary`:
+    /// twelve tests: eleven passes and the cascade test as an `Expected Failure` (xcsift listed that
+    /// test under `failed_tests` and counted `2 failed` for this run). Its `summary`:
     /// `passedTests` 11, `failedTests` 0, `skippedTests` 0, `expectedFailures` 1, `totalTestCount` 12.
     static let uiLane3D = """
     {"devices":[],"testNodes":[{"children":[

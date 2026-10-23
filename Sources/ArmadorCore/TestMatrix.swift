@@ -5,20 +5,15 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The measured test matrix behind `reference/test-matrix.md`: every declared test, the platforms
-//  it compiles for, and the plans that run it, from source + manifests + test plans + `mise.toml`
-//  only — never a test run. Pure: `armador test-matrix` reads the files and hands their text in.
-//
-//  A test runs on a platform when its guards compile it there (``TestSourceScan``), its kind's
-//  targets build for it (``TestKindManifest``), and a plan lists its target without skipping it by
-//  tag (``TestPlanFile``). The matrix's ROWS partition the tests: a test a tag-selecting plan picks
-//  (the Contract plan's `.integrationContract`) is that plan's row; every other test is its kind's.
-//  The test plans name no destination, so a plan runs wherever its targets build.
-//
-
 import ReleaseCore
 
-/// Every declared test of the repository, with where it compiles and what runs it.
+/// Every declared test of the repository, with where it compiles and what runs it — the measurement
+/// behind `reference/test-matrix.md`, from the tree alone, never a test run.
+///
+/// A test runs on a platform when its guards compile it there (``TestSourceScan``), its kind's targets
+/// build for it (``TestKindManifest``), and a plan lists its target without skipping it by tag
+/// (``TestPlanFile``); the plans name no destination. The rows partition the tests: a test a
+/// tag-selecting plan picks is that plan's row, every other test its kind's.
 public struct TestMatrix: Sendable {
     /// One declared test.
     public struct Test: Equatable, Sendable {

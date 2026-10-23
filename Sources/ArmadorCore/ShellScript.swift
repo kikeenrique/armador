@@ -5,13 +5,12 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  What a mise task shim runs, read from its text well enough to draw the commands graph — NOT a
-//  shell parser. Comment lines, heredoc bodies, quoted text, `[[ … ]]` tests, arithmetic and case
-//  patterns are set aside; what is left is split into simple commands at `|`, `||`, `&&`, `;`, `&`,
-//  `{`, `}` and parentheses, and every `$(…)`, `<(…)` and `>(…)` becomes a command of its own.
-//
-
-/// The simple commands of a zsh/bash script, with the assignments and functions it defines.
+/// The simple commands of a zsh/bash script, with the assignments and functions it defines — read
+/// well enough to draw the commands graph, not a shell parser.
+///
+/// Comment lines, heredoc bodies, quoted text, `[[ … ]]` tests, arithmetic and case patterns are set
+/// aside; the rest splits at `|`, `||`, `&&`, `;`, `&`, braces and parentheses, and every `$(…)`,
+/// `<(…)` and `>(…)` is a command of its own.
 public struct ShellScript: Equatable, Sendable {
     /// Every simple command in source order, as its words with the quotes removed. A command
     /// substitution is a command of its own; in the word that held it, it reads `$(@<index>)`, the

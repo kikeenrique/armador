@@ -5,16 +5,11 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  A job's one-line status in the PR comment (``CIComment``), the line under its section heading:
-//
-//      ❌ **failed** · attempt 2 · tests 118 · 1 · 0 · 0 · 1 flaky · wall 21:04 · [job log](<url>)
-//
-//  — the verdict, the run attempt, the tests (passed · failed · skipped · expected failures, summed over
-//  the job's runs), the flaky count, the job's test wall time (first run's start to last run's end) and
-//  the job log. The overview table is REGENERATED from these lines on every edit, so the line is parsed
-//  back (``init(line:)``) as well as rendered (``line``); the two are each other's inverse. Pure.
-//
-
+/// A job's one-line status under its section heading in the PR comment (``CIComment``):
+/// `❌ **failed** · attempt 2 · tests 118 · 1 · 0 · 0 · 1 flaky · wall 21:04 · [job log](<url>)`.
+///
+/// The overview table is regenerated from these lines on every edit, so ``init(line:)`` parses back
+/// what ``line`` renders; the two are each other's inverse.
 public struct CICommentStatus: Sendable, Equatable {
     public let verdict: TestReportVerdict
     public let attempt: Int

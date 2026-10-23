@@ -5,23 +5,14 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `armador diagrams [Module] [--list]` — render every module's Mermaid `.mmd` sources under
-//  `Projects/<Module>/Sources/` to PNG in the sibling `.docc/Resources/` with mmdr, or one module's
-//  only. `--list` prints the modules that have diagram sources and their counts, raw, and renders
-//  nothing. Discovery and the mmdr argv are ArmadorCore (`DiagramSources`); this command runs mmdr
-//  once per source and logs one line per module and a total.
-//
-//  The arguments are read by hand, as the script did: `--list` anywhere lists; otherwise the first
-//  argument not starting with `-` names the module. mmdr missing from `PATH` exits 1 before anything
-//  renders; a diagram that fails to render is a warning, and the run still exits 0. mmdr's own output
-//  is not shown.
-//
-
 import ArgumentParser
 import ArmadorCore
 import Foundation
 import ReleaseCore
 
+/// `armador diagrams` — renders each module's Mermaid sources to PNG in its catalog's resources with
+/// mmdr; discovery and the argv are ArmadorCore's `DiagramSources` (specs/build-and-commands.md
+/// § Style, docs, housekeeping).
 struct DiagramsCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "diagrams",

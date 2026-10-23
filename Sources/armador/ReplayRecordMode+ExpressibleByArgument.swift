@@ -5,9 +5,8 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `--record-replays none|once|rewrite` — the CLI half of ``ReplayRecordMode``. The enum itself lives in
-//  ArmadorCore, which deliberately carries no ArgumentParser dependency so it stays trivially
-//  unit-testable; the conformance lives here, as ``SnapshotRecordMode``'s does.
+//  The CLI half of `ReplayRecordMode`. The conformance lives in the executable because ArmadorCore
+//  carries no ArgumentParser dependency.
 //
 
 import ArgumentParser

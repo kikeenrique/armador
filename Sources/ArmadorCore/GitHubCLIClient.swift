@@ -5,18 +5,14 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  ``GitHubClient`` over the `gh` CLI, which authenticates from `GH_TOKEN` (the workflow step sets it to
-//  the job's token). This type builds each `gh` argument list and reads what comes back; running the
-//  process is the injected ``Runner`` — `Shell.run` in the executable, a recorded fake in the tests.
-//
-//  A listing is paginated (`--paginate`) and printed as ONE JSON document per line with `--jq '… | @json'`:
-//  `@json` makes each item a string, which gh prints raw, so a body's own newlines stay escaped inside its
-//  line and the pages never run together. A request body goes on stdin (`--input -`) as JSON, so no
-//  comment text is ever passed as an argument.
-//
-
 import Foundation
 
+/// ``GitHubClient`` over the `gh` CLI, which authenticates from `GH_TOKEN`; running the process is the
+/// injected ``Runner``.
+///
+/// A listing prints one JSON document per line (`--jq '… | @json'`), so a body's own newlines stay
+/// escaped inside its line and pages never run together. A request body goes on stdin, so no comment
+/// text is ever passed as an argument.
 public struct GitHubCLIClient: GitHubClient {
     /// Runs `gh <arguments>` with `input` on stdin (or none) and returns its stdout.
     public typealias Runner = (_ arguments: [String], _ input: Data?) async throws -> Data

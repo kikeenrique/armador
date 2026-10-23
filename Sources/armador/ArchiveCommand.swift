@@ -5,20 +5,17 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  Phase 1a (ADR-0020): archive one platform once, distribution-type-agnostic. The computed date-time
-//  build number is stamped here via `CURRENT_PROJECT_VERSION` / `MARKETING_VERSION` build settings
-//  (`manageAppVersionAndBuildNumber=false` keeps ASC from overwriting it) — no file is mutated, so the
-//  run is stateless. Goes through `tuist xcodebuild archive` by default, matching `mise run build`'s
-//  toolchain; `--xcodebuild direct` runs `xcodebuild archive` itself with the same arguments
-//  (`ArchiveInvocation`, `XcodebuildRoute+Archive.swift`).
-//
-
 import ArgumentParser
 import ArmadorCore
 import Foundation
 import Logging
 import ReleaseCore
 
+/// Release phase 1a (ADR-0020): archives one platform, distribution-type-agnostic.
+///
+/// The build number is stamped through the `CURRENT_PROJECT_VERSION` / `MARKETING_VERSION` build
+/// settings, so no file is mutated (specs/build-and-commands.md § On `armador archive` and
+/// `armador release-all`).
 struct ArchiveCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "archive",
@@ -47,8 +44,8 @@ struct ArchiveCommand: AsyncParsableCommand {
         let version = ReleaseVersion.resolve(micro: micro, buildOverride: build)
         let archiveURL = layout.archiveURL(platform, version: version)
 
-        // Archive into the Organizer's dated folder (so the build appears in Xcode → Organizer), and
-        // keep build/ around for the ephemeral VersionState record the later phases read.
+        // The Organizer's dated folder, so the build appears in Xcode's Organizer; build/ holds the
+        // VersionState record the later phases read.
         try FileManager.default.createDirectory(at: archiveURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: layout.buildDir, withIntermediateDirectories: true)
         // Re-archiving the same build number overwrites its own prior archive rather than erroring.
@@ -66,8 +63,8 @@ struct ArchiveCommand: AsyncParsableCommand {
         let launch = route.archiveCommand(for: invocation)
         try await Shell.run(launch.program, launch.arguments)
 
-        // Record the stamped version AND the commit built from, so `retain` reports exactly what shipped
-        // (not a drifted recompute) and pins the tag to the build commit even if `HEAD` moves on after.
+        // The stamped version and the commit built from, so `retain` reports what shipped and pins the
+        // tag to the build commit even after `HEAD` moves on.
         let commit = try await Shell.run("git", ["rev-parse", "HEAD"], echo: false, stream: false)
             .trimmingCharacters(in: .whitespacesAndNewlines)
         try VersionState.write(version, commit: commit, layout: layout)

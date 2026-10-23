@@ -9,13 +9,14 @@ import ArmadorCore
 import Foundation
 import Testing
 
-/// TC-114: the decisions behind `SimulatorBoot` — which `simctl boot` results are tolerated, and when
-/// the boot wait's deadline has run out — fed with the exact text `simctl` printed on CI and locally.
+/// The decisions behind `SimulatorBoot` — which `simctl boot` results are tolerated, and when the boot
+/// wait's deadline has run out — fed with the exact text `simctl` prints (gotchas § *`simctl boot`*
+/// *failing with EINVAL, then silence*).
 @Suite("SimulatorBootPlan — boot, already booted, or fail fast")
 struct SimulatorBootPlanTests {
     private let udid = "EF0AF5B0-0000-4000-8000-000000000000"
 
-    /// The red CI run's only line from `simctl boot`.
+    /// What `simctl boot` prints when it fails with EINVAL.
     private let invalidArgument = """
     An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=22):
     The operation couldn’t be completed. Invalid argument
@@ -29,7 +30,7 @@ struct SimulatorBootPlanTests {
 
     @Test("a zero exit is a boot this run started")
     func zeroExitBoots() {
-        // Given / When: simctl boot exited 0.
+        // Given/When: simctl boot exited 0.
         let outcome = SimulatorBootPlan.classify(exitCode: 0, output: "", listedState: nil)
 
         // Then: nothing else is consulted — it booted.
@@ -38,11 +39,11 @@ struct SimulatorBootPlanTests {
 
     @Test("the CI signature — EINVAL on a device listed Shutdown — is a failure, never tolerated")
     func invalidArgumentOnShutdownFails() {
-        // Given: simctl boot failed with the red run's EINVAL, and the list shows the device still down.
+        // Given: simctl boot failed with EINVAL, and the list shows the device still down.
         // When: the result is classified.
         let outcome = SimulatorBootPlan.classify(exitCode: 1, output: invalidArgument, listedState: "Shutdown")
 
-        // Then: it is a failure — waiting on this device is what hung the step for 29 minutes.
+        // Then: it is a failure — waiting on this device would hang the step until CI kills it.
         #expect(outcome == .failed)
     }
 
@@ -97,7 +98,7 @@ struct SimulatorBootPlanTests {
 
     @Test("the bound sits well above the slowest green boot measured (about 55 s) and below the 29-minute step limit")
     func boundIsFromEvidence() {
-        // Given / When: the configured bound.
+        // Given/When: the configured bound.
         let limit = SimulatorBootPlan.bootWaitLimit
 
         // Then: a healthy slow boot never trips it, and a dead one is red long before CI kills the step.
@@ -130,13 +131,13 @@ struct SimulatorBootPlanTests {
 
     @Test("a failed boot's error names the UDID, simctl's exit status and text, and the device's state")
     func bootFailedDiagnosis() {
-        // Given: the red run's failure, on a device listed Shutdown.
+        // Given: the EINVAL failure, on a device listed Shutdown.
         let error = SimulatorBootError.bootFailed(udid: udid, exitCode: 1, output: invalidArgument, state: "Shutdown")
 
         // When: it is described.
         let message = error.description
 
-        // Then: the log carries everything the red run's log lacked.
+        // Then: the log carries everything needed to diagnose it.
         #expect(message.contains(udid), "the UDID")
         #expect(message.contains("exit 1"), "simctl's exit status")
         #expect(message.contains("Invalid argument"), "simctl's own text")
@@ -149,7 +150,7 @@ struct SimulatorBootPlanTests {
         let listed = SimulatorBootError.timedOut(udid: udid, limit: 300, state: "Booting").description
         let unlisted = SimulatorBootError.timedOut(udid: udid, limit: 300, state: nil).description
 
-        // When / Then: both name the device and the bound; the state is stated either way.
+        // When/Then: both name the device and the bound; the state is stated either way.
         #expect(listed.contains(udid) && listed.contains("300 s"))
         #expect(listed.contains("state: Booting"))
         #expect(unlisted.contains("not listed by `simctl list devices`"))
