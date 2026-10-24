@@ -64,7 +64,7 @@ struct TestRunSummaryTests {
         """)
     }
 
-    @Test("TC-106: over the whole 3D UI bundle the expected failure is not in the Failed table, though xcsift counted it")
+    @Test("Over the whole 3D UI bundle the expected failure is not in the Failed table, though xcsift counted it")
     func uiLane3DExpectedFailureNotFailed() throws {
         // Given: the real 3D UI pass's twelve-test tree, and xcsift's reading of that run (2 failed).
         let bundle = try #require(XcresultTestCases(testsJSON: Data(XcresultResultFixtures.uiLane3D.utf8)))

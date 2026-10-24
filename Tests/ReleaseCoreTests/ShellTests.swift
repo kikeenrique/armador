@@ -34,7 +34,7 @@ struct ShellTests {
         #expect(output == "with-echo\n")
     }
 
-    @Test("captures stdout ONLY when stderr is not merged (B4 P80)")
+    @Test("captures stdout ONLY when stderr is not merged")
     func separatesStandardError() async throws {
         // Given/When: one command writing to both streams, captured merged and separated.
         let merged = try await Shell.run("sh", ["-c", "echo out; echo err 1>&2"], echo: false, stream: false)
@@ -90,7 +90,7 @@ struct ShellTests {
     @Test("a program that does not exist throws CommandError with exit 127, as /usr/bin/env did")
     func missingExecutableIs127() async {
         // Given: a program name nothing on PATH answers to.
-        let program = "armador-tc155-no-such-program"
+        let program = "armador-test-no-such-program"
 
         // When: it is run.
         let error = await #expect(throws: CommandError.self) {
@@ -108,7 +108,7 @@ struct ShellTests {
     func missingPathIs127() async {
         // Given/When: a path to nothing.
         let error = await #expect(throws: CommandError.self) {
-            try await Shell.run("/nonexistent/armador-tc155", [], echo: false, stream: false)
+            try await Shell.run("/nonexistent/armador-test", [], echo: false, stream: false)
         }
 
         // Then: the same not-found status as a missing name.
@@ -120,8 +120,8 @@ struct ShellTests {
         // Given: one added variable; HOME is inherited by every test process.
         // When: the child prints both.
         let output = try await Shell.run("sh",
-                                         ["-c", "echo \"m=${ARMADOR_TC155_MARKER-unset} h=${HOME:+set}\""],
-                                         environment: ["ARMADOR_TC155_MARKER": "merged"],
+                                         ["-c", "echo \"m=${ARMADOR_TEST_MARKER-unset} h=${HOME:+set}\""],
+                                         environment: ["ARMADOR_TEST_MARKER": "merged"],
                                          echo: false,
                                          stream: false)
 
@@ -243,11 +243,11 @@ struct ShellTests {
     func missingProducer() async {
         // Given/When: a producer nothing on PATH answers to.
         let error = await #expect(throws: CommandError.self) {
-            try await Shell.pipe("armador-tc155-no-such-program", [], into: "cat", [], echo: false)
+            try await Shell.pipe("armador-test-no-such-program", [], into: "cat", [], echo: false)
         }
 
         // Then: the pipe returned (the consumer saw end-of-file) and named the producer with 127.
-        #expect(error?.executable == "armador-tc155-no-such-program")
+        #expect(error?.executable == "armador-test-no-such-program")
         #expect(error?.exitCode == 127)
     }
 
@@ -256,7 +256,7 @@ struct ShellTests {
         // Given/When: a consumer nothing on PATH answers to.
         // Then: the pipe returns with a CommandError (the producer may be reported first, SIGPIPEd).
         await #expect(throws: CommandError.self) {
-            try await Shell.pipe("printf", ["x"], into: "armador-tc155-no-such-program", [], echo: false)
+            try await Shell.pipe("printf", ["x"], into: "armador-test-no-such-program", [], echo: false)
         }
     }
 }

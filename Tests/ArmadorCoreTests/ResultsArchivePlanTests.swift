@@ -107,7 +107,7 @@ struct ResultsArchivePlanTests {
         ])
     }
 
-    @Test("the run summary is archived at the same path the summary writer uses (TC-75)")
+    @Test("the run summary is archived at the same path the summary writer uses")
     func archivesTheRunSummary() {
         // Given: the path `armador test` writes the Markdown summary to for this label.
         let written = TestRunSummaryDestinations(label: "Unit-macOS", buildDir: buildDir).file

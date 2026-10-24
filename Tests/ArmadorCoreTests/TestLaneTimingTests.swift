@@ -46,7 +46,7 @@ struct TestLaneTimingTests {
             + " · wall 61.0 s · outside tests n/a")
     }
 
-    @Test("The .xcresult's test time wins over xcsift's and is printed unmarked (TC-75 gap 4)")
+    @Test("The .xcresult's test time wins over xcsift's and is printed unmarked")
     func xcresultWins() {
         // Given: both sources reported — the bundle's testing span and xcsift's summed test runs.
         let timing = TestLaneTiming(label: "Unit-macOS",

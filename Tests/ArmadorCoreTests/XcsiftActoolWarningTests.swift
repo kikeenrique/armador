@@ -31,7 +31,7 @@ private let xcsiftOnPath: String? = (ProcessInfo.processInfo.environment["PATH"]
     .map { "\($0)/xcsift" }
     .first { FileManager.default.isExecutableFile(atPath: $0) }
 
-@Suite("xcsift reads an actool warning as a build failure under armador's flags (TC-160)",
+@Suite("xcsift reads an actool warning as a build failure under armador's flags",
        .enabled(if: xcsiftOnPath != nil,
                 "xcsift is not on PATH — run `mise run test-armador`, which puts the pinned xcsift there"))
 struct XcsiftActoolWarningTests {
@@ -101,7 +101,7 @@ struct XcsiftActoolWarningTests {
         let result = try await Self.runXcsift(BuildInvocation.xcsiftArguments)
 
         // Then: xcsift fails the run and reports the actool line as its one error.
-        #expect(result.exitCode != 0, "an asset-catalog warning must fail the build (TC-157)")
+        #expect(result.exitCode != 0, "an asset-catalog warning must fail the build")
         #expect(result.output.contains("errors: 1"), "the warning is promoted to an error: \(result.output)")
         #expect(result.output.contains("for the image set \\\"ProbeImage\\\" does not exist"),
                 "the error is the actool line: \(result.output)")

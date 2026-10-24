@@ -24,7 +24,7 @@ import ReleaseCore
         func grantInProtectedContainer(legacyDisplay: String) async throws {
             ArmadorLog.output.info("""
             · \(legacyDisplay) does not exist (the macOS 27 layout). Looking in \(ProtectedTCCDatabasePlan.containerBase) \
-            through password-free sudo — TC-123's CI fix, on TCC's undocumented on-disk layout
+            through password-free sudo, as the CI runners grant it — this relies on TCC's undocumented on-disk layout
             """)
             let userDatabase = try await resolveContainerDatabase(legacyDisplay: legacyDisplay)
             ArmadorLog.output.info("· per-user privacy database: \(userDatabase)")

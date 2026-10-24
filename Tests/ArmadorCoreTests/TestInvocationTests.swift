@@ -191,7 +191,7 @@ struct TestInvocationTests {
         #expect(!arguments.contains("--slow-threshold"))
     }
 
-    @Test("xcsift post-passes: never --xcbeautify — the input is armador's RAW xcodebuild tee (TC-82)")
+    @Test("xcsift post-passes: never --xcbeautify — the input is armador's RAW xcodebuild tee")
     func xcsiftPassesNeverParseAsXcbeautify() {
         // Given: every shape the two passes take — slow listing on, off, custom; allowance on and off.
         let invocations = [TimeInterval(0), 1.0, 2.5].flatMap { threshold in

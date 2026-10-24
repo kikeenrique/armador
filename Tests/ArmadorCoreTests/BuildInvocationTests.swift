@@ -34,7 +34,7 @@ struct BuildInvocationTests {
     func xcsiftArguments() {
         // Given/When/Then: the flags every build, run and shot passes, verbatim.
         #expect(BuildInvocation.xcsiftArguments == ["-w", "-W", "-E", "-f", "toon", "-q"])
-        #expect(!BuildInvocation.xcsiftArguments.contains("--xcbeautify"), "both routes feed raw output (TC-82)")
+        #expect(!BuildInvocation.xcsiftArguments.contains("--xcbeautify"), "both routes feed raw output")
     }
 
     @Test("Tuist's only option on the build is --verbose, which bypasses its xcbeautify formatter")

@@ -18,7 +18,7 @@ struct FlakyTestReconciliationTests {
         try #require(XcresultTestCases(testsJSON: Data(json.utf8)))
     }
 
-    @Test("TC-104: the UI lane's expected-failure test is dropped from xcsift's flaky list")
+    @Test("The UI lane's expected-failure test is dropped from xcsift's flaky list")
     func expectedFailureDropped() throws {
         // Given: xcsift's real flaky_tests for the 3D UI pass, and that pass's bundle.
         let bundle = try cases(XcresultFixtures.uiLaneExpectedFailure)
@@ -34,11 +34,11 @@ struct FlakyTestReconciliationTests {
         ])
     }
 
-    @Test("The TC-89 iteration bundle: the real flake is confirmed, the expected failure is dropped")
-    func tc89BundleSplit() throws {
+    @Test("The iterated 3D UI bundle: the real flake is confirmed, the expected failure is dropped")
+    func iteratedBundleSplit() throws {
         // Given: xcsift's real flaky_tests for a run that held both a real flake and an
         // expected-failure cascade, and that run's bundle.
-        let bundle = try cases(XcresultFixtures.tc89Iterations)
+        let bundle = try cases(XcresultFixtures.uiLaneIterations)
 
         // When: they are reconciled.
         let flaky = FlakyTestReconciliation(xcsiftFlakyTests: [cascade, modeBar], bundle: bundle)

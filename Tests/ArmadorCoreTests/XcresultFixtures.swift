@@ -52,7 +52,7 @@ enum XcresultFixtures {
     /// Three of each test's ten `Repetition` nodes are kept: the cascade test's
     /// are all `Expected Failure` (all ten were), and the mode-bar test keeps two passes and its one
     /// `Failed` repetition (the 8th of 10). xcsift listed BOTH tests in `flaky_tests` for this run.
-    static let tc89Iterations = """
+    static let uiLaneIterations = """
     {"devices":[],"testNodes":[{"children":[{"children":[{"children":[
       {"children":[
         {"children":[{"name":"iOS 27: XCUITest delivers only the first .menu Picker activation per run — TC-87",

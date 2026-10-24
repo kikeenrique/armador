@@ -41,7 +41,7 @@ struct SimulatorHostResetPlanTests {
         #expect(allTolerated)
     }
 
-    @Test("the service is stopped GRACEFULLY — an abrupt -9 flaked the next runner launch (TC-34)")
+    @Test("the service is stopped GRACEFULLY — an abrupt -9 makes the next runner launch flaky")
     func gracefulSignals() {
         // Given/When: every argument the plan passes.
         let signals = SimulatorHostResetPlan().steps.flatMap(\.arguments)
