@@ -235,7 +235,7 @@ struct RoadmapReportTests {
         // When/Then: both are reported, and the changelog contributed nothing.
         #expect(report.warnings == [
             "a: depends_on unknown feature 'ghost'",
-            "b: no pending tasks left but not archived — move to archive/?"
+            "b: no pending tasks left but not archived — rotate it: mise run roadmap-rotate b <id>"
         ])
         #expect(report.active.map(\.slug) == ["a", "b"])
     }
