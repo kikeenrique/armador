@@ -67,9 +67,10 @@ struct StatusCommand: AsyncParsableCommand {
     }
 
     func run() async throws {
+        let appID = try ASCAppID.require(ReleaseConfig.appID)
         let service = try Self.makeService()
 
-        var filters: [ListBuildsV1.Filter] = [.app([ReleaseConfig.appID])]
+        var filters: [ListBuildsV1.Filter] = [.app([appID])]
         if let build {
             filters.append(.version([build]))
         }
@@ -85,12 +86,12 @@ struct StatusCommand: AsyncParsableCommand {
         ))
 
         guard !response.data.isEmpty else {
-            ArmadorLog.output.info("No builds found for app \(ReleaseConfig.appID)\(filterSuffix).")
+            ArmadorLog.output.info("No builds found for app \(appID)\(filterSuffix).")
             return
         }
 
         // Through the logger too: its prefix is fixed-width, so the columns stay aligned.
-        ArmadorLog.output.info("App Store Connect builds — app \(ReleaseConfig.appID)\(filterSuffix):\n")
+        ArmadorLog.output.info("App Store Connect builds — app \(appID)\(filterSuffix):\n")
         ArmadorLog.output.info("\(BuildStatusTable.header())")
         for build in response.data {
             let pre = response.getPreReleaseVersion(for: build)?.attributes
@@ -103,20 +104,6 @@ struct StatusCommand: AsyncParsableCommand {
                 build.attributes?.expired == true ? "yes" : "no"
             ])
             ArmadorLog.output.info("\(row)")
-        }
-    }
-}
-
-private extension ReleaseCore.Platform {
-    /// The App Store Connect API's platform.
-    var ascPlatform: Bagbutik_Core.Platform {
-        switch self {
-        case .iOS:
-            .iOS
-        case .macOS:
-            .macOS
-        case .visionOS:
-            .visionOS
         }
     }
 }

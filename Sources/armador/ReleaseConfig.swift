@@ -22,8 +22,11 @@ enum ReleaseConfig {
     static let projectName = "ExampleApp.xcodeproj"
 
     /// App Store Connect app id for `status` queries — one record, Universal Purchase across
-    /// iOS/macOS/visionOS (ADR-0020).
-    static let appID = env("ASC_APP_ID", default: "1584551312")
+    /// iOS/macOS/visionOS (ADR-0020). From the environment, with no default: the id is account-specific
+    /// and never lives in the repo, so it comes from the untracked `.env.local` or the CI service's
+    /// variables; a command that needs it passes it through `ASCAppID.require`, which fails loudly when
+    /// it is empty.
+    static let appID = env("ASC_APP_ID", default: "")
 
     /// Marketing MICRO counter default (ADR-0020).
     static let defaultMicro = 100
