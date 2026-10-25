@@ -37,15 +37,12 @@ struct MarkdownCheckCommand: AsyncParsableCommand {
         }
     }
 
-    /// Checks every file, printing each finding, then the summary; findings exit 1.
+    /// Checks every file that exists, printing each finding, then the summary; findings exit 1.
     private func check(_ files: [String]) throws {
         var total = 0
         var filesWithFindings = 0
-        for file in files {
-            guard let data = FileManager.default.contents(atPath: file),
-                  let text = String(bytes: data, encoding: .utf8) else {
-                throw MarkdownSpanCheckError.unreadable(file)
-            }
+        let texts = try MarkdownSpanCheckFiles.texts(of: files)
+        for (file, text) in texts {
             let findings = MarkdownSpanCheck.findings(in: text, isDocC: MarkdownSpanCheck.isDocC(path: file))
             if !findings.isEmpty {
                 filesWithFindings += 1
@@ -55,7 +52,7 @@ struct MarkdownCheckCommand: AsyncParsableCommand {
             }
             total += findings.count
         }
-        let summary = MarkdownSpanCheck.summary(findings: total, filesWithFindings: filesWithFindings, files: files.count)
+        let summary = MarkdownSpanCheck.summary(findings: total, filesWithFindings: filesWithFindings, files: texts.count)
         ArmadorLog.output.info("\(summary.joined(separator: "\n"))")
         if total > 0 {
             throw ExitCode(1)

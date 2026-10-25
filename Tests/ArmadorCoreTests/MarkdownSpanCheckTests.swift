@@ -214,6 +214,15 @@ enum MarkdownSpanCheckTests {
 
     @Suite("markdown-check — input files")
     struct Input {
+        /// A fresh, empty directory under the system temporary directory.
+        static func scratchDirectory() throws -> URL {
+            let directory = FileManager.default
+                .temporaryDirectory
+                .appendingPathComponent("markdown-check-\(UUID().uuidString)")
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            return directory
+        }
+
         @Test("git ls-files -z output splits on NUL")
         func tracked() {
             // Given/When/Then: the NUL-separated list becomes paths.
@@ -244,6 +253,38 @@ enum MarkdownSpanCheckTests {
             }
             #expect(MarkdownSpanCheckError.noSuchFile("nope.md").message == "markdown-check: no such file: nope.md")
             #expect(MarkdownSpanCheckError.noSuchFile("nope.md").exitCode == 2)
+        }
+
+        @Test("a listed path with no file behind it is skipped, and the files that exist are still read")
+        func missingTrackedFileSkipped() throws {
+            // Given: one Markdown file on disk, and a listed path deleted from the working tree.
+            let directory = try Self.scratchDirectory()
+            defer { try? FileManager.default.removeItem(at: directory) }
+            let present = directory.appendingPathComponent("present.md")
+            try Data("# Present\n".utf8).write(to: present)
+            let deleted = directory.appendingPathComponent("deleted.md").path
+
+            // When: both are read, the deleted one first.
+            let texts = try MarkdownSpanCheckFiles.texts(of: [deleted, present.path])
+
+            // Then: only the existing file comes back, with its text; nothing throws.
+            #expect(texts.map(\.path) == [present.path])
+            #expect(texts.map(\.text) == ["# Present\n"])
+        }
+
+        @Test("a file that exists but is not UTF-8 still throws unreadable")
+        func nonUTF8Throws() throws {
+            // Given: a .md file whose bytes are not valid UTF-8.
+            let directory = try Self.scratchDirectory()
+            defer { try? FileManager.default.removeItem(at: directory) }
+            let binary = directory.appendingPathComponent("binary.md")
+            try Data([0xFF, 0xFE, 0xC3, 0x28]).write(to: binary)
+
+            // When/Then: reading it throws the unreadable error, exit 2.
+            #expect(throws: MarkdownSpanCheckError.unreadable(binary.path)) {
+                try MarkdownSpanCheckFiles.texts(of: [binary.path])
+            }
+            #expect(MarkdownSpanCheckError.unreadable(binary.path).exitCode == 2)
         }
     }
 
