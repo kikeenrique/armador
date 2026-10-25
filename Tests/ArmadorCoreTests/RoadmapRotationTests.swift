@@ -62,14 +62,14 @@ struct RoadmapRotationTests {
                                id: String = "TASK-0048",
                                log: String? = Self.log,
                                readme: String? = nil,
-                               chunkExists: Bool = false) throws -> RoadmapRotation {
+                               existingChunk: String? = nil) throws -> RoadmapRotation {
         try RoadmapRotation(board: "source-comments",
                             id: id,
                             date: "2026-10-24",
                             boardText: board,
                             logText: log,
                             readmeText: readme,
-                            chunkExists: chunkExists)
+                            existingChunk: existingChunk)
     }
 
     @Test("done items move with their continuation lines; open items and their text stay in order")
@@ -179,11 +179,16 @@ struct RoadmapRotationTests {
         #expect(second.chunkPath == "archive/source-comments/FIX-0050.md")
     }
 
-    @Test("an existing chunk for the id is refused")
-    func refusesExistingChunk() {
-        // Given/When/Then: the chunk is already there, so nothing is planned.
+    @Test("a file at the chunk's path that is not a rotation chunk for the id is refused",
+          arguments: [
+              "# Notes\n\nHand-written.\n",
+              "# Source comments — TASK-0049\n\n## Done items\n\nNone.\n\n## Log\n\nNone.\n",
+              "# Source comments — TASK-0048\n\nNo sections.\n"
+          ])
+    func refusesForeignChunk(existing: String) {
+        // Given/When/Then: the file is not titled for TASK-0048 or lacks a rotation's sections, so nothing is planned.
         #expect(throws: RoadmapRotationError.chunkExists("archive/source-comments/TASK-0048.md")) {
-            try Self.rotate(chunkExists: true)
+            try Self.rotate(existingChunk: existing)
         }
     }
 

@@ -95,7 +95,7 @@ struct RoadmapLinkRebaseTests {
                                            boardText: board,
                                            logText: log,
                                            readmeText: nil,
-                                           chunkExists: false)
+                                           existingChunk: nil)
 
         // Then: the chunk's links reach the same files from archive/b/; the open item is untouched.
         #expect(rotation.chunkText.contains("See [old](../old.md) and [spec](../../../specs/a.md#x)."))

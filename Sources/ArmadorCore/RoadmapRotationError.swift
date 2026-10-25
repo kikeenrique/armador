@@ -13,7 +13,8 @@ public enum RoadmapRotationError: Error, Equatable, Sendable {
     case invalidId(String)
     /// The board name is not a file stem, or the board file does not exist; exit 2.
     case unknownBoard(String)
-    /// The chunk for this id already exists — a rotation is never overwritten; exit 3.
+    /// A file already sits at the chunk's path and is not this board's chunk for the id, so it can be
+    /// neither continued nor overwritten; exit 3.
     case chunkExists(String)
     /// The board holds no movable done item and its log has no narrative; exit 3.
     case nothingToMove(String)
@@ -26,7 +27,8 @@ public enum RoadmapRotationError: Error, Equatable, Sendable {
         case let .unknownBoard(board):
             "no board '\(board)' — give the file stem of a <board>.md in the roadmap folder"
         case let .chunkExists(path):
-            "\(path) already exists — a rotation is frozen and never overwritten; use the id of the branch closing now"
+            "\(path) already exists and is not a rotation chunk titled for this id, so it can be neither continued "
+                + "nor overwritten; use the id of the branch closing now"
         case let .nothingToMove(board):
             "\(board) has no done item and no log narrative to move — nothing to rotate"
         }

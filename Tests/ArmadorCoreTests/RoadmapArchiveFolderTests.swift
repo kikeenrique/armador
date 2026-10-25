@@ -26,7 +26,7 @@ struct RoadmapArchiveFolderTests {
             boardText: Self.board("Persistence", body: "# P\n\n- [x] **One.**\n- [x] **Two.**"),
             logText: nil,
             readmeText: nil,
-            chunkExists: false
+            existingChunk: nil
         )
         let report = RoadmapReport(
             activeFiles: ["sync.md": Self.board("Sync", depends: "persistence, icons", body: "- [ ] `owner` x")],

@@ -28,12 +28,17 @@ public enum RoadmapLinkRebase {
 
     /// One line with its inline targets and a reference definition's target rewritten; code spans kept.
     static func rebase(line: String, into directory: String) -> String {
+        rewritingTargets(in: line) { rebasedTarget($0, into: directory) }
+    }
+
+    /// `line` with each inline link target and a reference definition's target replaced by
+    /// `transform`'s result, in reading order; targets inside code spans are not offered.
+    static func rewritingTargets(in line: String, _ transform: (String) -> String) -> String {
         let characters = Array(line)
         var output = ""
         var index = 0
         if let definition = referenceDefinition(characters) {
-            output = String(characters[..<definition.lowerBound])
-                + rebasedTarget(String(characters[definition]), into: directory)
+            output = String(characters[..<definition.lowerBound]) + transform(String(characters[definition]))
             index = definition.upperBound
         }
         while index < characters.count {
@@ -45,7 +50,7 @@ public enum RoadmapLinkRebase {
             if characters[index] == "]", index + 1 < characters.count, characters[index + 1] == "(",
                let target = inlineTarget(characters, from: index + 2) {
                 output += String(characters[index ..< target.lowerBound])
-                output += rebasedTarget(String(characters[target]), into: directory)
+                output += transform(String(characters[target]))
                 index = target.upperBound
                 continue
             }

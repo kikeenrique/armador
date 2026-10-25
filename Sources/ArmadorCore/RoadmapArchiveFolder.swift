@@ -24,23 +24,29 @@ public enum RoadmapArchiveFolder {
         chunkNames(files).reduce(0) { $0 + doneCount(chunk: files[$1] ?? "") }
     }
 
-    /// The done checkboxes under a chunk's ``RoadmapRotation/itemsHeading``, up to the next `## `.
+    /// The done checkboxes under a chunk's ``RoadmapRotation/itemsHeading`` and each continuation's,
+    /// each section running to the next `## `.
     public static func doneCount(chunk: String) -> Int {
         let lines = RoadmapRotation.lines(of: chunk)
-        guard let heading = lines.firstIndex(where: { $0 == RoadmapRotation.itemsHeading }) else {
-            return 0
-        }
         let fenced = RoadmapDoneItems.fencedLines(lines)
-        var count = 0
-        for index in (heading + 1) ..< lines.count {
-            if !fenced[index], lines[index].hasPrefix("## ") {
-                break
-            }
-            if !fenced[index], RoadmapBoard.checkbox(in: lines[index]) == .done {
-                count += 1
-            }
+        return itemSections(lines).reduce(0) { count, section in
+            count + section.count { !fenced[$0] && RoadmapBoard.checkbox(in: lines[$0]) == .done }
         }
-        return count
+    }
+
+    /// The line ranges under each done-items heading of a chunk's `lines`, the heading excluded, each
+    /// up to the next `## ` heading outside a fenced block.
+    static func itemSections(_ lines: [Substring]) -> [Range<Int>] {
+        let fenced = RoadmapDoneItems.fencedLines(lines)
+        let headings = lines.indices.filter { !fenced[$0] && lines[$0].hasPrefix("## ") }
+        return headings.indices.compactMap { position in
+            let heading = headings[position]
+            guard RoadmapRotation.isItemsHeading(lines[heading]) else {
+                return nil
+            }
+            let end = position + 1 < headings.count ? headings[position + 1] : lines.count
+            return (heading + 1) ..< end
+        }
     }
 
     /// The shipped board a finished feature's folder `slug` stands for: the feature, branch and
