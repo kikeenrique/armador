@@ -53,7 +53,7 @@ public enum RoadmapInboundLinks {
                 output.append(String(line))
                 continue
             }
-            output.append(RoadmapLinkRebase.rewritingTargets(in: String(line)) { target in
+            output.append(MarkdownLinkTargets.rewritingTargets(in: String(line)) { target in
                 guard let replacement = repointed(target, in: directory, of: path, targets: targets) else {
                     return target
                 }
@@ -73,7 +73,7 @@ public enum RoadmapInboundLinks {
     /// `target`, written in `directory` of the file at `path`, re-pointed when it names a key of
     /// `targets`; `nil` when it names none.
     static func repointed(_ target: String, in directory: String, of path: String, targets: [String: String]) -> String? {
-        guard RoadmapLinkRebase.isRelative(target) else {
+        guard MarkdownLinkTargets.isRelative(target) else {
             return nil
         }
         let split = target.firstIndex { $0 == "#" || $0 == "?" } ?? target.endIndex
@@ -93,7 +93,7 @@ public enum RoadmapInboundLinks {
 
     /// `path` with `.` and empty components dropped and `..` collapsed.
     public static func normalized(_ path: String) -> String {
-        RoadmapLinkRebase.normalized(path.split(separator: "/").map(String.init)).joined(separator: "/")
+        MarkdownLinkTargets.normalized(path.split(separator: "/").map(String.init)).joined(separator: "/")
     }
 
     /// The folder holding the file at `path`; empty at the root.
