@@ -5,27 +5,14 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The run summary's test results (TC-106): the counts line, the Failed-tests table and the
-//  Expected-failures list, rendered from the lane's `.xcresult` (``XcresultTestCases``, the one bounded
-//  read `armador test` already makes for the flaky reconciliation).
-//
-//  - Bundle read: counts are passed / failed / skipped / expected failures by each test's final result
-//    (``XcresultTestCounts``); the Failed table lists every `Failed` test with its first failure message
-//    (and how many more it had), the repository-relative `file:line` of that message, and its duration;
-//    an `Expected Failure` test is never in it — it is listed separately with the reason it carried.
-//  - Bundle missing or unreadable (a failed compile writes none, a killed run leaves one without an
-//    `Info.plist`): xcsift's counts and failed list from the raw log, each marked
-//    ``logFallbackNote`` — the summary names a figure's source whenever it is not the bundle.
-//  - Neither: says so.
-//
-//  This type decides WHAT the figures are; the run's record carries them and renders them
-//  (``TestRunRecord``), so the text below is the record's rendering and exists in one place only.
-//
-//  Pure: every input is injected, and rendering never fails.
-//
-
 import Foundation
 
+/// The run summary's test results — the counts, the failed tests and the expected failures — from the
+/// lane's `.xcresult` (``XcresultTestCases``).
+///
+/// When the bundle is missing or unreadable (a failed compile writes none, a killed run leaves one
+/// without an `Info.plist`), xcsift's reading of the raw log stands in, marked ``logFallbackNote``.
+/// This type decides what the figures are; ``TestRunRecord`` carries and renders them.
 public struct TestRunResults: Sendable, Equatable {
     /// How a figure taken from xcsift's parse of the raw log is marked.
     public static let logFallbackNote = "(from the log — result bundle unreadable)"
@@ -70,7 +57,7 @@ public struct TestRunResults: Sendable, Equatable {
     }
 
     /// The tests whose only issues were expected. Empty without a bundle: xcsift cannot tell an expected
-    /// failure from a failure (TC-104).
+    /// failure from a failure.
     public var expectedFailures: [TestRunRecord.ExpectedFailure] {
         let expected = bundle?.all.filter { $0.result == XcresultTestCase.expectedFailureResult } ?? []
         return expected.map { TestRunRecord.ExpectedFailure(test: $0.displayName, reason: $0.expectedFailureReasons.first) }

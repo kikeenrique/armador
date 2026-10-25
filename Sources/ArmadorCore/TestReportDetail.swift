@@ -5,12 +5,8 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  How much of each run the test report (``TestReport``) shows. The report is rendered at the first level,
-//  and at each next one only while it is still over the size limit (GitHub's 65,536-character comment):
-//  the slowest tests go first, then the near-allowance list, then the failure lists shrink and their
-//  messages are shortened, and last the per-run sections go altogether, leaving the overview. Pure.
-//
-
+/// How much of each run the test report (``TestReport``) shows. The report moves to the next level only
+/// while it is still over GitHub's comment limit, so the cases are in the order details are given up.
 public enum TestReportDetail: Int, Sendable, Equatable, CaseIterable {
     /// Every section; each failure list capped at ``TestReport/failureLimit``.
     case full

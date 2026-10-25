@@ -5,10 +5,6 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `Shell.run`, on swift-subprocess (TC-155). It replaced a synchronous `run` built on Foundation's
-//  `Process` and our own pipe reader, keeping its parameters and its `CommandError` contract.
-//
-
 import Foundation
 import Subprocess
 #if canImport(System)
@@ -28,22 +24,18 @@ extension Shell {
     ///   silent; `false` captures only — for output that is *data* to parse, not progress to watch
     ///   (`axe describe-ui` JSON), so it doesn't flood the console.
     /// - `mergeStandardError: false` captures stdout only and passes the command's stderr through to
-    ///   this process's stderr — for a capture written somewhere that must hold only stdout: `log
-    ///   show`'s "Filtering the log data using …" banner used to land as the first line of the sim-logs
-    ///   NDJSON archive (B4 P80).
-    /// - `input` feeds a file to the command's stdin (`armador test`'s second xcsift pass reads the
-    ///   saved raw log this way); `nil` leaves stdin inherited.
+    ///   this process's stderr — for a capture that must hold only data (`log show` prints a
+    ///   "Filtering the log data using …" banner on stderr that must not open the sim-logs archive).
+    /// - `input` feeds a file to the command's stdin; `nil` leaves stdin inherited.
     /// - `inputLineFilter` feeds only the lines of `input` the filter admits (``ShellLineForwarding``),
     ///   read whole into memory first; the file itself is not changed. Ignored without an `input`.
     /// - `timeout` (seconds) stops a command still running at the deadline with SIGTERM to the
     ///   launched process, then SIGKILL 5 s later, and throws `CommandError` with `timedOutAfter` set;
-    ///   `nil` waits for as long as the command runs. Users: the `.xcresult` reads behind the timing
-    ///   line (TC-75), the simulator boot wait (TC-114), the PR comment's `gh` calls.
+    ///   `nil` waits for as long as the command runs.
     ///
     /// The capture has no size limit. A program that cannot be launched throws `CommandError` with exit
-    /// 127 (not found) or 126 (not runnable) — what `/usr/bin/env`, which every child was launched
-    /// through before TC-155, exited with — and the launch error's text where the command's stderr
-    /// would have gone.
+    /// 127 (not found) or 126 (not runnable), as `env` reports them, and the launch error's text where
+    /// the command's stderr would have gone.
     @discardableResult
     public static func run(_ executable: String,
                            _ arguments: [String],

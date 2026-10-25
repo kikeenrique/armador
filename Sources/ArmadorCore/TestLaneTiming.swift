@@ -5,30 +5,16 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The per-lane timing line `armador test` prints after every run (testing plan item 1, decided
-//  2026-09-08): how long the TESTS took against how long the whole INVOCATION took, and the
-//  difference, so "the tests took 70 s" and "the step took 12 min" sit on one line instead of being
-//  reconstructed from a raw log.
-//
-//  - Test time comes from the lane's `.xcresult` first (TC-75 gap 4, owner decision 2026-09-27): the
-//    duration xcodebuild recorded for its "Testing Configuration" sections — from the first test bundle's
-//    launch to the last one's end, build excluded (``XcresultTestSpan``). On CI xcsift reported no
-//    `test_time` for any log observed, so the line used to say `n/a` on every CI lane. When the bundle
-//    is missing or unreadable, xcsift's `summary.test_time` is the fallback (the sum of the `Test run …
-//    passed after N seconds` lines it read), and the line names that source; with neither it says so
-//    instead of inventing a number.
-//  - Wall time is armador's own monotonic measurement of the whole invocation: simulator resolution,
-//    the build, the tests, every retry iteration xcodebuild ran inside the same call, and the xcsift
-//    post-pass.
-//  - The difference is plain `wall − tests`, NOT clamped: xcsift's summed test time can exceed the wall
-//    when bundles ran concurrently, and a negative difference says exactly that.
-//
-//  No baseline, no threshold, no verdict (owner decision — a checked-in `.xcbaseline` once made a lane
-//  that caught nothing, TC-19). The line is a measurement for a reader, never a gate.
-//
-
 import Foundation
 
+/// The timing line `armador test` prints after every run: the tests' time against the whole
+/// invocation's, and the difference.
+///
+/// The test time is the `.xcresult`'s testing sections, build excluded (``XcresultTestSpan``), else
+/// xcsift's `test_time`, named as the source. The difference is not clamped: xcsift's summed time can
+/// exceed the wall when bundles ran concurrently, and a negative says so. A measurement for a reader,
+/// never a gate — no baseline, no threshold (`specs/build-and-commands.md` § *After every run: the
+/// timing line, the near-allowance warning, the run summary*).
 public struct TestLaneTiming: Sendable, Equatable {
     /// Where the test time came from.
     public enum Source: String, Sendable, Equatable, Codable {

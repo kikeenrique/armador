@@ -5,11 +5,8 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The character-level half of `ShellScript`: one logical line at a time, into simple commands.
-//  Internal; `ShellScript` is the public face and the tests drive it through that.
-//
-
-/// Splits logical shell lines into simple commands, recording assignments, functions and `case` depth.
+/// Splits logical shell lines into simple commands, recording assignments, functions and `case` depth —
+/// the character-level half of ``ShellScript``, which is the public face the tests drive.
 struct ShellScriptLexer {
     /// Every simple command read so far, in source order (a substitution before the command holding it).
     private(set) var commands: [[String]] = []

@@ -5,13 +5,8 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The four kinds of test target the Tuist helpers derive, one source directory each
-//  (`Projects/<Module>/<directory>`) and one target name each (`<Module><directory>`), as
-//  `Module+Target.swift`'s `rootFolder(_:)` maps them. The helper property that names a module's
-//  target of the kind is what `TestKindManifest` looks for in the manifests.
-//
-
-/// A kind of test target.
+/// A kind of test target: one source directory and one target-name suffix each, as
+/// `Module+Target.swift`'s `rootFolder(_:)` maps them.
 public enum TestKind: String, CaseIterable, Sendable {
     case unit
     case snapshot

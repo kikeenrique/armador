@@ -5,12 +5,8 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `armador code-style-fix`'s two steps, in order: the module-aware header fix (``CodeStyleHeaders``
-//  in `--fix` mode, run in process), then SwiftFormat against `.swift-format`. With no path argument
-//  both run over the same default surface `code-style-check` verifies.
-//
-
-/// The paths and the SwiftFormat argv of `code-style-fix`.
+/// The paths and the SwiftFormat argv of `code-style-fix`, which runs SwiftFormat after the header
+/// fix (``CodeStyleHeaders``).
 public enum CodeStyleFixInvocation {
     /// The paths fixed when none is given — the same list `code-style-check` verifies.
     public static let defaultPaths = ["Projects", "Tuist", "Project.swift", "Tuist.swift", "scripts"]

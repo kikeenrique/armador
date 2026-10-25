@@ -5,13 +5,7 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `armador docs-export [/base-path]`: the merged archive transformed into a static site with
-//  `docc process-archive transform-for-static-hosting`, replacing `documentation/docc/site`. The base
-//  path is the first argument, `/` when it is missing or empty. The mise task depends on `docs`, so
-//  the archive is rebuilt first.
-//
-
-/// The `docs-export` transform and its lines.
+/// The `docs-export` transform of the merged archive into a static site, and its lines.
 public enum DocsExportInvocation {
     /// The base path a site is hosted under when none is given.
     public static let defaultBasePath = "/"

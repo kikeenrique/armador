@@ -5,22 +5,16 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The parse of `xcrun xcresulttool get test-results tests` into ``XcresultTestCase`` values (TC-104),
-//  wrapped so "no bundle" (`nil`) and "a bundle with no tests" (empty) stay distinct:
-//  the bundle's own record of which tests ran more than once, which the run summary uses to check
-//  xcsift's `flaky_tests` (``FlakyTestReconciliation``). The same one read gives the run summary
-//  its counts (``XcresultTestCounts``) and its Failed and Expected-failures tables — each test's final
-//  result, duration, failure messages with their locations and expected-failure reasons (TC-106).
-//  Pure; the Darwin-only call lives in the executable (`XcresultTestCasesPass`).
-//
-//  The document is a tree: `testNodes` → `Test Plan` → `UI test bundle` / `Unit test bundle` →
-//  `Test Suite` (possibly nested) → `Test Case` → `Repetition` / message nodes. Measured on this repo's
-//  UI, unit and TC-89 bundles with the pinned Xcode, 2026-09-27; the read took 0.06 s on a UI lane's
-//  bundle and 1.7 s on the macOS unit lane's (~1.4 MB of JSON).
-//
-
 import Foundation
 
+/// The parse of `xcrun xcresulttool get test-results tests` into ``XcresultTestCase`` values — the
+/// one read behind the run summary's counts (``XcresultTestCounts``), its Failed and Expected-failures
+/// tables and the flaky check (``FlakyTestReconciliation``).
+///
+/// Optional at the call site, so "no bundle" (`nil`) and "a bundle with no tests" (empty) stay
+/// distinct. The document is a tree — `testNodes` → test plan → test bundle → `Test Suite` (possibly
+/// nested) → `Test Case` → `Repetition` / message nodes. Pure; the call is the executable's
+/// `XcresultTestCasesPass`.
 public struct XcresultTestCases: Sendable, Equatable {
     static let testCaseNodeType = "Test Case"
     static let repetitionNodeType = "Repetition"

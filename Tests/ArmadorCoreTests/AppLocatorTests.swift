@@ -32,7 +32,7 @@ struct AppLocatorTests {
         #expect(value(after: "-scheme", in: arguments) == value(after: "-scheme", in: built))
         #expect(value(after: "-destination", in: arguments) == value(after: "-destination", in: built))
 
-        // Then: never a `-project` query — that hashes to a DIFFERENT DerivedData container (P83).
+        // Then: never a `-project` query — that hashes to a different DerivedData container.
         #expect(!arguments.contains("-project"))
     }
 
@@ -59,12 +59,14 @@ struct AppLocatorTests {
 
     @Test("extracts BUILT_PRODUCTS_DIR from -showBuildSettings output")
     func builtProductsDir() {
+        // Given: settings output that names the directory twice, and output that names it not at all.
         let output = """
         Build settings for action build and target Application:
             ACTION = build
             BUILT_PRODUCTS_DIR = /DerivedData/ExampleApp/Build/Products/Debug-xrsimulator
             BUILT_PRODUCTS_DIR = /never/reached
         """
+        // When/Then: the first value is taken, and none gives nil.
         #expect(AppLocator.builtProductsDir(fromBuildSettings: output)
             == "/DerivedData/ExampleApp/Build/Products/Debug-xrsimulator")
         #expect(AppLocator.builtProductsDir(fromBuildSettings: "no settings here") == nil)
@@ -72,7 +74,9 @@ struct AppLocatorTests {
 
     @Test("bundle ids resolve from the scheme's mise [env] variable")
     func bundleResolution() throws {
+        // Given: both bundle-id variables in the environment.
         let environment = ["APP_BUNDLE_ID": "com.example.app", "EXAMPLE_3D_BUNDLE_ID": "com.example.3d"]
+        // When/Then: each scheme resolves to its own variable's value.
         #expect(try AppLocator.bundleIdentifier(forScheme: "ExampleApp",
                                                 explicit: nil,
                                                 environment: environment) == "com.example.app")
@@ -83,6 +87,8 @@ struct AppLocatorTests {
 
     @Test("an explicit bundle id wins; an unknown scheme without one throws")
     func explicitAndUnknown() throws {
+        // Given: an empty environment.
+        // When/Then: an explicit id is returned as is; an unknown scheme with none throws.
         #expect(try AppLocator.bundleIdentifier(forScheme: "Whatever",
                                                 explicit: "com.explicit",
                                                 environment: [:]) == "com.explicit")

@@ -5,18 +5,16 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  Resolves a `ReleaseVersion` at a given instant — the one place that reads the clock (via `Date()`),
-//  keeping `VersionComputer` itself clock-free and unit-testable. Shared by every subcommand that needs
-//  the tag's version (archive, retain).
+//  The one place a release version reads the clock, so `VersionComputer` stays clock-free and
+//  unit-testable.
 //
 
 import Foundation
 import ReleaseCore
 
 extension ReleaseVersion {
-    /// Resolve the release version now. `micro` overrides the marketing counter (default 100);
-    /// `buildOverride` pins an explicit build number (e.g. to reuse one tag's value across all three
-    /// platform archives).
+    /// The release version now. `micro` sets the marketing counter; `buildOverride` pins an explicit
+    /// build number, to share one tag's value across every platform's archive.
     static func resolve(micro: Int = ReleaseConfig.defaultMicro, buildOverride: String? = nil) -> ReleaseVersion {
         let now = Date()
         let calendar = VersionComputer.utcCalendar

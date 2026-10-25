@@ -10,8 +10,7 @@ import Foundation
 import Testing
 
 // `.serialized`: two of these tests mutate this PROCESS's environment, which every other test in the
-// bundle shares. They are the only tests here that touch shared state, and they are also the only place
-// the clearing half of the fix can be exercised end to end.
+// bundle shares; they are the only place the clearing of an ambient record mode is exercised end to end.
 @Suite("TestProcessVariables", .serialized)
 struct TestProcessVariablesTests {
     @Test("an ordinary run exports nothing into the test process")
@@ -19,10 +18,8 @@ struct TestProcessVariablesTests {
         // Given/When: neither record flag was passed.
         let variables = TestProcessVariables.variables(snapshotRecordMode: nil, replayRecordMode: nil)
 
-        // Then: no `TEST_RUNNER_` variable at all — so both libraries fall back to their own default,
-        // which is verify and play back. This is the behaviour change from `ReplayForwarding`, which
-        // re-exported whatever `REPLAY_RECORD_MODE` the ambient shell carried — so a stray `rewrite` in
-        // a developer's environment could have rewritten every fixture a run touched.
+        // Then: no `TEST_RUNNER_` variable is set, so both libraries fall back to their own defaults
+        // (the plan below clears any ambient value).
         #expect(variables.isEmpty)
         #expect(TestProcessVariables.summary(snapshotRecordMode: nil, replayRecordMode: nil)
             == "off — snapshots: record missing (library default), replays: playback")
@@ -33,11 +30,9 @@ struct TestProcessVariablesTests {
         // Given/When: neither record flag was passed, so nothing is requested.
         let plan = TestProcessVariables.environmentPlan(snapshotRecordMode: nil, replayRecordMode: nil)
 
-        // Then: all four managed names are present in the plan with a nil value — i.e. `unsetenv`.
-        // Exporting only what a flag asked for is what let an ambient
-        // `TEST_RUNNER_REPLAY_RECORD_MODE=rewrite` rewrite every archive a run reached while the banner
-        // said `recording: off`, and let `armador snapshot-record`'s verify pass inherit the record
-        // mode of the record pass it shares a process with (review finding 9.1).
+        // Then: all four managed names are present in the plan with a nil value — i.e. `unsetenv` — so
+        // an ambient record mode cannot decide what a run writes, and `snapshot-record`'s verify pass
+        // does not inherit its record pass's mode.
         #expect(Set(plan.keys) == Set(TestProcessVariables.managedVariables))
         #expect(plan.values.allSatisfy { $0 == nil })
         #expect(TestProcessVariables.managedVariables.count == 4)
@@ -109,10 +104,8 @@ struct TestProcessVariablesTests {
     func snapshotModeNames() {
         // Given/When/Then: the four values are exactly what `SnapshotTestingConfiguration.Record`
         // accepts, so the flag can hand them over verbatim; `allCases` runs strictest → most
-        // destructive, which is the order `--help` lists them in. `never` is what a verify lane needs
-        // and had no spelling until 2026-09-10 (review finding 9.2): with the variable unset the
-        // library falls back to `missing`, so a plain verify run WROTE a reference for any assertion
-        // that had none instead of failing.
+        // destructive, which is the order `--help` lists them in. A verify lane needs `never`: unset,
+        // the library falls back to `missing` and writes a reference instead of failing.
         #expect(SnapshotRecordMode.allCases.map(\.rawValue) == ["never", "missing", "failed", "all"])
         #expect(SnapshotRecordMode(rawValue: "never") == .never)
     }
@@ -120,8 +113,8 @@ struct TestProcessVariablesTests {
     @Test("applying an ordinary run's plan removes an AMBIENT record mode")
     func applyRemovesAnAmbientRecordMode() {
         // Given: a shell (or a CI `environment:` block) that exports a record mode, in both spellings.
-        // This is also the shape `armador snapshot-record` produced on itself: its record pass sets the
-        // variable, and its verify pass runs in the SAME process, so the verify pass used to inherit it.
+        // `armador snapshot-record` is the same shape: its verify pass runs in the process whose record
+        // pass set the variable.
         setenv("TEST_RUNNER_SNAPSHOT_TESTING_RECORD", "all", 1)
         setenv("TEST_RUNNER_REPLAY_RECORD_MODE", "rewrite", 1)
         setenv("SNAPSHOT_TESTING_RECORD", "all", 1)

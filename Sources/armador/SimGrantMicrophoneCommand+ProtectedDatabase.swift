@@ -5,22 +5,12 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The macOS 27 path of `armador sim-grant-microphone` (TC-123 — a CI fix the owner authorized while
-//  Codemagic's image leaves the prompt undecided). When the legacy per-user database is missing, the
-//  command follows it into the `tccd`-owned protected system container the way GitHub's macOS 27 image
-//  script does (`configure-tccdb-macos-27.sh`), but ONLY through non-interactive sudo (`sudo -n`), so a
-//  host without password-free sudo fails at once with a plain message and nothing changes:
-//
-//  1. resolve the database: `sudo -n find` at a fixed depth; several → keep the one `sudo -n lsof -c tccd`
-//     shows open; anything but exactly one is an error;
-//  2. read the microphone row there;
-//  3. dry run: print every `sudo` command `--apply` would run, and stop;
-//  4. `--apply`: write the row if it is not allowed yet (17 named columns, GitHub's values), read it back,
-//     then `sudo -n killall tccd` so launchd relaunches it and it reads the new row.
-//
-//  Codemagic probe `6ac4f1b1…` (2026-10-06, macOS 27.0.1) observed this alone making the visionOS
-//  simulator healthy: no SimulatorTrampoline prompt, no backboardd abort, an app launched and stayed up.
-//  Members are internal (not `private`) only because they live in this extension file.
+//  The macOS 27 path of `armador sim-grant-microphone`, where the per-user database lives in a
+//  `tccd`-owned protected container. It does what GitHub's macOS 27 image script does
+//  (`configure-tccdb-macos-27.sh`), but only through `sudo -n`, so a host without password-free sudo
+//  fails at once with nothing changed (specs/build-and-commands.md § Run, screenshot, inspect). Why
+//  armador writes a macOS consent database at all, and the limits: ADR-0061.
+//  Members are internal, not `private`, only because they live in this extension file.
 //
 
 import ArmadorCore
@@ -34,7 +24,7 @@ import ReleaseCore
         func grantInProtectedContainer(legacyDisplay: String) async throws {
             ArmadorLog.output.info("""
             · \(legacyDisplay) does not exist (the macOS 27 layout). Looking in \(ProtectedTCCDatabasePlan.containerBase) \
-            through password-free sudo — TC-123's CI fix, on TCC's undocumented on-disk layout
+            through password-free sudo, as the CI runners grant it — this relies on TCC's undocumented on-disk layout
             """)
             let userDatabase = try await resolveContainerDatabase(legacyDisplay: legacyDisplay)
             ArmadorLog.output.info("· per-user privacy database: \(userDatabase)")

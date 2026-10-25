@@ -5,36 +5,18 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `armador sim-logs [platform]` — archive the app's unified-log trace, metadata intact, into
-//  `tmp/sim-logs/<yyyyMMdd-HHmmss>.ndjson` (ios/visionos) or `tmp/host-logs/…` (macos). ADR-0022; the
-//  shim is mise/tasks/sim-logs.
-//
-//  ONE TASK, TWO SOURCES. `ios`/`visionos` read the booted SIMULATOR via `simctl spawn … log show`;
-//  `macos` reads THIS Mac's own unified log via `log show`, because the macOS app is a host process
-//  and no simulator holds its trace. Every option (`--process`, `--subsystem`, `--since`, `--style`)
-//  and the ndjson archive behaviour are identical on both arms. The platform argument defaults to
-//  `ios`, so a bare `mise run sim-logs` behaves exactly as it always has.
-//
-//  Reads what the DEBUG SESSION already produced — it neither builds nor launches, so it is safe to run
-//  against a session a human is in the middle of. The device defaults to whatever is booted (an Xcode
-//  run targets that, which need NOT be the pinned SIM_DEVICE_* device `armador run`/`sim-erase`
-//  resolve), so this command deliberately does NOT reuse their env-pinned resolution.
-//
-//  CEILINGS. `print()` output never enters os_log on EITHER arm — only `Logger` is recoverable — and
-//  `.debug`/`.info` are off by default in `log show`, so the flags this command always passes are what
-//  keep a capture from reading as "the app logged nothing". The simulator arm additionally needs the
-//  app to still be running and the window to be recent: its `.debug`/`.info` lines are not persisted,
-//  so `--since` is a request a chatty session evicts (gotchas.md § "A sim session's debug logs CANNOT
-//  be collected after the fact"). The host arm does NOT share that limit — `log show` on the Mac
-//  recovered a finished session's `.info`/`.debug` lines while diagnosing B4 P46.
-//
-
 import ArgumentParser
 import ArmadorCore
 import Foundation
 import Logging
 import ReleaseCore
 
+/// `armador sim-logs` — archives the app's unified-log trace, metadata intact, from the booted
+/// simulator or, for `macos`, this Mac's own log (the macOS app is a host process).
+///
+/// It neither builds nor launches, so it is safe against a session in progress, and it reads whatever
+/// device is booted — what an Xcode run targets — rather than the pinned one `run` resolves
+/// (specs/build-and-commands.md § Run, screenshot, inspect).
 struct SimLogsCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "sim-logs",
@@ -115,13 +97,9 @@ struct SimLogsCommand: AsyncParsableCommand {
                                                 withIntermediateDirectories: true)
         try output.write(toFile: path, atomically: true, encoding: .utf8)
 
-        // An empty capture is the common outcome of a wrong --process or a too-short --since, and it
-        // exits 0 either way, so say so rather than leaving a 0-byte file to be discovered later.
-        // `log show` writes its "Filtering the log data using …" banner to **stderr**, which used to
-        // share the capture pipe: it became the archive's first line (so `jq -c .` failed on a file
-        // whose whole point is being re-filterable) and it counted as an entry, so a capture that
-        // matched nothing reported "1 entries" and never reached the hint below (B4 P80). stderr now
-        // passes through to this process's stderr instead, and blank lines are not entries.
+        // An empty capture (a wrong --process, a too-short --since) still exits 0, so say so. `log show`'s
+        // "Filtering the log data…" banner goes to stderr, which is not captured, so it is neither the
+        // archive's first line nor an entry; blank lines are not entries either.
         let entries = output.split(separator: "\n").count { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
         ArmadorLog.output.info("✓ \(path) — \(entries) entries · \(origin) · last \(since)")
         if entries == 0 {
@@ -132,8 +110,8 @@ struct SimLogsCommand: AsyncParsableCommand {
         }
     }
 
-    /// The device to read: an explicit `--udid` verbatim, else the single booted one. Two booted
-    /// devices is ambiguous rather than a coin flip, so it asks instead of guessing.
+    /// The device to read: an explicit `--udid` verbatim, else the single booted one; two booted
+    /// devices is an error asking for `--udid`.
     private func resolveDevice() async throws -> SimulatorLogPlan.BootedDevice {
         let list = try await Shell.run("xcrun", ["simctl", "list", "devices", "booted"], echo: false, stream: false)
         let booted = SimulatorLogPlan.bootedDevices(inListOutput: list)

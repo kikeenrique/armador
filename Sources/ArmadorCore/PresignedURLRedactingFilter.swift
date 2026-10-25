@@ -5,19 +5,13 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  ``PresignedURLRedaction`` as a streaming line filter: `armador test --xcodebuild via-tuist` runs its test
-//  line through it (`XcodebuildRoute.teeTestLine`), between the producer and `tee`, so the live console copy
-//  — on CI, the published step log — and the saved raw log both carry Tuist's presigned storage URLs with
-//  their signature, credential and token values redacted. It admits every line; only a line the redaction
-//  changes is rewritten, so every other line, a blank one included, reaches `tee` byte for byte.
-//
-//  Line by line gives the same text as redacting the whole log at once: a redacted value ends at
-//  whitespace, so never past its line's terminator.
-//
-
 import ReleaseCore
 
 /// Admits every line, and forwards a line carrying a presigned URL with ``PresignedURLRedaction`` applied.
+///
+/// The via-tuist test line runs through it between the producer and `tee`, so the console copy and
+/// the saved raw log are both redacted; every other line reaches `tee` byte for byte. Line by line is
+/// enough because a redacted value ends at whitespace, never past its line.
 public struct PresignedURLRedactingFilter: ShellLineFilter, Equatable {
     public init() {
     }

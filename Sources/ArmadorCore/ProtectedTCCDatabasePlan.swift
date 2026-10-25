@@ -5,18 +5,16 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The pure parts of `armador sim-grant-microphone`'s macOS 27 path (TC-123 — a CI fix the owner
-//  authorized while Codemagic's image leaves the prompt undecided). Since macOS 27 the per-user `TCC.db` lives in a `tccd`-owned
-//  container, `/private/var/containers/Data/ProtectedSystem/<UUID>/Data/Library/Application
-//  Support/com.apple.TCC/TCC.db`, which only root can even list. GitHub's macOS 27 image finds it the same
-//  way (`configure-tccdb-macos-27.sh` in actions/runner-images): `sudo find` at a fixed depth, and when
-//  several match, `sudo lsof -c tccd -Fn` to keep the one `tccd` has open. Apple documents none of this
-//  layout. Every command here runs through NON-INTERACTIVE sudo (`sudo -n`): on a host without
-//  password-free sudo, sudo refuses at once instead of waiting for a password, and the command stops.
-//
-
 import Foundation
 
+/// The pure parts of `armador sim-grant-microphone`'s macOS 27 path, where the per-user `TCC.db` lives
+/// in a `tccd`-owned container only root can list.
+///
+/// It finds the database the way GitHub's macOS 27 runner image does, since Apple documents no layout:
+/// `find` at a fixed depth, then `lsof` to keep the one `tccd` has open when several match. Every
+/// command runs through `sudo -n`, so a host without password-free sudo refuses at once instead of
+/// waiting for a password. `specs/build-and-commands.md` § Run, screenshot, inspect; the decision and
+/// its risk: ADR-0061.
 public enum ProtectedTCCDatabasePlan {
     /// The folder the per-user database moved under on macOS 27.
     public static let containerBase = "/private/var/containers/Data/ProtectedSystem"
@@ -36,8 +34,8 @@ public enum ProtectedTCCDatabasePlan {
     /// `sudo -n /usr/sbin/lsof -c tccd -Fn`: the files `tccd` has open, one `n<path>` line each.
     public static let lsofArguments = ["-n", "/usr/sbin/lsof", "-c", "tccd", "-Fn"]
 
-    /// `sudo -n /usr/bin/killall tccd`: stop every `tccd` so launchd relaunches it and it re-reads the
-    /// databases — a row written while it runs may otherwise sit unseen behind its cache.
+    /// `sudo -n /usr/bin/killall tccd`: launchd relaunches it and it re-reads the databases, since a row
+    /// written while it runs may otherwise sit unseen behind its cache.
     public static let killTCCDArguments = ["-n", "/usr/bin/killall", "tccd"]
 
     /// `sudo -n /usr/bin/sqlite3 …` running `statement` against `databasePath` (read-only for reads).

@@ -5,27 +5,15 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `armador test-report [--session <id> | --all] [--output <path>]` — renders one Markdown report
-//  (``TestReport``) over the run records in `build/` (`TestRun-<label>.json`) that belong to a session,
-//  and writes it to `build/TestReport.md`.
-//
-//  The session is the current one by default, resolved exactly as `armador test` resolves the id it
-//  records (``TestSession``); `--session` names one; `--all` takes every record present. The report
-//  REPORTS, it does not gate: it exits 0 whatever the tests did, and non-zero only for a usage error or
-//  when no record matches.
-//
-//  `--post [--job-name <name>] [--job-status <status>]` instead writes the session's runs into the commit's
-//  ONE pull-request comment, as this job's section (``CIComment``, ``CICommentPoster``;
-//  `TestReportCommand+Post.swift`). CI only, and it never fails the job: every problem is a `warning:`
-//  line and exit 0.
-//
-
 import ArgumentParser
 import ArmadorCore
 import Foundation
 import Logging
 import ReleaseCore
 
+/// `armador test-report` — one Markdown report over a session's run records, or with `--post` this
+/// job's section of the PR comment. It reports and never gates (specs/build-and-commands.md § Test
+/// sessions and the session report).
 struct TestReportCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "test-report",

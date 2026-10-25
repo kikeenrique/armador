@@ -5,36 +5,14 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The parallel-testing worker cap (from mise/lib/test-common.sh `resolve_worker_flag`): the TIGHTER
-//  of a CPU bound and a MEMORY bound. Each worker boots a full simulator clone + app/UITest host +
-//  GPU-bound snapshot renders (~3 GB peak), so the right cap depends on RAM, not just cores — on the
-//  8 GB Codemagic M2 mini the CPU bound alone drove 4 clones and the test runners were OOM-killed
-//  mid-run ("Lost connection to test process" → exit 134 with every test passing). Memory-aware
-//  sizing protects the small box while keeping large runners fast. Pure and unit-testable; the live
-//  sysctl reads live in `SystemInfo`.
-//
-//  The override is an `armador test --max-workers <n>` value, NOT an environment variable: the
-//  `TEST_MAX_WORKERS` variable this used to read was retired on 2026-09-10 (owner decision — "env vars
-//  go always tied to hidden forgettable problems"), so the cap a lane runs under is discoverable in
-//  `armador test --help` and readable off its command line instead of depending on what a shell
-//  happened to export.
-//
-//  A cap of exactly ONE is not a parallel run at all, and since TC-74 it is not invoked as one:
-//  `directOnDevice(_:)` drops `-parallel-testing-enabled` for it. A single worker on a clone buys no
-//  parallelism and costs twice — the lane waits for a freshly created device to become ready (under
-//  host load, the TC-73 stall: a clone that should take 3 s never even reached install), and the clone
-//  buffers every test line to the end of the session. Same tests, same order, same serial execution —
-//  no clone, and a live log.
-//
-//  `resolution(…)` carries the INPUTS beside the answer so the machine shape can be printed on every
-//  run (TC-69): a hosted VM label like `mac_mini_m2` can hide two different machines, and until the
-//  shape was printed it had to be inferred backwards from the resolved xcodebuild flag. `Resolution`
-//  is one field of `MachineShape`, which is what both `armador machine` and `armador test` render —
-//  `summary` below is the ONE rendering of the worker line.
-//
-
 import Foundation
 
+/// The parallel-testing worker cap: the tighter of a CPU bound and a memory bound, because each worker
+/// boots a whole simulator clone and a small-RAM box is OOM-killed long before it runs out of cores.
+///
+/// Pure; the live reads are `SystemInfo`'s. The override is `armador test --max-workers`, never an
+/// environment variable (ADR-0059). Why each bound and the direct-on-device rule for a cap of one:
+/// `specs/testing-strategy.md` § Run profile & performance.
 public enum WorkerCap {
     /// The worker cap together with the capacity facts it was computed from — carried by
     /// ``MachineShape`` and printed by `armador test` and `armador machine`, so a CI log records the
@@ -58,7 +36,7 @@ public enum WorkerCap {
         public let workers: Int?
         /// Why no `-maximum-parallel-testing-workers` is passed — native macOS runs in-process,
         /// `--no-parallel` runs on the device, and a cap that resolved to exactly one worker drops the
-        /// clone too (TC-74) — or `nil` when the cap was computed and the flags are passed.
+        /// clone too — or `nil` when the cap was computed and the flags are passed.
         public let notApplicableReason: String?
 
         /// One log line carrying both the answer and its inputs, e.g.
@@ -100,11 +78,10 @@ public enum WorkerCap {
     }
 
     /// Rendered in the `▶ machine:` line when a simulator lane resolved to exactly ONE worker and is
-    /// therefore run direct on the destination device rather than on a clone (TC-74).
+    /// therefore run direct on the destination device rather than on a clone.
     ///
-    /// Deliberately the same shape as the `--no-parallel` reason `armador test` renders for the
-    /// visionOS UI lane — the two arrive at the same run mode by different routes, and a log reader
-    /// should not have to learn two vocabularies for "no clones were used".
+    /// Worded like the `--no-parallel` reason `armador test` renders, so both routes to the same run
+    /// mode read alike in a log.
     public static let directOnDeviceReason = "resolved cap 1, direct on device"
 
     private static let bytesPerGB: Int64 = 1_073_741_824
@@ -146,18 +123,11 @@ public enum WorkerCap {
     }
 
     /// Whether a resolved worker count means the lane should run DIRECT on the destination device
-    /// instead of on parallel clones — true for exactly one worker (TC-74).
+    /// instead of on parallel clones — true for exactly one worker.
     ///
-    /// One worker and no `-parallel-testing-enabled` run the same tests in the same order on the same
-    /// machine; what differs is whether a clone is created at all. With the flag, xcodebuild clones the
-    /// destination device and must wait for that fresh device to become ready — 3 s on an idle host
-    /// (`Boot requested` → `Requesting install` → `Requesting launch` in the CoreSimulator service
-    /// log), but unbounded under load, which is the TC-73 stall the (since removed) inactivity
-    /// watchdog's build arm was killing as a host death. The clone also **buffers every test line to
-    /// the end of the session**: measured on the green run `34267782696`, all 298 `Test case … passed`
-    /// lines of the iOS Snapshot and Accessibility lanes were flushed *after* `** TEST SUCCEEDED **`.
-    /// Without the flag there is no clone and the same suites stream live. `0` (auto-size) and 2+ keep
-    /// the flags: those genuinely need clones, and boot them in seconds.
+    /// One worker on a clone runs the same tests in the same order as no clone, but waits for a fresh
+    /// device to become ready (unbounded under host load) and buffers every test line to the end of
+    /// the session. `0` (auto-size) and 2+ keep their clones.
     public static func runsDirectOnDevice(workers: Int?) -> Bool {
         workers == 1
     }
@@ -166,9 +136,8 @@ public enum WorkerCap {
     /// `-maximum-parallel-testing-workers`, and a `▶ machine:` line that says which mode ran.
     ///
     /// The capacity inputs and the `--max-workers` override are kept, unlike
-    /// ``notApplicable(reason:performanceCores:memoryBytes:)``, because here they are exactly what
-    /// explains the mode — a reader needs to see that the box (or the lane's own `--max-workers=1`)
-    /// asked for one worker before the run dropped the clone.
+    /// ``notApplicable(reason:performanceCores:memoryBytes:)``, because they are what explains the
+    /// mode: the box, or a typed `--max-workers=1`, asked for one worker.
     public static func directOnDevice(_ resolution: Resolution) -> Resolution {
         Resolution(performanceCores: resolution.performanceCores,
                    physicalMemoryGB: resolution.physicalMemoryGB,

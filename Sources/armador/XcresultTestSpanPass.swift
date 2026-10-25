@@ -5,22 +5,17 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `armador test`'s read of the lane's `.xcresult` for the timing line's test time (TC-75 gap 4). The
-//  parse is ``XcresultTestSpan/seconds(fromActionLogJSON:)``; this file only spawns `xcresulttool`.
-//
-//  Best-effort and bounded: a missing bundle, a failing or slow `xcresulttool`, or JSON of another
-//  shape all come back as `nil`, which ``TestLaneTiming`` turns into the xcsift fallback or `n/a`. It
-//  never throws, so it cannot change a lane's exit code. `xcresulttool` is Darwin-only, so on Linux —
-//  where armador must still compile for the measures lane — there is nothing to read.
-//
-
 import ArmadorCore
 import Foundation
 import ReleaseCore
 
+/// `armador test`'s read of the lane's `.xcresult` for the timing line's test time; the parse is
+/// `XcresultTestSpan`.
+///
+/// Best-effort and bounded: any failure is `nil`, which `TestLaneTiming` turns into the xcsift fallback
+/// or `n/a`. It never throws, so it cannot change a lane's exit code; on Linux there is nothing to read.
 enum XcresultTestSpanPass {
-    /// How long the read may take. The action log of a full unit lane (~5 MB) printed in under a second
-    /// on every bundle measured, so this only bounds a pathological case.
+    /// How long the read may take; it bounds only a pathological case.
     static let timeoutSeconds: TimeInterval = 30
 
     /// The tests' span in seconds, or `nil` when the bundle gave none.

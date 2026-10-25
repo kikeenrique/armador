@@ -5,32 +5,24 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The `armador build` invocation (ADR-0022, replacing mise/tasks/build{,-macos,-visionos}): builds
-//  <scheme> for a platform's canonical destination through `tuist xcodebuild build` (the default) or
-//  `xcodebuild build` directly (`--xcodebuild direct` — ``XcodebuildRoute/buildLaunch(for:)``),
-//  piped into `xcsift` for structured output. The destination comes from ``BuildDestination`` (a simulator's
-//  resolved UDID, or DEST_MACOS from mise `[env]`) — this type only assembles arguments, so it is
-//  pure and unit-testable.
-//
-
 import Foundation
 
+/// The `armador build` arguments for one scheme and destination, on either `--xcodebuild` route
+/// (``XcodebuildRoute/buildLaunch(for:)``); the destination comes from ``BuildDestination``.
 public struct BuildInvocation: Sendable {
-    /// The xcsift flags of a build/run/shot on either `--xcodebuild` route (`-q` is silent on success, so a
-    /// clean build prints nothing and the caller's "✓ …" line is the only output).
+    /// The xcsift flags of a build, run or shot on either route; `-q` keeps a clean build silent, so
+    /// the caller's `✓` line is the only output.
     ///
-    /// No `--xcbeautify` (TC-82's rule — the flag is right only for input that really is
-    /// xcbeautify-formatted): direct `xcodebuild build` output is raw, and so is `tuist xcodebuild build
-    /// --verbose`'s (``tuistOptions``). `-W` promotes every warning line xcsift parses to a failure — an
-    /// actool warning included, on both routes (TC-157, measured).
+    /// No `--xcbeautify`: both routes feed xcsift raw xcodebuild output, and `-W` then fails the
+    /// build on every warning line, an actool warning included.
     public static let xcsiftArguments = ["-w", "-W", "-E", "-f", "toon", "-q"]
 
     /// Tuist's own options, placed after the action as on the test side
-    /// (``TestInvocation/tuistOptions``): `--verbose`, so Tuist prints every xcodebuild line verbatim
-    /// instead of formatting it through its embedded xcbeautify. That formatter is what dropped actool's
-    /// warning line (TC-157) and what switched to a GitHub renderer on `GITHUB_ACTIONS` (TC-103) — so with
-    /// `--verbose` the producer needs no environment of its own. The price is Tuist's debug lines on the
-    /// same stream after xcodebuild exits, which ``XcodebuildOutputBoundary`` keeps out of xcsift.
+    /// (``TestInvocation/tuistOptions``): `--verbose` makes Tuist print xcodebuild's lines verbatim
+    /// instead of through its formatter, which drops actool's warning line and switches to a GitHub
+    /// renderer on CI. Tuist's own debug lines that follow are kept out of xcsift by
+    /// ``XcodebuildOutputBoundary``. See `specs/build-and-commands.md` § On `armador build`, `run` and
+    /// `shot`.
     public static let tuistOptions = ["--verbose"]
 
     public let scheme: String
@@ -38,10 +30,9 @@ public struct BuildInvocation: Sendable {
     public let workspace: URL
 
     /// The xcodebuild arguments, action first — what `--xcodebuild direct` launches as-is and
-    /// ``tuistArguments`` wraps. The workspace is pinned explicitly on every platform (without
-    /// `-workspace`, xcodebuild auto-detects and aborts if a stray `Manifests.xcworkspace` from
-    /// `tuist edit` is lying around). No `-derivedDataPath`: the workspace's own DerivedData folder is the
-    /// one `AppLocator`'s `-showBuildSettings` query reads, whichever route built it.
+    /// ``tuistArguments`` wraps. `-workspace` is explicit because auto-detection aborts when a stray
+    /// `Manifests.xcworkspace` from `tuist edit` is present. No `-derivedDataPath`: the workspace's own
+    /// DerivedData is the one ``AppLocator``'s `-showBuildSettings` query reads, whichever route built it.
     public var xcodebuildArguments: [String] {
         [
             "build",

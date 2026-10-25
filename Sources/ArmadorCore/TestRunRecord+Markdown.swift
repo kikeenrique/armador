@@ -5,16 +5,11 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `build/TestSummary-<label>.md`, rendered from the run's record — the ONE renderer of the run summary.
-//  ``TestRunSummary/markdown``, ``TestRunResults`` and ``TestRunBuildErrors`` all render through the
-//  section functions here, so the summary a run writes is a view of the record it writes beside it.
-//
-//  Every file path in the record is already repository-relative, so a location renders as
-//  `Projects/…:42` with no root to strip. Pure; rendering never fails.
-//
-
 import Foundation
 
+/// The one renderer of the run summary, `build/TestSummary-<label>.md`: ``TestRunSummary``,
+/// ``TestRunResults`` and ``TestRunBuildErrors`` all render through these section functions, so the
+/// summary is a view of the record written beside it.
 extension TestRunRecord {
     /// The whole document, ending in a newline so appended sections stay separate.
     public var markdown: String {

@@ -5,12 +5,11 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  Splits Swift source into identifiers, string literals and punctuation, dropping whitespace and
-//  comments (line, block, nested block). String literals — plain, multi-line and raw (`#"…"#`) — are
-//  read whole, so a `//` inside one is text, and an interpolation's tokens follow its string token.
-//
-
-/// Tokenizes Swift source for the commands graph's armador scan.
+/// Tokenizes Swift source for the commands graph's armador scan: identifiers, string literals and
+/// punctuation, with whitespace and comments (nested block comments included) dropped.
+///
+/// String literals — plain, multi-line and raw — are read whole, so a `//` inside one is text, and an
+/// interpolation's tokens follow its string token.
 public struct SwiftTokenizer {
     private let chars: [Character]
     private var index: Int

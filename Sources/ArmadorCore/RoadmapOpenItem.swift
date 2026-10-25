@@ -5,10 +5,6 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  One open item (`- [ ]`, at any indentation) of a board: where it is, the state tag it carries in
-//  backticks right after its checkbox, and its headline for the `--open` view and the warnings.
-//
-
 import Foundation
 
 /// An open roadmap item, read from its checkbox line and the lines that continue its bold headline.

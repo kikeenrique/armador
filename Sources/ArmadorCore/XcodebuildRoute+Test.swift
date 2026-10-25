@@ -5,15 +5,11 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `armador test --xcodebuild direct|via-tuist`: the default launches exactly the xcodebuild line every
-//  lane ran before the option existed; `via-tuist` wraps that same line (``TestInvocation/tuistArguments``)
-//  and uploads the result bundle for Tuist's test insights. Either way ``TestInvocation/xcodebuildArguments``
-//  stays the single source of every xcodebuild flag, and the tee'd raw log, the result bundle, the xcsift
-//  passes, the run summary and the verdict are the same for both.
-//
-
+/// `armador test --xcodebuild direct|via-tuist`: `via-tuist` wraps the same xcodebuild line and uploads
+/// the result bundle for Tuist's test insights. ``TestInvocation/xcodebuildArguments`` stays the single
+/// source of every xcodebuild flag, and the raw log, bundle, summary and verdict are armador's either way.
 extension XcodebuildRoute {
-    /// What an `armador test` run gets when `--xcodebuild` is not typed: `direct`, unchanged.
+    /// What an `armador test` run gets when `--xcodebuild` is not typed: `direct`.
     public static let testDefault: XcodebuildRoute = .direct
 
     /// `armador test`'s pre-run `▶ xcodebuild:` line, e.g. `via-tuist (tuist xcodebuild; …)`.

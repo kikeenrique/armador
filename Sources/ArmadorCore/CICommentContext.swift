@@ -5,17 +5,13 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  What `armador test-report --post` reads from the GitHub Actions runner to find its comment: the
-//  repository, the run and its attempt, the workflow, the event, and — the comment's identity — the head
-//  commit and branch. For a `pull_request` event these come from the event payload (`$GITHUB_EVENT_PATH`):
-//  `GITHUB_SHA` is then the MERGE commit GitHub built, not the commit that was pushed, so it would give
-//  the PR lane a different comment from the push lane's. The payload also carries the PR number. Any other
-//  event (a push, a manual dispatch) uses `GITHUB_SHA` and `GITHUB_REF_NAME`, and the PR is looked up by
-//  branch (``CICommentPoster``). Pure: the environment and the payload are injected.
-//
-
 import Foundation
 
+/// What `armador test-report --post` reads from the GitHub Actions runner to find its comment.
+///
+/// For a `pull_request` event the head commit, branch and PR number come from the event payload,
+/// because `GITHUB_SHA` is then the merge commit GitHub built and would give the PR lane a different
+/// comment from the push lane's. Any other event uses `GITHUB_SHA` and `GITHUB_REF_NAME`.
 public struct CICommentContext: Sendable, Equatable {
     /// `owner/name`.
     public let repository: String

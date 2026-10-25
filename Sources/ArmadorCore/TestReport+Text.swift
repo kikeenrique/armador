@@ -5,13 +5,10 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The test report's text forms: run times as `m:ss` / `h:mm:ss`, a test's duration in seconds, UTC
-//  timestamps, and the escaping that keeps a test name or a failure message from breaking a table, a
-//  code span or the `<details>` HTML around it. Pure.
-//
-
 import Foundation
 
+/// The test report's text forms, and the escaping that keeps a test name or a failure message from
+/// breaking a table, a code span or the `<details>` HTML around it.
 extension TestReport {
     /// `0:07`, `12:34`, `1:02:03` — whole seconds, rounded; a negative time reads `0:00`.
     public static func clock(_ seconds: Double) -> String {
@@ -29,7 +26,7 @@ extension TestReport {
         seconds < 0.1 ? "< 0.1 s" : "\(TestLaneTiming.secondsText(seconds)) s"
     }
 
-    /// `2026-09-28 12:34 UTC`, or with seconds `2026-09-28 12:34:56 UTC`.
+    /// `yyyy-MM-dd HH:mm UTC`, or with seconds `yyyy-MM-dd HH:mm:ss UTC`.
     static func utc(_ date: Date, seconds: Bool = false) -> String {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")

@@ -5,14 +5,13 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  Lenient semantic-version parsing for the dependency-freshness report (ADR-0022, from the
-//  deps-outdated script). Accepts a bare or `v`-prefixed version, optionally under a `refs/tags/`
-//  path (`1.2.3`, `v7`, `refs/tags/1.5.0`); rejects prereleases (`1.0.0-rc.1`) and non-version tags
-//  with a textual prefix (`docs-2`, `swiftlint-0.64.0`, date stamps). Pure and unit-testable.
-//
-
 import Foundation
 
+/// A leniently parsed semantic version, for the `deps-outdated` freshness report.
+///
+/// Accepts a bare or `v`-prefixed version, optionally under a `refs/tags/` path (`1.2.3`, `v7`,
+/// `refs/tags/1.5.0`); rejects prereleases (`1.0.0-rc.1`) and tags with a textual prefix (`docs-2`,
+/// `swiftlint-0.64.0`, date stamps).
 public struct Semver: Comparable, Sendable {
     public let parts: [Int]
     public let raw: String
@@ -25,8 +24,8 @@ public struct Semver: Comparable, Sendable {
         else {
             return nil
         }
-        // Only take tags that are entirely a version (optionally "v"-prefixed): avoids picking up
-        // unrelated tags like "docs-2" or date stamps living in the same repo.
+        // Only a tag that is entirely a version (optionally "v"-prefixed), so "docs-2" or a date stamp
+        // in the same repo is not taken for one.
         let prefix = name[..<match.lowerBound]
         guard prefix.isEmpty || prefix == "v" || prefix == "V" else {
             return nil

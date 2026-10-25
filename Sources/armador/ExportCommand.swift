@@ -5,17 +5,15 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  Phase 1b (ADR-0020): re-export a platform's archive for one distribution type. The archive is
-//  re-signed for the chosen `method` at export time, so one archive serves every type. Writes the
-//  templated ExportOptions.plist, runs `xcodebuild -exportArchive`, then moves the produced
-//  `.ipa`/`.pkg` to the type-tagged path so multiple types coexist.
-//
-
 import ArgumentParser
 import Foundation
 import Logging
 import ReleaseCore
 
+/// Release phase 1b (ADR-0020): exports a platform's archive for one distribution type.
+///
+/// The archive is re-signed for the type at export time, so one archive serves every type; the
+/// product moves to a type-tagged path so several types coexist.
 struct ExportCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "export",
@@ -38,8 +36,7 @@ struct ExportCommand: AsyncParsableCommand {
         let layout = ReleaseLayout.fromEnvironment()
         let fileManager = FileManager.default
 
-        // The archive lives in the Organizer's dated folder under a name derived from the recorded
-        // version — reconstruct the identical path from VersionState (no directory search).
+        // The archive's path derives from the recorded version, so no directory search is needed.
         guard let version = VersionState.read(layout) else {
             throw ValidationError(
                 "No build/release-version.json — run `release archive \(platform.rawValue)` before exporting."
@@ -51,7 +48,6 @@ struct ExportCommand: AsyncParsableCommand {
             throw ValidationError("No archive at \(archiveURL.path). Run `release archive \(platform.rawValue)` first.")
         }
 
-        // Templated ExportOptions.plist for this type (only `method` + installer cert vary).
         let plist = ExportOptionsPlist.make(
             distributionType: type,
             teamID: ReleaseConfig.teamID,
@@ -61,7 +57,7 @@ struct ExportCommand: AsyncParsableCommand {
         try fileManager.createDirectory(at: layout.exportOptionsDir, withIntermediateDirectories: true)
         try plist.write(to: plistURL, atomically: true, encoding: .utf8)
 
-        // Fresh export dir so a stale artifact from a previous run can't be picked up.
+        // A fresh export directory, so a stale artifact cannot be picked up.
         let exportDir = layout.exportDir(platform, type)
         try? fileManager.removeItem(at: exportDir)
 
@@ -81,7 +77,7 @@ struct ExportCommand: AsyncParsableCommand {
         ArmadorLog.output.info("✓ exported \(platform.rawValue) \(type.rawValue) → \(artifactURL.path)")
     }
 
-    /// Find the single `.ipa`/`.pkg` `xcodebuild -exportArchive` dropped in the export dir.
+    /// The `.ipa`/`.pkg` `xcodebuild -exportArchive` dropped in the export directory.
     private func exportedArtifact(in exportDir: URL, platform: Platform, fileManager: FileManager) throws -> URL {
         let contents = try fileManager.contentsOfDirectory(at: exportDir, includingPropertiesForKeys: nil)
         guard let match = contents.first(where: { $0.pathExtension == platform.artifactExtension }) else {

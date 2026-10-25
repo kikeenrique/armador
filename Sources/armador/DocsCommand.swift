@@ -5,24 +5,16 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `armador docs [--articles-only] [--clean] [--check [Module]]` — build the merged DocC archive of
-//  every module with a catalog, or (`--check`) judge the catalogs with warnings as errors: the gate
-//  GitHub's push lane runs. The arguments are read by hand, as the shell task did (``DocsOptions``):
-//  an unknown `--` flag is ignored, never refused.
-//
-//  This command moves to the repo root (every path is relative to it), resolves the pinned Xcode, and
-//  requires `docc` before anything else, as the task did. `--clean` deletes first; then `--check`
-//  (`DocsCommand+Check.swift`) or a build (`DocsCommand+Build.swift`) runs, and the run ends with
-//  its duration. Exit 1 for a missing docc, a failed check or a failed full docbuild; a failed
-//  `docc merge` exits with docc's code. The diagram and modules-graph renders the task depends on
-//  are the mise task's `depends`, not this command's.
-//
-
 import ArgumentParser
 import ArmadorCore
 import Foundation
 import ReleaseCore
 
+/// `armador docs` — builds the merged DocC archive, or with `--check` judges the catalogs with warnings
+/// as errors, the gate GitHub's push lane runs (specs/docc-documentation.md).
+///
+/// The arguments are read by hand (`DocsOptions`), so an unknown `--` flag is ignored, never refused.
+/// The diagram and modules-graph renders are the mise task's `depends`, not this command's.
 struct DocsCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "docs",
@@ -80,7 +72,7 @@ struct DocsCommand: AsyncParsableCommand {
         ArmadorLog.output.info("\(DocsBuildInvocation.serveHintLine)")
     }
 
-    /// Exits 1 unless `xcrun` finds a `docc` (the task's `xcrun --find docc`).
+    /// Exits 1 unless `xcrun --find docc` finds one.
     private func requireDocc(environment: [String: String]) async throws {
         let found = try? await Shell.run("xcrun", ["--find", "docc"], environment: environment, echo: false, stream: false)
         guard let found, !found.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {

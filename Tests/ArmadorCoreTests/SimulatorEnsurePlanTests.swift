@@ -8,7 +8,7 @@
 import ArmadorCore
 import Testing
 
-/// TC-80: the decision behind `SimulatorEnsure`, fed with PARSED `simctl list devices` output so the
+/// The decision behind `SimulatorEnsure`, fed with PARSED `simctl list devices` output so the
 /// parse and the decision are exercised together.
 @Suite("SimulatorEnsurePlan — use, re-check, create, or fail loudly")
 struct SimulatorEnsurePlanTests {

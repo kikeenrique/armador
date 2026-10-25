@@ -5,16 +5,13 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  One `documentation/roadmap/<feature>.md` (or `archive/<feature>.md`) board, read from its text:
-//  the frontmatter's `feature`, `branch` and `depends_on`, every checkbox line at any indentation —
-//  `- [ ]` open, `- [x]` / `- [X]` done — and, for each open one, its state tag and headline. A tag
-//  on a done item is not read. Checkboxes are counted wherever they sit in the body, fenced examples
-//  included, exactly as the board view always counted them.
-//
-
 import Foundation
 
-/// A parsed roadmap board.
+/// A parsed roadmap board: its frontmatter, every checkbox line at any indentation, and each open
+/// item's state tag and headline.
+///
+/// Checkboxes count wherever they sit in the body, fenced examples included. A tag on a done item is
+/// not read.
 public struct RoadmapBoard: Equatable, Sendable {
     /// The file name without `.md` — the id `depends_on` refers to.
     public let slug: String

@@ -5,12 +5,10 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The declared word lists the commands graph reads shims with. An IGNORE list rather than an allow
-//  list on purpose: a tool a shim starts calling shows up in the graph by itself, and a noisy word
-//  that slips through is visible in the picture and gets one line here.
-//
-
 /// The shell words that are not a program worth drawing, and the ones that only prefix one.
+///
+/// An ignore list rather than an allow list, so a tool a shim starts calling shows up in the commands
+/// graph by itself; a noisy word that slips through is visible there and gets one line here.
 public enum ShellCommandWords {
     /// Words that precede the command a simple command runs: control keywords, `!`, `exec`.
     public static let prefixes: Set<String> = [

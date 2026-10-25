@@ -5,18 +5,13 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The commands graph is drawn one diagram per section of `documentation/reference/commands.md`, so
-//  it reads beside the index it illustrates. A task belongs to the `##` section whose index entry —
-//  a line starting `mise run <task>` — names it, or else to the first section that mentions
-//  `mise run <task>` anywhere (code blocks included, text before the first `##` ignored). An armador
-//  subcommand is placed the same way by its `armador <subcommand>` lines, so the ones no task wraps
-//  (`armador xcode-pin`) are drawn too. Whatever the page never mentions goes to a last group,
-//  "Other" — itself a finding: the page promises a line for every task.
-//
-
-/// One diagram's worth of commands: a `##` section of the commands index and what it indexes.
+/// One diagram's worth of commands: a `##` section of the commands index and what it indexes, so a
+/// diagram reads beside the index it illustrates.
+///
+/// See `specs/build-and-commands.md` § Style, docs, housekeeping (the commands graph, *Grouping*).
 public struct CommandsDocumentGroup: Equatable, Sendable {
-    /// The title of the group for commands the page never mentions.
+    /// The title of the group for commands the page never mentions — itself a finding, because the
+    /// page promises a line for every task.
     public static let otherTitle = "Other"
 
     /// The section's heading text.

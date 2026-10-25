@@ -33,7 +33,7 @@ public enum RoadmapBoardStatus: Equatable, Sendable {
         }
     }
 
-    /// Derive the status the way the board view always has: archive first, then the counts.
+    /// Derive the status: the archive first, then the counts.
     public static func derive(shipped: Bool, pending: Int, done: Int) -> RoadmapBoardStatus {
         if shipped {
             return .shipped

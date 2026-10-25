@@ -9,11 +9,10 @@ import Foundation
 import Testing
 @testable import ReleaseCore
 
-/// TC-153: the `Process`-based `Shell.run` once returned an EMPTY capture for `echo with-echo` (a
-/// push-lane red, and once locally). Through `Shell.run` / `Shell.pipe` on swift-subprocess (TC-155):
-/// several concurrent callers, many runs each, and every capture must hold its own token — a capture
-/// that can lose the child's last bytes fails here rather than once a month on CI.
-@Suite("Shell capture is complete (TC-153, TC-155)")
+/// Every capture of `Shell.run` / `Shell.pipe` holds the child's whole output: several concurrent
+/// callers, many runs each, each with its own token, so a capture that can lose the child's last bytes
+/// fails here rather than once in a while on CI.
+@Suite("Shell capture is complete")
 struct ShellCaptureStressTests {
     /// How the capture is read — the `Shell.run` flag combinations a caller uses, plus `Shell.pipe`.
     enum Variant: String, CaseIterable, CustomTestStringConvertible {
@@ -55,7 +54,7 @@ struct ShellCaptureStressTests {
                 group.addTask {
                     var lost: [String] = []
                     for run in 0 ..< Self.runsPerCaller {
-                        let token = "tc155-\(variant.rawValue)-\(caller)-\(run)"
+                        let token = "capture-\(variant.rawValue)-\(caller)-\(run)"
                         // A lost run is reported with what came back instead — a thrown error or the
                         // capture's byte count — so a failure says whether the output was dropped or
                         // the command failed.

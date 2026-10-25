@@ -5,9 +5,9 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  Phase 1c (ADR-0020): validate an app-store artifact against App Store Connect before upload —
-//  catches missing icons, bad entitlements, or a duplicate build number early. Only app-store
-//  artifacts are validated (ad-hoc/development never touch ASC).
+//  Release phase 1c (ADR-0020): validates the app-store artifact against App Store Connect before
+//  upload, so a missing icon, a bad entitlement or a duplicate build number fails early. Ad-hoc and
+//  development exports never reach App Store Connect.
 //
 
 import ArgumentParser

@@ -5,9 +5,8 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `armador test-session start` — the session a mise test task opens before its `armador test` passes,
-//  so the records those passes write (`build/TestRun-<label>.json`) carry one id. The id rules live in
-//  ``TestSession``.
+//  `armador test-session` — the session a mise test task opens first, so the run records of its
+//  `armador test` passes carry one id; the id rules are `TestSession`'s.
 //
 
 import ArgumentParser

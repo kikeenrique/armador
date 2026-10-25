@@ -5,22 +5,10 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `armador docs [--articles-only]`: the merged archive both builds end in, and how each gets its
-//  per-module archives.
-//
-//  - **Full** (the default): one `xcodebuild docbuild` of the workspace scheme into `build/docc`;
-//    the `.doccarchive` products at most two levels under `Build/Products` whose name is a module
-//    with a catalog are merged. A failed docbuild prints xcsift's TOON summary of its log.
-//  - **Articles only**: `docc convert` of every catalog, all at once, each one's output in
-//    `documentation/docc/logs/<Module>.log` (a non-empty log is a module that warned); no symbol
-//    graph, no xcodebuild.
-//
-//  Either way the archives are merged with `docc merge` under a synthesized "ExampleApp" landing page
-//  into `documentation/docc/merged.doccarchive`, replacing the previous one. docc is run through
-//  `xcrun`, which finds the pinned Xcode's.
-//
-
-/// The commands and lines of the two `docs` builds.
+/// The commands and lines of the two `docs` builds — the full docbuild and `--articles-only` — and
+/// the merge both end in.
+///
+/// See `specs/docc-documentation.md` § Tasks.
 public enum DocsBuildInvocation {
     /// The workspace scheme the full build doc-builds.
     public static let workspaceScheme = "ExampleApp-Workspace (ExampleApp Workspace)"
@@ -28,7 +16,8 @@ public enum DocsBuildInvocation {
     public static let productsDirectory = DocsLayout.fullBuildDirectory + "/Build/Products"
     /// How many levels under ``productsDirectory`` an archive may sit.
     public static let productsSearchDepth = 2
-    /// Where `--articles-only` keeps each module's `docc convert` output.
+    /// Where `--articles-only` keeps each module's `docc convert` output; a non-empty log is a module
+    /// that warned.
     public static let logDirectory = "documentation/docc/logs"
     /// The bundle identifier prefix a catalog without an `Info.plist` gets.
     public static let fallbackBundleIdentifierPrefix = "com.example."

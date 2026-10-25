@@ -5,15 +5,10 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The whole commands graph, from three inputs read by `armador commands-graph`: the mise task
-//  files, armador's Swift sources and the commands index. Pure — no file system — so every part is
-//  testable from strings. One diagram per `CommandsDocumentGroup`: the group's tasks and armador
-//  subcommands, what they run, and — followed through armador subcommands and flows — everything
-//  those run in turn. A task of another group that a task runs is drawn but not expanded; its own
-//  diagram shows what it runs.
-//
-
 /// The commands graph of the repository, split into one diagram per section of the commands index.
+///
+/// A diagram follows its group's commands through armador subcommands and flows; a task of another
+/// group is drawn but not expanded, because its own diagram shows what it runs.
 public struct CommandsGraph: Sendable {
     /// Every task, scanned, sorted by name.
     public let tasks: [MiseTaskShim]

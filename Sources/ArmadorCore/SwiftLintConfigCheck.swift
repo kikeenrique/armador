@@ -5,21 +5,13 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `armador swiftlint-config-check`'s verdicts, from the parsed config and SwiftLint's own two rule
-//  tables (`swiftlint rules`, every rule it knows; `swiftlint rules --config <file> --enabled`, the
-//  rules the config turns on). The config must name no unknown rule, make SwiftLint emit no config
-//  warning, enable every opt-in rule it lists, and agree with `code-style-check`'s `--only-rule` list.
-//
-//  Why the last one: `mise run code-style-check` runs SwiftLint twice — the full rule set over
-//  `Projects`, and a pass restricted to the custom rules over the Tuist manifests. That second pass has
-//  to name each custom rule with its own `--only-rule`, because `--only-rule custom_rules` is accepted
-//  but selects nothing. Nothing else ties the two lists together, so a custom rule added to the config
-//  but not to the task would silently stop gating the manifests.
-//
-
 import Foundation
 
 /// The checks `swiftlint-config-check` applies, and the lines it prints.
+///
+/// The `--only-rule` agreement exists because `code-style-check`'s custom-rules pass over the Tuist
+/// manifests must name each custom rule (`--only-rule custom_rules` selects nothing, silently), so a
+/// rule added to the config alone would stop gating the manifests.
 public enum SwiftLintConfigCheck {
     /// The task whose `--only-rule` list must match the config's `custom_rules` keys.
     public static let taskPath = "mise/tasks/code-style-check"

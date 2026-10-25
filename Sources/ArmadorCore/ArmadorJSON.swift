@@ -5,14 +5,11 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The one JSON shape armador writes its own files in — the run record (`build/TestRun-<label>.json`)
-//  and the session file (`build/TestSession.json`): pretty-printed with sorted keys, so a file diffs
-//  cleanly and two writes of the same value are byte-identical, and dates as UTC ISO-8601
-//  (`2026-09-28T10:15:00Z`). Reading uses the matching date strategy.
-//
-
 import Foundation
 
+/// The one JSON shape armador writes its own files in (the run record, the session file): sorted
+/// keys, so a file diffs cleanly and two writes of one value are byte-identical, and UTC ISO-8601
+/// dates.
 public enum ArmadorJSON {
     public static func encoder() -> JSONEncoder {
         let encoder = JSONEncoder()

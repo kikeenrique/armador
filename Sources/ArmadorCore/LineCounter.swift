@@ -5,18 +5,12 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `wc -l` semantics, deliberately: a line is a `\n` byte, so a file whose last line has no trailing
-//  newline contributes one fewer than the number of text lines you would see in an editor. The doc's
-//  numbers are meant to be reproducible with `git ls-files '*.swift' | xargs wc -l`, and a "smarter"
-//  count that rounded the final partial line up would silently disagree with that.
-//
-//  Counting bytes rather than splitting a decoded `String` also keeps the pass cheap over ~1200 files
-//  and immune to encoding surprises: `\r\n` contributes exactly one line, as `wc -l` reports it.
-//
-
 import Foundation
 
 /// Counts lines the way `wc -l` does — one per `\n` byte.
+///
+/// So the code-measures numbers are reproducible with `wc -l`: a last line with no trailing newline
+/// does not count, and `\r\n` counts once. Counting bytes also needs no text decoding.
 public enum LineCounter {
     /// Lines in a buffer: the number of `0x0A` bytes it contains.
     public static func lines(in data: Data) -> Int {

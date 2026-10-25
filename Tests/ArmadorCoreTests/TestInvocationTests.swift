@@ -33,7 +33,9 @@ struct TestInvocationTests {
 
     @Test("parallel simulator run carries the worker cap and timeouts")
     func parallelArguments() {
+        // Given/When: the arguments of a parallel simulator run capped at 3 workers.
         let arguments = makeInvocation().xcodebuildArguments
+        // Then: the whole argv, in order.
         #expect(arguments == [
             "test",
             "-workspace", "/repo/ExampleApp.xcworkspace",
@@ -54,8 +56,8 @@ struct TestInvocationTests {
         // Given/When: the ordinary parallel simulator lane.
         let arguments = makeInvocation().xcodebuildArguments
 
-        // Then: the flag is present with `never`, so a failed attempt never waits out the 600 s
-        // sysdiagnose collection that the `on-failure` default stalls in on the 27.0 runtimes.
+        // Then: the flag is present with `never`, so a failed attempt never waits out the sysdiagnose
+        // collection the `on-failure` default can stall in.
         let index = try #require(arguments.firstIndex(of: "-collect-test-diagnostics"))
         #expect(arguments[index + 1] == "never")
     }
@@ -72,19 +74,23 @@ struct TestInvocationTests {
 
     @Test("nil workers lets xcodebuild auto-size (no cap flag)")
     func autoSizedWorkers() {
+        // Given/When: a parallel run with no worker count.
         let arguments = makeInvocation(workers: nil).xcodebuildArguments
+        // Then: parallel testing on, no cap.
         #expect(arguments.contains("-parallel-testing-enabled"))
         #expect(!arguments.contains("-maximum-parallel-testing-workers"))
     }
 
     @Test("macOS in-process run omits the parallel flags but keeps timeouts")
     func macOSArguments() {
+        // Given/When: the native macOS shape — not parallel, no workers.
         let arguments = makeInvocation(parallel: false, workers: nil).xcodebuildArguments
+        // Then: no parallel flag, timeouts still on.
         #expect(!arguments.contains("-parallel-testing-enabled"))
         #expect(arguments.contains("-test-timeouts-enabled"))
     }
 
-    // MARK: - A cap of one worker is invoked as a direct-on-device run (TC-74)
+    // MARK: - A cap of one worker is invoked as a direct-on-device run
 
     /// The composition `TestCommand` performs between ``WorkerCap`` and this type: a simulator lane
     /// asks for parallel testing, the cap resolves, and a cap of exactly `1` turns the request off.
@@ -98,14 +104,12 @@ struct TestInvocationTests {
 
     @Test("a resolved cap of 1 omits BOTH parallel flags — the lane runs direct on the device")
     func oneWorkerOmitsTheParallelFlags() {
-        // Given/When: the shape `test-snapshot` (iOS) and `test-accessibility` run under —
-        // `--max-workers=1` on a roomy host.
+        // Given/When: `--max-workers=1` on a roomy host.
         let arguments = makeSimulatorInvocation(override: 1, performanceCores: 12, memoryGB: 36)
             .xcodebuildArguments
 
         // Then: no clone is requested, so the suite streams its test lines instead of buffering the
-        // whole session to the end (TC-74) — and the tests still run serially, which is what the cap
-        // was asking for. The per-test bounds are untouched.
+        // whole session to the end, and the tests still run serially. The per-test bounds are untouched.
         #expect(!arguments.contains("-parallel-testing-enabled"))
         #expect(!arguments.contains("-maximum-parallel-testing-workers"))
         #expect(arguments.contains("-test-timeouts-enabled"))
@@ -114,7 +118,7 @@ struct TestInvocationTests {
 
     @Test("a resolved cap of 2 keeps the parallel flags — clones are what it asked for")
     func twoWorkersKeepTheParallelFlags() throws {
-        // Given/When: the smallest genuinely parallel cap (the 8 GB Codemagic box's memory bound).
+        // Given/When: the smallest genuinely parallel cap (an 8 GB host's memory bound).
         let arguments = makeSimulatorInvocation(override: nil, performanceCores: 4, memoryGB: 8)
             .xcodebuildArguments
 
@@ -142,25 +146,29 @@ struct TestInvocationTests {
         let arguments = makeSimulatorInvocation(override: nil, performanceCores: 1, memoryGB: 4)
             .xcodebuildArguments
 
-        // Then: direct on the device, same as the explicit `--max-workers=1` lanes.
+        // Then: direct on the device, same as an explicit `--max-workers=1`.
         #expect(!arguments.contains("-parallel-testing-enabled"))
     }
 
     @Test("extra xcodebuild arguments append at the end")
     func extraArguments() {
+        // Given/When: an invocation with three forwarded arguments.
         let arguments = makeInvocation(extraArguments: ["-retry-tests-on-failure", "-test-iterations", "3"])
             .xcodebuildArguments
+        // Then: they close the argv, in order.
         #expect(arguments.suffix(3) == ["-retry-tests-on-failure", "-test-iterations", "3"])
     }
 
     @Test("-only-testing in the extras trips the tripwire flag")
     func onlyTestingDetection() {
+        // Given/When/Then: an `-only-testing:` selector scopes the run; a `-skip-testing:` one does not.
         #expect(makeInvocation(extraArguments: ["-only-testing:Target/Suite"]).scopesWithOnlyTesting)
         #expect(!makeInvocation(extraArguments: ["-skip-testing:Target"]).scopesWithOnlyTesting)
     }
 
     @Test("xcsift post-pass flags: the default set lists slow tests at the default threshold")
     func xcsiftArgumentsDefault() {
+        // Given/When/Then: the default invocation's TOON pass lists tests slower than 1 s.
         #expect(makeInvocation().xcsiftArguments == [
             "-w", "-f", "toon", "--slow-threshold", "1.0"
         ])
@@ -168,18 +176,22 @@ struct TestInvocationTests {
 
     @Test("xcsift post-pass flags: an explicit --slow-threshold carries its own seconds through")
     func xcsiftArgumentsCustomThreshold() {
+        // Given/When: the TOON pass of a run with `--slow-threshold 2.5`.
         let arguments = makeInvocation(slowThreshold: 2.5).xcsiftArguments
+        // Then: the pass carries 2.5.
         #expect(arguments.suffix(2) == ["--slow-threshold", "2.5"])
     }
 
     @Test("xcsift post-pass flags: --slow-threshold 0 omits the flag entirely")
     func xcsiftArgumentsThresholdDisabled() {
+        // Given/When: the TOON pass of a run with `--slow-threshold 0`.
         let arguments = makeInvocation(slowThreshold: 0).xcsiftArguments
+        // Then: no threshold flag at all.
         #expect(arguments == ["-w", "-f", "toon"])
         #expect(!arguments.contains("--slow-threshold"))
     }
 
-    @Test("xcsift post-passes: never --xcbeautify — the input is armador's RAW xcodebuild tee (TC-82)")
+    @Test("xcsift post-passes: never --xcbeautify — the input is armador's RAW xcodebuild tee")
     func xcsiftPassesNeverParseAsXcbeautify() {
         // Given: every shape the two passes take — slow listing on, off, custom; allowance on and off.
         let invocations = [TimeInterval(0), 1.0, 2.5].flatMap { threshold in
@@ -202,8 +214,11 @@ struct TestInvocationTests {
 
     @Test("xcsift post-pass flags: never -c (coverage is SwiftPM-only and cost ~14 s per suite)")
     func xcsiftArgumentsCarryNoCoverage() {
+        // Given: the slow threshold off, default and custom.
         for threshold in [TimeInterval(0), 1.0, 2.5] {
+            // When: the TOON pass is built.
             let arguments = makeInvocation(slowThreshold: threshold).xcsiftArguments
+            // Then: no coverage flag in any spelling.
             #expect(!arguments.contains("-c"))
             #expect(!arguments.contains("--coverage"))
             #expect(!arguments.contains("--coverage-path"))
@@ -212,7 +227,9 @@ struct TestInvocationTests {
 
     @Test("xcsift post-pass flags: no -E and no -W — the suite's verdict is xcodebuild's exit code")
     func xcsiftArgumentsCarryNoGate() {
+        // Given/When: the default TOON pass.
         let arguments = makeInvocation().xcsiftArguments
+        // Then: no flag that would let xcsift decide the exit code, and no quiet mode.
         #expect(!arguments.contains("-E"))
         #expect(!arguments.contains("--exit-on-failure"))
         #expect(!arguments.contains("-W"))
@@ -221,6 +238,7 @@ struct TestInvocationTests {
 
     @Test("the slow-test threshold is a named constant, and a negative value cannot invert it")
     func slowThresholdConstant() {
+        // Given/When/Then: the default is 1 s, and a negative threshold clamps to 0 (off).
         #expect(TestInvocation.slowTestThresholdSeconds == 1.0)
         #expect(makeInvocation(slowThreshold: -3).slowThreshold == 0)
         #expect(!makeInvocation(slowThreshold: -3).xcsiftArguments.contains("--slow-threshold"))
@@ -228,6 +246,7 @@ struct TestInvocationTests {
 
     @Test("the pre-run slow-tests line states the threshold, or names the option that switched it off")
     func slowThresholdBanner() {
+        // Given/When/Then: the default line names 1.0 s; a zero threshold names the option.
         #expect(makeInvocation().slowThresholdSummary == "listing tests slower than 1.0 s")
         #expect(makeInvocation(slowThreshold: 0).slowThresholdSummary == "off (--slow-threshold 0)")
     }
@@ -236,9 +255,7 @@ struct TestInvocationTests {
 
     @Test("the allowances are named constants, matching the values the retired variables defaulted to")
     func allowanceConstants() {
-        // Given/When/Then: 120/300 are what `TEST_DEFAULT_ALLOWANCE ?? "120"` and
-        // `TEST_MAX_ALLOWANCE ?? "300"` produced until 2026-09-10 — same numbers, now discoverable in
-        // `armador test --help` instead of hidden in a `??`.
+        // Given/When/Then: the defaults are 120 s and 300 s, listed by `armador test --help`.
         #expect(TestInvocation.defaultAllowanceSeconds == 120)
         #expect(TestInvocation.maximumAllowanceSeconds == 300)
     }
@@ -289,6 +306,7 @@ struct TestInvocationTests {
 
     @Test("the pre-run allowances line states both bounds, or names the options that switched them off")
     func allowanceBanner() {
+        // Given/When/Then: both bounds, one off, then both off naming the two options.
         #expect(makeInvocation().allowanceSummary == "default 120 s · max 300 s")
         #expect(makeInvocation(defaultAllowance: 0).allowanceSummary == "default off · max 300 s")
         #expect(makeInvocation(defaultAllowance: 0, maximumAllowance: 0).allowanceSummary
@@ -297,6 +315,7 @@ struct TestInvocationTests {
 
     @Test("default scheme: full workspace on iOS/visionOS, macOS-adopted module on macOS")
     func defaultSchemes() {
+        // Given/When/Then: each platform's default scheme.
         #expect(TestInvocation.defaultScheme(for: .iOS) == "ExampleApp-Workspace")
         #expect(TestInvocation.defaultScheme(for: .visionOS) == "ExampleApp-Workspace")
         #expect(TestInvocation.defaultScheme(for: .macOS) == "Sample3DKit")
@@ -304,7 +323,9 @@ struct TestInvocationTests {
 
     @Test("result bundle and raw log derive from the label")
     func labelledPaths() {
+        // Given: the build directory.
         let buildDir = URL(fileURLWithPath: "/repo/build")
+        // When/Then: an empty label gives the bare names, a label is appended after a dash.
         #expect(TestInvocation.resultBundleURL(label: "", buildDir: buildDir).lastPathComponent == "TestResults.xcresult")
         #expect(TestInvocation.resultBundleURL(label: "Unit", buildDir: buildDir).lastPathComponent
             == "TestResults-Unit.xcresult")

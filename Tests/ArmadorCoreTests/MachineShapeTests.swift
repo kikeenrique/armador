@@ -37,7 +37,8 @@ struct MachineShapeTests {
 
     @Test("the human report names the big Codemagic VM's facts, aligned")
     func humanReportForLargeCodemagicShape() {
-        // Given: the fast `mac_mini_m2` of 2026-09-08 — 4 performance cores, 16 GB, no override.
+        // Given: the larger of the two machines behind Codemagic's `mac_mini_m2` label — 4 performance
+        // cores, 16 GB, no override.
         let shape = Self.shape(model: "Macmini14,12",
                                chip: "Apple M2",
                                totalCores: 8,
@@ -62,15 +63,15 @@ struct MachineShapeTests {
 
     @Test("the human report separates the small Codemagic VM from the big one")
     func humanReportForSmallCodemagicShape() {
-        // Given: the slow `mac_mini_m2` of the same day — same label, same cores, half the RAM.
+        // Given: the smaller machine behind the same label — same cores, half the RAM.
         let shape = Self.shape(model: "Macmini14,12",
                                chip: "Apple M2",
                                totalCores: 8,
                                performanceCores: 4,
                                memoryGB: 8)
 
-        // When/Then: the report shows the 8 GB and the memory-bound cap of 2 that follows from it —
-        // the 4→2 split that had to be inferred backwards from the xcodebuild flag before TC-69.
+        // When/Then: the report shows the 8 GB and the memory-bound cap of 2 that follows from it, so
+        // the two machines are told apart by the log, not by the label.
         #expect(shape.humanReadable.contains("memory:        8 GB"))
         #expect(shape.workerCap.workers == 2)
         #expect(shape.humanReadable.contains(
@@ -93,8 +94,7 @@ struct MachineShapeTests {
         let report = shape.humanReadable
 
         // Then: the toolchain path is echoed (never resolved by a shell-out) and the override is
-        // shown beside the bounds it overrode, named by the OPTION that carried it — the
-        // `TEST_MAX_WORKERS` row this replaced was retired on 2026-09-10.
+        // shown beside the bounds it overrode, named by the option that carried it.
         #expect(report.contains("DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer"))
         #expect(report.contains("--max-workers: 6"))
         #expect(report.contains("worker cap:    workers=6 (perf cores 10 → cap 8, RAM 24 GB → cap 7, override 6)"))
@@ -171,10 +171,10 @@ struct MachineShapeTests {
 
     @Test("reading this host produces a plausible shape")
     func currentHostShape() {
-        // Given/When: the live read — the one part of MachineShape that touches the machine.
-        // The cap override arrives as a PARAMETER, never from the environment: `MachineShape.current`
-        // reads no `TEST_*` variable since 2026-09-10, so an ambient shell value cannot change what a
-        // lane reports it ran under.
+        // Given/When: the live read, the one part of MachineShape that touches the machine, with the
+        // override passed as a parameter and the retired `TEST_MAX_WORKERS` set in the environment.
+        // `MachineShape.current` reads no `TEST_*` variable, so an ambient shell value cannot change
+        // what a lane reports it ran under.
         let shape = MachineShape.current(environment: ["TEST_MAX_WORKERS": "9"], maxWorkers: 3)
 
         // Then: the host answered with real capacity, the injected override reached the cap, and the

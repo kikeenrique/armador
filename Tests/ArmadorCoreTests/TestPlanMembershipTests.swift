@@ -5,39 +5,17 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The membership guard: **every test target appears in exactly one lane's plan**
-//  (`documentation/specs/testing-strategy.md` § The lanes are five test plans on ONE scheme; the
-//  decision is ADR-0028).
-//  The five plans at the repository root are hand-maintained files while Tuist's
-//  generated plans carry no tag field, and a plan lists TARGETS. So a test target nobody added to a
-//  plan runs nowhere and stays green — the one failure mode the interim arrangement creates, and the
-//  one nothing else can see. This suite makes it a red test instead.
-//
-//  WHY IT LIVES IN ARMADOR'S PACKAGE. `mise run test-armador` is plain SwiftPM: no scheme, no
-//  destination, and — decisively — it runs BEFORE `tuist generate` in both CI push lanes, so it is the
-//  only test tier that can fail a missing plan entry without a generated project on disk. That also
-//  rules out reading `ExampleApp.xcodeproj/project.pbxproj` as the source of truth: on a fresh checkout
-//  there isn't one.
-//
-//  SOURCE OF TRUTH: the folder convention the Tuist helpers encode. `Projects/<Module>/` gets a
-//  `<Module>Tests` target when it has a `Tests/` directory, `<Module>SnapshotTests` when it has
-//  `SnapshotTests/`, and so on — `Module+UnitTests.swift`, `Module+SnapshotTests.swift`,
-//  `Module+AccessibilityTests.swift` and `Module+UITests.swift` each hold an allowlist that, measured
-//  against the tree on 2026-09-16, agrees with the folders exactly (20 / 8 / 6 / 2). Reading the
-//  folders rather than parsing those switches is deliberate: a new `Projects/<X>/Tests/` folder is what
-//  a developer actually creates, and this test reds on that, before the allowlist is even edited.
-//
-//  `FeatureSample3DUITests` is NOT an exception to the convention: until 2026-09-30 it also had
-//  its own scheme for the visionOS run, and it was listed in the UITests plan all the same. Since then
-//  the plan is its only route on every platform. A module having its own scheme excuses nothing here.
-//
-//  It reads the repository through `#filePath`, the same climb `RetiredEnvironmentKnobTests` and
-//  `WrapperHasNoProjectKnowledgeTests` use, so it needs no bundle resources and no copy of the tree.
-//
-
 import Foundation
 import Testing
 
+/// Every test target appears in exactly one lane's plan (ADR-0028; `specs/testing-strategy.md`
+/// § The lanes are five test plans on ONE scheme). A plan lists targets, so a target nobody added to
+/// one runs nowhere and stays green; this suite makes that red.
+///
+/// It lives in armador's package because `test-armador` runs before `tuist generate` in the CI push
+/// lanes, so it needs no generated project. The expected targets are read off the folder convention
+/// the Tuist helpers encode (`Projects/<Module>/Tests/` → `<Module>Tests`, …), because a new folder is
+/// what a developer creates first. The repository is read through `#filePath`.
 @Suite("Test plan membership")
 struct TestPlanMembershipTests {
     // MARK: - The plan file's shape (Xcode's `.xctestplan`, version 1)
@@ -67,10 +45,8 @@ struct TestPlanMembershipTests {
     private struct Entry: Decodable {
         var selectedTags: TagFilter?
         var skippedTags: TagFilter?
-        /// The two identifier lists, decoded as EMPTY when the key is absent rather than as `nil`.
-        /// Absent and empty mean the same thing to this guard — no test is held back by name — so the
-        /// distinction buys nothing and an optional collection is what `discouraged_optional_collection`
-        /// exists to keep out.
+        /// The two identifier lists, decoded as empty when the key is absent: absent and empty mean the
+        /// same to this guard, and `discouraged_optional_collection` keeps optional collections out.
         var selectedTests: [String]
         var skippedTests: [String]
         var target: TargetReference
@@ -126,12 +102,9 @@ struct TestPlanMembershipTests {
         structuralPlanNames + [contractPlanName]
     }
 
-    /// Every entry's container. The plans live at the repository root, beside `Project.swift` and the
-    /// generated `ExampleApp.xcodeproj`, precisely so this one spelling is correct for both readers:
-    /// Tuist resolves it with `.relativeToManifest` (manifest directory) and silently drops a whole
-    /// plan whose container it cannot resolve — a green-and-empty lane — while Xcode's test-plan
-    /// editor resolves it relative to the plan file's own folder and shows every target as "(missing)"
-    /// when it cannot. At the root both readings land on the same project.
+    /// Every entry's container. The plans live at the repository root so this one spelling is right for
+    /// both readers: Tuist resolves it relative to the manifest and silently drops a plan it cannot
+    /// resolve (a green, empty lane), Xcode's editor relative to the plan file's own folder.
     private static let expectedContainerPath = "container:ExampleApp.xcodeproj"
 
     private static func loadPlan(named name: String) throws -> TestPlan {
@@ -190,7 +163,7 @@ struct TestPlanMembershipTests {
     /// the leading dot the plan files spell it with.
     ///
     /// Read rather than hard-coded so a rename in the Swift file reds the plans that still carry the
-    /// old string — the two are one decision written in two places, and only this reading ties them.
+    /// old string.
     private static func tagInSource() throws -> String {
         let url = repositoryRoot
             .appendingPathComponent("Projects/TestsCoreKit/Sources/Support/Tag+IntegrationContract.swift")
@@ -290,9 +263,8 @@ struct TestPlanMembershipTests {
 
     @Test("no plan holds a test back BY NAME", arguments: TestPlanMembershipTests.allPlanNames)
     func noPlanCarriesAnIdentifierList(planName: String) throws {
-        // Given: one plan. `selectedTests` / `skippedTests` are identifier lists, the by-name hold-back
-        // shape the 2026-09-10 review rejected twice: a renamed test quietly stops being held back, or
-        // quietly stops running, and nothing says so (plan doc § Membership semantics).
+        // Given: one plan. `selectedTests` / `skippedTests` hold tests back by name, which rots silently:
+        // a renamed test quietly stops being held back, or stops running (ADR-0028).
         let plan = try Self.loadPlan(named: planName)
 
         // When/Then: neither key is present with content anywhere.

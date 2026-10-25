@@ -5,10 +5,8 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `armador docs-serve` — serve the merged DocC archive on `localhost:$PORT` (default 8000) until
-//  Ctrl+C. The server program, the port and the lines are ArmadorCore (``DocsServeInvocation``);
-//  this command moves to the repo root, refuses (exit 1) when there is no merged archive yet, and
-//  runs the server, which inherits the terminal's Ctrl+C. It needs no Xcode.
+//  `armador docs-serve` — serves the merged DocC archive locally until Ctrl+C, which the server
+//  inherits from the terminal (`DocsServeInvocation`). It needs no Xcode.
 //
 
 import ArgumentParser

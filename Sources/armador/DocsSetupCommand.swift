@@ -5,10 +5,8 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `armador docs-setup` — the one-time warm-up for faster doc builds: warm Tuist's binary cache for
-//  the external dependencies, then regenerate the workspace without opening Xcode. The argv and the
-//  lines are ArmadorCore (``DocsSetupInvocation``); this command moves to the repo root and runs the
-//  two tuist steps in order. The first that fails stops the run with tuist's exit code.
+//  `armador docs-setup` — the one-time warm-up for faster doc builds: Tuist's binary cache for the
+//  external dependencies, then a regenerate (`DocsSetupInvocation`).
 //
 
 import ArgumentParser

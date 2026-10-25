@@ -5,20 +5,17 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `armador deps-outdated` — report which project dependencies have newer versions (ADR-0022, from
-//  the standalone deps-outdated Swift script). A REPORT, not a gate: always exits 0. Remote lookups
-//  (git ls-remote) each have a short timeout and degrade to "?", so a flaky network never fails it.
-//  The pure parsing/formatting/decision logic lives in `ArmadorCore` (DependencyReport / Semver); this
-//  command holds only the network + process machinery (timeout runner, concurrent tag prefetch).
-//  Sections: 1 mise tools · 2 Swift packages · 3 GitHub Actions · 4 other pins.
-//
-
 import ArgumentParser
 import ArmadorCore
 import Foundation
 import Logging
 import ReleaseCore
 
+/// `armador deps-outdated` — a freshness report, never a gate: it always exits 0, and every remote
+/// lookup is time-bounded and degrades to `?`, so a flaky network cannot fail it.
+///
+/// The parsing and decisions are ArmadorCore's (`DependencyReport`, `Semver`); this is the network and
+/// process work around them.
 struct DepsOutdatedCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "deps-outdated",
@@ -50,7 +47,6 @@ struct DepsOutdatedCommand: AsyncParsableCommand {
             ArmadorLog.output.info("\nskipped: \(note)")
         }
         ArmadorLog.output.info("\n\(DependencyReport.summaryLine(rows: allRows))")
-        // A report, not a gate: never fail the task.
     }
 
     // MARK: Section 1 — mise-managed tools
@@ -62,9 +58,8 @@ struct DepsOutdatedCommand: AsyncParsableCommand {
         }
         let pinned = DependencyReport.miseToolPins(fromTOML: toml)
 
-        // `--bump` matters: plain `mise outdated` only looks WITHIN the requested version prefix, so an
-        // exact pin (swiftlint = "0.64.0") never reports the 0.65.0 that exists. It also lists tools
-        // from every config file — filter to this repo's mise.toml.
+        // `--bump`: without it `mise outdated` looks only within the pinned prefix, so an exact pin never
+        // reports a newer release. It lists every config file's tools, so keep this repo's mise.toml.
         var latestByName: [String: (current: String, latest: String)] = [:]
         if let json = await timeoutRun(["mise", "outdated", "--bump", "--json"], timeout: 60),
            let data = json.data(using: .utf8),
@@ -176,8 +171,7 @@ struct DepsOutdatedCommand: AsyncParsableCommand {
     // MARK: Section 4 — other pins
 
     private func otherPins(root: String) -> [DependencyRow] {
-        // One file, because there is one place the toolchain is pinned (mise.toml [env]) since
-        // 2026-09-19 — the workflows carry no XCODE_VERSION literal any more.
+        // One file: mise.toml [env] is the toolchain's only pin.
         DependencyReport.otherPins(
             miseTOML: try? String(contentsOfFile: "\(root)/mise.toml", encoding: .utf8)
         )

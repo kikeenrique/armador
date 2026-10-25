@@ -12,7 +12,7 @@ import Testing
 struct TestRunBuildErrorsTests {
     @Test("XCTest's issue-report prefix is recognised on the real assertion line")
     func recognisesXCTestShape() {
-        // Given / When / Then: the real xcsift errors[] message has XCTest's `-[Class method] : ` shape.
+        // Given/When/Then:the real xcsift errors[] message has XCTest's `-[Class method] : ` shape.
         #expect(TestRunBuildErrors.hasXCTestIssueShape(BuildErrorFixtures.xcsiftErrorMessage))
     }
 
@@ -25,7 +25,7 @@ struct TestRunBuildErrorsTests {
         "instance method '-[Foo bar]' : mentions a selector mid-message"
     ])
     func rejectsOtherShapes(message: String) {
-        // Given / When / Then: a diagnostic that does not open with `-[Class method] : ` is kept.
+        // Given/When/Then:a diagnostic that does not open with `-[Class method] : ` is kept.
         #expect(!TestRunBuildErrors.hasXCTestIssueShape(message), "\(message)")
     }
 

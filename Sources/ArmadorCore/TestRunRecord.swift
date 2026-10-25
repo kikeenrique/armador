@@ -5,26 +5,16 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The structured record of one `armador test` run: `build/TestRun-<label>.json`, written beside
-//  `build/TestSummary-<label>.md` on every path that writes the summary — green, red, and the fallback
-//  where the `.xcresult` could not be read. The Markdown summary is RENDERED FROM this record
-//  (``markdown``), so the two can never disagree: the record is the data, the summary is one view of it.
-//
-//  What it holds, and where each figure came from, is exactly what ``TestRunSummary`` renders — the
-//  bundle's counts, Failed table and expected failures (or xcsift's marked fallback), the build errors,
-//  the flaky reconciliation, the slow tests and the near-allowance list — plus the run's identity: its
-//  label, platform, scheme and test plan, its UTC start and end, the session it belongs to
-//  (``TestSession``) and, on GitHub Actions, the run it ran in (``CIRun``). File paths are
-//  repository-relative, so no machine-local path is recorded.
-//
-//  `schemaVersion` is ``currentSchemaVersion``; a reader that finds another number reads a different
-//  shape. A field is added to a version only as an optional; renaming or retyping one moves the version.
-//
-//  Pure: built by ``TestRunSummary/record``, encoded with ``ArmadorJSON``.
-//
-
 import Foundation
 
+/// The structured record of one `armador test` run, `build/TestRun-<label>.json`, written on every path
+/// that writes the summary.
+///
+/// The Markdown summary is rendered from it (``markdown``), so the two cannot disagree. It holds every
+/// figure ``TestRunSummary`` renders plus the run's identity, its session (``TestSession``) and, on
+/// GitHub Actions, its run (``CIRun``). Paths are repository-relative, so no machine-local path is
+/// recorded. A field is added to a schema version only as an optional; renaming or retyping one moves
+/// ``currentSchemaVersion``.
 public struct TestRunRecord: Sendable, Equatable, Codable {
     /// The run's outcome in one word.
     public enum Result: String, Sendable, Equatable, Codable {

@@ -5,22 +5,14 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `armador code-style-headers --check|--fix [paths…]` — verify (`--check`) or apply (`--fix`) the
-//  module-aware Swift file headers over the paths, default the surface `code-style-check` verifies.
-//  The header, the file walk and the run are ArmadorCore (`CodeStyleHeaderFormatter`,
-//  `CodeStyleHeaders`); this command moves to the repo root (paths are relative to it) and prints.
-//
-//  The arguments are read by hand, as the script did: the first `--check` / `--fix` is the mode,
-//  everything else a path. A mismatch prints the `Code style headers need updating:` block raw on
-//  stderr — one `  - <path>` line per file, then the `mise run code-style-fix` advice — and exits 1;
-//  so do a missing mode (the usage line) and a missing path.
-//
-
 import ArgumentParser
 import ArmadorCore
 import Foundation
 import ReleaseCore
 
+/// `armador code-style-headers` — the I/O around ArmadorCore's `CodeStyleHeaders`, which checks or
+/// applies the module-aware Swift file headers (specs/build-and-commands.md § Style, docs,
+/// housekeeping).
 struct CodeStyleHeadersCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "code-style-headers",

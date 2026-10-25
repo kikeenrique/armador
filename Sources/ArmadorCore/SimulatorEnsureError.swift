@@ -8,10 +8,10 @@
 import Foundation
 import ReleaseCore
 
-/// Why `SimulatorEnsure` refused to resolve OR create the canonical device (TC-80). Both cases are
-/// the alternative to `simctl create` silently adding a second device with the same name — which it
-/// does not reject — and the run later dying with "multiple devices matched" and zero tests run
-/// (gotchas § *`simctl create` allows DUPLICATE device names*).
+/// Why `SimulatorEnsure` refused to resolve or create the canonical device. Both cases stop the run
+/// rather than let `simctl create` add a second device of the same name, which it allows and which
+/// later fails a run with "multiple devices matched" (gotchas § *`simctl create` allows DUPLICATE
+/// device names*).
 public enum SimulatorEnsureError: Error, CustomStringConvertible, Equatable {
     /// The device exists on the pinned runtime but `simctl list devices available` does not list it.
     case presentButUnavailable(SimulatorDevice)

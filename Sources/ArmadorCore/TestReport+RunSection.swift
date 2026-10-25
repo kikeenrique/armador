@@ -5,15 +5,10 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  One run's `<details>` section in the test report: open when the run is not plainly green (it failed
-//  or had a flaky test), closed otherwise. Inside: the counts, the failures, build errors, flaky tests,
-//  expected failures, the slowest tests and the near-allowance list — each omitted when empty, and the
-//  last two dropped at a lower ``TestReportDetail``. Every list is a bulleted list, not a table, so it
-//  reads on a phone. Pure.
-//
-
 import Foundation
 
+/// One run's `<details>` section in the test report, open when the run failed or had a flaky test.
+/// Every list is bulleted, not tabled, so it reads on a phone.
 extension TestReport {
     static func runSectionLines(_ record: TestRunRecord, detail: TestReportDetail) -> [String] {
         let verdict = TestReportVerdict.run(record)

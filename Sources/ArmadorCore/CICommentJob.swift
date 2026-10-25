@@ -5,12 +5,8 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The CI job one section of the PR comment (``CIComment``) is about: the workflow and the job's display
-//  name (the section's heading, `### <workflow> / <job>`), the run attempt the section reports, the job
-//  log's URL when the jobs API gave one, and the job's status as the workflow step saw it (`job.status`:
-//  `success` or `failure` at the time the report step runs). Pure.
-//
-
+/// The CI job one section of the PR comment (``CIComment``) is about: workflow, display name, run
+/// attempt, log URL when the jobs API gave one, and `job.status` as the report step saw it.
 public struct CICommentJob: Sendable, Equatable {
     /// `job.status` when the step reported `failure`: a step outside the test runs failed.
     public static let failureStatus = "failure"

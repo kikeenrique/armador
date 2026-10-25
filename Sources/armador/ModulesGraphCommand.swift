@@ -5,10 +5,9 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `armador modules-graph` — render the Tuist product graph into the Application DocC catalog's
-//  resources as `modules-graph.png`. The `tuist graph` argv and the paths are ArmadorCore
-//  (`ModulesGraphInvocation`); this command creates the directory, runs tuist, and renames its
-//  `graph.png`. A tuist failure exits with tuist's own code.
+//  `armador modules-graph` — the Tuist product graph as the Application catalog's `modules-graph.png`;
+//  the argv is ArmadorCore's `ModulesGraphInvocation` (specs/build-and-commands.md § Style, docs,
+//  housekeeping).
 //
 
 import ArgumentParser

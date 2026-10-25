@@ -16,13 +16,12 @@ import Logging
 
 /// armador's loggers.
 public enum ArmadorLog {
-    /// stdout: the lines that were a `print` — results and progress a user reads (`✓ build OK: …`).
+    /// stdout: results and progress a user reads (`✓ build OK: …`).
     public static let output = Logger(label: ArmadorLogStream.standardOutput.label) { _ in
         ArmadorLogHandler(stream: .standardOutput)
     }
 
-    /// stderr: the lines that were a `FileHandle.standardError` write — the `→ <command>` echo, the
-    /// `▶ machine:`/`▶ allowances:` banner, warnings and errors.
+    /// stderr: the `→ <command>` echo, the `▶ machine:`/`▶ allowances:` banner, warnings and errors.
     public static let diagnostics = Logger(label: ArmadorLogStream.standardError.label) { _ in
         ArmadorLogHandler(stream: .standardError)
     }

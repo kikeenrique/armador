@@ -5,11 +5,9 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `armador docs --check [Module]`: one module, or every module with a catalog, doc-built in turn
-//  into a fresh `build/docc-check` with warnings as errors (``DocsCheckInvocation``), each judged
-//  from its combined output and exit status (``DocsCheckVerdict``). A status line per module, its
-//  diagnostics raw beneath it, then the pass or failure line; any failed module exits 1 after every
-//  module has been judged.
+//  `armador docs --check`: each module doc-built in turn with warnings as errors
+//  (`DocsCheckInvocation`) and judged by `DocsCheckVerdict`; a failure exits 1 only after every module
+//  has been judged.
 //
 
 import ArgumentParser

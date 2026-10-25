@@ -5,10 +5,8 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  Why the PR comment (``CIComment``) could not be posted. `armador test-report --post` states it as a
-//  `warning:` line and exits 0 — reporting never fails a job.
-//
-
+/// Why the PR comment (``CIComment``) could not be posted. `armador test-report --post` states it as a
+/// `warning:` line and exits 0 — reporting never fails a job.
 public enum CICommentError: Error, Sendable, Equatable, CustomStringConvertible {
     /// A runner variable the post needs is unset or empty.
     case missing(String)

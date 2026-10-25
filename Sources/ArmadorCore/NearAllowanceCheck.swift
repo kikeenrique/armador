@@ -5,35 +5,19 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The near-allowance warning (testing plan item 3, decided 2026-09-08): every PASSING test that spent
-//  more than 70 % of the lane's default per-test execution-time allowance — the value armador passes as
-//  `-default-test-execution-time-allowance`, 120 s unless `--default-allowance` moves it, so 84 s — so a
-//  test drifting toward its timeout is seen before it trips it.
-//
-//  A WARNING, never a verdict: it prints and it lands in the run summary, and it cannot change the exit
-//  code. No baseline file (owner decision; TC-19).
-//
-//  Where the durations come from, and why. xcsift 1.5.0, re-checked on 1.6.0, emits per-test durations
-//  only as `slow_tests[]` — the tests above `--slow-threshold` — so the internal JSON pass is given a
-//  threshold no higher than this one (``TestInvocation/xcsiftSummaryArguments``) and this type filters. The
-//  `.xcresult` was the alternative and was rejected as the source: it is unreadable on exactly the
-//  killed-run path this warning is most useful on (a run a CI timeout stopped — `reference/commands.md`
-//  § triage order), whereas the tee'd raw log exists up to the moment the run died.
-//
-//  "Passing" is decided from the same document: a name in `failed_tests` is excluded UNLESS it is also
-//  in `flaky_tests` — a test rescued by a retry did pass, and a rescued test at 100 s is the drift this
-//  warning exists to show. The comparison is strict: a test at exactly the threshold is not listed.
-//
-//  Every test is measured against the DEFAULT allowance, never its own (TC-118). A test that raises its
-//  own `executionTimeAllowance` (the three `DetailWindowUITests` flows set 300 s) can be listed while
-//  far from its real limit. Its own value is not readable: xcsift does not report it, and
-//  `xcresulttool get test-results tests` carries no allowance field (checked on the pinned Xcode — the
-//  nodes hold name, result and duration only). So every printed share names the allowance it was
-//  measured against, and a listed warning closes with a line saying a test's own allowance is not read.
-//
-
 import Foundation
 
+/// The near-allowance warning: every passing test that spent more than 70 % of the run's default
+/// per-test allowance, so a test drifting toward its timeout is seen before it trips. A warning only;
+/// it never changes the exit code.
+///
+/// The durations are xcsift's `slow_tests`, its only per-test durations, so the JSON pass asks for a
+/// threshold no higher than this one (``TestInvocation/xcsiftSummaryArguments``). Not the `.xcresult`,
+/// because a killed run leaves it unreadable while the raw log exists up to the kill. A test a retry
+/// rescued counts as passing. Every test is measured against the default allowance: a test's own
+/// `executionTimeAllowance` is not readable from xcsift or `xcresulttool`, so each printed share names
+/// the allowance it used. `specs/build-and-commands.md` § After every run: the timing line, the
+/// near-allowance warning, the run summary.
 public struct NearAllowanceCheck: Sendable, Equatable {
     /// The share of the default allowance, in percent, above which a passing test is listed. An
     /// integer on purpose: `120 * 70 / 100` is exactly `84`, where `120 * 0.7` is not, and the

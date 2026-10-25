@@ -5,15 +5,10 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  Parses `axe describe-ui` JSON into accessibility elements with their **tap-center** coordinates,
-//  optionally filtered to those whose AXLabel contains a substring (case-insensitive). Formerly the
-//  standalone `scripts/ax-query.swift` (ADR-0022 moved it in-package so it's tested); replaces the
-//  ad-hoc `python3 -c` one-liners used during simulator UI verification. tapX/tapY are ready to paste
-//  into `axe tap -x <tapX> -y <tapY>`.
-//
-
 import Foundation
 
+/// Parses `axe describe-ui` JSON into accessibility elements with tap-center coordinates ready for
+/// `axe tap -x <tapX> -y <tapY>` — the parser behind `mise run axquery`.
 public enum AXTree {
     /// AXe's `"{{x, y}, {w, h}}"` frame rectangle.
     struct Frame: Equatable {

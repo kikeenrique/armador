@@ -5,23 +5,14 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `armador markdown-check [paths…]` — find the Markdown Xcode's preview renders wrongly: a span open
-//  at a line end before an indented line, a code span holding a backtick or nothing, an unmatched
-//  delimiter or backtick run, and the `indent` / `marker` list shapes. With no path, every tracked
-//  `*.md` file (`git ls-files`); a directory means the `*.md` files under it. The check is ArmadorCore
-//  (`MarkdownSpanCheck`); this command moves to the repo root (paths are relative to it, as in the
-//  shell task's `cd`), reads the files and prints.
-//
-//  Each finding prints raw, as `<file>:<line>: <message>` and the source line indented below it — the
-//  format editors and greps read; the closing summary is a timestamped status line. Exit 1 on any
-//  finding, 2 when a path is missing, a file is not UTF-8 or git cannot list the files.
-//
-
 import ArgumentParser
 import ArmadorCore
 import Foundation
 import ReleaseCore
 
+/// `armador markdown-check` — the I/O around ArmadorCore's `MarkdownSpanCheck`, which finds the
+/// Markdown Xcode's preview renders wrongly. Findings print raw as `<file>:<line>: <message>`, the
+/// format editors and greps read (specs/build-and-commands.md § Style, docs, housekeeping).
 struct MarkdownCheckCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "markdown-check",
@@ -46,15 +37,12 @@ struct MarkdownCheckCommand: AsyncParsableCommand {
         }
     }
 
-    /// Checks every file, printing each finding, then the summary; findings exit 1.
+    /// Checks every file that exists, printing each finding, then the summary; findings exit 1.
     private func check(_ files: [String]) throws {
         var total = 0
         var filesWithFindings = 0
-        for file in files {
-            guard let data = FileManager.default.contents(atPath: file),
-                  let text = String(bytes: data, encoding: .utf8) else {
-                throw MarkdownSpanCheckError.unreadable(file)
-            }
+        let texts = try MarkdownSpanCheckFiles.texts(of: files)
+        for (file, text) in texts {
             let findings = MarkdownSpanCheck.findings(in: text, isDocC: MarkdownSpanCheck.isDocC(path: file))
             if !findings.isEmpty {
                 filesWithFindings += 1
@@ -64,7 +52,7 @@ struct MarkdownCheckCommand: AsyncParsableCommand {
             }
             total += findings.count
         }
-        let summary = MarkdownSpanCheck.summary(findings: total, filesWithFindings: filesWithFindings, files: files.count)
+        let summary = MarkdownSpanCheck.summary(findings: total, filesWithFindings: filesWithFindings, files: texts.count)
         ArmadorLog.output.info("\(summary.joined(separator: "\n"))")
         if total > 0 {
             throw ExitCode(1)

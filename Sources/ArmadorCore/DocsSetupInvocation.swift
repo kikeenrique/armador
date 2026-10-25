@@ -5,12 +5,8 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `armador docs-setup`: the one-time warm-up that makes doc builds faster — Tuist's binary cache is
-//  warmed for the external dependencies only, then the workspace is regenerated to link those
-//  prebuilt binaries. Each tuist step's failure stops the run with tuist's exit code.
-//
-
-/// The two `tuist` steps of `docs-setup` and their lines.
+/// The two `tuist` steps of `docs-setup` — warm the external dependencies' binary cache, then
+/// regenerate to link them — and their lines.
 public enum DocsSetupInvocation {
     /// The lines before the warm-up.
     public static let warmLines = [

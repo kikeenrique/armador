@@ -5,9 +5,8 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  Computes the marketing + build version for a release (ADR-0020 facet c). Other subcommands reuse
-//  `ReleaseVersion.resolve(...)` (see ReleaseVersion+Resolve); on its own this prints the values (e.g.
-//  for CI's `ci_pre_xcodebuild.sh` to stamp with `agvtool`).
+//  `armador version` — prints the release's marketing and build version (ADR-0020), for a caller to
+//  capture.
 //
 
 import ArgumentParser
@@ -39,8 +38,7 @@ struct VersionCommand: ParsableCommand {
             throw ValidationError("Computed version failed format/ceiling checks: \(version.marketing) (\(version.build))")
         }
 
-        // The version is the command's VALUE (`--build-only` exists to be captured), so these stay raw
-        // `print`s: a timestamp would become part of the captured number.
+        // The version is the command's value, so raw `print`s: a timestamp would join the captured number.
         if buildOnly {
             print(version.build)
         } else if marketingOnly {

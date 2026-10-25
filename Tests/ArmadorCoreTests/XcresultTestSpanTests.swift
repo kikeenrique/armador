@@ -12,8 +12,8 @@ import Testing
 @Suite("XcresultTestSpan")
 struct XcresultTestSpanTests {
     /// The top level of `xcrun xcresulttool get log --type action` on this repo's
-    /// `TestResults-Unit-macOS.xcresult` (Xcode's pinned version, 2026-09-27), with every nested
-    /// `subsections`/`messages` array emptied — the real document is ~5 MB. The three sections, their
+    /// `TestResults-Unit-macOS.xcresult` (the pinned Xcode), with every nested `subsections`/`messages`
+    /// array emptied — the real document is several MB. The three sections, their
     /// types, titles, start times and durations are verbatim.
     private let actionLog = """
     {
@@ -81,7 +81,7 @@ struct XcresultTestSpanTests {
         ]}
         """
 
-        // When / Then: the span is their total.
+        // When/Then: the span is their total.
         #expect(XcresultTestSpan.seconds(fromActionLogJSON: Data(json.utf8)) == 12.5)
     }
 
@@ -92,7 +92,7 @@ struct XcresultTestSpanTests {
         ""
     ])
     func unreadableIsNil(json: String) {
-        // Given / When: a build that never reached a test, a document of another shape, or no JSON.
+        // Given/When: a build that never reached a test, a document of another shape, or no JSON.
         let seconds = XcresultTestSpan.seconds(fromActionLogJSON: Data(json.utf8))
 
         // Then: no span is invented.
@@ -101,7 +101,7 @@ struct XcresultTestSpanTests {
 
     @Test("The xcrun arguments print the bundle's action log")
     func xcrunArguments() {
-        // Given / When / Then: `xcresulttool get log --type action` on the given bundle.
+        // Given/When/Then: `xcresulttool get log --type action` on the given bundle.
         let bundle = URL(fileURLWithPath: "/repo/build/TestResults-Unit.xcresult")
         #expect(XcresultTestSpan.xcrunArguments(bundle: bundle) == [
             "xcresulttool", "get", "log", "--type", "action", "--path", "/repo/build/TestResults-Unit.xcresult"

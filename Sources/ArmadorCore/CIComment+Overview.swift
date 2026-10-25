@@ -5,16 +5,12 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The PR comment's verdict line and overview table, regenerated on every edit from the sections' status
-//  lines (``CICommentStatus``) — so a row always agrees with its section, whichever job wrote it. A section
-//  whose status line does not read (edited by hand) keeps its row, with its cells unknown. Pure.
-//
-
 import Foundation
 
 extension CIComment {
-    /// `❌ **1 of 2 jobs failed** · 1 flaky test · updated 2026-09-28 12:34 UTC`. A section whose status
-    /// does not read counts as a warning.
+    /// `❌ **1 of 2 jobs failed** · 1 flaky test · updated <yyyy-mm-dd hh:mm> UTC`, regenerated from the
+    /// sections' status lines so it always agrees with them. A section whose status does not read
+    /// (edited by hand) counts as a warning.
     static func verdictLine(_ sections: [CICommentSection], now: Date) -> String {
         let statuses = sections.map(\.status)
         let verdicts = statuses.map { $0?.verdict ?? .warning }

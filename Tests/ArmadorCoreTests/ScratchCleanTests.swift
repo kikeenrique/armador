@@ -11,7 +11,7 @@ import Testing
 
 /// `clean-scratch`: its arguments, its plan against a described tree, and real deletion in a fixture.
 /// The real-fixture suite and the shared helpers are in the extension below, which keeps each body
-/// within the length limit.
+/// within SwiftLint's length limit.
 enum ScratchCleanTests {
     @Suite("clean-scratch arguments")
     struct Options {
@@ -84,7 +84,7 @@ enum ScratchCleanTests {
                 try ScratchCleanOptions.parse(arguments)
             }
 
-            // Then: the shell task's message and exit code.
+            // Then: the usage message and exit code 2.
             #expect(error?.message == message)
             #expect(error?.exitCode == 2)
         }
@@ -112,7 +112,7 @@ enum ScratchCleanTests {
             // When: an --all run is planned.
             let plan = try ScratchCleanPlan(root: "/repo", options: ScratchCleanOptions(scope: .all), fileSystem: tree)
 
-            // Then: the order the shell task printed — build first, case folded, then bytes.
+            // Then: zsh's glob order — build first, case folded, then bytes.
             #expect(plan.targets == [
                 "build/.DS_Store", "build/docc-check", "build/macos-test-products", "build/TestResults-logic-full.xcresult",
                 "build/TestResults-Logic.xcresult", "build/TestResults-LogicFull.xcresult", "build/TestResults.xcresult",

@@ -5,20 +5,13 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  One dated measurement of the codebase — the row model behind `armador measures`. It joins the two
-//  sources the command reads: sitrep's type counts (optional to a field, because sitrep is an external
-//  tool that may be absent or may rename a key) and the native production/tests/tooling line split,
-//  which is computed from `git ls-files` and is therefore never optional.
-//
-//  Rendering mirrors ``MachineShape``: `humanReadable` for a terminal (aligned `key: value` lines, an
-//  absent sitrep number rendering `?`) and `jsonReport()` for anything that wants the stable shape.
-//  The per-category FILE counts and the branch are JSON-only — the markdown table
-//  (``CodeMeasuresTable``) is already sixteen columns wide without them.
-//
-
 import Foundation
 
-/// The measurements recorded for one commit.
+/// The measurements recorded for one commit — the row model behind `armador measures`.
+///
+/// sitrep's type counts are optional field by field, because sitrep is an external tool that may be
+/// absent or rename a key; the line split comes from `git ls-files` and is never optional. The file
+/// counts and the branch are JSON-only, to keep ``CodeMeasuresTable`` narrow.
 public struct CodeMeasures: Codable, Equatable, Sendable {
     /// UTC calendar date, `YYYY-MM-DD`.
     public let date: String
@@ -169,8 +162,7 @@ public struct CodeMeasures: Codable, Equatable, Sendable {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         let data = try encoder.encode(self)
-        // JSONEncoder emits UTF-8 by construction, so the decode cannot fail; `{}` is an unreachable
-        // fallback kept only so the report has no optional to unwrap at the call site.
+        // JSONEncoder emits UTF-8, so `{}` is unreachable; it spares the call site an optional.
         return String(bytes: data, encoding: .utf8) ?? "{}"
     }
 

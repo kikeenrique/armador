@@ -5,22 +5,12 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  armador's half of the commands graph, derived from its sources:
-//    · the subcommands — every `CommandConfiguration(commandName:)`, nested through `subcommands: [...]`
-//      lists, so `TestSessionStartCommand` is `test-session start`;
-//    · what each type REFERENCES — the other types of the package whose names appear in its code
-//      (a file belongs to the type it is named after, `Type+Purpose.swift` included);
-//    · what each file LAUNCHES — `ArmadorLaunchScanner`, completed by `ArmadorLaunchDeclarations`.
-//  A FLOW is a non-command type that two or more subcommands reference directly and whose core
-//  launches something itself or through the types it references; it gets a node of its own so the
-//  shared work is drawn once. Every subcommand and flow then gets an edge to each tool it reaches through
-//  types that are neither, and to each subcommand or flow it references on the way. A facet — a
-//  `Type+Purpose.swift` adding named members — is reached only from code that names one of them
-//  (`ArmadorTypeFiles`), so a type that each subcommand uses for a different purpose
-//  (`XcodebuildRoute`: build's xcsift launch, archive's argv) draws each subcommand's own tools.
-//
-
-/// The subcommands of armador and what each one runs or reuses.
+/// The subcommands of armador and what each one runs or reuses — armador's half of the commands
+/// graph, derived from its sources.
+///
+/// A shared, launching type becomes a flow node so its work is drawn once; a facet is reached only
+/// from code that names its members, so each subcommand draws its own tools. See
+/// `specs/build-and-commands.md` § Style, docs, housekeeping (the commands graph, *armador*).
 public struct ArmadorCommandGraph: Sendable {
     /// Every subcommand that runs (not a group), by the type that declares it: `TestCommand` → `test`.
     public let subcommands: [String: String]

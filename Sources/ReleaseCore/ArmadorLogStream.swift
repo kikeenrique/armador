@@ -5,19 +5,17 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The two streams armador's status lines go to. A line's stream is chosen by the LOGGER it is logged
-//  through (``ArmadorLog/output`` or ``ArmadorLog/diagnostics``), never by its level: many stderr lines
-//  are plain progress (`→ xcrun simctl …`, `▶ machine: …`), so routing warnings to stderr and
-//  everything else to stdout would have moved them.
-//
-
 import Foundation
 
 /// Where an ``ArmadorLogHandler`` writes.
+///
+/// A line's stream is chosen by the logger it goes through (``ArmadorLog/output`` or
+/// ``ArmadorLog/diagnostics``), never by its level: many stderr lines are plain progress
+/// (`→ xcrun simctl …`, `▶ machine: …`).
 public enum ArmadorLogStream: String, CaseIterable, Sendable {
-    /// Standard output — what a `print` wrote before the migration to swift-log.
+    /// Standard output.
     case standardOutput = "armador.stdout"
-    /// Standard error — what a `FileHandle.standardError.write` wrote before the migration.
+    /// Standard error.
     case standardError = "armador.stderr"
 
     /// The logger label that selects this stream in ``ArmadorLog/bootstrap()``'s factory.
@@ -28,8 +26,8 @@ public enum ArmadorLogStream: String, CaseIterable, Sendable {
     /// Writes already-rendered text, newline included, to the real stream.
     ///
     /// stdout goes through `print`, i.e. C stdio, so it shares the line buffering armador's `main()`
-    /// sets up and interleaves in order with the raw `print`s that stay (JSON, TSV, a single value);
-    /// stderr goes through `FileHandle.standardError`, exactly as the lines did before.
+    /// sets up and interleaves in order with the raw `print`s (JSON, TSV, a single value); stderr goes
+    /// through `FileHandle.standardError`.
     @Sendable
     public static func write(_ stream: Self, _ text: String) {
         switch stream {

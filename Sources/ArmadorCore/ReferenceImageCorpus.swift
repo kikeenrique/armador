@@ -5,15 +5,11 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The committed snapshot references, filed by platform from the file name alone. The platform is
-//  the TRAILING slug, matched case-sensitively, because `visionOS` also occurs inside case names:
-//  `-ios.png` / `.ios.png`, `-macos.png`, `-visionos.png` (component canvases, lowercase) and
-//  `-visionOS.png` / `.visionOS.png` / `…-main.png` (window canvases). A name with none of them is
-//  an iOS device-canvas reference. Accessibility references (`AccessibilityTests/__Snapshots__`) are
-//  iOS-only by their target and are counted apart.
-//
-
-/// The reference images of every module, filed by platform.
+/// The reference images of every module, filed by platform from the file name alone.
+///
+/// The platform is the trailing slug, matched case-sensitively, because `visionOS` also occurs inside
+/// case names. A name with no slug is an iOS device-canvas reference; accessibility references are
+/// iOS-only by their target and counted apart.
 public struct ReferenceImageCorpus: Equatable, Sendable {
     /// How a reference file is filed.
     public enum Slot: CaseIterable, Sendable {

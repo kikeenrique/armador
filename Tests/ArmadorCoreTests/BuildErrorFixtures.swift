@@ -5,10 +5,8 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The real `errors[]` entry xcsift produced for a green visionOS UI-lane build with one failed test
-//  (`build/TestSummary-UITests-visionOS.md`, 2026-09-27): a test assertion listed as a build error.
-//
-
+/// A real `errors[]` entry xcsift produced for a visionOS UI-lane build that compiled and failed one
+/// test: a test assertion listed as a build error.
 enum BuildErrorFixtures {
     static let testMethod = "testDetailDocumentPassesAuditAtEveryScrollOffset"
 

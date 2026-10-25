@@ -5,14 +5,10 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  A checked-in `*.xctestplan`, read for `armador test-matrix`: which targets the plan runs, and the
-//  tags that select or skip tests inside each (`specs/testing-strategy.md` § *The lanes are five
-//  test plans on ONE scheme*). The plan's name is its file name.
-//
-
 import Foundation
 
-/// The targets and tag filters of one Xcode test plan.
+/// The targets and tag filters of one checked-in Xcode test plan, read for `armador test-matrix`
+/// (`specs/testing-strategy.md` § *The lanes are five test plans on ONE scheme*).
 public struct TestPlanFile: Equatable, Sendable {
     /// One target entry of the plan.
     public struct Entry: Equatable, Sendable {

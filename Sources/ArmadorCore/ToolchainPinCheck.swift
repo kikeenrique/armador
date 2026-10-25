@@ -5,34 +5,17 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The tripwire for an UNCOORDINATED version bump (2026-09-19). The branch pins the toolchain in one
-//  place — `mise.toml` `[env]`: `XCODE_VERSION`, `SIM_OS_VERSION` — and everything derives from it.
-//  Three things can still drift out from under that pin, and each is silent until a lane reds for a
-//  reason that looks like something else:
-//
-//  * The Xcode that ANSWERS is not the one pinned. `DEVELOPER_DIR` is derived by the locator, so this
-//    would mean a stale exported value or a bundle whose Info.plist and `xcodebuild` disagree —
-//    rare, and exactly the kind of thing worth failing on rather than discovering from drifted refs.
-//  * The pinned SIMULATOR RUNTIME is not installed for that Xcode. `SimulatorEnsure` would fail
-//    later, mid-lane, having already paid for a build.
-//  * `codemagic.yaml`'s `xcode:` key has drifted from `XCODE_VERSION`. That key is the hosted image's
-//    own selector and cannot be derived from mise, so it is a necessary DUPLICATE of the pin — and a
-//    duplicate nothing checks is a duplicate that diverges. Codemagic passes its selected version in,
-//    so this check is what makes the two agree or the lane red.
-//
-//  Run from `armador machine`, which both CI services execute FIRST in every lane and which a
-//  developer runs by hand — so the whole graph is verified before a single build starts.
-//
-//  Pure: the pins, the strings the tools actually printed, and the expected simulator headings all
-//  come in; the failures come out, in a fixed order, as sentences a CI log can be read from.
-//
-
 import Foundation
 
 /// Checks the pinned toolchain against what the host actually answers.
+///
+/// Three drifts stay silent under the `mise.toml` pin until a lane goes red for a reason that looks
+/// like something else: the Xcode that answers is not the pinned one, the pinned simulator runtime is
+/// missing for it, and `codemagic.yaml`'s `xcode:` key — a selector mise cannot derive, so a necessary
+/// duplicate of the pin — has moved apart from it. `armador machine` runs the check first in every
+/// lane (`specs/testing-strategy.md` § Pin CI Xcode).
 public enum ToolchainPinCheck {
-    /// The branch's two toolchain pins, as one value — `mise.toml` `[env]` sets them together and a
-    /// bump edits them together, so they travel together.
+    /// The branch's two toolchain pins, which a bump edits together.
     public struct Pins: Sendable, Equatable {
         /// `XCODE_VERSION`.
         public let xcodeVersion: String
@@ -60,9 +43,8 @@ public enum ToolchainPinCheck {
 
     /// The `Xcode 26.6` line `xcodebuild -version` opens with, reduced to `26.6`.
     ///
-    /// The second line is `Build version …`, which is not a version anyone pins, so only the first
-    /// `Xcode <v>` line is read. Returns `nil` when the output has no such line at all — which is
-    /// itself a drift worth reporting, not a reason to pass.
+    /// Only the first `Xcode <v>` line is read; `Build version …` is not what anyone pins. Returns
+    /// `nil` when there is no such line, which the check reports as a drift.
     public static func xcodeVersion(fromVersionOutput output: String) -> String? {
         for line in output.split(separator: "\n", omittingEmptySubsequences: true) {
             let trimmed = line.trimmingCharacters(in: .whitespaces)

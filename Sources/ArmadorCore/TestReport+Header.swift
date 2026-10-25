@@ -5,13 +5,9 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The test report's first two lines: the title — the commit and branch from the records' GitHub run,
-//  or `local` and the checkout's branch — and the overall verdict with the session's wall time and when
-//  it finished. Pure.
-//
-
 import Foundation
 
+/// The test report's title and verdict lines.
 extension TestReport {
     static func headerLines(records: [TestRunRecord], localBranch: String?) -> [String] {
         [title(records: records, localBranch: localBranch), "", verdictLine(records: records), ""]
@@ -29,7 +25,7 @@ extension TestReport {
 
     /// The overall verdict — the worst of every run's — then what makes it so, the wall time and the
     /// finish: `❌ **1 of 3 runs failed** · 1 flaky test · wall 4:12 (first start to last end) · finished
-    /// 2026-09-28 12:34 UTC`.
+    /// <yyyy-MM-dd HH:mm> UTC`.
     static func verdictLine(records: [TestRunRecord]) -> String {
         let runVerdicts = records.map(TestReportVerdict.run)
         let verdict = TestReportVerdict.combined(runVerdicts)

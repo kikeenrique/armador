@@ -5,24 +5,20 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  Reading one `--check` docbuild's combined output, as the shell task's grep/sed/sort pipelines read
-//  it. A scheme build also doc-builds the module's dependencies, so only THIS module's own
-//  diagnostics count — a dependency's warning would otherwise cascade under every dependent. DocC
-//  prints each issue twice (a "(in target …)" line and a fix-it line): the target-annotated variant
-//  is dropped and the rest deduplicated.
-//
-
 import Foundation
 
 /// The lines of a `--check` docbuild log that the verdict and its report use.
+///
+/// A scheme build also doc-builds the module's dependencies, so only the module's own diagnostics
+/// count; otherwise a dependency's warning would cascade under every dependent.
 public enum DocsCheckLog {
     /// How many `error:` lines and how many final log lines a failed build without module diagnostics
     /// reports.
     public static let reportedLineCount = 20
 
-    /// `module`'s own diagnostics: the ` error: ` / ` warning: ` lines without `(in target `, that
-    /// name a file under `Projects/<module>/`, with everything before the last `/Projects/` cut so
-    /// the path is repo-relative — deduplicated and sorted.
+    /// `module`'s own diagnostics: the ` error: ` / ` warning: ` lines that name a file under
+    /// `Projects/<module>/`, made repo-relative, deduplicated and sorted. DocC prints each issue twice,
+    /// so the `(in target …)` variant is dropped.
     public static func moduleDiagnostics(in log: String, module: String) -> [String] {
         let own = lines(of: log).filter { line in
             isDiagnostic(line) && !line.contains("(in target ") && line.contains("Projects/\(module)/")
@@ -46,7 +42,7 @@ public enum DocsCheckLog {
         line.contains(" error: ") || line.contains(" warning: ")
     }
 
-    /// `line` from its last `/Projects/` on, without the leading `/` — `sed -E "s#^.*/(Projects/)#\1#"`.
+    /// `line` from its last `/Projects/` on, without the leading `/`.
     static func repoRelative(_ line: String) -> String {
         guard let range = line.range(of: "/Projects/", options: .backwards) else {
             return line

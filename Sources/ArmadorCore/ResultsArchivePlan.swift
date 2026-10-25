@@ -5,29 +5,17 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  Where a finished `armador test` run parks its own result bundle, raw log and run summary (TC-75),
-//  on the RUNNER'S OWN DISK (TC-50). GitHub bills artifact storage as GB-hours and the account's
-//  quota was burned, so the workflow uploads are failure()-only — a green run's `.xcresult` would
-//  otherwise evaporate with the job. This archive keeps it, browsable in Finder/Xcode on the
-//  self-hosted runner.
-//
-//  It lives HERE, in the CLI, and not in workflow YAML (ADR-0022): `armador test` is the single
-//  `xcodebuild test` chokepoint and already OWNS the result naming (``TestInvocation/resultBundleURL``
-//  / ``TestInvocation/rawLogURL``), so every suite on every platform — including a task that makes
-//  several invocations — gets archiving for free and no per-job file list exists outside this type.
-//  Activation is the explicit `--archive-results` flag (mise shims forward it; the CI workflows pass
-//  it), so an invocation is self-describing about whether it archives.
-//
-//  Pure and unit-testable: activation, destination, run-directory naming and prune selection are all
-//  computed from injected inputs (env dict, label, dates, a directory listing). The filesystem work is
-//  the command layer's, and it is best-effort — see `ResultsArchive` in the armador target.
-//
-
 import Foundation
 
+/// Where a finished `armador test` run copies its result bundle, raw log and run summary on the
+/// runner's own disk, so a green run's bundle survives failure-only artifact uploads.
+///
+/// Pure: every decision is computed from injected inputs; the best-effort filesystem work is
+/// `ResultsArchive`'s in the armador target. It lives in the CLI rather than workflow YAML because
+/// `armador test` owns the result naming (ADR-0022). `specs/build-and-commands.md` § Runner-local
+/// results archive.
 public struct ResultsArchivePlan: Sendable {
-    /// One entry of the archive root's listing, as the command layer read it. Injected so prune
-    /// selection is decided by pure logic instead of by a live `FileManager` walk.
+    /// One entry of the archive root's listing, as the command layer read it.
     public struct DirectoryEntry: Sendable, Equatable {
         public let url: URL
         public let isDirectory: Bool
@@ -54,13 +42,11 @@ public struct ResultsArchivePlan: Sendable {
     public let root: URL
 
     /// One directory per CI run: `<GITHUB_RUN_NUMBER>-<GITHUB_RUN_ATTEMPT>`, else a UTC timestamp.
-    /// Labels are unique across a whole run (Unit, Unit-macOS, Snapshot, UITests, UITests-macOS…),
-    /// so the flat per-run directory needs no per-job subdirectory and every invocation of the run
-    /// coexists in it.
+    /// Labels are unique across a run, so every invocation of the run shares it with no per-job
+    /// subdirectory.
     public let runDirectory: URL
 
-    /// What this run contributes: its own result bundle, its own raw xcodebuild log and its own Markdown
-    /// run summary (TC-75) — the index beside the evidence it indexes.
+    /// This run's result bundle, raw xcodebuild log and Markdown run summary.
     public let sources: [URL]
 
     private let now: Date
@@ -69,11 +55,9 @@ public struct ResultsArchivePlan: Sendable {
         sources.map(destination(for:))
     }
 
-    /// `nil` — archiving OFF — unless the invocation asked for it (`armador test … --archive-results`,
-    /// forwarded by the mise suite shims; the CI workflows pass it explicitly). Activation is the
-    /// FLAG, nothing else — no env sniffing, no destination knob: who archives, and where, is readable
-    /// off the command line plus the flag's help text. The env dict is used only for the
-    /// `GITHUB_RUN_NUMBER`/`GITHUB_RUN_ATTEMPT` run-directory naming.
+    /// `nil` — archiving off — unless the invocation passed `--archive-results`. Only the flag
+    /// activates it, so who archives is readable off the command line; `environment` only names the
+    /// run directory.
     public init?(requested: Bool,
                  environment: [String: String],
                  label: String,
@@ -120,9 +104,8 @@ public struct ResultsArchivePlan: Sendable {
     }
 
     /// Which entries of the archive root's listing to delete: run directories whose mtime is strictly
-    /// older than the retention window. Conservative by construction — only real directories, never
-    /// symlinks (never follow one out of the root), never dot-entries, never this run's own directory,
-    /// and never anything whose parent isn't the root.
+    /// older than the retention window — never a symbolic link (it could lead out of the root), a
+    /// dot-entry, this run's own directory, or anything whose parent is not the root.
     public func pruneCandidates(entries: [DirectoryEntry]) -> [URL] {
         let cutoff = now.addingTimeInterval(-Self.retention)
         return entries.filter { entry in

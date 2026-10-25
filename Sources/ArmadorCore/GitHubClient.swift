@@ -5,12 +5,10 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The GitHub calls the PR comment's poster (``CICommentPoster``) makes, as a protocol so its tests run
-//  against a recorded fake with no network. The real one is ``GitHubCLIClient``, over the `gh` CLI.
-//  Every call throws ``CICommentError`` on failure. Async because the real one runs a child process
-//  through the async `Shell` (TC-155).
-//
-
+/// The GitHub calls ``CICommentPoster`` makes, as a protocol so its tests run against a recorded fake
+/// with no network; the real one is ``GitHubCLIClient``.
+///
+/// Every call throws ``CICommentError`` on failure.
 public protocol GitHubClient {
     /// The jobs of one attempt of a workflow run.
     func jobs(runID: String, attempt: Int) async throws -> [GitHubJob]

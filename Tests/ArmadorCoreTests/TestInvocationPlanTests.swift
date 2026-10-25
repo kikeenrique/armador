@@ -5,9 +5,9 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  A `-testPlan` run takes its tuning from the plan (owner decision, 2026-09-30): armador writes no
-//  parallel, timeout, allowance or diagnostics flag the caller did not type, and a typed option still
-//  overrides the plan. The run without a plan is `TestInvocationTests`.
+//  A `-testPlan` run takes its tuning from the plan (ADR-0028): armador writes no parallel, timeout,
+//  allowance or diagnostics flag the caller did not type, and a typed option still overrides the plan.
+//  The run without a plan is `TestInvocationTests`.
 //
 
 import ArmadorCore
@@ -213,7 +213,7 @@ struct TestInvocationPlanTests {
 
     @Test("each allowance option is typed on its own")
     func allowancesAreTypedSeparately() {
-        // Given/When: one allowance each, then both.
+        // Given/When: the default allowance alone on a simulator, the maximum alone on macOS.
         let base = typed(defaultAllowance: 240)
         let maximum = typed(simulator: false, maxAllowance: 900)
 

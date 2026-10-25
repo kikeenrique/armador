@@ -5,18 +5,13 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The filesystem half of ``TestRunSummaryDestinations`` (TC-75): replace `build/TestRun-<label>.json`
-//  (the run's record) and `build/TestSummary-<label>.md` (its rendering), then, when a step-summary file
-//  was given, APPEND the same Markdown to it — creating it when absent, never truncating it, cut to fit
-//  GitHub's per-step limit (``StepSummarySection``).
-//
-//  BEST-EFFORT BY CONTRACT, like `ResultsArchive`: the run's exit code is the only thing `armador test`
-//  promises, so nothing here throws. Every destination is attempted whatever happened to the others,
-//  and each reports one ``TestRunSummaryWriteOutcome`` for the executable to print.
-//
-
 import Foundation
 
+/// The filesystem half of ``TestRunSummaryDestinations``: replaces the record and the summary, and
+/// appends to the step summary, cut to fit GitHub's per-step limit (``StepSummarySection``).
+///
+/// Best-effort by contract: the exit code is all `armador test` promises, so nothing here throws. Every
+/// destination is attempted, and each reports a ``TestRunSummaryWriteOutcome``.
 public enum TestRunSummaryWriter {
     /// Writes the record first, so a summary on disk always has its record beside it.
     public static func write(_ record: TestRunRecord,

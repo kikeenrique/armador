@@ -20,7 +20,9 @@ struct TargetTests {
 
     @Test("gathers name, model, heading and pinned runtime")
     func resolves() throws {
+        // Given/When: the iOS target read from a complete `[env]`.
         let target = try SimulatorList.target(for: .iOS, environment: environment)
+        // Then: every field comes from its variable.
         #expect(target == SimulatorTarget(device: "iPhone 17 Pro (exampleapp-4-fourth)",
                                           deviceType: "iPhone 17 Pro",
                                           heading: "iOS",
@@ -29,6 +31,7 @@ struct TargetTests {
 
     @Test("macOS has no simulator")
     func macOS() {
+        // Given/When/Then: asking for a macOS target throws.
         #expect(throws: SimulatorTargetError.noSimulator(platform: "macos")) {
             try SimulatorList.target(for: .macOS, environment: environment)
         }
@@ -36,6 +39,7 @@ struct TargetTests {
 
     @Test("a missing or empty variable names itself in the error")
     func missingVariable() {
+        // Given/When/Then: an empty and an absent variable each throw an error naming that variable.
         #expect(throws: BuildDestinationError.missing(variable: "SIM_DEVICE_TYPE_VISIONOS")) {
             try SimulatorList.target(for: .visionOS,
                                      environment: environment.merging(["SIM_DEVICE_TYPE_VISIONOS": ""]) { _, new in new })
@@ -68,6 +72,7 @@ struct IdentifierTests {
 
     @Test("device-type name → identifier")
     func deviceType() {
+        // Given/When/Then: a listed model name resolves to its identifier.
         #expect(SimulatorList.deviceTypeIdentifier(named: "iPhone 17 Pro", inDeviceTypesOutput: deviceTypes)
             == "com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro")
     }
@@ -77,6 +82,7 @@ struct IdentifierTests {
     /// a different model would change the render the snapshot corpus is pinned to.
     @Test("names that are prefixes of other models don't cross over")
     func exactMatch() {
+        // Given/When/Then: each name resolves to its own model only, and a prefix or an unknown name to nil.
         #expect(SimulatorList.deviceTypeIdentifier(named: "Apple Vision Pro", inDeviceTypesOutput: deviceTypes)
             == "com.apple.CoreSimulator.SimDeviceType.Apple-Vision-Pro-4K")
         #expect(SimulatorList.deviceTypeIdentifier(named: "Apple Vision Pro (at 2732x2048)",
@@ -89,6 +95,7 @@ struct IdentifierTests {
     /// The runtime identifier is NOT derivable from the heading — visionOS runtimes are `xrOS-*`.
     @Test("heading + pinned version → runtime identifier")
     func runtime() {
+        // Given/When/Then: each heading and version resolves to the listed runtime's identifier.
         #expect(SimulatorList.runtimeIdentifier(heading: "iOS", osVersion: "26.5", inRuntimesOutput: runtimes)
             == "com.apple.CoreSimulator.SimRuntime.iOS-26-5")
         #expect(SimulatorList.runtimeIdentifier(heading: "visionOS", osVersion: "26.5", inRuntimesOutput: runtimes)
@@ -99,6 +106,7 @@ struct IdentifierTests {
 
     @Test("an uninstalled runtime is nil, not a near miss")
     func absentRuntime() {
+        // Given/When/Then: an unlisted version and a partial one both resolve to nil.
         #expect(SimulatorList.runtimeIdentifier(heading: "iOS", osVersion: "27.0", inRuntimesOutput: runtimes) == nil)
         #expect(SimulatorList.runtimeIdentifier(heading: "iOS", osVersion: "26", inRuntimesOutput: runtimes) == nil)
     }
@@ -120,33 +128,40 @@ struct SimulatorListTests {
 
     @Test("resolves the device on the PINNED runtime, not a newer same-named one")
     func pinnedRuntime() {
+        // Given/When: the device resolved on the pinned visionOS runtime, with a newer one also listed.
         let udid = SimulatorList.udid(ofDevice: "Apple Vision Pro",
                                       heading: "visionOS",
                                       osVersion: "26.5",
                                       inListOutput: listOutput)
+        // Then: the pinned runtime's device.
         #expect(udid == "AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE")
     }
 
     @Test("a device absent from the pinned runtime returns nil")
     func absentDevice() {
+        // Given/When: the device resolved on a runtime the list does not carry.
         let udid = SimulatorList.udid(ofDevice: "Apple Vision Pro",
                                       heading: "visionOS",
                                       osVersion: "25.0",
                                       inListOutput: listOutput)
+        // Then: nothing is found.
         #expect(udid == nil)
     }
 
     @Test("device-name matching does not cross sections")
     func sectionScoping() {
+        // Given/When: an iOS device resolved in a list that also carries visionOS sections.
         let udid = SimulatorList.udid(ofDevice: "iPhone 17 Pro",
                                       heading: "iOS",
                                       osVersion: "26.5",
                                       inListOutput: listOutput)
+        // Then: the iOS section's device.
         #expect(udid == "11111111-2222-3333-4444-555555555555")
     }
 
     @Test("platform env-var and heading mapping; macOS has neither")
     func mappings() {
+        // Given/When/Then: each simulator platform maps to its variables and heading, macOS to none.
         #expect(SimulatorList.deviceEnvironmentVariable(for: .iOS) == "SIM_DEVICE_IOS")
         #expect(SimulatorList.deviceEnvironmentVariable(for: .visionOS) == "SIM_DEVICE_VISIONOS")
         #expect(SimulatorList.deviceEnvironmentVariable(for: .macOS) == nil)
@@ -161,6 +176,7 @@ struct SimulatorListTests {
     /// parentheses, which must not confuse the UDID scan.
     @Test("a worktree-suffixed device name resolves like any other")
     func worktreeSuffixedName() {
+        // Given: an unsuffixed device and two worktree-suffixed ones of the same model.
         let output = """
         == Devices ==
         -- iOS 26.5 --
@@ -168,6 +184,7 @@ struct SimulatorListTests {
             iPhone 17 Pro (exampleapp-1-first) (22222222-3333-4444-5555-666666666666) (Shutdown)
             iPhone 17 Pro (exampleapp-2-second) (33333333-4444-5555-6666-777777777777) (Booted)
         """
+        // When/Then: a suffixed name resolves to its own device.
         #expect(SimulatorList.udid(ofDevice: "iPhone 17 Pro (exampleapp-2-second)",
                                    heading: "iOS",
                                    osVersion: "26.5",
@@ -179,7 +196,7 @@ struct SimulatorListTests {
                                    inListOutput: output) == "11111111-2222-3333-4444-555555555555")
     }
 
-    /// TC-80: the old `contains("<name> (")` match returned whichever clone was listed first.
+    /// A prefix match such as `contains("<name> (")` would return whichever clone is listed first.
     @Test("udid(ofDevice:) is anchored to the exact name, not a clone listed before it")
     func clonesDoNotMatch() {
         // Given: Xcode's parallel-test clone and CoreSimulator's `(clone)` precede the real device.

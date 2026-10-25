@@ -5,12 +5,8 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `Shell.pipe`, on swift-subprocess (TC-155). swift-subprocess has no pipeline API, so the link
-//  between the two children is a pipe wired by hand, and each child runs in a task of its own. It
-//  replaced a synchronous `pipe` built on Foundation's `Process`, keeping its parameters and its
-//  `CommandError` contract. With a `lineFilter` the producer's output is read by this process instead and
-//  only the admitted lines are written on to the consumer (`ShellLineForwarding`) — how `armador build`
-//  keeps Tuist's post-build lines out of xcsift (`XcodebuildOutputBoundary`).
+//  swift-subprocess has no pipeline API, so the link between the two children is a pipe wired by hand
+//  and each child runs in a task of its own.
 //
 
 import Foundation
@@ -24,16 +20,15 @@ import Subprocess
 extension Shell {
     /// Run `first 2>&1 | second` with pipefail semantics: `first`'s combined stdout+stderr feeds
     /// `second`'s stdin; `second`'s combined output streams to this process's stderr and is returned.
-    /// Throws `CommandError` for whichever process exits non-zero, `first` checked first. This is the
-    /// `tuist xcodebuild … | xcsift` contract the build/test tasks rely on (ADR-0022).
+    /// Throws `CommandError` for whichever process exits non-zero, `first` checked first.
     ///
     /// - Both `first` and `second` inherit this process's environment unchanged.
     /// - `echo` logs `→ <first> … | <second> …` through `ArmadorLog.diagnostics` first.
     /// - A program that cannot be launched counts as exiting 127 (not found) or 126 (not runnable), as
-    ///   under `/usr/bin/env`; the launch error's text goes to this process's stderr.
+    ///   `env` reports them; the launch error's text goes to this process's stderr.
     /// - A `lineFilter` puts this process between the two: it reads `first`'s output, and `second` reads
-    ///   only the lines the filter admits, unchanged and in order (``ShellLineForwarding``). A line it
-    ///   refuses is printed nowhere. Without one, the two children share a plain OS pipe, as before.
+    ///   only the lines the filter admits, in order (``ShellLineForwarding``). A line it refuses is
+    ///   printed nowhere. Without one, the two children share a plain OS pipe.
     @discardableResult
     public static func pipe(_ first: String,
                             _ firstArguments: [String],

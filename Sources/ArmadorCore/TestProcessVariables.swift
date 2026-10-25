@@ -5,26 +5,15 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The `TEST_RUNNER_`-prefixed variables `armador test` exports for the xcodebuild it spawns, derived
-//  from its OWN FLAGS and from nothing else (2026-09-10, replacing `ReplayForwarding`).
-//
-//  `ReplayForwarding` did the opposite: it read a developer's ambient `REPLAY_RECORD_MODE` /
-//  `REPLAY_PLAYBACK_MODE` and re-exported them prefixed, so "am I recording?" was a property of whatever
-//  the shell happened to carry — and a stray `REPLAY_RECORD_MODE=rewrite` would have rewritten every
-//  fixture a run touched. It is deleted; the flags below are the only inputs.
-//
-//  TWO variables are set here, and each for the same stated reason: **the library's re-record switch has
-//  no programmatic equivalent a run can set from outside the test process** (see ``SnapshotRecordMode``
-//  and ``ReplayRecordMode``). Both are set from inside armador, behind a flag, so a person never types
-//  either variable — and translating one flag into one library's own switch names no test suite, which
-//  is what would make this wrapper carry project knowledge.
-//
-//  Pure and unit-testable. The names are also CLEARED when their flag is absent, so an ambient value
-//  cannot decide whether a run writes into the repository (2026-09-10, review finding 9.1).
-//
-
 import Foundation
 
+/// The `TEST_RUNNER_`-prefixed variables `armador test` exports for the xcodebuild it spawns, derived
+/// from its own flags and nothing else.
+///
+/// Neither library's re-record switch can be set from outside the test process except through an
+/// environment variable (``SnapshotRecordMode``, ``ReplayRecordMode``), so armador sets them behind a
+/// flag and clears them when the flag is absent: an ambient value never decides whether a run writes
+/// into the repository (`specs/build-and-commands.md` § Recording flags; the decision is ADR-0059).
 public enum TestProcessVariables {
     /// The `TEST_RUNNER_` prefix xcodebuild requires to carry a variable past itself and into a
     /// simulator test process.
@@ -41,9 +30,8 @@ public enum TestProcessVariables {
     /// the test process, and the spelling an ambient shell or a CI `environment:` block is most likely
     /// to carry.
     ///
-    /// Derived by dropping the prefix rather than written out as a literal, so `RetiredEnvironmentKnobTests`
-    /// keeps pinning that no armador source carries the unprefixed name — the retirement was about
-    /// never READING an ambient value, and clearing one is the opposite of reading it.
+    /// Derived rather than written as a literal, so `RetiredEnvironmentKnobTests` can keep asserting
+    /// that no armador source names the unprefixed variable: armador clears it, never reads it.
     static func libraryVariable(for testRunnerVariable: String) -> String {
         String(testRunnerVariable.dropFirst(testRunnerPrefix.count))
     }
@@ -72,13 +60,10 @@ public enum TestProcessVariables {
     /// The set-or-clear plan for this invocation: a value for every one of ``managedVariables``, `nil`
     /// meaning "remove it from the environment".
     ///
-    /// This is what makes "derived from this invocation's flags and nothing else" true (review finding
-    /// 9.1). Setting only what a flag asked for left the two names inheritable: an exported
-    /// `TEST_RUNNER_REPLAY_RECORD_MODE=rewrite` rewrote every archive a run reached while the banner
-    /// said `recording: off`, and `armador snapshot-record` ran its verify pass in the SAME process as
-    /// its record pass, so the verify pass inherited the record mode. Both names — and the unprefixed
-    /// spellings a library reads directly, which reach a native macOS test process — are therefore
-    /// cleared whenever the flag is absent.
+    /// Setting only what a flag asked for would leave the names inheritable — from the shell, or from
+    /// `snapshot-record`'s record pass into its verify pass in the same process. So both names, and the
+    /// unprefixed spellings a native macOS test process reads directly, are cleared when the flag is
+    /// absent.
     public static func environmentPlan(snapshotRecordMode: SnapshotRecordMode?,
                                        replayRecordMode: ReplayRecordMode?) -> [String: String?] {
         let requested = variables(snapshotRecordMode: snapshotRecordMode,
@@ -95,8 +80,8 @@ public enum TestProcessVariables {
     /// Applies a plan to THIS process's environment, which xcodebuild then inherits whole: `setenv`
     /// for a value, `unsetenv` for `nil`.
     ///
-    /// Lives here rather than in the command so the clearing half is unit-testable — the regression it
-    /// fixes (an inherited record mode) is invisible to any test of ``variables(snapshotRecordMode:replayRecordMode:)``.
+    /// It lives here rather than in the command so the clearing half is unit-testable; an inherited
+    /// record mode is invisible to a test of ``variables(snapshotRecordMode:replayRecordMode:)``.
     public static func apply(_ plan: [String: String?]) {
         for (key, value) in plan {
             if let value {
@@ -110,12 +95,9 @@ public enum TestProcessVariables {
     /// The pre-run `▶ recording:` line — which re-record mode, if any, this run asked the test process
     /// for.
     ///
-    /// Printed for the same reason as the worker cap and the allowances beside it: a run that may
-    /// WRITE into the repository has to say so before it does, and a run that only verifies has to say
-    /// that too, so a reader never has to infer it from a diff afterwards. The no-flag wording states
-    /// the libraries' actual unset defaults — swift-snapshot-testing records a MISSING reference rather
-    /// than failing (`AssertSnapshot.swift`'s fallback is `.missing`), which is why the verify lanes
-    /// pass `--record-snapshots never` explicitly instead of relying on the default.
+    /// A run that may write into the repository says so before it does, and one that only verifies says
+    /// that too. The no-flag wording states the libraries' real defaults: swift-snapshot-testing
+    /// records a missing reference rather than failing, which is why the verify lanes pass `never`.
     public static func summary(snapshotRecordMode: SnapshotRecordMode?,
                                replayRecordMode: ReplayRecordMode?) -> String {
         var parts: [String] = []

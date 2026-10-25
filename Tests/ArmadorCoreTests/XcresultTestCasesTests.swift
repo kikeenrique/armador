@@ -18,7 +18,7 @@ struct XcresultTestCasesTests {
 
     @Test("A UI lane's expected failure is one attempt and not flaky")
     func expectedFailureIsOneAttempt() throws {
-        // Given: the 3D UI pass's tree, where TC-87's cascade test recorded only an expected failure.
+        // Given: the 3D UI pass's tree, where the cascade test recorded only an expected failure.
         let json = XcresultFixtures.uiLaneExpectedFailure
 
         // When: the test cases are read.
@@ -37,8 +37,8 @@ struct XcresultTestCasesTests {
 
     @Test("Iterations: all expected failures is not flaky; one failed repetition among passes is")
     func iterationsClassified() throws {
-        // Given: the TC-89 bundle run with -test-iterations 10.
-        let cases = try read(XcresultFixtures.tc89Iterations)
+        // Given: the two 3D UI tests' bundle run with -test-iterations 10.
+        let cases = try read(XcresultFixtures.uiLaneIterations)
 
         // When: the two tests are looked up.
         let cascade = try #require(cases.first { $0.name == "testCascadeSelectionShowsDetail()" })
@@ -68,7 +68,7 @@ struct XcresultTestCasesTests {
         // Given: the cascade test case from the UI lane.
         let cascade = try #require(try read(XcresultFixtures.uiLaneExpectedFailure).first)
 
-        // When / Then: the name xcsift prints, and every key a flaky entry may use.
+        // When/Then: the name xcsift prints, and every key a flaky entry may use.
         #expect(cascade.displayName == XcresultFixtures.cascadeXcsiftName)
         #expect(cascade.matchKeys.isSuperset(of: [
             "FeatureSample3DUITests testCascadeSelectionShowsDetail",
@@ -77,7 +77,7 @@ struct XcresultTestCasesTests {
         ]))
     }
 
-    @Test("TC-106: failure messages with locations, expected-failure reasons and durations are read at any depth")
+    @Test("Failure messages with locations, expected-failure reasons and durations are read at any depth")
     func issuesAndDurationsRead() throws {
         // Given: the scratch package's real red bundle.
         let cases = try read(XcresultResultFixtures.redProbeLane)
@@ -105,7 +105,7 @@ struct XcresultTestCasesTests {
         #expect(disabled.duration == nil)
     }
 
-    @Test("TC-106: the counts by final result equal the bundle summary's top-level counts")
+    @Test("The counts by final result equal the bundle summary's top-level counts")
     func countsMatchSummary() throws {
         // Given: the red probe (summary 2 / 4 / 2 / 2 of 10) and the 3D UI pass (summary 11 / 0 / 0 / 1 of 12).
         let probe = try #require(XcresultTestCases(testsJSON: Data(XcresultResultFixtures.redProbeLane.utf8)))
@@ -149,7 +149,7 @@ struct XcresultTestCasesTests {
         ""
     ])
     func unreadableIsNil(json: String) {
-        // Given / When: a document of another shape, or no JSON.
+        // Given/When: a document of another shape, or no JSON.
         let cases = XcresultTestCases(testsJSON: Data(json.utf8))
 
         // Then: nothing is invented.
@@ -158,7 +158,7 @@ struct XcresultTestCasesTests {
 
     @Test("The xcrun arguments print the bundle's test tree as compact JSON")
     func xcrunArguments() {
-        // Given / When / Then: `xcresulttool get test-results tests --compact` on the given bundle.
+        // Given/When/Then: `xcresulttool get test-results tests --compact` on the given bundle.
         let bundle = URL(fileURLWithPath: "/repo/build/TestResults-UITests.xcresult")
         #expect(XcresultTestCases.xcrunArguments(bundle: bundle) == [
             "xcresulttool", "get", "test-results", "tests", "--compact", "--path", "/repo/build/TestResults-UITests.xcresult"

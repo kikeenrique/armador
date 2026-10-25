@@ -5,29 +5,20 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `armador sim-grant-microphone [--apply]` — pre-allow the microphone for the simulator's
-//  `SimulatorTrampoline` in the current user's privacy database (`TCC.db`), the way GitHub's macOS runner
-//  image does, so booting a visionOS simulator raises no prompt and backboardd does not abort in a loop
-//  (gotchas § the visionOS simulator's backboardd aborts in a loop …). Dry run by default: it reads the
-//  current state and prints what it would run. `--apply` writes and reads the rows back.
-//  A database macOS will not let this process open fails the run with the reason — never a silent success.
-//
-//  Two layouts. Up to macOS 26 the database is at the legacy `~/Library/…` path and is written with a
-//  plain `sqlite3` (this file). On macOS 27 that path does not exist: the database lives in a `tccd`-owned
-//  protected system container. As a CI fix the owner authorized for TC-123 (Codemagic's image leaves the
-//  prompt undecided), the command then follows it there through password-free sudo, the way GitHub's
-//  macOS 27 image script does, writes the microphone row, reads it back and restarts `tccd` —
-//  `SimGrantMicrophoneCommand+ProtectedDatabase.swift`. That route writes TCC's undocumented on-disk
-//  layout; Apple's supported remedy is answering the prompt once in the VM image before it is snapshotted.
-//  macOS only; the OS calls sit behind `#if os(macOS)` so the package still compiles on Linux.
-//
-
 import ArgumentParser
 import ArmadorCore
 import Foundation
 import Logging
 import ReleaseCore
 
+/// `armador sim-grant-microphone` — pre-allows the microphone for the simulator's `SimulatorTrampoline`
+/// in the user's privacy database, as GitHub's macOS runner image does, so a visionOS simulator raises
+/// no prompt and its backboardd does not abort in a loop.
+///
+/// Dry run unless `--apply`; a database macOS refuses to open fails the run with the reason, never a
+/// silent success. This file writes the legacy per-user database with `sqlite3`; where it is missing
+/// (macOS 27), `+ProtectedDatabase` takes over. The OS calls sit behind `#if os(macOS)` so the package
+/// compiles on Linux (specs/build-and-commands.md § Run, screenshot, inspect; ADR-0061).
 struct SimGrantMicrophoneCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "sim-grant-microphone",
@@ -90,8 +81,8 @@ struct SimGrantMicrophoneCommand: AsyncParsableCommand {
     }
 
     #if os(macOS)
-        /// Check the legacy path with `access(2)` and keep its `errno`: `FileManager.fileExists` answers
-        /// `false` for a protected file too, which would hide the difference this check exists for.
+        /// The legacy path's status by `access(2)`'s `errno`: `FileManager.fileExists` answers `false` for
+        /// a protected file too, hiding the difference this check exists for.
         private func databaseStatus(databasePath: String) -> MicrophoneGrantDatabaseStatus {
             let result = access(databasePath, F_OK)
             return MicrophoneGrantDatabaseStatus(accessErrno: result == 0 ? 0 : errno)

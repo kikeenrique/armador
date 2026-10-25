@@ -5,13 +5,13 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  TC-160: the xcsift half of TC-157's asset-catalog net, run for real. A recorded actool warning line —
-//  the `…/Assets.xcassets:./X.imageset/[universal][]…: warning: …` shape TC-157 quotes, at a placeholder
-//  path — followed by xcodebuild's `** BUILD SUCCEEDED **` marker is fed to the xcsift on PATH exactly
-//  the way the build pipe feeds it: `BuildInvocation.xcsiftArguments`, through `XcodebuildOutputBoundary`.
-//  A change in xcsift's `-W` match, in its reading of actool's path shape, or in armador's flags turns
-//  these red. What they cannot see: actool's own output changing shape, or Tuist's `--verbose` output —
-//  that needs a real build of a fixture catalog (TC-160's second option).
+//  The xcsift half of the asset-catalog warning net, run for real (gotchas § *An asset-catalog (actool)
+//  warning does not fail a build whose output is xcbeautify-formatted*). A recorded actool warning line
+//  at a placeholder path, followed by xcodebuild's `** BUILD SUCCEEDED **` marker, is fed to the xcsift
+//  on PATH exactly the way the build pipe feeds it: `BuildInvocation.xcsiftArguments`, through
+//  `XcodebuildOutputBoundary`. A change in xcsift's `-W` match, in its reading of actool's path shape, or
+//  in armador's flags turns these red. What they cannot see: actool's own output changing shape, or
+//  Tuist's `--verbose` output — that needs a real build of a fixture catalog.
 //
 //  xcsift is found the way `Shell.run` finds it: by name on `PATH`. `mise run test-armador` puts the
 //  pinned binary there (`mise.toml` `[tools]`), and the first test checks the one found IS that pin. Run
@@ -31,11 +31,11 @@ private let xcsiftOnPath: String? = (ProcessInfo.processInfo.environment["PATH"]
     .map { "\($0)/xcsift" }
     .first { FileManager.default.isExecutableFile(atPath: $0) }
 
-@Suite("xcsift reads an actool warning as a build failure under armador's flags (TC-160)",
+@Suite("xcsift reads an actool warning as a build failure under armador's flags",
        .enabled(if: xcsiftOnPath != nil,
                 "xcsift is not on PATH — run `mise run test-armador`, which puts the pinned xcsift there"))
 struct XcsiftActoolWarningTests {
-    /// A recorded actool warning (TC-157's probe, at a placeholder path), then xcodebuild's success
+    /// A recorded actool warning (a missing image set's PNG, at a placeholder path), then xcodebuild's success
     /// marker — without the marker xcsift reports the run "incomplete" and exits 1 with or without `-W`,
     /// which would make the flag's effect unobservable.
     private static let recordedOutput = """
@@ -97,11 +97,11 @@ struct XcsiftActoolWarningTests {
 
     @Test("armador's build flags turn the actool warning into an error and a non-zero exit")
     func buildFlagsFailOnActoolWarning() async throws {
-        // Given / When: the recorded actool output read with the flags every build/run/shot passes.
+        // Given/When: the recorded actool output read with the flags every build/run/shot passes.
         let result = try await Self.runXcsift(BuildInvocation.xcsiftArguments)
 
         // Then: xcsift fails the run and reports the actool line as its one error.
-        #expect(result.exitCode != 0, "an asset-catalog warning must fail the build (TC-157)")
+        #expect(result.exitCode != 0, "an asset-catalog warning must fail the build")
         #expect(result.output.contains("errors: 1"), "the warning is promoted to an error: \(result.output)")
         #expect(result.output.contains("for the image set \\\"ProbeImage\\\" does not exist"),
                 "the error is the actool line: \(result.output)")

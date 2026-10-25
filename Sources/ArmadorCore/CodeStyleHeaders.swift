@@ -5,16 +5,10 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `armador code-style-headers --check|--fix [paths…]` and `code-style-fix`'s first step: every Swift
-//  file under the paths (default: the surface `code-style-check` verifies) gets the module-aware header
-//  ``CodeStyleHeaderFormatter`` writes. `--check` lists the files that differ and exits 1; `--fix`
-//  rewrites them. Hidden entries and anything under a `.build`, `Derived` or `tmp` directory are left
-//  out (`CodeStyleHeaders+Files.swift`).
-//
-
 import Foundation
 
-/// Runs the header check or fix over a set of paths.
+/// Runs the header check or fix over a set of paths — `armador code-style-headers` and
+/// `code-style-fix`'s first step. See `specs/build-and-commands.md` § Style, docs, housekeeping.
 public enum CodeStyleHeaders {
     /// The paths read when none is given — the same list `code-style-check` and `code-style-fix` use.
     public static var defaultPaths: [String] {

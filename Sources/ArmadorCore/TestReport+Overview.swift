@@ -5,9 +5,6 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The test report's overview table, one row per run. Pure.
-//
-
 import Foundation
 
 extension TestReport {

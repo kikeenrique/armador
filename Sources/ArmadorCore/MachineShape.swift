@@ -5,21 +5,13 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The host's shape as FACTS — model, chip, cores, RAM, macOS, the `--max-workers` override and
-//  the worker cap a simulator lane would resolve to. It started life as one line inside `armador
-//  test` (TC-69), which is the wrong home: a hosted VM label like `mac_mini_m2` hides two different
-//  machines, and that is worth asking about on its own, not only while a suite runs. `armador
-//  machine` prints this; `armador test` keeps printing the one-line worker rendering so the shape and
-//  each lane's durations correlate in the SAME log — one code path, two call sites, never two
-//  renderings of the same facts.
-//
-//  Pure and `Codable`: the memberwise initializer takes every input, so rendering is unit-testable
-//  without a host, and `current(environment:workerCap:)` is the only part that reads this machine.
-//
-
 import Foundation
 
 /// The host machine's shape: identity, capacity, toolchain, and the worker cap those imply.
+///
+/// A hosted VM label can hide two different machines, so `armador machine` prints the shape on its
+/// own and `armador test` prints its one-line worker rendering in every lane's log. Only
+/// ``current(environment:workerCap:maxWorkers:)`` reads this machine.
 ///
 /// > Note: `workerCap` carries the worker-cap answer *and* its inputs (``WorkerCap/Resolution``), and
 /// > is the single rendering of that line — ``workerSummary`` forwards to it so `armador test` and
@@ -37,13 +29,12 @@ public struct MachineShape: Sendable, Codable, Equatable {
     public let physicalMemoryGB: Int
     /// Host OS version as `major.minor.patch`, e.g. `26.0.1`.
     public let operatingSystemVersion: String
-    /// `DEVELOPER_DIR` when the environment sets it, else `nil`. Under `mise run` it is always set:
-    /// `mise.toml` `[env]` derives it from the branch's `XCODE_VERSION` pin.
+    /// `DEVELOPER_DIR` when the environment sets it, else `nil`. Under `mise run` it comes from
+    /// `.env.local`, which `armador xcode-pin` writes from the `XCODE_VERSION` pin.
     ///
-    /// > Important: the SHAPE stays a pure in-process read — nothing here shells out, so an absent
-    /// > variable is reported as "not set" rather than resolved. Whether the pin and the toolchain
-    /// > that answers AGREE is a separate question, asked by `armador machine`'s pin check
-    /// > (``ToolchainPinCheck``) right after this report is printed.
+    /// > Important: The shape is an in-process read that never shells out, so an absent variable is
+    /// > reported as "not set" rather than resolved. Whether the pin and the toolchain agree is
+    /// > ``ToolchainPinCheck``'s question.
     public let developerDirectory: String?
     /// The worker cap for a simulator lane, together with the inputs it was computed from.
     public let workerCap: WorkerCap.Resolution
@@ -72,7 +63,7 @@ public struct MachineShape: Sendable, Codable, Equatable {
             .joined(separator: "\n")
     }
 
-    /// Every fact injected — the initializer tests use to render a machine this process is not on.
+    /// Every fact injected, so a test can render a machine this process is not on.
     public init(model: String,
                 chip: String,
                 totalCores: Int,
@@ -93,8 +84,8 @@ public struct MachineShape: Sendable, Codable, Equatable {
 
     /// Read this host. `workerCap` defaults to the cap a parallel simulator lane would resolve to;
     /// `armador test` passes its own resolution instead (a native macOS or `--no-parallel` run has
-    /// none), so both commands render the same object. `maxWorkers` is the `--max-workers` value the
-    /// caller carries — **never** an environment read: `TEST_MAX_WORKERS` was retired on 2026-09-10.
+    /// none), so both commands render the same object. `maxWorkers` is the caller's `--max-workers`
+    /// value; no environment variable sets it.
     public static func current(environment: [String: String] = ProcessInfo.processInfo.environment,
                                workerCap: WorkerCap.Resolution? = nil,
                                maxWorkers: Int? = nil) -> MachineShape {
@@ -116,14 +107,12 @@ public struct MachineShape: Sendable, Codable, Equatable {
         )
     }
 
-    /// The JSON report: the stable `Codable` shape, sorted keys, ready for a CI log or a later
-    /// correlation script. No trailing newline.
+    /// The JSON report: the stable `Codable` shape with sorted keys. No trailing newline.
     public func jsonReport() throws -> String {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         let data = try encoder.encode(self)
-        // JSONEncoder emits UTF-8 by construction, so the decode cannot fail; `{}` is an unreachable
-        // fallback kept only so the report has no optional to unwrap at the call site.
+        // JSONEncoder emits UTF-8, so the `{}` fallback is unreachable.
         return String(bytes: data, encoding: .utf8) ?? "{}"
     }
 }

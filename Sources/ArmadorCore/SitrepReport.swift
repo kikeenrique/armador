@@ -5,23 +5,14 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The half of `armador measures` that comes from someone else's tool: `sitrep --format json`
-//  (Homebrew `kikeenrique/tap/sitrep`). sitrep knows what a Swift *type* is — structs, classes, enums,
-//  protocols, extensions, and which types inherit `SwiftUI.View` — which no amount of `git ls-files`
-//  can tell us. It does not know what a *target* is, which is why the production/tests/tooling split
-//  is computed natively from git instead (``SwiftFileCategory``).
-//
-//  EVERY counted field is an Optional, so the synthesized decoder reaches for it with
-//  `decodeIfPresent` and a missing key never throws. sitrep is an external tool on a moving version:
-//  a key that disappears in a future release must degrade one cell of the report to `?`, not throw
-//  away the whole measurement. The same optionality carries the "sitrep is not installed" case, where
-//  the report is built from `nil` and every sitrep-sourced cell renders `?`. Only `inheritances`
-//  needs a hand-written decoder, to land on an empty array rather than an optional collection.
-//
-
 import Foundation
 
-/// One `sitrep --format json` document, decoded defensively.
+/// One `sitrep --format json` document, decoded defensively — the type counts of `armador measures`.
+///
+/// sitrep knows Swift types but not targets, so the production / tests / tooling split comes from git
+/// instead (``SwiftFileCategory``). Every counted field is optional, so a key a sitrep release drops
+/// degrades one cell to `?` rather than the whole measurement, and a missing sitrep renders every
+/// sitrep cell `?`.
 public struct SitrepReport: Decodable, Sendable, Equatable {
     /// A `{name, value}` pair — sitrep's shape for `longestFile`, `longestType`, and each
     /// `inheritances` entry.
@@ -85,8 +76,7 @@ public struct SitrepReport: Decodable, Sendable, Equatable {
     public let scanStats: ScanStats?
     public let objects: Objects?
     /// Every superclass/protocol sitrep counted conformances for, `SwiftUI.View` among them. Empty
-    /// when the key was absent — an absent list and an empty one mean the same thing to every reader
-    /// of this type, which is why it is not an optional collection.
+    /// when the key was absent, which means the same as an empty list to every reader.
     public let inheritances: [NamedValue]
 
     /// How many types conform to `SwiftUI.View` — the one inheritance the report surfaces as a cell.

@@ -5,14 +5,10 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The three questions ``ScratchCleanPlan`` asks of the disk, as closures, so the plan — every guard
-//  of `clean-scratch` — is tested against a described tree without touching one, and against a real
-//  fixture directory through ``live``.
-//
-
 import Foundation
 
-/// What `clean-scratch` reads from the file system to plan a run.
+/// What `clean-scratch` reads from the file system to plan a run — closures, so every guard of
+/// ``ScratchCleanPlan`` is tested against a described tree, and against a real fixture through ``live``.
 public struct ScratchFileSystem: Sendable {
     /// The real file system, through `FileManager`.
     public static let live = ScratchFileSystem(

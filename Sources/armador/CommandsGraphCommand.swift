@@ -5,28 +5,15 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `armador commands-graph [--check]` — draw how the mise tasks, armador's subcommands, the
-//  repository scripts and the external tools depend on each other, one diagram per section of
-//  `documentation/reference/commands.md`, as Mermaid sources plus the SVGs `mmdr` renders from them
-//  (Xcode's Markdown preview shows an embedded SVG; it does not render a mermaid fence). The graph is
-//  derived (ArmadorCore `CommandsGraph`); this command is the I/O around it.
-//
-//  `--check` writes nothing: it fails when a committed `.mmd` differs from a fresh scan, when a
-//  committed `.svg` differs from what mmdr renders from its `.mmd` (mmdr's output is byte-identical
-//  run to run, so the comparison is exact), or when a diagram file is left that no group draws.
-//  `mise run code-style-check` runs it, so a task added without regenerating the graph goes red.
-//
-//  Both runs also verify the page (ArmadorCore `CommandsDocumentImages`): each section with a
-//  diagram opens with exactly its own image line, and no section links another's diagram or one no
-//  group draws. The page is hand-maintained, so the command names the section and never edits it.
-//
-
 import ArgumentParser
 import ArmadorCore
 import Foundation
 import Logging
 import ReleaseCore
 
+/// `armador commands-graph` — the I/O around ArmadorCore's `CommandsGraph`: one Mermaid source and its
+/// mmdr SVG per section of `commands.md`, and a check of the page's image lines, which it never edits
+/// (specs/build-and-commands.md § Style, docs, housekeeping).
 struct CommandsGraphCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "commands-graph",

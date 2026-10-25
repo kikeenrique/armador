@@ -5,24 +5,16 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  Resolves a platform's canonical build/test `-destination`.
-//
-//  SIMULATORS are addressed BY UDID — `platform=iOS Simulator,id=<udid>` — never by device name
-//  (TC-70). `simctl create` happily creates a SECOND device with an existing name, and a name-based
-//  destination then dies with *"multiple devices matched the request"* before a single test runs; the
-//  UDID `SimulatorEnsure` already resolved (or just created) cannot be ambiguous. WHICH device that
-//  UDID belongs to still comes from the mise.toml `[env]` single source of truth (SIM_DEVICE_* +
-//  SIM_DEVICE_TYPE_* + SIM_OS_VERSION), so a device/runtime bump still ripples from one line there;
-//  only the wire format changed. No `OS=` is needed (or wanted) alongside `id=`.
-//
-//  macOS has no simulator, so it keeps reading its destination from `[env]` (DEST_MACOS). Distinct
-//  from `Platform.archiveDestination` (generic device destinations for archiving) — builds target the
-//  canonical simulator / host Mac.
-//
-
 import Foundation
 import ReleaseCore
 
+/// Resolves a platform's canonical build and test `-destination` — the simulator or the host Mac,
+/// unlike `Platform.archiveDestination`'s generic device destinations.
+///
+/// A simulator is addressed by UDID, never by name: `simctl create` accepts a duplicate name, and a
+/// name-based destination then fails with "multiple devices matched" before any test runs. Which
+/// device the UDID names still derives from `mise.toml` `[env]`. See `specs/build-and-commands.md`
+/// § Hard rules.
 public enum BuildDestination {
     /// The mise `[env]` variable holding a platform's build destination, or nil for a platform whose
     /// destination is composed from the resolved simulator UDID instead (iOS / visionOS).

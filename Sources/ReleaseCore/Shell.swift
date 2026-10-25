@@ -9,7 +9,7 @@
 //  are passed as an array (no shell-string interpolation), so the "no inline xcodebuild, one source of
 //  truth" rule holds while the orchestration stays Swift, not string munging (ADR-0020 facet e).
 //
-//  Every child runs through swiftlang's swift-subprocess (TC-155), and the API is async:
+//  Every child runs through swiftlang's swift-subprocess, and the API is async:
 //  `Shell+Run.swift` runs one command, `Shell+Pipe.swift` runs `first 2>&1 | second`, and
 //  `Shell+Subprocess.swift` translates between this contract and swift-subprocess. The behaviour is
 //  specified in documentation/specs/build-and-commands.md § armador's `Shell`.

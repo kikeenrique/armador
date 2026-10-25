@@ -5,27 +5,23 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The ONE way armador boots a simulator and waits for it (TC-114) — `sim-prep`, `run` and `shot` all
-//  come through here, so none of them can wait on a device forever again. `simctl boot`, then
-//  `simctl bootstatus`, both under one deadline (``SimulatorBootPlan/bootWaitLimit``). A failed boot
-//  is fatal unless the device turns out to be booted already; a wait that hits the deadline is fatal
-//  too. Either way the error names the UDID and the state `simctl list devices` reports, where the old
-//  `try? simctl boot` + unbounded `bootstatus` printed simctl's one EINVAL line and then nothing for
-//  29 minutes. The pure decisions live in `SimulatorBootPlan` (ArmadorCore) and are unit-tested there.
-//
-
 import ArmadorCore
 import Foundation
 import Logging
 import ReleaseCore
 
+/// The one way armador boots a simulator and waits for it: `simctl boot`, then `simctl bootstatus`,
+/// under one deadline, so no caller can wait on a device forever.
+///
+/// A failure names the UDID and the state `simctl list devices` reports. The decisions are
+/// `SimulatorBootPlan`'s (ArmadorCore); specs/build-and-commands.md § Simulator boot and preparation.
 enum SimulatorBoot {
     /// Boot `udid` (tolerating only "already booted") and block until it has finished booting, all
     /// inside ``SimulatorBootPlan/bootWaitLimit``. Throws ``SimulatorBootError`` otherwise.
     ///
     /// - Returns: ``SimulatorBootOutcome/booted`` when this call started the device,
-    ///   ``SimulatorBootOutcome/alreadyBooted`` when it was booted already (`armador test` names which in
-    ///   its `▶ device:` line); never ``SimulatorBootOutcome/failed``, which throws instead.
+    ///   ``SimulatorBootOutcome/alreadyBooted`` when it was booted already; never
+    ///   ``SimulatorBootOutcome/failed``, which throws instead.
     @discardableResult
     static func bootAndWait(udid: String,
                             target: SimulatorTarget,
@@ -63,9 +59,8 @@ enum SimulatorBoot {
             outcome = .alreadyBooted
         }
 
-        // Block until the boot actually finishes — a TCC grant or an install against a mid-boot
-        // device can be lost. No `-b`: the device is booted or booting by now, and a boot that failed
-        // has already thrown above.
+        // Wait for the boot to finish: a grant or an install against a mid-boot device can be lost. No
+        // `-b`: the device is booted or booting by now.
         guard let remaining = SimulatorBootPlan.remainingWait(until: deadline, now: Date()) else {
             throw await SimulatorBootError.timedOut(udid: udid, limit: limit, state: listedState(udid, target))
         }
@@ -83,8 +78,7 @@ enum SimulatorBoot {
     }
 
     /// The device's state as `simctl list devices` reports it, for a diagnosis. Itself bounded and
-    /// best-effort: a read meant to explain a hang must not become one. Internal so the boot's two
-    /// steps share it.
+    /// best-effort: a read meant to explain a hang must not become one.
     static func listedState(_ udid: String, _ target: SimulatorTarget) async -> String? {
         guard let output = try? await Shell.run("xcrun",
                                                 ["simctl", "list", "devices"],

@@ -24,7 +24,7 @@ struct NearAllowanceCheckTests {
 
     @Test("The threshold is exactly 70 % of the default allowance: 84 s of 120 s")
     func thresholdIsSeventyPercent() {
-        // Given / When / Then: the default allowance armador passes, and a moved one.
+        // Given/When/Then: the default allowance armador passes, and a moved one.
         #expect(check.threshold == 84)
         #expect(NearAllowanceCheck(defaultAllowance: 200).threshold == 140)
     }
@@ -34,7 +34,7 @@ struct NearAllowanceCheckTests {
         // Given: a passing test under 84 s.
         let run = report(slow: [("under", duration)])
 
-        // When / Then: nothing is listed.
+        // When/Then: nothing is listed.
         #expect(check.tests(in: run).isEmpty)
     }
 
@@ -43,7 +43,7 @@ struct NearAllowanceCheckTests {
         // Given: a passing test at exactly 84 s.
         let run = report(slow: [("at", 84)])
 
-        // When / Then: "exceeded 70 %" means over it, so the test is not listed.
+        // When/Then: "exceeded 70 %" means over it, so the test is not listed.
         #expect(check.tests(in: run).isEmpty)
     }
 
@@ -64,7 +64,7 @@ struct NearAllowanceCheckTests {
         // Given: a test over 84 s that failed and was not rescued.
         let run = report(slow: [("red", 100)], failed: ["red"])
 
-        // When / Then: only PASSING tests are warned about.
+        // When/Then: only passing tests are warned about.
         #expect(check.tests(in: run).isEmpty)
     }
 
@@ -73,7 +73,7 @@ struct NearAllowanceCheckTests {
         // Given: a test that failed once and passed on retry at 100 s.
         let run = report(slow: [("rescued", 100)], failed: ["rescued"], flaky: ["rescued"])
 
-        // When / Then: the rescued test is the drift this warning exists to show.
+        // When/Then: the rescued test is the drift this warning exists to show.
         #expect(check.tests(in: run).map(\.test) == ["rescued"])
     }
 
@@ -82,7 +82,7 @@ struct NearAllowanceCheckTests {
         // Given: `--default-allowance 0`, so xcodebuild got no default allowance.
         let off = NearAllowanceCheck(defaultAllowance: 0)
 
-        // When / Then: there is no threshold, nothing is listed, and the line says why.
+        // When/Then: there is no threshold, nothing is listed, and the line says why.
         #expect(off.threshold == nil)
         #expect(off.tests(in: report(slow: [("slow", 500)])).isEmpty)
         #expect(off.warningLines(for: nil) == ["▶ near allowance: off (--default-allowance 0)"])
@@ -91,6 +91,7 @@ struct NearAllowanceCheckTests {
     @Test("The printed lines: a clean run, a listed run, and a run with no xcsift document")
     func warningLines() {
         // Given: a run with nothing near, one with a test at 101.2 s, and no document at all.
+        // When: the warning lines are rendered for each.
         let clean = check.warningLines(for: report(slow: [("fast", 2)]))
         let listed = check.warningLines(for: report(slow: [("Suite testSlow", 101.2)]))
         let unknown = check.warningLines(for: nil)
@@ -107,7 +108,7 @@ struct NearAllowanceCheckTests {
 
     @Test("A test that raises its own allowance is still measured against the default, and the line says so")
     func ownAllowanceIsNamedAsNotRead() {
-        // Given: CI run 38632895300's document audit, 89.8 s, a test that sets its own 300 s allowance the
+        // Given: the document-audit UI test at 89.8 s, a test that sets its own 300 s allowance the
         // check cannot see.
         let audit = "DetailWindowUITests testDetailDocumentPassesAuditAtEveryScrollOffset"
         let run = report(slow: [(audit, 89.8)])

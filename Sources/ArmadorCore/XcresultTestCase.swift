@@ -5,33 +5,16 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  One `Test Case` node of `xcresulttool get test-results tests` (TC-104): the test's identity, its
-//  final result and the result of every attempt the bundle recorded. Parsed by ``XcresultTestCases``.
-//
-//  What an attempt looks like in the bundle, measured with the pinned Xcode on 2026-09-27:
-//  - A test that ran ONCE has no attempt children at all — only its final `result` (`Passed`,
-//    `Failed`, `Expected Failure`, `Skipped`). An `XCTExpectFailure` block shows as an `Expected
-//    Failure` child node and the final result `Expected Failure`, still one attempt — this repo's
-//    `TestResults-UITests-3D.xcresult`, `testCascadeSelectionShowsDetail`.
-//  - A test that ran more than once carries one `Repetition` child per attempt, each with its own
-//    `result`. Under `-retry-tests-on-failure` they are named `First Run`, `Retry 1`, … and the test's
-//    `details` reads `⚠️ Passed after 1 retry` (a scratch package with a fail-once test, run by the
-//    pinned `xcodebuild`); under `-test-iterations N` they are `Repetition 1` … `Repetition N` (the
-//    `TestResults-TC89-*.xcresult` bundles). Both shapes are read the same way here.
-//
-//  What the run summary reads for its counts and Failed table (TC-106), same scratch package: the final
-//  `result` is one of `Passed`, `Failed`, `Skipped` (an `XCTSkip` or a `.disabled` Swift Testing test,
-//  with a `Skip Message` child) or `Expected Failure` (an `XCTExpectFailure` block or `withKnownIssue`,
-//  with an `Expected Failure` child whose `name` is the reason); `durationInSeconds` is the test's
-//  duration (absent on a disabled Swift Testing test — the `duration` string beside it is
-//  locale-formatted, `0,58s`, so it is not read); `Failure Message` children carry the failures.
-//  Counting final results reproduces `get test-results summary`'s top-level counts on every readable
-//  bundle this repo's `build/` held that day (28, unit, snapshot, UI and live lanes) and on two scratch
-//  probes (``XcresultTestCounts``).
-//
-
 import Foundation
 
+/// One `Test Case` node of `xcresulttool get test-results tests`: the test's identity, its final
+/// result and the result of every attempt the bundle recorded. Parsed by ``XcresultTestCases``.
+///
+/// A test that ran once has no attempt children, only its final `result`; an `XCTExpectFailure`
+/// block is still one attempt, with an `Expected Failure` child. A test that ran more than once has a
+/// `Repetition` child per attempt — `First Run`, `Retry 1`, … under `-retry-tests-on-failure`,
+/// `Repetition 1…N` under `-test-iterations` — and both shapes read the same. `durationInSeconds` is
+/// read, never the locale-formatted `duration` string beside it.
 public struct XcresultTestCase: Sendable, Equatable {
     /// The `result` string xcresulttool uses for a failed test or attempt.
     public static let failedResult = "Failed"
@@ -61,8 +44,8 @@ public struct XcresultTestCase: Sendable, Equatable {
 
     /// Flaky in the bundle's own words: more than one attempt, at least one of them `Failed` and at
     /// least one not (`Passed`, `Expected Failure`). A single attempt is never flaky, whatever it
-    /// recorded — that is the expected-failure case xcsift misreads (TC-104) — and a test whose every
-    /// attempt failed is a failed test, not a flaky one.
+    /// recorded — the expected-failure case xcsift misreads — and a test whose every attempt failed is
+    /// a failed test, not a flaky one.
     public var isFlaky: Bool {
         attemptResults.count > 1
             && attemptResults.contains(Self.failedResult)

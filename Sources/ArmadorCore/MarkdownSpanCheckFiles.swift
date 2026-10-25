@@ -7,7 +7,8 @@
 
 //  What `markdown-check` reads: with no argument, every tracked `*.md` file (`git ls-files -z -- '*.md'`,
 //  run by the command); otherwise each file argument as given and each directory argument as the
-//  `*.md` files beneath it, sorted, joined to the argument with one `/`.
+//  `*.md` files beneath it, sorted, joined to the argument with one `/`. A listed path with no file
+//  behind it is skipped when the texts are read.
 //
 
 import Foundation
@@ -43,5 +44,22 @@ public enum MarkdownSpanCheckFiles {
             files.append(contentsOf: found)
         }
         return files
+    }
+
+    /// Each file's text, in order. A path with nothing behind it is dropped: `git ls-files` still lists
+    /// a tracked file whose deletion is not yet staged (as `roadmap-rotate` leaves one), and a file
+    /// that is not there has nothing to check. A file that is there but is not UTF-8 throws.
+    public static func texts(of files: [String],
+                             fileManager: FileManager = .default) throws(MarkdownSpanCheckError)
+        -> [(path: String, text: String)] {
+        var texts: [(path: String, text: String)] = []
+        for file in files where fileManager.fileExists(atPath: file) {
+            guard let data = fileManager.contents(atPath: file),
+                  let text = String(bytes: data, encoding: .utf8) else {
+                throw .unreadable(file)
+            }
+            texts.append((path: file, text: text))
+        }
+        return texts
     }
 }

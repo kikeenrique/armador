@@ -5,25 +5,16 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The pure parts of `armador sim-grant-microphone`: the statements it runs against the user's privacy
-//  database, how it reads the answer, and what it decides. On a Mac whose microphone permission for
-//  `com.apple.CoreSimulator.SimulatorTrampoline` is undecided, booting a visionOS simulator raises a
-//  macOS prompt and the simulator's backboardd aborts in a loop until it is answered. GitHub's macOS
-//  runner image pre-populates that row (actions/runner-images, `configure-tccdb-macos.sh`: a
-//  `sqlite3` `INSERT OR IGNORE INTO access VALUES(…)` into the user's `TCC.db`, service
-//  `kTCCServiceMicrophone`, client type 0 = bundle id, auth_value 2 = allowed). This plan writes the
-//  same row, but names its columns so it survives the schema differences between macOS versions.
-//
-//  These statements serve the legacy path, up to macOS 26. Since macOS 27 the per-user database is no
-//  longer there: the system moves it into a protected system container owned by `tccd`, and Apple (DTS)
-//  calls TCC's on-disk layout an undocumented implementation detail — the supported routes are System
-//  Settings or MDM, and for a VM, answering the prompt once and snapshotting the image. As a CI fix the
-//  owner authorized (TC-123), the command follows the database there through password-free sudo, the way
-//  GitHub's macOS 27 image does: `ProtectedTCCDatabasePlan` finds it, `TCCAccessStatements` writes it.
-//
-
 import Foundation
 
+/// The pure parts of `armador sim-grant-microphone` on the legacy per-user `TCC.db` (up to macOS 26):
+/// the statements it runs, how it reads the answer, and what it decides.
+///
+/// An undecided microphone permission for the simulator trampoline makes a visionOS simulator's
+/// backboardd abort in a loop. The row written is the one GitHub's macOS runner image writes, with its
+/// columns named so it survives schema changes between macOS versions. On macOS 27 the database lives
+/// in a protected container instead (``ProtectedTCCDatabasePlan``). `specs/build-and-commands.md`
+/// § Run, screenshot, inspect.
 public enum MicrophoneGrantPlan {
     /// The TCC service for the microphone.
     public static let service = "kTCCServiceMicrophone"

@@ -64,9 +64,9 @@ struct TestRunSummaryTests {
         """)
     }
 
-    @Test("TC-106: over the whole 3D UI bundle the expected failure is not in the Failed table, though xcsift counted it")
+    @Test("Over the whole 3D UI bundle the expected failure is not in the Failed table, though xcsift counted it")
     func uiLane3DExpectedFailureNotFailed() throws {
-        // Given: the real 3D UI pass's twelve-test tree, and xcsift's reading of that run (2 failed, TC-104).
+        // Given: the real 3D UI pass's twelve-test tree, and xcsift's reading of that run (2 failed).
         let bundle = try #require(XcresultTestCases(testsJSON: Data(XcresultResultFixtures.uiLane3D.utf8)))
         let name = XcresultFixtures.cascadeXcsiftName
         let report = XcsiftTestReport(passedCount: 10,
@@ -278,7 +278,7 @@ struct TestRunSummaryTests {
 
     @Test("A flaky name the bundle contradicts is not listed as flaky, and the summary says why")
     func contradictedFlakyNotListed() throws {
-        // Given: xcsift's real listing of TC-87's expected-failure test, and the UI pass's bundle.
+        // Given: xcsift's real listing of an expected-failure test as flaky, and the UI pass's bundle.
         let name = XcresultFixtures.cascadeXcsiftName
         let report = XcsiftTestReport(passedCount: 10, failedCount: 2, flakyTests: [name])
         let bundle = try #require(XcresultTestCases(testsJSON: Data(XcresultFixtures.uiLaneExpectedFailure.utf8)))

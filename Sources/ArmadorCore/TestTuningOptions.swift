@@ -5,15 +5,13 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  Which of `armador test`'s tuning options the caller TYPED (owner decision, 2026-09-30). A run that
-//  forwards `-testPlan <Plan>` leaves parallelism, the per-test allowances and diagnostics collection
-//  to the plan, and armador writes a tuning flag for it only when the caller asked for one explicitly —
-//  so the invocation has to know "typed" apart from "defaulted", which the resolved numbers alone
-//  cannot say. A run without `-testPlan` keeps armador's own defaults and ignores this set.
-//
-
 import Foundation
 
+/// Which of `armador test`'s tuning options the caller typed.
+///
+/// A run that forwards `-testPlan` leaves its tuning to the plan and writes a flag only for a typed
+/// option, so the invocation must tell "typed" from "defaulted", which the resolved numbers cannot.
+/// A run without a plan ignores this set.
 public struct TestTuningOptions: OptionSet, Sendable {
     /// `--max-workers` or `--no-parallel` on a simulator run: the caller decides whether the run uses
     /// clones, over the plan's per-target "Execute in parallel".
@@ -32,7 +30,7 @@ public struct TestTuningOptions: OptionSet, Sendable {
     }
 
     /// The set a command line typed. Parallelism counts only on a simulator: native macOS tests run
-    /// in-process, where `--max-workers` has never meant anything, so it overrides no plan there.
+    /// in-process, where `--max-workers` means nothing, so it overrides no plan there.
     ///
     /// - Parameters:
     ///   - simulator: Whether the run's platform is a simulator (iOS, visionOS).

@@ -56,7 +56,7 @@ enum SwiftLintConfigCheckTests {
             not-a-key
             """)
 
-            // When/Then: one error each, worded as before.
+            // When/Then: one error each, naming the list and the 1-based position.
             #expect(config.errors == [
                 "opt_in_rules[1] must not be empty",
                 "opt_in_rules[2] must be a rule identifier string, got 'key: value'",

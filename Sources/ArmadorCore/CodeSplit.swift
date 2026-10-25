@@ -5,16 +5,10 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  One bucket's two numbers — how many files, how many lines — and the fold that turns a list of
-//  `(path, lines)` pairs into one ``CodeSplit`` per ``SwiftFileCategory``.
-//
-//  Pure on purpose: the caller does the I/O (`git ls-files`, then ``LineCounter``) and hands the
-//  result here, so the arithmetic that the doc's columns rest on is unit-testable without a repo.
-//
-
 import Foundation
 
-/// A file count and a line count for one bucket of the codebase.
+/// A file count and a line count for one bucket of the codebase. The caller does the I/O, so the
+/// fold the measures columns rest on is testable without a repository.
 public struct CodeSplit: Codable, Equatable, Sendable {
     /// The identity of the fold — the value a bucket with no files reports.
     public static let empty = CodeSplit(files: 0, lines: 0)

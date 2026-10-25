@@ -17,7 +17,7 @@ enum StyleAndGraphInvocationTests {
             // Given/When: the argv for a project root and an output directory.
             let arguments = ModulesGraphInvocation.tuistArguments(projectPath: "/repo", outputDirectory: "/repo/out")
 
-            // Then: the shell task's flags, plus the project path tuist reads.
+            // Then: the product-graph flags, plus the project path tuist reads.
             #expect(arguments == [
                 "graph", "--format", "png", "--skip-test-targets", "--skip-external-dependencies", "--no-open",
                 "--path", "/repo", "--output-path", "/repo/out"
@@ -41,7 +41,7 @@ enum StyleAndGraphInvocationTests {
             let defaults = CodeStyleFixInvocation.paths([])
             let given = CodeStyleFixInvocation.paths(["Projects/tools/Armador"])
 
-            // Then: the shell task's default list, or exactly the paths given.
+            // Then: the default surface code-style-check verifies, or exactly the paths given.
             #expect(defaults == ["Projects", "Tuist", "Project.swift", "Tuist.swift", "scripts"])
             #expect(given == ["Projects/tools/Armador"])
         }
@@ -57,7 +57,7 @@ enum StyleAndGraphInvocationTests {
             // Given/When: the SwiftFormat argv for two paths.
             let arguments = CodeStyleFixInvocation.swiftFormatArguments(paths: ["A", "B"])
 
-            // Then: the shell task's argv, in its order.
+            // Then: the config, the paths, the exclusions, then no cache.
             #expect(arguments == [
                 "--config",
                 ".swift-format",

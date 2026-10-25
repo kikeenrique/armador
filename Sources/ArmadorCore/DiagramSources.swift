@@ -5,15 +5,10 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `armador diagrams`' file side: every `.mmd` (Mermaid) file under `Projects/<Module>/Sources/`, and
-//  where its PNG goes — the `Resources/` directory of the `.docc` catalog that sits directly in the
-//  same `Sources/` (a source with no catalog there is not rendered). mmdr renders each one:
-//  `mmdr -i <source> -o <png> -e png`. The PNGs are generated and gitignored.
-//
-
 import Foundation
 
-/// Finding the diagram sources and their render targets.
+/// Finding the diagram sources and their render targets — `armador diagrams`' file side. See
+/// `specs/build-and-commands.md` § Style, docs, housekeeping.
 public enum DiagramSources {
     /// The modules under `projectsDirectory` with `.mmd` files, by name; only `filter` when given.
     public static func modules(projectsDirectory: URL,

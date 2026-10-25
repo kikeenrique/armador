@@ -5,30 +5,14 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `build/TestReport.md` — one Markdown report over the run records of a test session
-//  (`build/TestRun-<label>.json`, ``TestRunRecord``). `armador test-report` writes it; it is shaped to
-//  read as a GitHub PR comment and on a phone:
-//
-//  - a title (`## Test results — <short sha or local> · <branch>`), then one verdict line: ✅ / ❌ / ⚠️
-//    (⚠️ = green, but a flaky test), the session's wall time — FIRST START TO LAST END, not the sum of the
-//    runs' walls — and when it finished (UTC);
-//  - an overview table, one row per run: verdict, platform, tests (passed · failed · skipped · expected
-//    failures), flaky count, test time, wall;
-//  - one `<details>` per run, OPEN when the run failed or had a flaky test, closed when green: failures
-//    (test, message, `file:line`, attempts), build errors, flaky tests, expected failures, the slowest
-//    tests, the near-allowance list — an empty section is omitted.
-//
-//  Run times read `m:ss` (`h:mm:ss` from an hour); a single test's duration reads in seconds, one decimal,
-//  because most tests take well under one. The report stays under ``commentLimit``: each failure list is
-//  capped at ``failureLimit`` with a line naming how many more there are and the raw log that holds them,
-//  and while the report is still over, sections are dropped in ``TestReportDetail``'s order.
-//
-//  Pure: the records and the clock are injected; rendering never fails. The report states facts only:
-//  no ticket ids, no hidden markers.
-//
-
 import Foundation
 
+/// `build/TestReport.md`: one Markdown report over a test session's run records (``TestRunRecord``),
+/// shaped to read as a GitHub PR comment and on a phone.
+///
+/// The session's wall time runs from the first start to the last end, not the sum of the runs. While
+/// the report is over ``commentLimit``, sections are dropped in ``TestReportDetail``'s order. Layout:
+/// `specs/build-and-commands.md` § Test sessions and the session report.
 public enum TestReport {
     /// GitHub's limit on one comment body, in characters.
     public static let commentLimit = 65536

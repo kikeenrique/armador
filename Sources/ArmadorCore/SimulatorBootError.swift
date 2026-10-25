@@ -8,9 +8,10 @@
 import Foundation
 import ReleaseCore
 
-/// Why armador's simulator boot stopped the run instead of waiting on a device that would not come up
-/// (TC-114). Every case carries the device's state as `simctl list devices` reported it at the time
-/// (nil when that read gave nothing), so a red log says what the device was doing.
+/// Why armador's simulator boot stopped the run instead of waiting on a device that would not come up.
+///
+/// Every case carries the device's state as `simctl list devices` reported it at the time (nil when
+/// that read gave nothing), so a red log says what the device was doing.
 public enum SimulatorBootError: Error, CustomStringConvertible, Equatable {
     /// `simctl boot` failed for a reason other than "already booted".
     case bootFailed(udid: String, exitCode: Int32, output: String, state: String?)

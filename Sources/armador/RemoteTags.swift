@@ -5,21 +5,17 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  Network/process machinery for `armador deps-outdated` (ADR-0022, from the deps-outdated script):
-//  a timeout-guarded command runner and a concurrent, per-URL-cached `git ls-remote` tag fetcher.
-//  Kept in the executable target (impure — spawns processes, hits the network); the pure tag/semver
-//  parsing lives in `ArmadorCore` (`Semver`). The runner is `ReleaseCore.Shell` with a bound, and it
-//  swallows every failure to `nil` ("?" in the report) rather than throwing (TC-155: it launched its
-//  own `Process` before).
+//  The network and process work of `armador deps-outdated`, kept in the executable because it spawns
+//  processes and reaches the network; the pure tag parsing is ArmadorCore's `Semver`.
 //
 
 import ArmadorCore
 import Foundation
 import ReleaseCore
 
-/// Run a command, capturing stdout; returns nil on timeout, a failed launch or a non-zero exit (so a
-/// flaky remote degrades to "?" instead of failing the report). The command's stderr passes through to
-/// this process's stderr, so a remote that fails says why beside its "?".
+/// Runs a command and returns its stdout, or `nil` on a timeout, a failed launch or a non-zero exit, so
+/// a flaky remote reads `?` instead of failing the report. Its stderr passes through, so a failing
+/// remote says why beside its `?`.
 func timeoutRun(_ arguments: [String], timeout: TimeInterval) async -> String? {
     guard let program = arguments.first else {
         return nil
@@ -34,12 +30,12 @@ func timeoutRun(_ arguments: [String], timeout: TimeInterval) async -> String? {
                                 timeout: timeout)
 }
 
-/// Concurrent, per-URL-cached latest-tag lookups. Prefetch resolves ~20 remotes in ~1 round-trip.
+/// Concurrent latest-tag lookups, cached per URL.
 actor RemoteTags {
     private var cache: [String: [Semver]] = [:]
 
     private static func fetch(_ url: String) async -> [Semver] {
-        // ls-remote is occasionally flaky under ~15 concurrent spawns — one retry settles it.
+        // `ls-remote` is occasionally flaky under many concurrent spawns; one retry settles it.
         var output = await timeoutRun(["git", "ls-remote", "--tags", url], timeout: 12)
         if output == nil {
             output = await timeoutRun(["git", "ls-remote", "--tags", url], timeout: 12)
@@ -50,8 +46,8 @@ actor RemoteTags {
         return Semver.tagNames(fromLsRemote: output).compactMap(Semver.init(tag:))
     }
 
-    /// Prefetch every URL concurrently so N remotes cost ~1 round-trip, not N — at most one lookup per
-    /// processor at a time, the width `DispatchQueue.concurrentPerform` gave the lookups before TC-155.
+    /// Prefetches every URL concurrently, at most one lookup per processor at a time, so N remotes
+    /// cost about one round trip rather than N.
     func prefetch(_ urls: [String]) async {
         var pending = Array(Set(urls))
         let width = max(1, ProcessInfo.processInfo.activeProcessorCount)

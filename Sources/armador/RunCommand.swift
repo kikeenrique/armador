@@ -5,21 +5,16 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `armador run <platform> [scheme] [launch args…]` — build + install + launch with no stale installs
-//  (ADR-0022, replacing run-visionos / example-3d's shell bodies). Simulators get boot-by-UDID +
-//  install + launch, all through `simctl` and with NO simulator GUI opened (2026-09-19 — a human who
-//  wants to watch opens Device Hub themselves: Xcode ▸ Open Developer Tool ▸ Device Hub); macOS just
-//  opens the built .app — that `open` is the app itself, not a simulator host. Trailing arguments
-//  pass straight to `simctl launch` (e.g. `-uitestItem <rc>` to deep-link a item — read via
-//  UserDefaults).
-//
-
 import ArgumentParser
 import ArmadorCore
 import Foundation
 import Logging
 import ReleaseCore
 
+/// `armador run` — builds, installs and launches the binary just built, never a stale install.
+///
+/// A simulator is booted, installed to and launched on by UDID through `simctl`, with no GUI; macOS
+/// opens the built `.app` itself (specs/build-and-commands.md § Run, screenshot, inspect).
 struct RunCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "run",
@@ -35,8 +30,7 @@ struct RunCommand: AsyncParsableCommand {
     @Option(name: .long, help: "Bundle id to launch (default: resolved from the scheme's mise [env] var).")
     var bundleId: String?
 
-    /// How the build reaches xcodebuild (``XcodebuildRoute``) — `via-tuist` unless typed, as for
-    /// `armador build`.
+    /// How the build reaches xcodebuild (``XcodebuildRoute``) — `via-tuist` unless typed.
     @Option(name: .customLong("xcodebuild"), help: XcodebuildRoute.buildHelp)
     var route: XcodebuildRoute = .buildDefault
 
@@ -44,8 +38,7 @@ struct RunCommand: AsyncParsableCommand {
     var launchArguments: [String] = []
 
     func run() async throws {
-        // One Xcode for the build, the boot and the install — the branch's pin, read before the first
-        // child is spawned.
+        // One Xcode, the pinned one, for the build, the boot and the install.
         let (developerDirectory, environment) = try ToolchainEnvironment.resolve()
         let flow = try await AppRunFlow.make(platform: platform,
                                              scheme: scheme,

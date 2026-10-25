@@ -15,7 +15,7 @@ struct TestRunSummaryDestinationsTests {
 
     @Test("The build/ copy is named after the label like its xcresult and log siblings")
     func fileNaming() {
-        // Given / When: a labelled run and the unlabelled full-workspace run.
+        // Given/When:a labelled run and the unlabelled full-workspace run.
         let labelled = TestRunSummaryDestinations(label: "Unit-macOS", buildDir: buildDir)
         let unlabelled = TestRunSummaryDestinations(label: "", buildDir: buildDir)
 
@@ -26,7 +26,7 @@ struct TestRunSummaryDestinationsTests {
 
     @Test("The summary and its record sit side by side in build/")
     func summaryAndRecordAreSiblings() {
-        // Given / When: one labelled run's destinations.
+        // Given/When:one labelled run's destinations.
         let destinations = TestRunSummaryDestinations(label: "Unit", buildDir: buildDir)
 
         // Then: both files land in the same build/ folder, named after the same label.
@@ -38,7 +38,7 @@ struct TestRunSummaryDestinationsTests {
 
     @Test("No step-summary path (a local run, Codemagic): only the two build/ destinations")
     func stepSummaryAbsent() {
-        // Given / When: destinations built without a step-summary path.
+        // Given/When:destinations built without a step-summary path.
         let destinations = TestRunSummaryDestinations(label: "Unit", buildDir: buildDir)
 
         // Then: there is nothing to append to.
@@ -47,7 +47,7 @@ struct TestRunSummaryDestinationsTests {
 
     @Test("An empty step-summary path is treated as absent")
     func stepSummaryEmpty() {
-        // Given / When: the variable present but empty, as the command layer would pass it.
+        // Given/When:the variable present but empty, as the command layer would pass it.
         let destinations = TestRunSummaryDestinations(label: "Unit", buildDir: buildDir, stepSummaryPath: "")
 
         // Then: no append target — an empty path is not a file.
@@ -70,7 +70,7 @@ struct TestRunSummaryDestinationsTests {
 
     @Test("The variable the command layer reads is GitHub's own")
     func stepSummaryVariableName() {
-        // Given / When / Then: the name GitHub's runner sets for every step.
+        // Given/When/Then:the name GitHub's runner sets for every step.
         #expect(TestRunSummaryDestinations.stepSummaryVariable == "GITHUB_STEP_SUMMARY")
     }
 }

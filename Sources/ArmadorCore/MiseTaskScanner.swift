@@ -5,14 +5,9 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  Reads a mise task file into a `MiseTaskShim`: its `#MISE` headers, and — for a shell script — the
-//  program each simple command runs (`ShellScript`). `armador <sub>` becomes an armador node,
-//  `mise run <task>` and `#MISE depends` a task node, `swift <path>.swift` a script node, `xcrun <tool>`
-//  the tool it dispatches to, and any other program not in `ShellCommandWords.ignored` a tool node. A
-//  command run through a variable (`"$DOCC" merge`) is resolved from the variable's assignment.
-//
-
-/// Scans mise task files.
+/// Scans mise task files into a ``MiseTaskShim``: the `#MISE` headers and, for a shell script, the
+/// node each simple command runs. The node rules are `specs/build-and-commands.md` § Style, docs,
+/// housekeeping (the commands graph's *Tasks* item).
 public enum MiseTaskScanner {
     /// The interpreters whose body the scanner reads.
     public static let shells: Set<String> = ["sh", "bash", "zsh"]

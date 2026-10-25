@@ -5,37 +5,20 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The short Markdown summary `armador test` writes after EVERY run that reaches its end — green or
-//  red (TC-75): lane, platform, status, counts, the timing line, the build errors of a run that did not
-//  compile (a red build otherwise reads `0 passed · 0 failed` with no reason), the failed tests with their message,
-//  file:line and duration, the expected failures, the flaky tests (a retried-and-rescued test is a finding,
-//  AGENTS.md § CI/CD Pipeline) as checked against the `.xcresult`'s attempts
-//  (``FlakyTestReconciliation``, TC-104), the slow tests and the near-allowance list.
-//  ``TestRunSummaryDestinations`` says where it goes.
-//
-//  WHERE EACH FIGURE COMES FROM. The counts, the Failed table and the expected failures come from the
-//  lane's `.xcresult` (``TestRunResults``, TC-106) — xcsift's reading of the raw log proved wrong in both
-//  directions (TC-82, TC-104) — and fall back to xcsift, marked "(from the log — result bundle
-//  unreadable)", only when the bundle could not be read. The build errors (a failed compile writes no
-//  test results), the slow tests and the near-allowance list are xcsift's reading of the raw log and say
-//  so; the build errors are shown only when the bundle records no test, and never list a test assertion
-//  (``TestRunBuildErrors``). The timing line marks its own fallback. The bundle's figures are unmarked. Still the index, never
-//  the evidence: the summary ends by naming the `.xcresult` and the raw log, and triage starts from
-//  those. Its status is armador's own verdict (``TestLaneStatus``), never xcsift's `status` field.
-//
-//  THE RECORD IS THE SOURCE. This type gathers the run's inputs and builds its ``TestRunRecord``
-//  (`TestRunSummary+Record.swift`), written as `build/TestRun-<label>.json`; ``markdown`` is that
-//  record's rendering (`TestRunRecord+Markdown.swift`), so the summary is one view of the record.
-//
-//  Pure: every input is injected, and rendering never fails — a missing bundle and a missing xcsift
-//  document render a summary that says so.
-//
-
 import Foundation
 
+/// The Markdown summary `armador test` writes after every run that reaches its end, green or red.
+///
+/// It gathers the run's inputs and builds its ``TestRunRecord``; ``markdown`` is that record's
+/// rendering. The counts, Failed table and expected failures are the `.xcresult`'s (``TestRunResults``),
+/// with xcsift's reading as a marked fallback; the build errors, slow tests and near-allowance list are
+/// xcsift's and say so; the status is armador's verdict (``TestLaneStatus``). Rendering never fails: a
+/// missing bundle or xcsift document renders a summary that says so. What each section shows:
+/// `specs/build-and-commands.md` § *After every run: the timing line, the near-allowance warning, the
+/// run summary*.
 public struct TestRunSummary: Sendable, Equatable {
-    /// At most this many slow tests are tabled — the iOS unit lane lists ~280 at the 1 s default, and
-    /// the run page wants the head of that series, not all of it. The count of the rest is stated.
+    /// At most this many slow tests are tabled — the run page wants the head of the series, not all of
+    /// it. The count of the rest is stated.
     public static let slowTestLimit = 20
 
     /// At most this many build errors are tabled — the first errors are the ones that explain the
@@ -55,7 +38,7 @@ public struct TestRunSummary: Sendable, Equatable {
     public let slowThreshold: TimeInterval
     /// The repository root, stripped from failure file paths so a location reads `Projects/…:42`.
     public let repositoryRoot: String
-    /// xcsift's `flaky_tests` checked against the `.xcresult` (TC-104).
+    /// xcsift's `flaky_tests` checked against the `.xcresult`.
     public let flaky: FlakyTestReconciliation
     /// The counts, Failed table and expected failures — the bundle's, or xcsift's marked fallback.
     public let results: TestRunResults

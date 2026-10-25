@@ -5,23 +5,16 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  What the Tuist helpers declare for a test kind's targets: the destinations and the deployment
-//  targets. Read, not evaluated: the reader finds the `target(name: <kind's name property>, …)` call
-//  in `Tuist/ProjectDescriptionHelpers`, takes its `destinations:` and `deploymentTargets:`
-//  arguments — or, when one is left out, the default in the `func target(name:…)` declaration — and
-//  follows a bare identifier to the `var <identifier>: Destinations { … }` (or `DeploymentTargets`)
-//  that returns the literal. Only literals of the shapes the helpers use are understood
-//  (`[.iPhone, .iPad, .mac, .appleVision]`, `.multiplatform(iOS: "…", …)`, `.iOS("…")`); anything
-//  else is a problem, so a reshaped manifest fails the measurement instead of misreporting it.
-//
-//  The line that declares the destinations is kept: when they leave out a platform, the comment
-//  block above it must state the scope (``PlatformScope``), as a guard's does in a test source.
-//
-
 import Foundation
 import ReleaseCore
 
 /// The destinations and deployment targets the manifests declare for one test kind.
+///
+/// Read, not evaluated: the `target(name:…)` call's arguments, else the helper's defaults, followed
+/// through a bare identifier to the property that returns the literal. Only the literal shapes the
+/// helpers use are understood; anything else is a problem, so a reshaped manifest fails the
+/// measurement instead of misreporting it. The declaring line is kept because a destination list that
+/// leaves out a platform needs a ``PlatformScope`` comment above it.
 public struct TestKindManifest: Equatable, Sendable {
     /// One helper file: its path and lines.
     struct Source {
