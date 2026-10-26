@@ -5,6 +5,7 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
+import ArgumentParser
 import Foundation
 import ReleaseCore
 
@@ -40,8 +41,6 @@ enum ReleaseConfig {
 }
 
 // MARK: - ArgumentParser bridging for the core enums
-
-import ArgumentParser
 
 extension Platform: ExpressibleByArgument {
 }

@@ -11,12 +11,12 @@ import Bagbutik_Core
 import Bagbutik_Models
 import Foundation
 import Logging
+import ReleaseCore
 
 // On Linux `URLSession` lives in FoundationNetworking; the package compiles there for the measures lane.
 #if canImport(FoundationNetworking)
     import FoundationNetworking
 #endif
-import ReleaseCore
 
 /// `armador status` — App Store Connect's processing state per build, the read side `altool` lacks.
 ///
