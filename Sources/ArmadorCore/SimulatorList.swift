@@ -92,7 +92,7 @@ public enum SimulatorList {
     }
 
     /// The `SimDeviceType` identifier whose display name is EXACTLY `name`, from `simctl list
-    /// devicetypes` output (`iPhone 17 Pro (com.apple.…SimDeviceType.iPhone-17-Pro)`).
+    /// devicetypes` output (`iPhone 18 Pro (com.apple.…SimDeviceType.iPhone-18-Pro)`).
     ///
     /// The match must be exact, not a prefix: `Apple Vision Pro` and `Apple Vision Pro (at
     /// 2732x2048)` are two DIFFERENT models (`Apple-Vision-Pro-4K` vs `Apple-Vision-Pro`), and
