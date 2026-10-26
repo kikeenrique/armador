@@ -6,9 +6,9 @@
 //
 
 import ArgumentParser
-import Bagbutik_AppStore
-import Bagbutik_Core
-import Bagbutik_Models
+import BagbutikAppStore
+import BagbutikAppStoreModels
+import BagbutikCore
 import Foundation
 import Logging
 import ReleaseCore

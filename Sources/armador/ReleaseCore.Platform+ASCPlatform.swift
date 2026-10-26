@@ -5,13 +5,13 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-import Bagbutik_Core
+import BagbutikCore
 import ReleaseCore
 
 extension ReleaseCore.Platform {
     /// The App Store Connect API's platform. Internal, not private, only because it lives in its own
     /// file; `StatusCommand` is its caller.
-    var ascPlatform: Bagbutik_Core.Platform {
+    var ascPlatform: BagbutikCore.Platform {
         switch self {
         case .iOS:
             .iOS

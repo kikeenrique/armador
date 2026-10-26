@@ -29,7 +29,8 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/apple/swift-argument-parser", from: "1.5.0"),
         // ASC API client for the `status` command — altool uploads but cannot query a build's state.
-        .package(url: "https://github.com/MortenGregersen/Bagbutik", from: "22.0.0"),
+        .package(url: "https://github.com/MortenGregersen/Bagbutik", from: "24.2.2"),
+        // Held on 3.x: Bagbutik declares swift-crypto `from: "3.12.3"`, so 4 and later cannot resolve.
         .package(url: "https://github.com/apple/swift-crypto", from: "3.0.0"),
         // Every status line goes through one `Logger`, rendered by `ArmadorLogHandler`
         // (specs/build-and-commands.md § armador output).
@@ -59,7 +60,7 @@ let package = Package(
                 .product(name: "ArgumentParser", package: "swift-argument-parser"),
                 .product(name: "Logging", package: "swift-log"),
                 // Only the App Store domain: the umbrella `Bagbutik` would compile every ASC domain.
-                .product(name: "Bagbutik-AppStore", package: "Bagbutik")
+                .product(name: "BagbutikAppStore", package: "Bagbutik")
             ]
         ),
         .testTarget(
