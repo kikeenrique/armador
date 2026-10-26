@@ -20,6 +20,7 @@ struct Armador: AsyncParsableCommand {
             TestCommand.self,
             TestSessionCommand.self,
             TestReportCommand.self,
+            TestCleanupCommand.self,
             RunCommand.self,
             ShotCommand.self,
             SimEnsureCommand.self,

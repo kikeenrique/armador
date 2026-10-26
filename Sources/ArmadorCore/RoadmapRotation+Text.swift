@@ -9,6 +9,7 @@
 //  naming the feature and the id, one line saying what it is, `## Done items`, `## Board at the finish`
 //  (finished feature only, when the board held more than headings), then `## Log` with the narrative
 //  verbatim. The archive README is a title, one line of explanation, and one list line per chunk.
+//  A continuation's texts are in `RoadmapRotation+Continuation.swift`.
 //
 
 import Foundation
@@ -21,8 +22,22 @@ public extension RoadmapRotation {
     /// The heading of the log narrative in a chunk.
     static let logHeading = "## Log"
 
+    /// The anchor of ``logHeading``, where a link to a removed `<board>.log.md` is re-pointed.
+    static let logAnchor = "log"
+
     /// The heading of the rest of a finished board's text in its last chunk.
     static let leftoverHeading = "## Board at the finish"
+
+    /// The suffix a continuation adds to each of its section headings, keeping their anchors apart
+    /// from the first close-out's.
+    static func continuedSuffix(date: String) -> String {
+        " — continued \(date)"
+    }
+
+    /// Whether `line` opens a section of done items: ``itemsHeading``, or a continuation's.
+    static func isItemsHeading(_ line: Substring) -> Bool {
+        line == itemsHeading || line.hasPrefix(itemsHeading + continuedSuffix(date: ""))
+    }
 
     /// `](archive/<board>/README.md)` — what marks a board as already linked to its archive.
     static func archiveLinkTarget(board: String) -> String {
@@ -34,12 +49,19 @@ public extension RoadmapRotation {
         "Archive: [`archive/\(board)/`](\(readmePath(board: board))) — the done items and log of every merged branch."
     }
 
-    /// The README line for one chunk: `- [<id>](<id>.md) — <date> — <n> item(s)`, plus
+    /// The README line for one chunk: `- [<id>](<id>.md) — <date> — <n> item(s)`, with
+    /// `, continued <date>` after the first date once the chunk is continued, plus
     /// ` — the feature finished` for the last one.
-    static func readmeLine(id: String, date: String, items: Int, finished: Bool) -> String {
+    static func readmeLine(id: String, date: String, continuedOn: String? = nil, items: Int, finished: Bool) -> String {
         let noun = items == 1 ? "item" : "items"
+        let dates = continuedOn.map { "\(date), continued \($0)" } ?? date
         let tail = finished ? " — the feature finished" : ""
-        return "- [\(id)](\(id).md) — \(date) — \(items) \(noun)\(tail)"
+        return "\(readmeLinePrefix(id: id))\(dates) — \(items) \(noun)\(tail)"
+    }
+
+    /// `- [<id>](<id>.md) — `, how a README line for the chunk of `id` starts.
+    static func readmeLinePrefix(id: String) -> String {
+        "- [\(id)](\(id).md) — "
     }
 
     /// `existing` with `line` appended, or a new README — title, explanation, then `line`.

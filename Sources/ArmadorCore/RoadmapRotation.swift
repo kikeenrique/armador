@@ -11,7 +11,13 @@
 //  stay where they are, byte for byte. The archive folder's README gains one line per chunk, and the
 //  live board carries one link to that README under its title. When no open item is left the feature
 //  is finished: the chunk also keeps the frontmatter and the rest of the board's text, and the live
-//  board and log are removed, so the whole history lives under `archive/<board>/`.
+//  board and log are removed, so the whole history lives under `archive/<board>/`. Removing them
+//  would leave links to them dead, so every link in the chunk and the README that names them is
+//  re-pointed into the chunk (``RoadmapInboundLinks``); the command does the same for other files.
+//
+//  A board reopened after a rotation and closed again under the same id continues its chunk rather
+//  than refusing: the new history is appended under `## Continued — <date>`, the chunk's earlier text
+//  stays as written, and the README's line for the id is replaced, not repeated.
 //
 
 import Foundation
@@ -38,6 +44,10 @@ public struct RoadmapRotation: Equatable, Sendable {
     public let linkInserted: Bool
     /// Whether the archive README is new.
     public let readmeCreated: Bool
+    /// Whether the chunk already existed and this rotation appends a continuation to it.
+    public let continued: Bool
+    /// Whether the README's existing line for the id is replaced rather than a line appended.
+    public let readmeLineReplaced: Bool
     /// Whether the board has a `<board>.log.md`.
     public let hasLog: Bool
     /// The board's new text, or `nil` when the feature is finished and the board is removed.
@@ -48,8 +58,11 @@ public struct RoadmapRotation: Equatable, Sendable {
     public let chunkText: String
     /// The archive README's full new text.
     public let readmeText: String
-    /// The line this rotation appends to the README.
+    /// The line this rotation writes to the README: appended, or in place of the id's existing line.
     public let readmeLine: String
+    /// The links in the chunk and the README re-pointed because the live files are removed, with
+    /// paths relative to the roadmap folder; empty unless the feature is finished.
+    public let relinks: [RoadmapInboundRewrite]
 
     /// Whether no open item is left, so the live board and log are removed.
     public var finished: Bool {
@@ -68,21 +81,22 @@ public struct RoadmapRotation: Equatable, Sendable {
 
     /// Plan the rotation of `board` for `id`: `boardText` is `<board>.md`, `logText` `<board>.log.md`
     /// (`nil` when there is none), `readmeText` the archive README (`nil` when there is none), and
-    /// `chunkExists` whether `archive/<board>/<id>.md` is already there.
+    /// `existingChunk` the text of `archive/<board>/<id>.md` (`nil` when there is none). An existing
+    /// chunk is continued when it is this board's chunk for `id`, and refused otherwise.
     public init(board: String,
                 id: String,
                 date: String,
                 boardText: String,
                 logText: String?,
                 readmeText: String?,
-                chunkExists: Bool) throws {
+                existingChunk: String?) throws {
         guard RoadmapBranchId.isValid(id) else {
             throw RoadmapRotationError.invalidId(id)
         }
         guard Self.isBoardStem(board) else {
             throw RoadmapRotationError.unknownBoard(board)
         }
-        guard !chunkExists else {
+        if let existingChunk, !Self.isContinuable(existingChunk, id: id) {
             throw RoadmapRotationError.chunkExists(Self.chunkPath(board: board, id: id))
         }
         let lines = Self.lines(of: boardText)
@@ -122,18 +136,54 @@ public struct RoadmapRotation: Equatable, Sendable {
         // The chunk sits in archive/<board>/, so moved text has its relative links recomputed from there.
         let chunkFolder = "archive/\(board)"
         let items = RoadmapLinkRebase.rebase(blocks.flatMap { Self.dedented(Array(lines[$0])) }, into: chunkFolder)
-        let leftover = finished ? Self.leftover(kept, from: frontmatter.bodyStart, board: board) : []
-        let heading = Self.chunkHeading(feature: feature,
-                                        id: id,
-                                        date: date,
-                                        frontmatter: finished ? Array(lines[0 ..< frontmatter.bodyStart]) : [])
-        chunkText = Self.chunk(heading: RoadmapLinkRebase.rebase(heading, into: chunkFolder),
+        let rest = finished ? Self.leftover(kept, from: frontmatter.bodyStart, board: board) : []
+        let leftover = RoadmapLinkRebase.rebase(rest, into: chunkFolder)
+        let movedLog = RoadmapLinkRebase.rebase(logBody, into: chunkFolder)
+        let keptFrontmatter = finished ? Array(lines[0 ..< frontmatter.bodyStart]) : []
+        let chunk: String
+        if let existingChunk {
+            let sections = Self.continuationSections(id: id, date: date, items: items, leftover: leftover, log: movedLog)
+            chunk = Self.continuation(of: existingChunk, frontmatter: keptFrontmatter, sections: sections)
+        } else {
+            let heading = Self.chunkHeading(feature: feature, id: id, date: date, frontmatter: keptFrontmatter)
+            chunk = Self.chunk(heading: RoadmapLinkRebase.rebase(heading, into: chunkFolder),
                                items: items,
-                               leftover: RoadmapLinkRebase.rebase(leftover, into: chunkFolder),
-                               log: RoadmapLinkRebase.rebase(logBody, into: chunkFolder))
-        readmeLine = Self.readmeLine(id: id, date: date, items: blocks.count, finished: finished)
+                               leftover: leftover,
+                               log: movedLog)
+        }
+        continued = existingChunk != nil
+        let firstDate = continued ? Self.firstDate(of: id, in: readmeText) : nil
+        readmeLine = Self.readmeLine(id: id,
+                                     date: firstDate ?? date,
+                                     continuedOn: firstDate == nil ? nil : date,
+                                     items: continued ? Self.itemCount(chunk: chunk) : blocks.count,
+                                     finished: finished)
         readmeCreated = readmeText == nil
-        self.readmeText = Self.readme(existing: readmeText, feature: feature, board: board, line: readmeLine)
+        readmeLineReplaced = firstDate != nil
+        let readme = readmeLineReplaced
+            ? Self.readme(existing: readmeText ?? "", replacingLineOf: id, with: readmeLine)
+            : Self.readme(existing: readmeText, feature: feature, board: board, line: readmeLine)
+        let targets = finished ? Self.removedFileTargets(board: board, id: id, hasLog: logText != nil, folder: "") : [:]
+        let chunkPath = Self.chunkPath(board: board, id: id)
+        let readmePath = Self.readmePath(board: board)
+        let written = [(path: chunkPath, text: chunk), (path: readmePath, text: readme)]
+        let relinked = RoadmapInboundLinks.rewrite(written, targets: targets)
+        chunkText = relinked.first { $0.path == chunkPath }?.text ?? chunk
+        self.readmeText = relinked.first { $0.path == readmePath }?.text ?? readme
+        relinks = relinked.flatMap(\.rewrites)
+    }
+
+    /// What a finished rotation removes, mapped to what replaces it: `<board>.md` to the chunk and
+    /// `<board>.log.md` (when there is one) to the chunk's log heading. Paths are relative to the
+    /// repo when `folder` is the roadmap folder's repo path, or to the roadmap folder when it is empty.
+    public static func removedFileTargets(board: String, id: String, hasLog: Bool, folder: String) -> [String: String] {
+        let prefix = folder.isEmpty || folder == "." ? "" : (folder.hasSuffix("/") ? folder : folder + "/")
+        let chunk = prefix + chunkPath(board: board, id: id)
+        var targets = [prefix + "\(board).md": chunk]
+        if hasLog {
+            targets[prefix + "\(board).log.md"] = chunk + "#" + logAnchor
+        }
+        return targets
     }
 
     /// `text` split on `\n`, carriage returns dropped, so the last element is what follows the final newline.
@@ -229,5 +279,11 @@ public struct RoadmapRotation: Equatable, Sendable {
             return block
         }
         return block.map { $0.hasPrefix(prefix) ? $0.dropFirst(prefix.count) : $0 }
+    }
+
+    /// The files this rotation removes, each mapped to what replaces it (``removedFileTargets(board:id:hasLog:folder:)``);
+    /// empty when the feature continues and nothing is removed.
+    public func removedFileTargets(folder: String) -> [String: String] {
+        finished ? Self.removedFileTargets(board: board, id: id, hasLog: hasLog, folder: folder) : [:]
     }
 }
