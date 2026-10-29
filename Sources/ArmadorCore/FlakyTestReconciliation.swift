@@ -10,8 +10,8 @@ import Foundation
 /// xcsift's `flaky_tests` checked against the lane's `.xcresult`, which is the source of truth for
 /// attempts (``XcresultTestCase/isFlaky``).
 ///
-/// xcsift reads an `XCTExpectFailure` block's issue line as a failure followed by a pass, so it lists
-/// a test with an expected failure as flaky although the bundle records one attempt. A name the bundle
+/// xcsift parses its list from the log text, so it can name a test the bundle records as one attempt,
+/// or miss one the bundle records as retried. A name the bundle
 /// confirms is kept, one it contradicts is dropped but still printed once as "not flaky", one it cannot
 /// check is kept as unconfirmed, and a flaky test only the bundle has is added. Names match by
 /// ``XcresultTestCase/matchKeys``.
