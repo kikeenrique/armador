@@ -28,8 +28,27 @@ struct TestPlanMembershipTests {
         var version: Int
     }
 
+    /// ``DefaultOptions``' coding keys, a sibling for the same reason as ``EntryCodingKeys``.
+    private enum DefaultOptionsCodingKeys: String, CodingKey {
+        case codeCoverage
+        case commandLineArgumentEntries
+    }
+
     private struct DefaultOptions: Decodable {
         var codeCoverage: Bool?
+        /// Decoded as empty when the key is absent, as ``Entry``'s identifier lists are.
+        var commandLineArgumentEntries: [ArgumentEntry]
+
+        init(from decoder: any Decoder) throws {
+            let container = try decoder.container(keyedBy: DefaultOptionsCodingKeys.self)
+            codeCoverage = try container.decodeIfPresent(Bool.self, forKey: .codeCoverage)
+            commandLineArgumentEntries = try container.decodeIfPresent([ArgumentEntry].self,
+                                                                       forKey: .commandLineArgumentEntries) ?? []
+        }
+    }
+
+    private struct ArgumentEntry: Decodable {
+        var argument: String
     }
 
     /// ``Entry``'s coding keys, a sibling rather than a nested type: nesting them inside `Entry` would
@@ -93,14 +112,19 @@ struct TestPlanMembershipTests {
             .deletingLastPathComponent() // repository root
     }
 
-    /// The four structural lanes plus the tag-selected one, by plan file name.
+    /// The four structural lanes, the tag-selected one, and the showcase plan, by plan file name.
     /// Internal, not private: `@Test(arguments:)` evaluates its collection outside the type's own
     /// access context, so a private one does not compile.
     static let structuralPlanNames = ["Logic", "Snapshot", "Accessibility", "UITests"]
     static let contractPlanName = "Contract"
+    /// Gates nothing: `armador showcase` runs it (`specs/testing-strategy.md` § UI-test lane).
+    static let showcasePlanName = "Showcase"
     static var allPlanNames: [String] {
-        structuralPlanNames + [contractPlanName]
+        structuralPlanNames + [contractPlanName, showcasePlanName]
     }
+
+    /// The launch argument only the Showcase plan passes; `ShowcaseUITests` skips without it.
+    private static let showcaseSwitch = "-showcaseCaptures YES"
 
     /// Every entry's container. The plans live at the repository root so this one spelling is right for
     /// both readers: Tuist resolves it relative to the manifest and silently drops a plan it cannot
@@ -258,6 +282,32 @@ struct TestPlanMembershipTests {
                     "\(entry.target.name) skips \(skipped.tags), which does not include \(tag)")
             #expect(entry.selectedTags == nil,
                     "\(entry.target.name) carries selectedTags in the Logic plan — it would narrow the gate")
+        }
+    }
+
+    @Test("only the Showcase plan passes the capture switch, and it lists only the app's UI-test target")
+    func showcasePlanCarriesTheSwitch() throws {
+        // Given: the Showcase plan, every other plan, and the flow that reads the switch.
+        let showcase = try Self.loadPlan(named: Self.showcasePlanName)
+        let flow = try String(contentsOf: Self.repositoryRoot
+            .appendingPathComponent("Projects/Application/UITests/UserFlows/ShowcaseUITests.swift"),
+            encoding: .utf8)
+
+        // When/Then: the Showcase plan lists ApplicationUITests alone and passes the switch — the flow
+        // runs nowhere else, and a renamed switch reds here rather than skipping the flow silently.
+        #expect(Self.targetNames(in: showcase) == ["ApplicationUITests"],
+                "the Showcase plan lists \(Self.targetNames(in: showcase)), not just ApplicationUITests")
+        let arguments = showcase.defaultOptions.commandLineArgumentEntries.map(\.argument)
+        #expect(arguments == [Self.showcaseSwitch],
+                "the Showcase plan passes \(arguments), not [\(Self.showcaseSwitch)]")
+        let key = String(Self.showcaseSwitch.dropFirst().prefix { $0 != " " })
+        #expect(flow.contains("\"\(key)\""), "ShowcaseUITests no longer reads the \(key) switch the plan passes")
+
+        // And: no lane passes it, so the UITests lane skips the flow instead of photographing.
+        for lane in Self.structuralPlanNames + [Self.contractPlanName] {
+            let entries = try Self.loadPlan(named: lane).defaultOptions.commandLineArgumentEntries
+            #expect(!entries.map(\.argument).contains(Self.showcaseSwitch),
+                    "\(lane).xctestplan passes the showcase switch — the lane would photograph")
         }
     }
 

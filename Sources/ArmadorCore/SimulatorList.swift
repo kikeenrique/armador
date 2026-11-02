@@ -119,16 +119,25 @@ public enum SimulatorList {
     public static func runtimeIdentifier(heading: String,
                                          osVersion: String,
                                          inRuntimesOutput output: String) -> String? {
-        for line in output.split(separator: "\n") {
+        runtimeIdentifiers(heading: heading, osVersion: osVersion, inRuntimesOutput: output).first
+    }
+
+    /// Every `SimRuntime` identifier for `heading` + `osVersion`, in listed order.
+    ///
+    /// One version can be installed more than once: beside the general runtime, Xcode may carry one
+    /// built for a single device family (`iOS-27-2-iPhone19-4`), which refuses any other model with
+    /// "Incompatible device". Creating a device therefore tries each in turn.
+    public static func runtimeIdentifiers(heading: String,
+                                          osVersion: String,
+                                          inRuntimesOutput output: String) -> [String] {
+        output.split(separator: "\n").compactMap { line in
             let entry = line.trimmingCharacters(in: .whitespaces)
-            guard entry.hasPrefix("\(heading) \(osVersion) (") else {
-                continue
+            guard entry.hasPrefix("\(heading) \(osVersion) ("),
+                  let range = entry.range(of: "com\\.apple\\.CoreSimulator\\.SimRuntime\\.[A-Za-z0-9.-]+",
+                                          options: .regularExpression) else {
+                return nil
             }
-            if let range = entry.range(of: "com\\.apple\\.CoreSimulator\\.SimRuntime\\.[A-Za-z0-9.-]+",
-                                       options: .regularExpression) {
-                return String(entry[range])
-            }
+            return String(entry[range])
         }
-        return nil
     }
 }

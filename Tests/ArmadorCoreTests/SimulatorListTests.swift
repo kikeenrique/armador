@@ -110,6 +110,26 @@ struct IdentifierTests {
         #expect(SimulatorList.runtimeIdentifier(heading: "iOS", osVersion: "27.0", inRuntimesOutput: runtimes) == nil)
         #expect(SimulatorList.runtimeIdentifier(heading: "iOS", osVersion: "26", inRuntimesOutput: runtimes) == nil)
     }
+
+    @Test("a version installed twice — one runtime built for a single device family — lists both, in order")
+    func runtimeInstalledTwice() {
+        // Given: Xcode 27.2's list, a device-family runtime listed before the general one.
+        let twice = """
+        == Runtimes ==
+        iOS 27.2 (27.2 - 24B91016s) - com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4
+        iOS 27.2 (27.2 - 24B8117) - com.apple.CoreSimulator.SimRuntime.iOS-27-2
+        visionOS 27.2 (27.2 - 24N120) - com.apple.CoreSimulator.SimRuntime.xrOS-27-2
+        """
+
+        // When: every identifier for iOS 27.2 is read.
+        let identifiers = SimulatorList.runtimeIdentifiers(heading: "iOS", osVersion: "27.2", inRuntimesOutput: twice)
+
+        // Then: both, in listed order, so a create can fall through to the general runtime.
+        #expect(identifiers == [
+            "com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4",
+            "com.apple.CoreSimulator.SimRuntime.iOS-27-2"
+        ])
+    }
 }
 
 @Suite("SimulatorList")

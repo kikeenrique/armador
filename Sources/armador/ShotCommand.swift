@@ -14,7 +14,8 @@ import ReleaseCore
 /// `armador shot` — launches fresh, settles, and captures the simulator's framebuffer with
 /// `simctl io screenshot`, which needs no window on screen.
 ///
-/// On visionOS it captures the spatial composite that XCUITest screenshots render blank
+/// On visionOS it is the one capture of the spatial composite: XCUITest's `XCUIScreen` returns a 1×1
+/// pixel there, and its app and element screenshots are an app-layer render without the compositor
 /// (specs/build-and-commands.md § Run, screenshot, inspect).
 struct ShotCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(

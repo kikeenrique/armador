@@ -57,7 +57,8 @@ struct TestPlanTuningTests {
         (plan: "Snapshot", parallel: false),
         (plan: "Accessibility", parallel: false),
         (plan: "UITests", parallel: false),
-        (plan: "Contract", parallel: false)
+        (plan: "Contract", parallel: false),
+        (plan: "Showcase", parallel: false)
     ]
 
     /// The repository root, climbed from this file: `…/Projects/tools/Armador/Tests/ArmadorCoreTests/<this>`.

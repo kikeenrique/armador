@@ -93,20 +93,33 @@ enum SimulatorEnsure {
         }
 
         let runtimes = try await Shell.run("xcrun", ["simctl", "list", "runtimes", "available"], echo: false, stream: false)
-        guard let runtimeID = SimulatorList.runtimeIdentifier(heading: target.heading,
-                                                              osVersion: target.osVersion,
-                                                              inRuntimesOutput: runtimes) else {
+        let runtimeIDs = SimulatorList.runtimeIdentifiers(heading: target.heading,
+                                                          osVersion: target.osVersion,
+                                                          inRuntimesOutput: runtimes)
+        guard !runtimeIDs.isEmpty else {
             throw ValidationError("""
             no \(target.heading) \(target.osVersion) simulator runtime installed \
             (SIM_OS_VERSION in mise.toml [env]) — install it in Xcode ▸ Settings ▸ Components
             """)
         }
 
-        let create = ["simctl", "create", target.device, deviceTypeID, runtimeID]
-        let created = try await Shell.run("xcrun", create, echo: false, stream: false)
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        ArmadorLog.output
-            .info("✓ sim created: \(target.device) — \(target.deviceType) on \(target.heading) \(target.osVersion) (\(created))")
-        return created
+        // A runtime built for one device family refuses other models, so each install of the pinned
+        // version is tried in turn; the last refusal is the one reported.
+        var refusal: (any Error)?
+        for runtimeID in runtimeIDs {
+            do {
+                let create = ["simctl", "create", target.device, deviceTypeID, runtimeID]
+                let created = try await Shell.run("xcrun", create, echo: false, stream: false)
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                ArmadorLog.output.info("""
+                ✓ sim created: \(target.device) — \(target.deviceType) on \(target.heading) \(target.osVersion) \
+                (\(runtimeID), \(created))
+                """)
+                return created
+            } catch {
+                refusal = error
+            }
+        }
+        throw refusal ?? ValidationError("no runtime accepted \(target.deviceType)")
     }
 }
