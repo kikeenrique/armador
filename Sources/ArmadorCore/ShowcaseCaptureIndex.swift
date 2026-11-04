@@ -6,8 +6,8 @@
 //
 
 /// The Capture Index table in `documentation/design/current/README.md`, kept current by
-/// `armador showcase`: one row per capture run, refreshed in place when the same run folder is written
-/// again.
+/// `armador showcase`: one row per canvas, refreshed in place on every run — the canvas's folder is
+/// fixed, so its row carries the latest run's day and count.
 public enum ShowcaseCaptureIndex {
     /// The heading the table sits under.
     static let heading = "## Capture Index"
@@ -19,7 +19,7 @@ public enum ShowcaseCaptureIndex {
         return "| \(capture.canvas.platformTitle) | \(capture.date) | \(link) | \(screenshotCount) | \(notes) |"
     }
 
-    /// `readme` with `row` in the Capture Index table: replacing the row that links the same run folder,
+    /// `readme` with `row` in the Capture Index table: replacing the row that links the same canvas folder,
     /// else appended after the table's last row. Nil when the page has no such table.
     public static func upsert(row: String, for capture: ShowcaseCapture, in readme: String) -> String? {
         var lines = readme.components(separatedBy: "\n")

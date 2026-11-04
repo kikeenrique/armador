@@ -238,8 +238,8 @@ struct ShowcaseRun {
         return screenshots
     }
 
-    /// The run folder: `screenshots/NN-state.png` with each dimension divided by `scale` (replacing a
-    /// previous run's of the same day), its README, and the row in the Capture Index.
+    /// The run folder: `screenshots/NN-state.png` with each dimension divided by `scale` (replacing the
+    /// canvas's previous run), its README, and the row in the Capture Index.
     private func write(capture: ShowcaseCapture,
                        screenshots: [ShowcaseScreenshot],
                        device: String,

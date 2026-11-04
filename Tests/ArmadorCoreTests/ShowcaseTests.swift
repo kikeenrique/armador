@@ -192,17 +192,21 @@ struct ShowcaseTests {
 
     // MARK: - Run folder
 
-    @Test("the run folder is <platform>/<date>-showcase-<canvas> under the design captures folder")
+    @Test("the run folder is <platform>/showcase-<canvas> under the design captures folder, whatever the day")
     func runFolderNaming() {
-        // Given: a Duo cover run and a Mac run on the same day.
+        // Given: a Duo cover run, a Mac run, and a Duo cover run on another day.
         let duo = ShowcaseCapture(canvas: .duoCoverLandscape, date: "2026-11-02")
         let mac = ShowcaseCapture(canvas: .macOS, date: "2026-11-02")
+        let laterDuo = ShowcaseCapture(canvas: .duoCoverLandscape, date: "2026-11-04")
 
-        // When/Then: each lands in its platform folder, named by day and canvas — orientation included.
-        #expect(duo.directory == "documentation/design/current/ios/2026-11-02-showcase-duo-cover-landscape")
+        // When/Then: each lands in its platform folder, named by canvas only — orientation included — so
+        // a later run of the same canvas overwrites the same folder.
+        #expect(duo.folderName == "showcase-duo-cover-landscape")
+        #expect(duo.directory == "documentation/design/current/ios/showcase-duo-cover-landscape")
         #expect(duo.screenshotsDirectory
-            == "documentation/design/current/ios/2026-11-02-showcase-duo-cover-landscape/screenshots")
-        #expect(mac.indexRelativeDirectory == "macos/2026-11-02-showcase-macos")
+            == "documentation/design/current/ios/showcase-duo-cover-landscape/screenshots")
+        #expect(mac.indexRelativeDirectory == "macos/showcase-macos")
+        #expect(laterDuo.directory == duo.directory, "the day must not reach the folder name")
     }
 
     @Test("the date stamp is the day in the given zone, zero-padded, and --date accepts only that shape")
@@ -278,8 +282,32 @@ struct ShowcaseTests {
         #expect(lines[6].hasPrefix("| iOS | 2026-05-23"))
         #expect(lines[7] == second)
         #expect(lines[8].isEmpty, "the prose after the table must stay separated from it")
-        #expect(refreshed.components(separatedBy: "2026-11-02-showcase-iphone-portrait").count == 2,
+        #expect(refreshed.components(separatedBy: "ios/showcase-iphone-portrait/README.md").count == 2,
                 "a re-run must refresh its row, not add another")
+    }
+
+    @Test("a run of the same canvas on a later day replaces the canvas's row and carries the new day")
+    func indexUpsertLaterDay() throws {
+        // Given: an index page that already holds an iPhone portrait row from an earlier day.
+        let earlier = ShowcaseCapture(canvas: .iPhonePortrait, date: "2026-11-02")
+        let page = """
+        ## Capture Index
+
+        | Platform | Date | Scenario | Screenshots | Notes |
+        | --- | --- | --- | ---: | --- |
+        \(ShowcaseCaptureIndex.row(for: earlier, screenshotCount: 5, device: "iPhone 18 Pro, iOS 27.2"))
+        """
+
+        // When: the same canvas runs again on a later day.
+        let later = ShowcaseCapture(canvas: .iPhonePortrait, date: "2026-11-04")
+        let row = ShowcaseCaptureIndex.row(for: later, screenshotCount: 6, device: "iPhone 18 Pro, iOS 27.2")
+        let updated = try #require(ShowcaseCaptureIndex.upsert(row: row, for: later, in: page))
+
+        // Then: the one data row is the later run's, its Date column the later day.
+        let rows = updated.components(separatedBy: "\n").filter { $0.hasPrefix("| iOS") }
+        #expect(rows == [row], "the later run must replace the earlier row, not sit beside it")
+        #expect(row.hasPrefix("| iOS | 2026-11-04 | [Showcase: "))
+        #expect(!updated.contains("2026-11-02"), "the earlier day must be gone from the index")
     }
 
     @Test("a page without a Capture Index table is refused, not rewritten")

@@ -7,20 +7,22 @@
 
 import Foundation
 
-/// Where one `armador showcase <canvas>` run writes: one capture-run folder under
-/// `documentation/design/current/`, laid out as that folder's README asks —
-/// `<platform>/YYYY-MM-DD-<slug>/README.md` plus `screenshots/NN-state.png`.
+/// Where one `armador showcase <canvas>` run writes: the canvas's one folder under
+/// `documentation/design/current/` — `<platform>/showcase-<canvas>/README.md` plus
+/// `screenshots/NN-state.png` — which every run overwrites, so the folder always shows the app as it
+/// is now and git history keeps the earlier runs.
 public struct ShowcaseCapture: Equatable, Sendable {
     /// The design-captures folder, relative to the repository root.
     public static let capturesDirectory = "documentation/design/current"
 
     public let canvas: ShowcaseCanvas
-    /// The run's day, `YYYY-MM-DD`.
+    /// The run's day, `YYYY-MM-DD` — shown in the README title and the Capture Index row, never in the
+    /// folder name.
     public let date: String
 
-    /// `YYYY-MM-DD-showcase-<canvas>`.
+    /// `showcase-<canvas>`: undated, so a re-run lands in the same folder.
     public var folderName: String {
-        "\(date)-showcase-\(canvas.rawValue)"
+        "showcase-\(canvas.rawValue)"
     }
 
     /// The run folder relative to ``capturesDirectory`` — what the Capture Index links to.
@@ -43,8 +45,8 @@ public struct ShowcaseCapture: Equatable, Sendable {
         self.date = date
     }
 
-    /// `date`'s day in `timeZone` as `YYYY-MM-DD`, the folder-name prefix. The default is the machine's
-    /// own zone, so a run is filed under the day its owner made it.
+    /// `date`'s day in `timeZone` as `YYYY-MM-DD`, the run's day. The default is the machine's own zone,
+    /// so a run is dated the day its owner made it.
     public static func dateStamp(_ date: Date, timeZone: TimeZone = .current) -> String {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone

@@ -35,7 +35,11 @@ struct ShowcaseCommand: AsyncParsableCommand {
     @Argument(help: "Canvas: \(ShowcaseCanvas.allCases.map(\.rawValue).joined(separator: " | ")) | all.")
     var canvas: String
 
-    @Option(name: .long, help: "The capture day, YYYY-MM-DD, that prefixes the run folder (default: today, this machine's zone).")
+    /// The run's day, shown in the README title and the Capture Index row; the folder name carries none.
+    @Option(
+        name: .long,
+        help: "The capture day, YYYY-MM-DD, for the README title and the index row (default: today, this machine's zone)."
+    )
     var date: String?
 
     /// The simulator's system appearance for the run; a device otherwise keeps whatever it was last given.
