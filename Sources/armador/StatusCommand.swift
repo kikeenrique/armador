@@ -48,8 +48,7 @@ struct StatusCommand: AsyncParsableCommand {
     }
 
     /// A Bagbutik service whose JWT is signed from the `.p8` contents.
-    private static func makeService() throws -> BagbutikService {
-        let credentials = try ASCCredentials.load()
+    private static func makeService(credentials: ASCCredentials) throws -> BagbutikService {
         guard let p8Path = credentials.p8FilePath else {
             throw ValidationError(
                 "`status` needs the .p8 key contents to sign an ASC API token — set ASC_P8_PATH, or use the "
@@ -66,9 +65,31 @@ struct StatusCommand: AsyncParsableCommand {
         }
     }
 
+    /// The app id to query: the `ASC_APP_ID` override as-is, else the one app the key's team lists under
+    /// `APP_BUNDLE_ID`.
+    private static func resolveAppID(service: BagbutikService, keyID: String) async throws -> String {
+        switch try ASCAppResolution.resolve(appID: ReleaseConfig.appID, bundleID: ReleaseConfig.bundleID) {
+        case let .explicit(appID):
+            ArmadorLog.output.info("App id \(appID) from ASC_APP_ID.")
+            return appID
+        case let .lookup(bundleID):
+            let response = try await service.request(.listAppsV1(
+                fields: [.apps([.bundleId])],
+                filters: [.bundleId([bundleID])],
+                limits: [.limit(10)]
+            ))
+            // Compared exactly: the server-side filter is not documented as an exact match.
+            let matches = response.data.filter { $0.attributes?.bundleId == bundleID }.map(\.id)
+            let appID = try ASCAppResolution.singleMatch(matches, bundleID: bundleID, keyID: keyID)
+            ArmadorLog.output.info("App id \(appID) found by bundle id \(bundleID) (ASC_APP_ID unset).")
+            return appID
+        }
+    }
+
     func run() async throws {
-        let appID = try ASCAppID.require(ReleaseConfig.appID)
-        let service = try Self.makeService()
+        let credentials = try ASCCredentials.load()
+        let service = try Self.makeService(credentials: credentials)
+        let appID = try await Self.resolveAppID(service: service, keyID: credentials.keyID)
 
         var filters: [ListBuildsV1.Filter] = [.app([appID])]
         if let build {

@@ -22,12 +22,15 @@ enum ReleaseConfig {
     /// build named (`AppRunFlow`).
     static let projectName = "ExampleApp.xcodeproj"
 
-    /// App Store Connect app id for `status` queries — one record, Universal Purchase across
+    /// App Store Connect app id override for `status` queries — one record, Universal Purchase across
     /// iOS/macOS/visionOS (ADR-0020). From the environment, with no default: the id is account-specific
-    /// and never lives in the repo, so it comes from the untracked `.env.local` or the CI service's
-    /// variables; a command that needs it passes it through `ASCAppID.require`, which fails loudly when
-    /// it is empty.
+    /// and never lives in the repo, so when set it comes from the untracked `.env.local` or the CI
+    /// service's variables. Empty means "look the app up by ``bundleID``" (`ASCAppResolution`).
     static let appID = env("ASC_APP_ID", default: "")
+
+    /// The app's bundle id, from `mise.toml` `[env] APP_BUNDLE_ID`; `status` finds the app by it when
+    /// ``appID`` is unset.
+    static let bundleID = env("APP_BUNDLE_ID", default: "")
 
     /// Marketing MICRO counter default (ADR-0020).
     static let defaultMicro = 100

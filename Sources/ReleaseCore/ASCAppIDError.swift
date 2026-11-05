@@ -10,16 +10,32 @@ import Foundation
 /// Errors resolving the App Store Connect app id. `CustomStringConvertible` so the CLI prints a clean
 /// message.
 public enum ASCAppIDError: Error, Equatable, CustomStringConvertible {
-    /// `ASC_APP_ID` is unset or blank.
+    /// Neither `ASC_APP_ID` nor `APP_BUNDLE_ID` is set, so there is nothing to find the app by.
     case missing
+    /// The API key's team has no app with this bundle id.
+    case noAppForBundleID(bundleID: String, keyID: String)
+    /// More than one app came back for one bundle id.
+    case ambiguousBundleID(bundleID: String, appIDs: [String])
 
     public var description: String {
         switch self {
         case .missing:
             """
-            ASC_APP_ID is not set. It is the app's Apple ID in App Store Connect (App Information › Apple ID) \
-            and is account-specific, so the repo carries none: set ASC_APP_ID in the untracked .env.local, \
-            or in the CI service's variables (see documentation/specs/testflight-delivery.md § Authentication).
+            Neither ASC_APP_ID nor APP_BUNDLE_ID is set, so there is no way to find the app in App Store \
+            Connect. APP_BUNDLE_ID comes from mise.toml [env], so run through `mise run`; or set ASC_APP_ID \
+            (the app's Apple ID, App Information › Apple ID) in the untracked .env.local or the CI \
+            service's variables (see documentation/specs/testflight-delivery.md § Authentication).
+            """
+        case let .noAppForBundleID(bundleID, keyID):
+            """
+            App Store Connect lists no app with bundle id \(bundleID) for the team of API key \(keyID). \
+            Check that the key belongs to the team that owns the app, or set ASC_APP_ID to the app's \
+            Apple ID to skip the lookup.
+            """
+        case let .ambiguousBundleID(bundleID, appIDs):
+            """
+            App Store Connect lists \(appIDs.count) apps for bundle id \(bundleID) \
+            (\(appIDs.joined(separator: ", "))); set ASC_APP_ID to the one to query.
             """
         }
     }
