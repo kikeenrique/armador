@@ -58,7 +58,7 @@ struct ShowcaseRun {
                                                            explicit: nil,
                                                            environment: environment)
             if let hinge = canvas.hingePose {
-                pose = try await setPose(hinge, udid: booted)
+                pose = try await SimulatorFold.set(hinge, udid: booted)
             }
             if canvas.display.turnsBeforeLaunch, let orientation = canvas.orientation {
                 try await turn(to: orientation, udid: booted, bundleID: bundleID, toolchain: toolchain)
@@ -130,7 +130,7 @@ struct ShowcaseRun {
     }
 
     /// Turns the active display with `axe rotate` and confirms it with `axe posture --json`, as
-    /// ``setPose(_:udid:)`` confirms the fold.
+    /// `SimulatorFold` confirms the fold.
     ///
     /// The app is in the foreground while AXe turns the display: the Duo cover's home screen is
     /// portrait-only, so with only the home screen up AXe finds no orientation that rotates the cover.
@@ -187,27 +187,6 @@ struct ShowcaseRun {
             \(canvas.rawValue) wants \(expected.orientation.rawValue) pictures, but \(wrongShape.joined(separator: ", "))
             """)
         }
-    }
-
-    /// Sets the fold with `axe hinge` and confirms it with `axe posture --json`: the display the pose
-    /// must leave active has to be the active one. Returns the README's pose line.
-    private func setPose(_ pose: ShowcaseHingePose, udid: String) async throws -> String {
-        try await Shell.run("axe", ["hinge", pose.axeSubcommand, "--udid", udid])
-        let json = try await Shell.run("axe",
-                                       ["posture", "--udid", udid, "--json"],
-                                       echo: false,
-                                       stream: false,
-                                       mergeStandardError: false)
-        let posture = try ShowcasePosture.decode(json)
-        guard posture.matches(pose) else {
-            throw ValidationError("""
-            the fold did not take: after `axe hinge \(pose.axeSubcommand)` the active display is \
-            '\(posture.activeDisplay.role)', not '\(pose.activeDisplayRole)'
-            """)
-        }
-        let angle = posture.hingeAngle.map { " at \(Int($0.rounded()))°" } ?? ""
-        ArmadorLog.output.info("✓ pose: \(pose.rawValue) — \(posture.activeDisplay.role) display active\(angle)")
-        return "\(pose.rawValue), \(posture.activeDisplay.role) display active\(angle)"
     }
 
     /// Exports the run's attachments and returns the state screenshots among them. Throws when there

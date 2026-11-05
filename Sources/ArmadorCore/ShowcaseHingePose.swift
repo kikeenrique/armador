@@ -7,7 +7,7 @@
 
 /// The fold pose of a foldable simulator, set with `axe hinge` before the app launches and confirmed
 /// with `axe posture --json`.
-public enum ShowcaseHingePose: String, Sendable {
+public enum ShowcaseHingePose: String, CaseIterable, Sendable {
     /// Folded shut: the cover display is the active one.
     case closed
     /// Unfolded flat: the inner display is the active one.

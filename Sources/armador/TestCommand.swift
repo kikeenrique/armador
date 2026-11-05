@@ -112,6 +112,17 @@ struct TestCommand: AsyncParsableCommand {
     @Option(name: .customLong("xcodebuild"), help: XcodebuildRoute.testHelp)
     var route: XcodebuildRoute = .testDefault
 
+    // MARK: - Device pose
+
+    /// The foldable's pose for the run, set on the worktree device before xcodebuild starts
+    /// (``TestHingeCheck`` refuses it off iOS or off a foldable model; `SimulatorFold` sets and confirms it).
+    @Option(name: .customLong("hinge"),
+            help: """
+            Fold the iOS foldable before the run: closed (cover display) | open (inner display). Needs \
+            SIM_DEVICE_TYPE_IOS to be the SIM_DEVICE_TYPE_DUO model; refused otherwise and off iOS.
+            """)
+    var hinge: ShowcaseHingePose?
+
     // MARK: - Build once, test elsewhere
 
     // Two halves of one run, for two machines (specs/build-and-commands.md § Build once, test elsewhere).
@@ -155,6 +166,12 @@ struct TestCommand: AsyncParsableCommand {
         if case let .failure(error) = buildMode(root: ReleaseLayout.fromEnvironment().root) {
             throw ValidationError(error.message)
         }
+        if let hinge,
+           let refusal = TestHingeCheck.refusal(pose: hinge,
+                                                platform: platform,
+                                                environment: ProcessInfo.processInfo.environment) {
+            throw ValidationError(refusal)
+        }
     }
 
     func run() async throws {
@@ -193,6 +210,9 @@ struct TestCommand: AsyncParsableCommand {
            TestDeviceBootPolicy.preBoots(platform: platform, requestsClones: parallel),
            let udid = resolvedDestination.udid {
             try await preBootDevice(udid: udid, environment: environment, developerDirectory: developerDirectory)
+        }
+        if let hinge, mode.runsTests {
+            try await foldDevice(hinge, requestsClones: parallel, udid: resolvedDestination.udid)
         }
 
         let invocation = makeInvocation(layout: layout,
