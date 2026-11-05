@@ -61,8 +61,8 @@ struct ShowcaseCanvasTests {
         #expect(ShowcaseCanvas.iPadLandscape.pictureSize == ShowcasePictureSize(width: 1376, height: 1032))
         #expect(ShowcaseCanvas.duoCoverPortrait.pictureSize == ShowcasePictureSize(width: 466, height: 678))
         #expect(ShowcaseCanvas.duoCoverLandscape.pictureSize == ShowcasePictureSize(width: 678, height: 466))
-        #expect(ShowcaseCanvas.duoInnerLandscape.pictureSize == ShowcasePictureSize(width: 950, height: 668))
-        #expect(ShowcaseCanvas.duoInnerPortrait.pictureSize == ShowcasePictureSize(width: 668, height: 950))
+        #expect(ShowcaseCanvas.duoInnerLandscape.pictureSize == ShowcasePictureSize(width: 951, height: 669))
+        #expect(ShowcaseCanvas.duoInnerPortrait.pictureSize == ShowcasePictureSize(width: 669, height: 951))
         #expect(ShowcaseCanvas.macOS.pictureSize == nil)
         for canvas in ShowcaseCanvas.allCases {
             #expect(canvas.pictureSize?.orientation == canvas.orientation, "\(canvas.rawValue)'s size has the wrong shape")

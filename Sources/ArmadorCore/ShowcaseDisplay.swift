@@ -98,7 +98,7 @@ public enum ShowcaseDisplay: String, CaseIterable, Sendable {
         case .duoCover:
             ShowcasePictureSize(width: 466, height: 678)
         case .duoInner:
-            ShowcasePictureSize(width: 950, height: 668)
+            ShowcasePictureSize(width: 951, height: 669)
         case .iPad:
             ShowcasePictureSize(width: 1032, height: 1376)
         case .macOS:
