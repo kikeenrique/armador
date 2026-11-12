@@ -112,16 +112,12 @@ struct TestCommand: AsyncParsableCommand {
     @Option(name: .customLong("xcodebuild"), help: XcodebuildRoute.testHelp)
     var route: XcodebuildRoute = .testDefault
 
-    // MARK: - Device pose
+    // MARK: - Device
 
-    /// The foldable's pose for the run, set on the worktree device before xcodebuild starts
-    /// (``TestHingeCheck`` refuses it off iOS or off a foldable model; `SimulatorFold` sets and confirms it).
-    @Option(name: .customLong("hinge"),
-            help: """
-            Fold the iOS foldable before the run: closed (cover display) | open (inner display). Needs \
-            SIM_DEVICE_TYPE_IOS to be the SIM_DEVICE_TYPE_DUO model; refused otherwise and off iOS.
-            """)
-    var hinge: ShowcaseHingePose?
+    /// The iOS device the run lands on — a destination, like the platform, not a tuning option
+    /// (``TestDevice``). Unpassed is the canonical iPhone; refused off iOS. Its label suffix: `runLabel`.
+    @Option(name: .customLong("device"), help: "iOS device: iphone (default) | ipad | duo-cover | duo-inner; suffixes --label.")
+    var device: TestDevice?
 
     // MARK: - Build once, test elsewhere
 
@@ -166,10 +162,7 @@ struct TestCommand: AsyncParsableCommand {
         if case let .failure(error) = buildMode(root: ReleaseLayout.fromEnvironment().root) {
             throw ValidationError(error.message)
         }
-        if let hinge,
-           let refusal = TestHingeCheck.refusal(pose: hinge,
-                                                platform: platform,
-                                                environment: ProcessInfo.processInfo.environment) {
+        if let refusal = device?.refusal(platform: platform) {
             throw ValidationError(refusal)
         }
     }
@@ -189,7 +182,9 @@ struct TestCommand: AsyncParsableCommand {
         ArmadorLog.diagnostics.info("▶ session: \(session.id) (\(session.source.summary))")
         // The pinned Xcode first: every child below is that one toolchain's
         // (specs/build-and-commands.md § The Xcode pin: `xcode-pin` and `xcode-locate`).
-        let (developerDirectory, environment) = try ToolchainEnvironment.resolve()
+        let (developerDirectory, toolchainEnvironment) = try ToolchainEnvironment.resolve()
+        // `--device` swaps the simulator the arms below resolve, in this value only: nothing is exported.
+        let environment = try deviceEnvironment(over: toolchainEnvironment)
         // This worktree's own device, addressed by UDID: a name-based destination is ambiguous as soon
         // as two devices share the name, and xcodebuild then refuses to start.
         let resolvedDestination = try await SimulatorEnsure.destination(for: platform, environment: environment)
@@ -211,9 +206,7 @@ struct TestCommand: AsyncParsableCommand {
            let udid = resolvedDestination.udid {
             try await preBootDevice(udid: udid, environment: environment, developerDirectory: developerDirectory)
         }
-        if let hinge, mode.runsTests {
-            try await foldDevice(hinge, requestsClones: parallel, udid: resolvedDestination.udid)
-        }
+        try await foldIfDuo(runsTests: mode.runsTests, requestsClones: parallel, udid: resolvedDestination.udid)
 
         let invocation = makeInvocation(layout: layout,
                                         destination: destination,
@@ -229,7 +222,7 @@ struct TestCommand: AsyncParsableCommand {
         ArmadorLog.diagnostics.info("▶ recording: \(recordingSummary)")
         ArmadorLog.diagnostics.info("▶ xcodebuild: \(route.testSummary)")
 
-        let rawLog = TestInvocation.rawLogURL(label: label, buildDir: layout.buildDir)
+        let rawLog = TestInvocation.rawLogURL(label: runLabel, buildDir: layout.buildDir)
 
         try FileManager.default.createDirectory(at: layout.buildDir, withIntermediateDirectories: true)
         try? FileManager.default.removeItem(at: invocation.resultBundle)
@@ -268,7 +261,7 @@ struct TestCommand: AsyncParsableCommand {
 
         // Printed on every run; neither line can change the exit code.
         let elapsed = (clock.now - invocationStart).components
-        let timing = await TestLaneTiming(label: label,
+        let timing = await TestLaneTiming(label: runLabel,
                                           platform: platform.rawValue,
                                           xcresultTestTime: XcresultTestSpanPass.read(bundle: invocation.resultBundle),
                                           xcsiftTestTime: report?.testTime,
@@ -299,7 +292,7 @@ struct TestCommand: AsyncParsableCommand {
         ResultsArchive.perform(ResultsArchivePlan(
             requested: archiveResults,
             environment: environment,
-            label: label,
+            label: runLabel,
             buildDir: layout.buildDir,
             homeDirectory: FileManager.default.homeDirectoryForCurrentUser,
             now: Date()
@@ -367,7 +360,7 @@ struct TestCommand: AsyncParsableCommand {
         // `GITHUB_STEP_SUMMARY` is a delivery address GitHub's runner sets per step, not a lane switch;
         // read here so the core type never reads the environment.
         let stepSummaryPath = ProcessInfo.processInfo.environment[TestRunSummaryDestinations.stepSummaryVariable]
-        let destinations = TestRunSummaryDestinations(label: label,
+        let destinations = TestRunSummaryDestinations(label: runLabel,
                                                       buildDir: layout.buildDir,
                                                       stepSummaryPath: stepSummaryPath)
         TestRunSummaryPublisher.publish(summary.record, to: destinations)

@@ -5,22 +5,32 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-/// The environment overrides that point the iOS arms at a showcase canvas's device.
+/// The environment overrides that point the iOS arms at a showcase display's device — for a showcase
+/// canvas, and for `armador test --device` (``TestDevice``).
 ///
 /// Every iOS arm resolves its simulator from `SIM_DEVICE_TYPE_IOS` and `SIM_DEVICE_IOS`
-/// (``SimulatorList/target(for:environment:)``). A non-canonical canvas swaps both for one run: the
-/// model comes from the canvas's own `[env]` variable, and the name follows mise.toml's per-worktree
+/// (``SimulatorList/target(for:environment:)``). A non-canonical display swaps both for one run: the
+/// model comes from the display's own `[env]` variable, and the name follows mise.toml's per-worktree
 /// rule, `<model> (<WORKTREE_TAG>)`, so the device is this worktree's own and is created on first use
 /// like any other.
 public enum ShowcaseSimulatorEnvironment {
-    /// The overrides for `canvas`; empty for the canonical iPhone (its device is already the one the
-    /// environment names) and for the host Mac (no simulator).
+    /// The overrides for `canvas`'s display (``overrides(forDisplay:environment:)``).
     ///
     /// - Throws: ``BuildDestinationError/missing(variable:)`` when the canvas's model variable or
     ///   `WORKTREE_TAG` is absent — the run is outside `mise run`.
     public static func overrides(for canvas: ShowcaseCanvas,
                                  environment: [String: String]) throws -> [String: String] {
-        guard canvas.display != .iPhone, let variable = canvas.deviceTypeVariable else {
+        try overrides(forDisplay: canvas.display, environment: environment)
+    }
+
+    /// The overrides for `display`; empty for the canonical iPhone (its device is already the one the
+    /// environment names) and for the host Mac (no simulator).
+    ///
+    /// - Throws: ``BuildDestinationError/missing(variable:)`` when the display's model variable or
+    ///   `WORKTREE_TAG` is absent — the run is outside `mise run`.
+    public static func overrides(forDisplay display: ShowcaseDisplay,
+                                 environment: [String: String]) throws -> [String: String] {
+        guard display != .iPhone, let variable = display.deviceTypeVariable else {
             return [:]
         }
         let deviceType = try require(variable, in: environment)

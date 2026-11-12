@@ -26,9 +26,20 @@ struct SimEraseCommand: AsyncParsableCommand {
     @Argument(help: "Platform whose canonical simulator to erase: ios | visionos.")
     var platform: Platform
 
+    /// The iOS device to erase instead of the canonical iPhone, as `armador test --device` names it.
+    @Option(name: .customLong("device"), help: "iOS device to erase: iphone (default) | ipad | duo-cover | duo-inner.")
+    var device: TestDevice?
+
+    func validate() throws {
+        if let refusal = device?.refusal(platform: platform) {
+            throw ValidationError(refusal)
+        }
+    }
+
     func run() async throws {
         // The device belongs to an Xcode's CoreSimulator world, so the erase is issued by the pinned one.
-        let (_, environment) = try ToolchainEnvironment.resolve()
+        let (_, toolchainEnvironment) = try ToolchainEnvironment.resolve()
+        let environment = try device?.applied(to: toolchainEnvironment) ?? toolchainEnvironment
         let target = try SimulatorList.target(for: platform, environment: environment)
         guard let udid = try await SimulatorEnsure.udid(for: platform, environment: environment) else {
             throw ValidationError("\(platform.rawValue) has no simulator — nothing to erase")

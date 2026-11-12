@@ -17,12 +17,21 @@ public struct ShowcasePosture: Decodable, Equatable, Sendable {
         /// `portrait` or `landscape` — the shape of the display's interface; nil from an AXe that
         /// does not report it.
         public var interfaceOrientation: String?
+        /// The display's backlight — `activeOn` when lit, `off` when not; nil from an AXe that does not
+        /// report it.
+        public var backlight: String?
     }
 
     /// Degrees, 0 closed to 180 flat; nil on a simulator without a hinge.
     public var hingeAngle: Double?
     /// The display the simulator is showing.
     public var activeDisplay: Display
+
+    /// The posture as one line for a log: `angle 180°, cover display active, backlight off`.
+    public var summary: String {
+        let angle = hingeAngle.map { "angle \(Int($0.rounded()))°" } ?? "angle unreported"
+        return "\(angle), \(activeDisplay.role) display active, backlight \(activeDisplay.backlight ?? "unreported")"
+    }
 
     /// Decodes `axe posture --json` output.
     public static func decode(_ json: String) throws -> ShowcasePosture {

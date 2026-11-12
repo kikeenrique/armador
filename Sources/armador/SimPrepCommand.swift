@@ -24,10 +24,21 @@ struct SimPrepCommand: AsyncParsableCommand {
     @Argument(help: "Platform whose canonical simulator to prepare: ios | visionos.")
     var platform: Platform
 
+    /// The iOS device to boot instead of the canonical iPhone, as `armador test --device` names it.
+    @Option(name: .customLong("device"), help: "iOS device to boot: iphone (default) | ipad | duo-cover | duo-inner.")
+    var device: TestDevice?
+
+    func validate() throws {
+        if let refusal = device?.refusal(platform: platform) {
+            throw ValidationError(refusal)
+        }
+    }
+
     func run() async throws {
         // The pinned Xcode first: the `simctl` that boots the device and the runner that later attaches
         // to it must be one Xcode's.
-        let (developerDirectory, environment) = try ToolchainEnvironment.resolve()
+        let (developerDirectory, toolchainEnvironment) = try ToolchainEnvironment.resolve()
+        let environment = try device?.applied(to: toolchainEnvironment) ?? toolchainEnvironment
         let udid = try await AppRunFlow.bootSimulator(platform: platform,
                                                       environment: environment,
                                                       developerDirectory: developerDirectory)

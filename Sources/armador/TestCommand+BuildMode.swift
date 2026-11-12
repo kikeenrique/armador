@@ -59,7 +59,7 @@ extension TestCommand {
             scheme: scheme ?? TestInvocation.defaultScheme(for: platform),
             destination: destination,
             workspace: layout.root.appendingPathComponent(ReleaseConfig.workspaceName),
-            resultBundle: TestInvocation.resultBundleURL(label: label, buildDir: layout.buildDir),
+            resultBundle: TestInvocation.resultBundleURL(label: runLabel, buildDir: layout.buildDir),
             parallel: parallel,
             workers: workers,
             defaultAllowance: defaultAllowance ?? TestInvocation.defaultAllowanceSeconds,
