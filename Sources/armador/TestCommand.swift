@@ -280,7 +280,8 @@ struct TestCommand: AsyncParsableCommand {
                                      startedAt: startedAt,
                                      endedAt: Date(),
                                      testPlan: invocation.testPlan,
-                                     ci: TestRunRecord.CIRun(environment: processEnvironment))
+                                     ci: TestRunRecord.CIRun(environment: processEnvironment),
+                                     buildOnly: !invocation.mode.runsTests)
         await publishSummary(timing: timing,
                              invocation: invocation,
                              report: report,

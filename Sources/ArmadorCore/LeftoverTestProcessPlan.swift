@@ -11,10 +11,11 @@ import Foundation
 /// nothing else on the machine (`specs/build-and-commands.md` § Tests, *`test-cleanup`*).
 ///
 /// A process is selected when it is an `xcodebuild` / `tuist` / `xcrun` whose arguments name this
-/// checkout's workspace, or when its executable lies under one of this checkout's DerivedData
-/// build-products directories (the macOS app and the UI-test runner, which the system's test service
-/// launches, not xcodebuild). The cleanup's own process and every ancestor of it are never selected,
-/// since the cleanup is itself launched from inside the checkout.
+/// checkout's workspace or a path in its `build/`, or when its executable lies under one of this
+/// checkout's DerivedData build-products directories or its `build/` (the macOS app and the UI-test
+/// runner, which the system's test service launches, not xcodebuild). The cleanup's own process and
+/// every ancestor of it are never selected, since the cleanup is itself launched from inside the
+/// checkout.
 public struct LeftoverTestProcessPlan: Equatable, Sendable {
     /// The executables matched by their arguments; `xcrun` is the wrapper `tuist xcodebuild` goes through.
     public static let toolNames: Set<String> = ["xcodebuild", "tuist", "xcrun"]
@@ -24,17 +25,31 @@ public struct LeftoverTestProcessPlan: Equatable, Sendable {
 
     /// Select from `table` for the workspace at `workspacePath`, whose DerivedData build products live
     /// in `productsDirectories` (each ending in `/`), sparing `ownPID` and its ancestors.
-    public init(table: [ProcessTableEntry], workspacePath: String, productsDirectories: [String], ownPID: Int32) {
+    ///
+    /// `buildDirectory` is the checkout's `build/` (no trailing `/`). A test-without-building run names
+    /// no workspace — only its `.xctestproducts` bundle and result bundle, both in that directory — and
+    /// runs its products from that bundle, so a tool naming a path in it, or an executable under it, is
+    /// selected too.
+    public init(table: [ProcessTableEntry],
+                workspacePath: String,
+                buildDirectory: String,
+                productsDirectories: [String],
+                ownPID: Int32) {
         let spared = Self.lineage(of: ownPID, in: table)
+        let products = productsDirectories + (buildDirectory.isEmpty ? [] : [buildDirectory + "/"])
         selected = table.compactMap { entry in
             guard !spared.contains(entry.pid) else {
                 return nil
             }
-            if Self.toolNames.contains(entry.executableName),
-               Self.namesArgument(workspacePath, in: entry.command) {
-                return LeftoverTestProcess(entry: entry, reason: .namesWorkspace)
+            if Self.toolNames.contains(entry.executableName) {
+                if Self.namesArgument(workspacePath, in: entry.command) {
+                    return LeftoverTestProcess(entry: entry, reason: .namesWorkspace)
+                }
+                if Self.namesArgument(buildDirectory, in: entry.command) {
+                    return LeftoverTestProcess(entry: entry, reason: .namesBuildDirectory)
+                }
             }
-            if productsDirectories.contains(where: { entry.command.hasPrefix($0) }) {
+            if products.contains(where: { entry.command.hasPrefix($0) }) {
                 return LeftoverTestProcess(entry: entry, reason: .builtProduct)
             }
             return nil

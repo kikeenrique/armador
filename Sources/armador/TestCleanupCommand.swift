@@ -56,6 +56,7 @@ struct TestCleanupCommand: AsyncParsableCommand {
         }
         let plan = LeftoverTestProcessPlan(table: table,
                                            workspacePath: workspace,
+                                           buildDirectory: (root as NSString).appendingPathComponent("build"),
                                            productsDirectories: products,
                                            ownPID: ProcessInfo.processInfo.processIdentifier)
         guard !plan.selected.isEmpty else {

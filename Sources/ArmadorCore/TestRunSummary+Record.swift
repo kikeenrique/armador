@@ -49,7 +49,8 @@ extension TestRunSummary {
                              xcresultPath: "build/\(bundlePath)",
                              rawLogPath: "build/\(logPath)",
                              sessionID: context.sessionID,
-                             ci: context.ci)
+                             ci: context.ci,
+                             buildOnly: context.buildOnly ? true : nil)
     }
 
     /// `unreadable` whenever the bundle could not be read; otherwise the exit verdict.

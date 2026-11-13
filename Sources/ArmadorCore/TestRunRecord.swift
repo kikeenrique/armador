@@ -178,6 +178,14 @@ public struct TestRunRecord: Sendable, Equatable, Codable {
     public let rawLogPath: String
     public let sessionID: String
     public let ci: CIRun?
+    /// `true` for a build-for-testing run, which executes no test, so its counts are no test result and
+    /// a passing one stays out of the test report (``TestReportScope``); absent on a run that tested.
+    public let buildOnly: Bool?
+
+    /// Whether this is a build-for-testing run.
+    public var isBuildOnly: Bool {
+        buildOnly == true
+    }
 
     /// The timing line's figures, rebuilt from the record.
     public var timing: TestLaneTiming {

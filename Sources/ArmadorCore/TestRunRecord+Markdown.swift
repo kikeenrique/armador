@@ -11,12 +11,16 @@ import Foundation
 /// ``TestRunResults`` and ``TestRunBuildErrors`` all render through these section functions, so the
 /// summary is a view of the record written beside it.
 extension TestRunRecord {
+    /// The counts line of a build-for-testing run, which executes no test.
+    public static let buildOnlyText = "**build for testing** — test products only, no test run"
+
     /// The whole document, ending in a newline so appended sections stay separate.
     public var markdown: String {
         let timing = timing
         var lines = ["### \(status.heading) — \(timing.laneName) · \(timing.platform)", ""]
         lines += [
-            "Scheme `\(scheme)` — \(Self.countsText(counts, source: resultsSource))",
+            "Scheme `\(scheme)` — "
+                + (isBuildOnly ? Self.buildOnlyText : Self.countsText(counts, source: resultsSource)),
             "",
             "Timing: \(timing.figures)",
             ""

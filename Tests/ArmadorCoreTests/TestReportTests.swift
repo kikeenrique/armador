@@ -184,6 +184,24 @@ struct TestReportTests {
         #expect(TestReportScope.session("none").records(records).isEmpty)
     }
 
+    @Test("A passing build-for-testing run is in no scope; a failed one stays, to say why no test ran")
+    func scopeSkipsPassingBuildOnlyRuns() throws {
+        // Given: one session with a passing build-for-testing run, a test run, and a failed build-for-testing run.
+        let records = try [
+            TestReportFixtures.record(label: "Build-iOS", session: "now", passed: 0, buildOnly: true),
+            TestReportFixtures.record(label: "Snapshot", session: "now"),
+            TestReportFixtures.record(label: "Build-again", session: "now", status: "failed", passed: 0, buildOnly: true)
+        ]
+
+        // When: each scope selects.
+        let session = TestReportScope.session("now").records(records)
+        let all = TestReportScope.all.records(records)
+
+        // Then: the passing build is left out of both; the test run and the failed build stay.
+        #expect(session.map(\.label) == ["Snapshot", "Build-again"], "a passing build reads as a run of 0 tests")
+        #expect(all.map(\.label) == ["Snapshot", "Build-again"])
+    }
+
     @Test("The record store reads TestRun*.json, names unreadable ones, and ignores other files")
     func store() throws {
         // Given: a build directory with a record, a corrupt record, a record of another schema, and a summary.

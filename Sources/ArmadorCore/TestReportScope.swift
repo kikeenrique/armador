@@ -26,13 +26,15 @@ public enum TestReportScope: Sendable, Equatable {
         }
     }
 
-    /// The records in scope.
+    /// The records in scope. A passing build-for-testing run is never in scope: it ran no test, and
+    /// would read as a run of 0 tests. A failed one is, so the report says why no test ran.
     public func records(_ records: [TestRunRecord]) -> [TestRunRecord] {
-        switch self {
+        let reported = records.filter { !$0.isBuildOnly || $0.status != .success }
+        return switch self {
         case let .session(id):
-            records.filter { $0.sessionID == id }
+            reported.filter { $0.sessionID == id }
         case .all:
-            records
+            reported
         }
     }
 }

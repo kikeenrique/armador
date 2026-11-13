@@ -18,6 +18,10 @@ struct LeftoverTestProcessPlanTests {
 
     private let products = "/home/DerivedData/ExampleApp-aaa/Build/Products/"
 
+    private var buildDirectory: String {
+        root + "/build"
+    }
+
     /// The cleanup's own lineage: launchd → runner → step shell (whose script names the checkout) →
     /// mise → task script → armador (pid 600).
     private var lineage: [ProcessTableEntry] {
@@ -38,6 +42,7 @@ struct LeftoverTestProcessPlanTests {
     private func plan(_ extra: [ProcessTableEntry]) -> LeftoverTestProcessPlan {
         LeftoverTestProcessPlan(table: lineage + extra,
                                 workspacePath: workspace,
+                                buildDirectory: buildDirectory,
                                 productsDirectories: [products],
                                 ownPID: 600)
     }
@@ -123,11 +128,49 @@ struct LeftoverTestProcessPlanTests {
         let selected = LeftoverTestProcessPlan(
             table: table,
             workspacePath: workspace,
+            buildDirectory: buildDirectory,
             productsDirectories: [products],
             ownPID: 11
         ).selected
         // Then: neither the cleanup nor its parent is selected.
         #expect(selected.isEmpty)
+    }
+
+    @Test("a test-without-building run, which names no workspace, is selected by its build-directory paths")
+    func withoutBuildingRun() {
+        // Given: a via-tuist test-without-building line naming only the products and result bundles in
+        // this checkout's build/, the app it launched from that products bundle, and another checkout's run.
+        let bundle = "\(buildDirectory)/ios-test-products/iOS.xctestproducts"
+        let table = [
+            ProcessTableEntry(
+                pid: 800,
+                parentPID: 1,
+                command: "/opt/mise/tuist xcodebuild test-without-building -testProductsPath \(bundle)"
+            ),
+            ProcessTableEntry(
+                pid: 801,
+                parentPID: 800,
+                command: "/Xcode.app/Contents/Developer/usr/bin/xcodebuild test-without-building "
+                    + "-testProductsPath \(bundle) -resultBundlePath \(buildDirectory)/TestResults-Snapshot.xcresult"
+            ),
+            ProcessTableEntry(
+                pid: 802,
+                parentPID: 1,
+                command: "\(bundle)/Binaries/0/Debug/ExampleApp.app/Contents/MacOS/ExampleApp"
+            ),
+            ProcessTableEntry(
+                pid: 803,
+                parentPID: 1,
+                command: "xcodebuild test-without-building -testProductsPath \(root)-other/build/iOS.xctestproducts"
+            )
+        ]
+
+        // When: the plan selects.
+        let selected = plan(table).selected
+
+        // Then: this checkout's two tools and its app are selected, each for its reason; the other checkout's is not.
+        #expect(selected.map(\.entry.pid) == [800, 801, 802])
+        #expect(selected.map(\.reason) == [.namesBuildDirectory, .namesBuildDirectory, .builtProduct])
     }
 
     @Test("a program that only mentions the workspace is not a test tool")
@@ -152,6 +195,7 @@ struct LeftoverTestProcessPlanTests {
         let selected = LeftoverTestProcessPlan(
             table: table,
             workspacePath: workspace,
+            buildDirectory: buildDirectory,
             productsDirectories: [],
             ownPID: 999
         ).selected

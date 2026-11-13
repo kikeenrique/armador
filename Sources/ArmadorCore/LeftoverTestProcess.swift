@@ -11,7 +11,11 @@ public struct LeftoverTestProcess: Equatable, Sendable {
     public enum Reason: Equatable, Sendable {
         /// An `xcodebuild`, `tuist` or `xcrun` whose arguments name this checkout's workspace.
         case namesWorkspace
-        /// An executable inside this checkout's DerivedData build products: the app or a UI-test runner.
+        /// An `xcodebuild`, `tuist` or `xcrun` whose arguments name a path in this checkout's `build/` —
+        /// a test-without-building run, which names no workspace.
+        case namesBuildDirectory
+        /// An executable inside this checkout's DerivedData build products, or inside a test-products
+        /// bundle in its `build/`: the app or a UI-test runner.
         case builtProduct
 
         /// The reason as the cleanup's output line says it.
@@ -19,6 +23,8 @@ public struct LeftoverTestProcess: Equatable, Sendable {
             switch self {
             case .namesWorkspace:
                 "names this checkout's workspace"
+            case .namesBuildDirectory:
+                "names this checkout's build directory"
             case .builtProduct:
                 "runs from this checkout's build products"
             }

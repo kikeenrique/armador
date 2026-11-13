@@ -175,6 +175,37 @@ struct TestRunRecordTests {
         #expect(!record.nearAllowanceChecked && record.nearAllowance.isEmpty, "not checked, which is not none near it")
     }
 
+    @Test("A build-for-testing run records that it built only, and its summary says no test ran instead of 0 passed")
+    func buildOnlyRecord() throws {
+        // Given: a green build-for-testing run — its bundle holds no test.
+        let context = TestRunContext(sessionID: "session-1", startedAt: started, endedAt: ended, buildOnly: true)
+        let built = summary(status: .success, report: XcsiftTestReport(passedCount: 0), bundle: nil, context: context)
+
+        // When: the record is built, rendered and round-tripped.
+        let record = built.record
+        let decoded = try roundTrip(record)
+
+        // Then: the record is marked, and the summary names no test count.
+        #expect(record.isBuildOnly && record.buildOnly == true)
+        #expect(decoded == record)
+        #expect(record.markdown.contains(TestRunRecord.buildOnlyText))
+        #expect(!record.markdown.contains("0 passed"), "a build is not a run of 0 tests")
+    }
+
+    @Test("A run that tests leaves the build-only mark out of its record")
+    func runThatTestsHasNoBuildOnlyMark() throws {
+        // Given: a green unit lane's run.
+        let bundle = try #require(XcresultTestCases(testsJSON: Data(XcresultResultFixtures.greenUnitLane.utf8)))
+
+        // When: its record is built and encoded.
+        let record = summary(status: .success, report: XcsiftTestReport(passedCount: 3), bundle: bundle).record
+        let text = try #require(String(data: ArmadorJSON.data(record), encoding: .utf8))
+
+        // Then: the mark is absent, not false, so a test run's record carries no extra key.
+        #expect(record.buildOnly == nil && !record.isBuildOnly)
+        #expect(!text.contains("buildOnly"))
+    }
+
     @Test("CI identity is read from GitHub's run variables when GITHUB_RUN_ID is set, and absent otherwise")
     func ciFromEnvironment() throws {
         // Given: a GitHub step's variables, and a local shell's.

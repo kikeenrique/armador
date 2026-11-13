@@ -38,7 +38,8 @@ enum TestReportFixtures {
                        offset: TimeInterval = 0,
                        wall: Double = 83,
                        testSeconds: Double? = 34,
-                       ci: [String: String] = [:]) throws -> TestRunRecord {
+                       ci: [String: String] = [:],
+                       buildOnly: Bool = false) throws -> TestRunRecord {
         var document: [String: Any] = [
             "schemaVersion": 1,
             "label": label,
@@ -79,6 +80,9 @@ enum TestReportFixtures {
         }
         if !ci.isEmpty {
             document["ci"] = ci
+        }
+        if buildOnly {
+            document["buildOnly"] = true
         }
         let data = try JSONSerialization.data(withJSONObject: document)
         return try ArmadorJSON.decoder().decode(TestRunRecord.self, from: data)

@@ -19,16 +19,20 @@ public struct TestRunContext: Sendable, Equatable {
     public let endedAt: Date
     public let testPlan: String?
     public let ci: TestRunRecord.CIRun?
+    /// Whether the run was a build-for-testing run, which executes no test (``TestBuildMode/runsTests``).
+    public let buildOnly: Bool
 
     public init(sessionID: String = "",
                 startedAt: Date = Date(timeIntervalSince1970: 0),
                 endedAt: Date = Date(timeIntervalSince1970: 0),
                 testPlan: String? = nil,
-                ci: TestRunRecord.CIRun? = nil) {
+                ci: TestRunRecord.CIRun? = nil,
+                buildOnly: Bool = false) {
         self.sessionID = sessionID
         self.startedAt = startedAt
         self.endedAt = endedAt
         self.testPlan = testPlan
         self.ci = ci
+        self.buildOnly = buildOnly
     }
 }
