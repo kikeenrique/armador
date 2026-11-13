@@ -20,14 +20,25 @@ struct TestPartsDevices: Sendable {
     let toolchainEnvironment: [String: String]
 
     /// Prepares each part's device for its first run, one device after another so no two boot at once;
-    /// every run's own pre-boot then finds its device booted.
-    func prepareFirstRuns(of parts: [TestPart]) async throws {
+    /// every run's own pre-boot then finds its device booted. A device that cannot be prepared (not
+    /// created on a host without its model's runtime, a boot that does not finish) fails only its own part,
+    /// so the other parts still run and give their verdicts.
+    ///
+    /// - Returns: The names of the parts whose device was not prepared.
+    func prepareFirstRuns(of parts: [TestPart]) async -> Set<String> {
+        var unprepared: Set<String> = []
         for part in parts {
             guard let first = part.runs.first else {
                 continue
             }
-            try await prepare(for: first)
+            do {
+                try await prepare(for: first)
+            } catch {
+                ArmadorLog.diagnostics.error("❌ part \(part.name): device not prepared for \(first.runLabel) — \(error)")
+                unprepared.insert(part.name)
+            }
         }
+        return unprepared
     }
 
     /// Erases the run's device when the run asks, then boots it, and prints the `✓ sim ready` line.

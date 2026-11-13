@@ -24,8 +24,13 @@ extension TestPartsCommand {
 
     /// Runs the part's runs in order and reports how each ended; never throws, so one red run leaves the
     /// part's later runs and the other parts running. A later run that asks for an erase gets its device
-    /// erased and booted first; a failed preparation reds that run without starting it.
-    static func runPart(_ part: TestPart, context: TestPartsContext) async -> [TestPartOutcome] {
+    /// erased and booted first; a failed preparation reds that run without starting it. A part whose
+    /// device was not prepared for its first run (`prepared` false) reds every run without starting one.
+    static func runPart(_ part: TestPart, context: TestPartsContext, prepared: Bool) async -> [TestPartOutcome] {
+        guard prepared else {
+            ArmadorLog.diagnostics.error("❌ part \(part.name): no run started — its device was not prepared")
+            return part.runs.map { TestPartOutcome(label: $0.runLabel, device: $0.device, exitCode: 1, wallSeconds: 0) }
+        }
         let clock = ContinuousClock()
         let start = clock.now
         var outcomes: [TestPartOutcome] = []

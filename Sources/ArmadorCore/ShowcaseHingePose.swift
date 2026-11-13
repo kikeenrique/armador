@@ -23,6 +23,16 @@ public enum ShowcaseHingePose: String, CaseIterable, Sendable {
         }
     }
 
+    /// The other pose: open for closed, closed for open.
+    public var opposite: ShowcaseHingePose {
+        switch self {
+        case .closed:
+            .open
+        case .open:
+            .closed
+        }
+    }
+
     /// The `role` `axe posture --json` reports for the display this pose must leave active.
     public var activeDisplayRole: String {
         switch self {

@@ -76,7 +76,7 @@ struct TestPartsCommand: AsyncParsableCommand {
 
         let (developerDirectory, toolchainEnvironment) = try ToolchainEnvironment.resolve()
         let devices = TestPartsDevices(developerDirectory: developerDirectory, toolchainEnvironment: toolchainEnvironment)
-        try await devices.prepareFirstRuns(of: selected.parts)
+        let unprepared = await devices.prepareFirstRuns(of: selected.parts)
 
         let context = TestPartsContext(scheme: partsFile.scheme,
                                        forwarded: forwardedOptions(products: products),
@@ -88,7 +88,7 @@ struct TestPartsCommand: AsyncParsableCommand {
         let outcomes = await withTaskGroup(of: [TestPartOutcome].self) { tasks in
             for part in selected.parts {
                 tasks.addTask {
-                    await Self.runPart(part, context: context)
+                    await Self.runPart(part, context: context, prepared: !unprepared.contains(part.name))
                 }
             }
             var finished: [TestPartOutcome] = []

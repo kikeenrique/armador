@@ -51,6 +51,37 @@ struct SimulatorFoldTests {
         #expect(older.summary == "angle unreported, inner display active, backlight unreported")
     }
 
+    @Test("an inactive display still lit, as after an erase and boot, moves the hinge away and back first")
+    func litInactiveDisplayGoesThroughTheOtherPose() throws {
+        // Given: the posture read right after the lane's erase and boot (cover active at 0°, the inner
+        // display lit too), and the same pose once a fold through `open` had left only the cover lit.
+        let afterBoot = try ShowcasePosture.decode("""
+        { "hingeAngle": 0,
+          "activeDisplay": { "role": "cover", "active": true, "backlight": "activeOn" },
+          "displays": [ { "role": "cover", "active": true, "backlight": "activeOn" },
+                        { "role": "inner", "active": false, "backlight": "activeOn" } ] }
+        """)
+        let settled = try ShowcasePosture.decode("""
+        { "hingeAngle": 0,
+          "activeDisplay": { "role": "cover", "active": true, "backlight": "activeOn" },
+          "displays": [ { "role": "cover", "active": true, "backlight": "activeOn" },
+                        { "role": "inner", "active": false, "backlight": "off" } ] }
+        """)
+
+        // When: the sequences for each pose are asked for.
+        // Then: after the boot, folded, the hinge first opens and closes (a `close` sent to the folded,
+        // unsettled device is the one that failed), then opens when the inner display is asked for; a
+        // settled device, an older AXe without `displays` and an unread posture send the pose alone.
+        #expect(SimulatorFold.hingeSequence(for: .closed, before: afterBoot) == [.open, .closed])
+        #expect(SimulatorFold.hingeSequence(for: .open, before: afterBoot) == [.open, .closed, .open])
+        #expect(SimulatorFold.hingeSequence(for: .closed, before: settled) == [.closed])
+        let older = try ShowcasePosture.decode(#"{ "activeDisplay": { "role": "cover" } }"#)
+        #expect(SimulatorFold.hingeSequence(for: .closed, before: older) == [.closed])
+        #expect(SimulatorFold.hingeSequence(for: .open, before: nil) == [.open])
+        #expect(afterBoot.summary == "angle 0°, cover display active, backlight activeOn, inner display lit too")
+        #expect(settled.summary == "angle 0°, cover display active, backlight activeOn")
+    }
+
     @Test("a failed hinge names the verb and the posture before, and leaves the reset to the owner")
     func hingeFailedMessage() {
         // Given/When: the error for an `axe hinge close` whose wait ran out.
