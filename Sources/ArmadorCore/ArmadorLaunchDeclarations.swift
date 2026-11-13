@@ -43,6 +43,9 @@ public enum ArmadorLaunchDeclarations {
         // `armador archive` (and `release-all`'s archives), through `--xcodebuild`
         // (`XcodebuildRoute.archiveCommand`): `tuist xcodebuild archive` by default, or `xcodebuild archive`.
         "ArchiveCommand.swift: launch.program": ["tuist", "xcodebuild"],
+        // `armador test-parts` runs this armador binary once per run (`armador test …`); the graph draws
+        // that as the `test-parts` → `test` edge its reference to `TestCommand` already gives.
+        "TestPartsCommand+Part.swift: context.program": [],
         // `timeoutRun`'s own body: runs `arguments[0]`, which its calls name as literals (``argvLaunchers``).
         "RemoteTags.swift: program": [],
         // Runs `SimulatorHostResetPlan.steps`, whose `Step(executable:arguments:)` literals are scanned.

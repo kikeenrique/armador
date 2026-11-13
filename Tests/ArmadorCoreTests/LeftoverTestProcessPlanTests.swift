@@ -173,6 +173,40 @@ struct LeftoverTestProcessPlanTests {
         #expect(selected.map(\.reason) == [.namesBuildDirectory, .namesBuildDirectory, .builtProduct])
     }
 
+    @Test("every part of a test-parts group that outlived its step is selected, each by its build-directory paths")
+    func partsRuns() {
+        // Given: three parts run at once out of one bundle (iPhone, iPad, the Duo's cover), each a
+        // tuist → xcodebuild pair with its own result bundle, plus one UI-test runner launched from it.
+        let bundle = "\(buildDirectory)/ios-test-products/iOS.xctestproducts"
+        let labels = ["UITests-iOS", "UITests-iOS-iPad", "UITests-iOS-DuoCover"]
+        var table: [ProcessTableEntry] = []
+        for (index, label) in labels.enumerated() {
+            let pid = Int32(900 + index * 10)
+            table.append(ProcessTableEntry(
+                pid: pid,
+                parentPID: 1,
+                command: "/opt/mise/tuist xcodebuild test-without-building -testProductsPath \(bundle)"
+            ))
+            table.append(ProcessTableEntry(
+                pid: pid + 1,
+                parentPID: pid,
+                command: "/Xcode.app/Contents/Developer/usr/bin/xcodebuild test-without-building -testProductsPath "
+                    + "\(bundle) -resultBundlePath \(buildDirectory)/TestResults-\(label).xcresult"
+            ))
+        }
+        table.append(ProcessTableEntry(
+            pid: 950,
+            parentPID: 1,
+            command: "\(bundle)/Binaries/0/Debug/ApplicationUITests-Runner.app/ApplicationUITests-Runner"
+        ))
+
+        // When: the plan selects.
+        let selected = plan(table).selected
+
+        // Then: all three parts' tools and the runner are selected, none left behind.
+        #expect(selected.map(\.entry.pid) == [900, 901, 910, 911, 920, 921, 950])
+    }
+
     @Test("a program that only mentions the workspace is not a test tool")
     func otherProgramsIgnored() {
         // Given: an editor and a grep naming the workspace path.
