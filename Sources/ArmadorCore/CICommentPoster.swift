@@ -33,11 +33,12 @@ public struct CICommentPoster {
     public static let maxAttempts = 3
 
     /// How long one `gh` call may take before it is stopped, sized so ``worstCaseSeconds`` stays under
-    /// ``stepTimeout``.
+    /// ``postBudget``.
     public static let perCallTimeout: TimeInterval = 6
 
-    /// The workflows' `Post test report` step limit, in seconds — the bound the whole post must fit under.
-    public static let stepTimeout: TimeInterval = 120
+    /// The most one post may take, in seconds. The workflows' `Post test report` step carries no time
+    /// limit, so the poster bounds itself: its calls are sized to fit under this.
+    public static let postBudget: TimeInterval = 120
 
     /// The most duplicate CI comments one commit is expected to carry: five jobs all creating one in
     /// the same instant, less the one that is kept. Four test jobs share a comment, so the bound is
@@ -58,7 +59,7 @@ public struct CICommentPoster {
     }
 
     /// The longest one post can take: every call running to ``perCallTimeout`` and both merges sleeping
-    /// through ``mergeWaits``. It must leave ``stepTimeout`` room for `mise run` and armador to start.
+    /// through ``mergeWaits``. It must leave ``postBudget`` room for `mise run` and armador to start.
     /// It assumes `gh` exits on the SIGTERM the bound sends, as a Go program does by default; one that
     /// ignored it would add `Shell`'s kill grace to each call.
     public static var worstCaseSeconds: TimeInterval {

@@ -157,15 +157,15 @@ struct CICommentPosterTests {
         #expect(!client.calls.contains("update \(ours.id)"))
     }
 
-    @Test("The poster's worst case — every gh call at its bound, both merges waiting — fits the step's limit")
-    func worstCaseFitsTheStep() {
-        // Given/When: the poster's bounds — tries, per-call limit, duplicates — and the step limit.
+    @Test("The poster's worst case — every gh call at its bound, both merges waiting — fits its budget")
+    func worstCaseFitsTheBudget() {
+        // Given/When: the poster's bounds — tries, per-call limit, duplicates — and its budget.
         let worst = CICommentPoster.worstCaseSeconds
 
-        // Then: 16 calls × 6 s + 2 × (1 + 2) s = 102 s, under the 120 s `Post test report` limit.
+        // Then: 16 calls × 6 s + 2 × (1 + 2) s = 102 s, under the 120 s budget.
         #expect(CICommentPoster.maxCalls == 16, "4 fixed calls + 2 merges of 4 calls + 4 deletes")
         #expect(worst == 102, "16 × 6 s + 2 × 3 s")
-        #expect(worst < CICommentPoster.stepTimeout, "the post must finish inside the step's timeout-minutes")
+        #expect(worst < CICommentPoster.postBudget, "the post must finish inside its own budget")
     }
 
     @Test("Two jobs that both created a comment end with one: the newer is merged into the older and deleted")

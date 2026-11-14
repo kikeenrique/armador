@@ -18,7 +18,8 @@ public enum SimulatorBootPlan {
     /// The most the whole boot — `simctl boot` plus the wait for it to finish — may take, in seconds.
     ///
     /// Several times the slowest healthy boot (an iOS boot right after `sim-erase`, which migrates the
-    /// fresh data volume), and well inside a CI job's timeout.
+    /// fresh data volume), and still minutes: no CI step carries a time limit, so a dead boot is ended
+    /// by this bound.
     public static let bootWaitLimit: TimeInterval = 300
 
     /// The text `simctl boot` prints when it refuses a device that is already booted (CoreSimulator

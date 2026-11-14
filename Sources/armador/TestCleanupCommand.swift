@@ -15,7 +15,8 @@ import ReleaseCore
 /// `tuist` that names its workspace, and the app and UI-test runner started from its build products.
 ///
 /// A CI runner that times out or cancels a step signals only the step's top shell, so the test
-/// session below it keeps running and the next job on the runner starts underneath it. The selection
+/// session below it keeps running and the next job on the runner starts underneath it. CI therefore
+/// kills nothing, and this is the owner's hand-run tool after a manual cancel, in no lane. The selection
 /// is ArmadorCore's (`LeftoverTestProcessPlan`); this lists the processes, finds the checkout's
 /// DerivedData folders, signals and reports (specs/build-and-commands.md § Tests).
 struct TestCleanupCommand: AsyncParsableCommand {

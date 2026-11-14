@@ -96,14 +96,14 @@ struct SimulatorBootPlanTests {
         #expect(late == nil)
     }
 
-    @Test("the bound sits well above the slowest green boot measured (about 55 s) and below the 29-minute step limit")
+    @Test("the bound sits well above the slowest green boot measured (about 55 s) and stays within minutes")
     func boundIsFromEvidence() {
         // Given/When: the configured bound.
         let limit = SimulatorBootPlan.bootWaitLimit
 
-        // Then: a healthy slow boot never trips it, and a dead one is red long before CI kills the step.
+        // Then: a healthy slow boot never trips it, and a dead one is red within minutes.
         #expect(limit >= 4 * 55, "a slow-but-healthy boot must fit several times over")
-        #expect(limit < 29 * 60, "the bound must end the step before the CI service does")
+        #expect(limit <= 10 * 60, "no CI step carries a time limit, so this bound is what ends a dead boot")
     }
 
     @Test("the device's state is read from its own section of `simctl list devices`, by UDID")
