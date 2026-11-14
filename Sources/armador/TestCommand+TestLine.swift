@@ -22,9 +22,17 @@ extension TestCommand {
     ///   `--xcodebuild via-tuist`), which is the run's verdict; `pipelineError`, anything else the pipeline
     ///   threw (a child that could not be spawned) — held, not thrown, so the run summary is still written
     ///   before it propagates.
+    ///
+    /// The stall watch (``watchForStall(label:rawLog:layout:)``) runs beside the line in every mode and
+    /// ends with it; it only reports.
     func runTestLine(invocation: TestInvocation,
                      rawLog: URL) async -> (failure: CommandError?, pipelineError: (any Error)?) {
         let launch = route.command(for: invocation)
+        let label = runLabel
+        let layout = ReleaseLayout.fromEnvironment()
+        let watch = Task {
+            await Self.watchForStall(label: label, rawLog: rawLog, layout: layout)
+        }
         var failure: CommandError?
         var pipelineError: (any Error)?
         do {
@@ -34,6 +42,9 @@ extension TestCommand {
         } catch {
             pipelineError = error
         }
+        // Waited for, so an alert being posted as the line ends finishes before the run summary.
+        watch.cancel()
+        await watch.value
         return (failure, pipelineError)
     }
 }
