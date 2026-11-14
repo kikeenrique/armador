@@ -7,8 +7,9 @@
 
 import Foundation
 
-/// What `armador test` says when its raw log stalls (``LogStallDetector``): the console line, the
-/// GitHub Actions annotation and the PR comment's body, all of which state that nothing was killed.
+/// What `armador test` says when its raw log stalls (``LogStallDetector``): the console line and the
+/// GitHub Actions annotation, both of which state that nothing was killed. There is no PR comment, so
+/// no test step needs a GitHub token.
 /// `specs/build-and-commands.md` § *`armador test` — options, banner, exit codes*.
 public struct LogStallAlert: Sendable, Equatable {
     /// The run's label (`--label`, with the device suffix); empty for an unlabelled run.
@@ -69,17 +70,6 @@ public struct LogStallAlert: Sendable, Equatable {
         Int(duration.components.seconds / 60)
     }
 
-    /// A code fence longer than any backtick run in `text`, so the line cannot close it.
-    static func fence(for text: String) -> String {
-        var longest = 0
-        var current = 0
-        for character in text {
-            current = character == "`" ? current + 1 : 0
-            longest = max(longest, current)
-        }
-        return String(repeating: "`", count: max(3, longest + 1))
-    }
-
     /// A workflow command's message, escaped as GitHub's runner reads it.
     static func escapedData(_ text: String) -> String {
         text.replacingOccurrences(of: "%", with: "%25")
@@ -92,35 +82,5 @@ public struct LogStallAlert: Sendable, Equatable {
         escapedData(text)
             .replacingOccurrences(of: ":", with: "%3A")
             .replacingOccurrences(of: ",", with: "%2C")
-    }
-
-    /// The PR comment's body: which job and run stalled, for how long, the last log line, and that
-    /// nothing was killed. Its title is not the CI results comment's, so `test-report --post` never
-    /// merges it.
-    ///
-    /// - Parameters:
-    ///   - context: The run on GitHub Actions.
-    ///   - job: The job's id (`GITHUB_JOB`).
-    ///   - runURL: The workflow run's page.
-    public func commentBody(context: CICommentContext, job: String, runURL: String) -> String {
-        let commit = String(context.sha.prefix(7))
-        var lines = [
-            "## ⚠︎ Test run stalled — \(runName) · \(commit)",
-            "",
-            "`armador test` in **\(context.workflow) / \(job)** (attempt \(context.runAttempt)) has written no new "
-                + "line to `\(logPath)` for **\(minutes) minutes**. Nothing was killed: the run continues, and "
-                + "this job's results follow in the CI results comment when it ends.",
-            "",
-            "Last log line:",
-            ""
-        ]
-        if let lastLine {
-            let fence = Self.fence(for: lastLine)
-            lines += [fence, lastLine, fence]
-        } else {
-            lines.append("_none — the run has written no line yet_")
-        }
-        lines += ["", "[Workflow run](\(runURL))", ""]
-        return lines.joined(separator: "\n")
     }
 }

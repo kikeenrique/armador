@@ -16,6 +16,28 @@ import Logging
 import ReleaseCore
 
 extension TestReportCommand {
+    /// Runs `gh` for ``GitHubCLIClient``: stdout is the data (stderr passes through to the log), a request
+    /// body goes on stdin from `build/TestReport-comment-request.json`, and each call is bounded by
+    /// `CICommentPoster.perCallTimeout`, sized with the poster's worst case to fit its own budget.
+    static func gh(buildDir: URL) -> GitHubCLIClient.Runner {
+        { arguments, input in
+            var inputFile: URL?
+            if let input {
+                let file = buildDir.appendingPathComponent("TestReport-comment-request.json")
+                try FileManager.default.createDirectory(at: buildDir, withIntermediateDirectories: true)
+                try input.write(to: file, options: .atomic)
+                inputFile = file
+            }
+            let output = try await Shell.run("gh",
+                                             arguments,
+                                             stream: false,
+                                             mergeStandardError: false,
+                                             input: inputFile,
+                                             timeout: CICommentPoster.perCallTimeout)
+            return Data(output.utf8)
+        }
+    }
+
     /// Posts this job's section; logs what happened and never throws.
     func postComment() async {
         let environment = ProcessInfo.processInfo.environment
@@ -45,10 +67,7 @@ extension TestReportCommand {
                                          records: records,
                                          now: Date(),
                                          client: GitHubCLIClient(repository: context.repository,
-                                                                 runner: GitHubCLIRunner.gh(
-                                                                     buildDir: layout.buildDir,
-                                                                     requestFile: "TestReport-comment-request.json"
-                                                                 ))) {
+                                                                 runner: Self.gh(buildDir: layout.buildDir))) {
                 try? await Task.sleep(for: .seconds($0))
             }
             let report = try await poster.post()

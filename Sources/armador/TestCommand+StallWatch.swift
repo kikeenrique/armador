@@ -6,7 +6,7 @@
 //
 
 //  The stall alert: while the test line runs, the raw log is polled, and a silence of
-//  `LogStallDetector.threshold` is reported on the console, as a GitHub annotation and as a PR comment.
+//  `LogStallDetector.threshold` is reported on the console and, on GitHub Actions, as an annotation.
 //  It reports only — no process is ended and the exit code never changes (specs/testing-strategy.md
 //  § CI time budget). Internal rather than private only because it lives in its own file.
 //
@@ -25,7 +25,7 @@ extension TestCommand {
     /// - Parameters:
     ///   - label: The run's label, as the messages name it.
     ///   - rawLog: The log the test line tees into.
-    ///   - layout: The repository layout, for the log's displayed path and the `gh` request file.
+    ///   - layout: The repository layout, for the log's displayed path.
     static func watchForStall(label: String, rawLog: URL, layout: ReleaseLayout) async {
         let clock = ContinuousClock()
         let start = clock.now
@@ -41,8 +41,7 @@ extension TestCommand {
             let (size, tail) = readTail(of: rawLog)
             switch detector.observe(logSize: size, tail: tail, at: clock.now - start) {
             case let .stalled(silence, lastLine):
-                await report(LogStallAlert(label: label, logPath: logPath, silence: silence, lastLine: lastLine),
-                             buildDir: layout.buildDir)
+                report(LogStallAlert(label: label, logPath: logPath, silence: silence, lastLine: lastLine))
             case let .resumed(silence):
                 ArmadorLog.diagnostics.info("\(LogStallAlert.resumedLine(label: label, silence: silence))")
             case nil:
@@ -69,39 +68,16 @@ extension TestCommand {
         return (size, tail)
     }
 
-    /// The console line always; on GitHub Actions also the `::warning` annotation and, with `GH_TOKEN`
-    /// set, the PR comment. A failed post is a logged line.
-    static func report(_ alert: LogStallAlert, buildDir: URL) async {
+    /// The console line always; on GitHub Actions also the `::warning` annotation. No PR comment, so
+    /// no test step needs a GitHub token.
+    static func report(_ alert: LogStallAlert) {
         ArmadorLog.diagnostics.warning("\(alert.consoleLine)")
-        // `GITHUB_ACTIONS` and the run's `GITHUB_*` values are where the runner says this is CI and which
-        // run it is, like `GITHUB_STEP_SUMMARY` for the run summary — not a lane switch.
-        let environment = ProcessInfo.processInfo.environment
-        guard environment["GITHUB_ACTIONS"] == "true" else {
+        // `GITHUB_ACTIONS` is where the runner says this is CI, like `GITHUB_STEP_SUMMARY` for the run
+        // summary — not a lane switch.
+        guard ProcessInfo.processInfo.environment["GITHUB_ACTIONS"] == "true" else {
             return
         }
         // A workflow command must start its line, so it is written raw, without the log prefix.
         ArmadorLogStream.write(.standardOutput, alert.annotation + "\n")
-        guard environment["GH_TOKEN"]?.isEmpty == false else {
-            ArmadorLog.diagnostics.info("▶ stall: GH_TOKEN is not set in this step — no PR comment")
-            return
-        }
-        do {
-            let event = environment["GITHUB_EVENT_PATH"].flatMap { try? Data(contentsOf: URL(fileURLWithPath: $0)) }
-            let context = try CICommentContext(environment: environment, event: event)
-            let job = environment["GITHUB_JOB"] ?? "job"
-            let server = environment["GITHUB_SERVER_URL"] ?? "https://github.com"
-            let runURL = "\(server)/\(context.repository)/actions/runs/\(context.runID)"
-            let runner = GitHubCLIRunner.gh(buildDir: buildDir, requestFile: "TestStall-comment-request.json")
-            let poster = LogStallAlertPoster(context: context,
-                                             client: GitHubCLIClient(repository: context.repository, runner: runner))
-            switch try await poster.post(body: alert.commentBody(context: context, job: job, runURL: runURL)) {
-            case let .posted(pullRequest, commentID):
-                ArmadorLog.diagnostics.info("▶ stall: alert posted on PR #\(pullRequest) (comment \(commentID))")
-            case let .noPullRequest(branch):
-                ArmadorLog.diagnostics.info("▶ stall: no open PR has \(branch) as its head — no comment")
-            }
-        } catch {
-            ArmadorLog.diagnostics.warning("⚠︎ stall: the PR comment was not posted — \(error)")
-        }
     }
 }

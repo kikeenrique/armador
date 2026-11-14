@@ -42,7 +42,7 @@ extension TestCommand {
         } catch {
             pipelineError = error
         }
-        // Waited for, so an alert being posted as the line ends finishes before the run summary.
+        // Waited for, so an alert being written as the line ends lands before the run summary.
         watch.cancel()
         await watch.value
         return (failure, pipelineError)
