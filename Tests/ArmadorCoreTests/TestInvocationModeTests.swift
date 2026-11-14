@@ -141,6 +141,23 @@ struct TestInvocationModeTests {
         }
     }
 
+    @Test("build-for-testing's xcsift pass fails on a warning; a running mode's pass never does")
+    func buildForTestingFailsOnWarnings() {
+        // Given: the same plan in each of the three modes.
+        let build = makeInvocation(mode: .buildForTesting(products: Self.products))
+        let run = makeInvocation(mode: .testWithoutBuilding(products: Self.products))
+        let both = makeInvocation(mode: .buildAndTest)
+
+        // When/Then: build-for-testing compiles every test target and runs no test, so its log holds
+        // only build output and xcsift turns a warning into a failed exit (`-W` promotes, `-E` exits).
+        #expect(build.xcsiftArguments == ["-w", "-W", "-E", "-f", "toon", "--slow-threshold", "1.0"])
+        // A running mode's verdict stays xcodebuild's: its log also carries test-time output.
+        for invocation in [run, both] {
+            #expect(!invocation.xcsiftArguments.contains("-W"), "\(invocation.mode)")
+            #expect(!invocation.xcsiftArguments.contains("-E"), "\(invocation.mode)")
+        }
+    }
+
     @Test("the 0-test tripwire applies to a running mode only")
     func tripwireOnlyWhenTestsRun() {
         // Given: the same `-only-testing:` scope in each of the three modes.

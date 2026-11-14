@@ -327,8 +327,9 @@ struct TestCommand: AsyncParsableCommand {
         if invocation.scopesWithOnlyTesting, await !somethingRan(bundle: invocation.resultBundle) {
             return 3
         }
-        // xcsift itself failing, not a red suite: the post-pass carries no `-E`, so a lane's colour is
-        // xcodebuild's exit code alone and no change in xcsift's parsing can move it.
+        // A running mode: xcsift itself failing, not a red suite — its post-pass carries no `-E`, so a
+        // lane's colour is xcodebuild's exit code alone. Build-for-testing: also a warning in the build
+        // log, which its `-W -E` post-pass turns into a non-zero exit (`TestInvocation.xcsiftArguments`).
         return xcsiftFailure?.exitCode
     }
 

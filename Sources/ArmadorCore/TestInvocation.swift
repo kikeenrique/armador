@@ -157,16 +157,24 @@ public struct TestInvocation: Sendable {
     /// Arguments for the xcsift post-pass over the saved raw log — the test path's mirror of
     /// ``BuildInvocation/xcsiftArguments``, deliberately not the build path's flag set:
     /// - No `-q`: a test lane's summary is wanted on every run, green included.
-    /// - No `-W`: warnings-as-errors belongs to the build gate, not to a suite.
-    /// - No `-E`: xcodebuild's own exit code is the verdict; a parsed second verdict would let a parser
-    ///   change move a lane's colour.
+    /// - `-W -E` under build-for-testing only: that run compiles every test target and executes no
+    ///   test, so its log is build output alone and a warning in it fails the run — the one log-level
+    ///   net for the warnings `SWIFT_TREAT_WARNINGS_AS_ERRORS` cannot promote, such as a main-actor
+    ///   isolation warning on an Objective-C SDK declaration, which Swift 6 imports as `@preconcurrency`
+    ///   (`specs/build-and-commands.md` § Configuration). A running mode carries neither: its log also
+    ///   holds test-time output, and its verdict is xcodebuild's exit code alone, so no parser change
+    ///   can move a suite's colour.
     /// - No `-c`: xcsift's coverage reader is SwiftPM-only (`reference/gotchas.md` § *xcsift's `-c`
     ///   produced NO coverage from an xcodebuild log…*).
     /// - No `--xcbeautify`: the log is raw xcodebuild output, and on raw input the flag invents a "Test
     ///   did not complete" failure (`reference/gotchas.md` § *xcsift's `--xcbeautify` on RAW xcodebuild
     ///   output…*).
     public var xcsiftArguments: [String] {
-        var arguments = ["-w", "-f", "toon"]
+        var arguments = ["-w"]
+        if !mode.runsTests {
+            arguments += ["-W", "-E"]
+        }
+        arguments += ["-f", "toon"]
         if slowThreshold > 0 {
             arguments += ["--slow-threshold", Self.secondsText(slowThreshold)]
         }

@@ -5,7 +5,7 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-// swift-tools-version: 6.1
+// swift-tools-version: 6.2
 //
 //  Armador — the project-tooling playmaker (ADR-0022): a standalone package built with `swift build`,
 //  decoupled from the Tuist app graph, behind the thin `mise` task shims.
@@ -17,6 +17,12 @@ import PackageDescription
 // products (`Crypto` for CryptoKit's SHA256, `SystemPackage` for System) are linked with
 // `.when(platforms: [.linux])`, never inside `#if os(Linux)`: a manifest's `#if` tests the host that
 // evaluates it, so a cross-compile from a Mac would drop the dependency.
+
+// The zero-warnings policy, as the Tuist project's `SWIFT_TREAT_WARNINGS_AS_ERRORS` holds it for the
+// app: every target of this package fails on a compiler warning, on every host and in both
+// configurations. Not `unsafeFlags`, so the package stays consumable; SwiftPM drops the setting for a
+// remote dependency and silences its warnings instead (SE-0480).
+let warningsAsErrors: [SwiftSetting] = [.treatAllWarnings(as: .error)]
 
 let package = Package(
     name: "Armador",
@@ -44,14 +50,16 @@ let package = Package(
     targets: [
         // Pure release-domain logic plus `Shell` and the log handler; no ArgumentParser, so it stays
         // trivially unit-testable.
-        .target(name: "ReleaseCore", dependencies: [
-            .product(name: "Crypto", package: "swift-crypto", condition: .when(platforms: [.linux])),
-            .product(name: "Logging", package: "swift-log"),
-            .product(name: "Subprocess", package: "swift-subprocess"),
-            .product(name: "SystemPackage", package: "swift-system", condition: .when(platforms: [.linux]))
-        ]),
+        .target(name: "ReleaseCore",
+                dependencies: [
+                    .product(name: "Crypto", package: "swift-crypto", condition: .when(platforms: [.linux])),
+                    .product(name: "Logging", package: "swift-log"),
+                    .product(name: "Subprocess", package: "swift-subprocess"),
+                    .product(name: "SystemPackage", package: "swift-system", condition: .when(platforms: [.linux]))
+                ],
+                swiftSettings: warningsAsErrors),
         // Pure, unit-tested logic of every other command family; reuses ReleaseCore's `Shell` and `Platform`.
-        .target(name: "ArmadorCore", dependencies: ["ReleaseCore"]),
+        .target(name: "ArmadorCore", dependencies: ["ReleaseCore"], swiftSettings: warningsAsErrors),
         .executableTarget(
             name: "armador",
             dependencies: [
@@ -61,15 +69,18 @@ let package = Package(
                 .product(name: "Logging", package: "swift-log"),
                 // Only the App Store domain: the umbrella `Bagbutik` would compile every ASC domain.
                 .product(name: "BagbutikAppStore", package: "Bagbutik")
-            ]
+            ],
+            swiftSettings: warningsAsErrors
         ),
         .testTarget(
             name: "ReleaseCoreTests",
-            dependencies: ["ReleaseCore", .product(name: "Logging", package: "swift-log")]
+            dependencies: ["ReleaseCore", .product(name: "Logging", package: "swift-log")],
+            swiftSettings: warningsAsErrors
         ),
         .testTarget(
             name: "ArmadorCoreTests",
-            dependencies: ["ArmadorCore"]
+            dependencies: ["ArmadorCore"],
+            swiftSettings: warningsAsErrors
         )
     ]
 )
