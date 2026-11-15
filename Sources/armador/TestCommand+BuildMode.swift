@@ -16,12 +16,27 @@ import Foundation
 import ReleaseCore
 
 extension TestCommand {
-    /// The build mode the three split-mode options name (``TestBuildMode/resolve``), or why not.
+    /// The build mode the three split-mode options name (``TestBuildMode/resolve``), or why not — also
+    /// when `--clean` is asked of a mode that does not build (``TestBuildMode/cleanRefusal``).
     func buildMode(root: URL) -> Result<TestBuildMode, TestBuildModeError> {
-        TestBuildMode.resolve(buildForTesting: buildForTesting,
-                              withoutBuilding: withoutBuilding,
-                              testProducts: testProducts,
-                              root: root)
+        let mode = TestBuildMode.resolve(buildForTesting: buildForTesting,
+                                         withoutBuilding: withoutBuilding,
+                                         testProducts: testProducts,
+                                         root: root)
+        if clean, case let .success(resolved) = mode, let refusal = resolved.cleanRefusal {
+            return .failure(TestBuildModeError(refusal))
+        }
+        return mode
+    }
+
+    /// Readies the run before xcodebuild starts: the test-products path (``prepareTestProducts(for:)``),
+    /// then, with `--clean`, the clean of the workspace's targets for the run's destination
+    /// (``XcodebuildClean``), which `validate()` allows only in a mode that builds.
+    func prepareBuild(for invocation: TestInvocation) async throws {
+        try prepareTestProducts(for: invocation.mode)
+        if clean {
+            try await XcodebuildClean(workspace: invocation.workspace, destination: invocation.destination).run()
+        }
     }
 
     /// The run's build mode. `validate()` already refused an invalid combination, so the build-and-test

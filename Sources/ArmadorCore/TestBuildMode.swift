@@ -58,6 +58,11 @@ public enum TestBuildMode: Sendable, Equatable {
         }
     }
 
+    /// Why `--clean` is refused in this mode, or `nil` when the mode builds and so can clean first.
+    public var cleanRefusal: String? {
+        builds ? nil : "--clean needs a run that builds; --without-building compiles nothing"
+    }
+
     /// The `.xctestproducts` bundle this mode writes or reads, or `nil` for build-and-test.
     public var testProducts: URL? {
         switch self {

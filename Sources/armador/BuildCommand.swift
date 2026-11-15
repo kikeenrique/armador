@@ -30,6 +30,12 @@ struct BuildCommand: AsyncParsableCommand {
     @Option(name: .customLong("xcodebuild"), help: XcodebuildRoute.buildHelp)
     var route: XcodebuildRoute = .buildDefault
 
+    /// CI's warning gate: an incremental build prints no warning for a file it does not recompile, so a
+    /// re-run over an unchanged file would be green (``XcodebuildClean``).
+    @Flag(name: .customLong("clean"),
+          help: "Clean the workspace's targets for the destination first, so every warning is printed again.")
+    var clean: Bool = false
+
     func run() async throws {
         let layout = ReleaseLayout.fromEnvironment()
         // The build and the `simctl` behind the destination run under the one pinned Xcode.
@@ -43,6 +49,9 @@ struct BuildCommand: AsyncParsableCommand {
             workspace: layout.root.appendingPathComponent(ReleaseConfig.workspaceName)
         )
 
+        if clean {
+            try await XcodebuildClean(workspace: invocation.workspace, destination: destination).run()
+        }
         try await route.buildLaunch(for: invocation).run()
         ArmadorLog.output.info("✓ build OK: \(platform.rawValue) \(scheme)")
     }

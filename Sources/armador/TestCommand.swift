@@ -140,6 +140,12 @@ struct TestCommand: AsyncParsableCommand {
             """)
     var testProducts: String?
 
+    /// CI's warning gate: an incremental build prints no warning for a file it does not recompile, so a
+    /// re-run of a red build-for-testing over an unchanged file would be green (``XcodebuildClean``).
+    @Flag(name: .customLong("clean"),
+          help: "Clean the workspace's targets for the destination first, so every warning is printed again.")
+    var clean: Bool = false
+
     @Argument(parsing: .allUnrecognized,
               help: "Extra xcodebuild arguments, forwarded verbatim (e.g. -testPlan <Plan>, -only-testing:…).")
     var xcodebuildArguments: [String] = []
@@ -226,7 +232,7 @@ struct TestCommand: AsyncParsableCommand {
 
         try FileManager.default.createDirectory(at: layout.buildDir, withIntermediateDirectories: true)
         try? FileManager.default.removeItem(at: invocation.resultBundle)
-        try prepareTestProducts(for: mode)
+        try await prepareBuild(for: invocation)
 
         // Set or clear both recording variables on every run, from this invocation's flags only:
         // xcodebuild inherits armador's environment, so an exported value could otherwise record while
