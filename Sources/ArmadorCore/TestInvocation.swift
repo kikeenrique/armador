@@ -192,8 +192,12 @@ public struct TestInvocation: Sendable {
     /// xcsift's only per-test durations are `slow_tests`, so this pass asks for every test above the
     /// lower of the user's `--slow-threshold` and the near-allowance threshold, and the summary filters
     /// each list back to its own threshold. No `--xcbeautify`, as in ``xcsiftArguments``.
+    ///
+    /// `-W` under build-for-testing only, as in ``xcsiftArguments``: without it xcsift counts a warning
+    /// but lists no entry, so the warning that failed the run would be missing from `errors[]`, which
+    /// the record, the run summary and the PR comment list. No `-E`: this pass's exit code is not read.
     public var xcsiftSummaryArguments: [String] {
-        let arguments = ["-f", "json"]
+        let arguments = mode.runsTests ? ["-f", "json"] : ["-W", "-f", "json"]
         let thresholds = [slowThreshold, nearAllowanceCheck.threshold ?? 0].filter { $0 > 0 }
         guard let lowest = thresholds.min() else {
             return arguments

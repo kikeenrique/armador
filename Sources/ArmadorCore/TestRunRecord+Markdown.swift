@@ -14,6 +14,10 @@ extension TestRunRecord {
     /// The counts line of a build-for-testing run, which executes no test.
     public static let buildOnlyText = "**build for testing** — test products only, no test run"
 
+    /// The Build errors heading's note on a build-for-testing run, which fails on a compiler warning
+    /// too (`TestInvocation.xcsiftArguments`), so a listed entry may be one.
+    public static let buildOnlyWarningsNote = "a build-for-testing run fails on any warning, so a warning is listed here too"
+
     /// The whole document, ending in a newline so appended sections stay separate.
     public var markdown: String {
         let timing = timing
@@ -25,7 +29,7 @@ extension TestRunRecord {
             "Timing: \(timing.figures)",
             ""
         ]
-        lines += Self.buildErrorLines(buildErrors, source: resultsSource)
+        lines += Self.buildErrorLines(buildErrors, source: resultsSource, buildOnly: isBuildOnly)
         lines += Self.failedTestLines(failures, source: resultsSource)
         lines += Self.expectedFailureLines(expectedFailures)
         lines += flakyTestLines
@@ -144,15 +148,17 @@ extension TestRunRecord {
     }
 
     /// The Build errors section — empty when there is nothing to list. Marked by whether the bundle
-    /// confirmed the build failed or could not be read at all.
-    static func buildErrorLines(_ errors: [BuildError], source: ResultsSource) -> [String] {
+    /// confirmed the build failed or could not be read at all, and, on a build-for-testing run, by
+    /// ``buildOnlyWarningsNote``.
+    static func buildErrorLines(_ errors: [BuildError], source: ResultsSource, buildOnly: Bool = false) -> [String] {
         guard !errors.isEmpty else {
             return []
         }
         let shown = errors.prefix(TestRunSummary.buildErrorLimit)
         let rest = errors.count - shown.count
         let note = source == .bundle ? TestRunBuildErrors.noTestsNote : TestRunBuildErrors.unreadableBundleNote
-        let heading = "**Build errors (\(errors.count))** — \(TestRunSummary.xcsiftSourceNote); \(note)"
+        let warnings = buildOnly ? "; \(buildOnlyWarningsNote)" : ""
+        let heading = "**Build errors (\(errors.count))** — \(TestRunSummary.xcsiftSourceNote); \(note)\(warnings)"
         return [heading, "", "| Message | Location |", "|---|---|"]
             + shown.map { error in
                 let place = TestRunSummary.location(file: error.file, line: error.line, repositoryRoot: "")

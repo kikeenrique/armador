@@ -85,7 +85,8 @@ extension TestReport {
             let place = location(file: error.file, line: error.line).map { " · \(code($0))" } ?? ""
             return "- \(prose(error.message, limit: detail.messageLimit))\(place)"
         }
-        return ["**Build errors (\(record.buildErrors.count))**", ""]
+        let warnings = record.isBuildOnly ? " — \(TestRunRecord.buildOnlyWarningsNote)" : ""
+        return ["**Build errors (\(record.buildErrors.count))**\(warnings)", ""]
             + items
             + moreLine(total: record.buildErrors.count, shown: items.count, record: record)
             + [""]
