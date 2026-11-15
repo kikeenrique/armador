@@ -46,6 +46,7 @@ struct Armador: AsyncParsableCommand {
             CodeStyleFixCommand.self,
             CodeStyleHeadersCommand.self,
             MarkdownCheckCommand.self,
+            ManifestCheckCommand.self,
             SwiftLintConfigCheckCommand.self,
             DiagramsCommand.self,
             DocsCommand.self,
