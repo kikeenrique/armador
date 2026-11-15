@@ -148,19 +148,51 @@ struct MacUITestPreflightTests {
         #expect(verdict.line.contains("the console belongs to someone, not runner"), "got: \(verdict.line)")
     }
 
-    @Test("a missing screen-lock key fails open with a warning, never a false red")
-    func unknownLockWarns() {
-        // Given: the session dictionary lacks the undocumented lock key.
+    @Test("a session without the screen-lock key reads as unlocked: ready, with the ok line and no warning")
+    func absentLockKeyReadsUnlocked() {
+        // Given: a session dictionary without the undocumented lock key, which an unlocked session omits.
         var conditions = Self.ready
         conditions.screenLocked = nil
 
         // When: the verdict is taken.
         let verdict = MacUITestPreflight.verdict(for: conditions)
 
-        // Then: the run goes on, warned.
+        // Then: the run goes on with the plain ok line, not a warning about the lock.
+        #expect(verdict.proceeds, "an unlocked Mac must not block the run")
+        #expect(!verdict.isWarning, "got: \(verdict.line)")
+        #expect(verdict.line == "preflight: ok — runner on the console, screen unlocked, 1 of 1 display awake")
+    }
+
+    @Test("a lock key that reads false is unlocked, the same ok line")
+    func falseLockKeyReadsUnlocked() {
+        // Given: the session carries the lock key with a false value.
+        var conditions = Self.ready
+        conditions.screenLocked = false
+
+        // When: the verdict is taken.
+        let verdict = MacUITestPreflight.verdict(for: conditions)
+
+        // Then: ready, with no warning.
+        #expect(verdict.proceeds)
+        #expect(!verdict.isWarning, "got: \(verdict.line)")
+        #expect(verdict.line.hasPrefix("preflight: ok"), "got: \(verdict.line)")
+    }
+
+    @Test("without a session dictionary the screen lock stays unknown, a warning and a run")
+    func noSessionLeavesLockUnknown() {
+        // Given: a shell outside the GUI session — no session dictionary, so no lock key to read.
+        var conditions = Self.ready
+        conditions.hasGUISession = false
+        conditions.sessionOnConsole = nil
+        conditions.screenLocked = nil
+
+        // When: the verdict is taken.
+        let verdict = MacUITestPreflight.verdict(for: conditions)
+
+        // Then: the run goes on, warned that the lock is unknown.
         #expect(verdict.proceeds)
         #expect(verdict.isWarning)
-        #expect(verdict.line.contains("screen lock unknown"), "got: \(verdict.line)")
+        #expect(verdict.line.contains("the screen lock is unknown"), "got: \(verdict.line)")
     }
 
     @Test("no window-server session or no online display fails open with a warning")

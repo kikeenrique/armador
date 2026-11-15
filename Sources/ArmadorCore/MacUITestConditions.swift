@@ -28,6 +28,8 @@ public struct MacUITestConditions: Equatable, Sendable {
     public var sessionOnConsole: Bool?
 
     /// The session's screen-lock flag, an undocumented key; `nil` without a session or without the key.
+    /// The session writes the key while the screen is locked and omits it while unlocked, so with a
+    /// session `nil` reads as unlocked; only ``hasGUISession`` being `false` leaves the lock unknown.
     public var screenLocked: Bool?
 
     /// Displays with framebuffer hardware connected (`CGGetOnlineDisplayList`).

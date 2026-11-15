@@ -93,13 +93,12 @@ public enum MacUITestPreflight {
         return failures
     }
 
-    /// Each condition the reader could not get.
+    /// Each condition the reader could not get. A session without the lock key is not one of them: an
+    /// unlocked session omits the key, so its absence reads as unlocked.
     static func unknownConditions(_ conditions: MacUITestConditions) -> [String] {
         var unknowns: [String] = []
         if !conditions.hasGUISession {
             unknowns.append("this process has no window-server session, so the screen lock is unknown")
-        } else if conditions.screenLocked == nil {
-            unknowns.append("screen lock unknown (the session has no lock key)")
         }
         if conditions.onlineDisplays == 0 {
             unknowns.append("no online display, so display sleep is unknown")

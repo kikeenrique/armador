@@ -19,7 +19,8 @@ import Foundation
 
 enum MacUITestConditionsReader {
     /// The session dictionary's screen-lock flag. Apple documents no such key — only the ones under
-    /// "Window Server Session Properties" — so its absence reads as unknown, not as unlocked.
+    /// "Window Server Session Properties". A locked session carries it and an unlocked one omits it, so
+    /// the verdict reads its absence as unlocked.
     static let screenLockedKey = "CGSSessionScreenIsLocked"
 
     /// This Mac's conditions now, or `nil` on a platform without a window server.
