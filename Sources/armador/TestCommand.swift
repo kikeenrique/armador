@@ -181,7 +181,10 @@ struct TestCommand: AsyncParsableCommand {
         // The record's UTC start, on the wall clock.
         let startedAt = Date()
         let layout = ReleaseLayout.fromEnvironment()
-        let mode = resolvedBuildMode(root: layout.root)
+        // A macOS UI run on a locked or sleeping Mac would fail every test after its timeout, so it stops
+        // here, before anything is built; a run that may start keeps the display awake until it ends.
+        let (mode, displayAssertion) = try preflightedBuildMode(root: layout.root)
+        defer { releaseDisplayAssertion(displayAssertion) }
         // Read once, before anything can move `build/TestSession.json` (`TestSession` holds the rules).
         let processEnvironment = ProcessInfo.processInfo.environment
         let session = TestSessionStore(buildDir: layout.buildDir).resolveSessionID(environment: processEnvironment)
@@ -194,7 +197,6 @@ struct TestCommand: AsyncParsableCommand {
         // This worktree's own device, addressed by UDID: a name-based destination is ambiguous as soon
         // as two devices share the name, and xcodebuild then refuses to start.
         let resolvedDestination = try await SimulatorEnsure.destination(for: platform, environment: environment)
-        let destination = resolvedDestination.destination
 
         // With `-testPlan`, only the typed tuning options are written over the plan's settings.
         let typedOptions = TestTuningOptions.typed(simulator: platform != .macOS,
@@ -215,7 +217,7 @@ struct TestCommand: AsyncParsableCommand {
         try await foldIfDuo(runsTests: mode.runsTests, requestsClones: parallel, udid: resolvedDestination.udid)
 
         let invocation = makeInvocation(layout: layout,
-                                        destination: destination,
+                                        destination: resolvedDestination.destination,
                                         parallel: parallel,
                                         workers: shape.workerCap.workers,
                                         explicitOptions: typedOptions)
