@@ -71,15 +71,59 @@ struct SimulatorFoldTests {
         // When: the sequences for each pose are asked for.
         // Then: after the boot, folded, the hinge first opens and closes (a `close` sent to the folded,
         // unsettled device is the one that failed), then opens when the inner display is asked for; a
-        // settled device, an older AXe without `displays` and an unread posture send the pose alone.
+        // settled device asked for the other pose, an older AXe without `displays` and an unread posture
+        // send the pose alone.
         #expect(SimulatorFold.hingeSequence(for: .closed, before: afterBoot) == [.open, .closed])
         #expect(SimulatorFold.hingeSequence(for: .open, before: afterBoot) == [.open, .closed, .open])
-        #expect(SimulatorFold.hingeSequence(for: .closed, before: settled) == [.closed])
+        #expect(SimulatorFold.hingeSequence(for: .open, before: settled) == [.open])
         let older = try ShowcasePosture.decode(#"{ "activeDisplay": { "role": "cover" } }"#)
         #expect(SimulatorFold.hingeSequence(for: .closed, before: older) == [.closed])
         #expect(SimulatorFold.hingeSequence(for: .open, before: nil) == [.open])
         #expect(afterBoot.summary == "angle 0°, cover display active, backlight activeOn, inner display lit too")
         #expect(settled.summary == "angle 0°, cover display active, backlight activeOn")
+    }
+
+    @Test("a device already in the pose asked for, its other display unlit, is not folded")
+    func alreadyInPoseSendsNothing() throws {
+        // Given: a settled device folded (cover active, inner off) and one unfolded (inner active, cover
+        // off), as a run leaves it for the next.
+        let folded = try ShowcasePosture.decode("""
+        { "hingeAngle": 0,
+          "activeDisplay": { "role": "cover", "active": true, "backlight": "activeOn" },
+          "displays": [ { "role": "cover", "active": true, "backlight": "activeOn" },
+                        { "role": "inner", "active": false, "backlight": "off" } ] }
+        """)
+        let unfolded = try ShowcasePosture.decode("""
+        { "hingeAngle": 180,
+          "activeDisplay": { "role": "inner", "active": true, "backlight": "activeOn" },
+          "displays": [ { "role": "cover", "active": false, "backlight": "off" },
+                        { "role": "inner", "active": true, "backlight": "activeOn" } ] }
+        """)
+
+        // When: each is asked for the pose it is already in, and for the other.
+        // Then: the pose it is in sends no step; the other pose is still the one step it was.
+        #expect(SimulatorFold.hingeSequence(for: .closed, before: folded).isEmpty, "already folded")
+        #expect(SimulatorFold.hingeSequence(for: .open, before: unfolded).isEmpty, "already unfolded")
+        #expect(SimulatorFold.hingeSequence(for: .open, before: folded) == [.open])
+        #expect(SimulatorFold.hingeSequence(for: .closed, before: unfolded) == [.closed])
+    }
+
+    @Test("a posture that cannot show the other display unlit does not skip the fold")
+    func missingDataDoesNotSkip() throws {
+        // Given: the asked-for display active, but no `displays` list (an older AXe), an inactive display
+        // with no backlight reported, or no posture read at all.
+        let noDisplays = try ShowcasePosture.decode(#"{ "activeDisplay": { "role": "cover" } }"#)
+        let noBacklight = try ShowcasePosture.decode("""
+        { "activeDisplay": { "role": "cover", "active": true, "backlight": "activeOn" },
+          "displays": [ { "role": "cover", "active": true, "backlight": "activeOn" },
+                        { "role": "inner", "active": false } ] }
+        """)
+
+        // When: the folded pose is asked for.
+        // Then: each sends the pose once, as before the skip existed.
+        #expect(SimulatorFold.hingeSequence(for: .closed, before: noDisplays) == [.closed])
+        #expect(SimulatorFold.hingeSequence(for: .closed, before: noBacklight) == [.closed])
+        #expect(SimulatorFold.hingeSequence(for: .closed, before: nil) == [.closed])
     }
 
     @Test("a failed hinge names the verb and the posture before, and leaves the reset to the owner")

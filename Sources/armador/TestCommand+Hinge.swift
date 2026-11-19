@@ -51,6 +51,7 @@ extension TestCommand {
             throw ValidationError("\(option) needs a simulator UDID, and none was resolved")
         }
         let line = try await SimulatorFold.set(pose, udid: udid)
-        ArmadorLog.diagnostics.info("▶ hinge: \(line) (set with axe hinge, confirmed with axe posture)")
+        // The posture line before it says whether an `axe hinge` was sent; a settled device gets none.
+        ArmadorLog.diagnostics.info("▶ hinge: \(line) (confirmed with axe posture)")
     }
 }
