@@ -1,0 +1,244 @@
+# Plan: armador as a standalone tool with a shared way of working
+
+- Date: 2026-12-05
+- Status: steps 1, 2 and 4 done on 2026-12-05; step 3 drafted, its review due before the first push
+- Authors: the human owner (decisions), laia-LLM (survey and drafting)
+
+## Goal
+
+One armador and one way of working (WoW) for every Apple app that adopts it. Until now armador was
+developed inside an app's repository and copied by hand into others, and the WoW was written into each
+app's `AGENTS.md`. Both drifted. This repository becomes the only home of the tool and of the shared
+WoW.
+
+## Final design
+
+### The tool
+
+- armador lives in this repository, which is public. It starts from the most complete existing copy,
+  with the additions made in a diverged copy merged back.
+- A per-app config file (working name `armador.toml`) carries what was hard-coded for one app: scheme,
+  bundle ids, platforms, docs root, test plans.
+- armador ships as a prebuilt binary in a GitHub release. An app pins the version in its `mise.toml`
+  through mise's `github:` backend. No app builds armador in its `postinstall` hook.
+
+### History
+
+- The history of the tool is imported from the private repository it was developed in, not started
+  from zero. Only the tool's folder is taken; changes to the app in the same commits are left behind.
+- The imported history is washed before it is published:
+  - each commit message is replaced from a per-commit map: the subject stays, and the body keeps only
+    the reasoning about the tool;
+  - tool-added trailers are stripped;
+  - app-specific identifiers are replaced by placeholders in every old version of the files.
+- The unwashed import is kept in a separate scratch repository, never as a branch of this one, so no
+  push from this repository can carry it.
+- The source repository's own history is not touched.
+- Import and wash are repeatable. Running them again after new commits land in the source gives the
+  same public history plus the new commits.
+- The wash map and the list of private words used by the privacy gate are private material and are
+  never stored in this repository.
+
+Old commits of the washed history are not required to build.
+
+### Privacy checks
+
+A gate runs on the washed history before the first push, and again whenever history is re-imported:
+
+| Check | Covers | Tool |
+|---|---|---|
+| Secrets | Every commit's added lines and an export of the tracked files | Gitleaks 8.30.1, as pinned in [manzanero](https://github.com/kikeenrique/manzanero) |
+| Secrets in commit messages | Every commit message | Betterleaks v2 release candidate, one extra run; Gitleaks does not read messages |
+| Machine identifiers | Added lines and commit messages, searched for the Mac's device ids, simulator ids, signing details, account name, home path and git identity, read live and never written down | A port of manzanero's `check:identifiers`, adapted to scan whole history |
+| Private words | All messages and all file versions | A search against the private word list |
+
+The secrets and identifiers checks then stay in this repository as release checks, as in manzanero.
+Both tools move to Betterleaks v2 together once it has a stable release.
+
+Trial scans of the unwashed source history on 2026-12-05 found no secrets with Gitleaks 8.30.1, with
+Betterleaks 1.10.1, or, including commit messages, with Betterleaks 2.0.0-rc.17.
+
+### Support files
+
+- The WoW text and the mise task shims are plain files in this repository, in a support folder
+  (working name `Support/`, holding `wow.md` and `tasks/`).
+- The folder is declared as a SwiftPM resource of the armador target, so a resource bundle sits beside
+  the executable in a local build and in the release archive, and the code finds it through
+  `Bundle.module`.
+- They are support files, not text compiled into the binary. If the bundle is missing, the command
+  fails with a message naming the folder it expected.
+
+### The WoW in an app
+
+- The app's `postinstall` hook runs armador to write a tracked `.armador/wow.md`, copied from the
+  support files of the pinned version. The file carries a "generated, do not edit" header.
+- The app's `AGENTS.md` carries one fixed line, `@.armador/wow.md`, and otherwise holds only
+  app-specific content (architecture, domain, app-only rules).
+- The same hook writes the shared mise task shims into the app's `mise/tasks`. App-own tasks live
+  beside them and are not touched.
+- `armador machine`, the first step of every lane, fails when `.armador/wow.md` or a shared shim
+  differs from what the pinned version writes.
+- Personal standing rules stay in each developer's own agent instructions; they are not part of the
+  shared WoW.
+
+Consequences:
+
+- The files are fully determined by the armador pin. A pin bump followed by `mise install` changes
+  them, and the bump and the resulting diff belong in one commit.
+- A fresh clone, a new worktree and CI have the files without running `mise install`.
+
+### Docs
+
+The layout is standard: `decisions`, `design`, `plans`, `reference`, `releases`, `roadmap`, `specs`.
+The name of the docs root is a config value. The default is `documentation`, which this repository
+uses for its own docs, so armador's docs commands run here with no configuration.
+
+### How an app adopts armador
+
+1. Add the config file.
+2. Pin the armador release in `mise.toml` and call the two writers from the `postinstall` hook.
+3. Run `mise install` and commit `.armador/wow.md` and the shared task shims.
+4. Add the line `@.armador/wow.md` to `AGENTS.md` and keep only app-specific content there.
+5. Remove any vendored copy of armador.
+
+## Decisions and the alternatives rejected
+
+| Question | Decision | Rejected, and why |
+|---|---|---|
+| Where armador lives | Own public repository | One copy per app: the copies diverged |
+| How apps get it | Prebuilt binary pinned through mise | Building in `postinstall`: a cold build took about 4 minutes on CI |
+| How the repository starts | Imported, washed history | A single initial commit: loses file-by-file blame and the reasons, and later source changes would be carried over by hand |
+| How messages are made safe | A reviewed per-commit map | Subjects only: discards reasoning about the tool. Word replacement: a body that narrates app work still narrates it |
+| Which secrets scanner | Gitleaks 8.30.1 now, Betterleaks v2 when stable | Betterleaks v1: same result as Gitleaks on this history. Betterleaks v2 as the pinned check today: still a release candidate, and it rejects Gitleaks config and ignore files. TruffleHog: tests candidates against outside services |
+| How the WoW reaches an app | `postinstall` writes a tracked `.armador/wow.md`; `AGENTS.md` imports it | See the next table |
+| How support files are packaged | SwiftPM resource bundle beside the binary | Text compiled into the binary: the human owner wants them to be support files |
+
+Ways of delivering the WoW that were considered and dropped:
+
+| Option | Why dropped |
+|---|---|
+| A generated section synced into each `AGENTS.md` | The human owner does not want `AGENTS.md` rewritten by a tool |
+| An untracked link `.armador/wow.md` to the installed file | The human owner does not want an untracked file in the design |
+| A git submodule of this repository | A second pin beside the binary version, and every new worktree needs the submodule initialised |
+| An import line pointing into mise's install folder | The version is written twice, and it assumes mise's default data folder |
+| An import from a fixed place in the home directory | One version per machine, not pinned per app; absent on CI |
+| A session-start hook that prints the WoW | Does not reach delegated agents |
+| A skill | Loads on demand, so always-on rules are not guaranteed to be in effect |
+
+## Steps
+
+Each step ends with the stated check passing. Later steps depend on earlier ones unless noted.
+
+### 1. Test the import line
+
+Confirm that Claude Code loads a file imported from inside an `AGENTS.md` that is itself imported by
+`CLAUDE.md`. The WoW delivery depends on this. Independent of steps 2 to 5.
+
+- Done when: a marker sentence placed in a scratch `.armador/wow.md` is visible to a fresh session and
+  to a delegated agent.
+- If it fails: put the import line in `CLAUDE.md` directly and keep a plain "read `.armador/wow.md`"
+  line in `AGENTS.md` for other agents.
+- Result, 2026-12-05, Claude Code 2.1.337: passed. In a scratch project whose `CLAUDE.md` imports
+  `AGENTS.md`, which imports `.armador/wow.md`, a fresh session and a subagent it spawned each quoted
+  the marker with every file-reading tool disabled.
+
+### 2. Import the history
+
+Clone the source repository into a scratch repository and reduce it to the tool's folder with
+`git filter-repo --subdirectory-filter`. The scratch repository keeps the original messages; it is not
+a branch of this repository and is never pushed.
+
+- Done when: the scratch repository holds every commit that touches the folder, with the folder's
+  content at the repository root.
+- Result, 2026-12-05: done. 165 commits, 17 of them merges, the first dated 2026-07-20. The tree at
+  the tip is identical, by git tree id, to the tool's folder at the source commit. The source
+  repository was only read.
+
+### 3. Write the wash map
+
+Draft a washed message for each imported commit, and the list of private words for the gate. The human
+owner reviews both. They are stored outside this repository.
+
+- Done when: the human owner has approved the map and the word list.
+- Progress, 2026-12-05: all 165 messages are drafted, together with the rules that replace
+  app-specific names and one real signing team identifier in old file versions. The import also
+  carried the app's release tags; the wash excludes tags. Awaiting review.
+- Trial, 2026-12-05, in scratch repositories only: two wash runs gave the same tip id; a search of
+  every message and every file version found none of the private words; Gitleaks 8.30.1 and
+  Betterleaks 2.0.0-rc.17 (with commit messages) found no leaks. The identifiers check was not run.
+- The washed tip builds. Its tests give the same result as the unwashed tip in a standalone checkout:
+  17 of 910 tests fail in both, all because they read files of the surrounding app repository (test
+  plans, the test-parts file, Tuist manifests, `mise.toml`). The wash changes no test outcome. Those
+  17 tests check an app, not the tool, and step 6 has to move them out or make them configurable.
+
+### 4. Wash
+
+Produce the public history from the scratch repository with `git filter-repo`: messages from the map,
+trailers stripped, identifiers replaced. Bring the result into this repository and place this plan's
+commit on top.
+
+- Done when: running import and wash twice gives identical commit ids.
+- Result, 2026-12-05: done with the drafted map, ahead of its review. This repository now holds the
+  165 washed commits with the plan's commit on top, on `main`, with no tags and no remote. Nothing is
+  pushed. If the review changes a message or a rule, the wash is run again and the later commits are
+  replayed on the new history.
+
+### 5. Privacy gate
+
+Run the four checks of the table above on the washed branch.
+
+- Done when: all four find nothing. Nothing is pushed before this.
+
+### 6. Replace the hard-coded app values
+
+Introduce the config file and read from it every value that names one app.
+
+- Done when: no app-specific name remains in the sources, `swift build` and `swift test` pass on
+  macOS, and the package still compiles on Linux.
+
+### 7. Merge the diverged copy
+
+Bring the release commands that exist only in the diverged copy into the tool, and reconcile any
+release behaviour where the two differ.
+
+- Done when: every command the diverged copy offered exists here with the same name and arguments.
+
+### 8. Write the shared WoW
+
+Separate the shared rules from the app-specific ones in the existing `AGENTS.md` files and write the
+shared text as `Support/wow.md`.
+
+- Done when: the human owner has approved `Support/wow.md`.
+
+### 9. Add the support files, their commands and the release checks
+
+Declare `Support/` as a resource. Add the command that writes `.armador/wow.md`, the command that
+writes the shared task shims, and the `machine` check that compares both against the support files.
+Decide which task shims are shared and which stay app-own. Port the secrets and identifiers checks from
+manzanero as release checks.
+
+- Done when: unit tests cover the writer and the check, including the missing-bundle message, and both
+  release checks run clean.
+
+### 10. Publish and cut the first release
+
+Run the gate once more, make the first public push, and add the release lane: build, package the
+binary with its resource bundle side by side, publish a GitHub release.
+
+- Done when: `mise install` of the pinned version in a scratch project leaves a working `armador` and
+  the bundle is present beside it. That mise keeps extra files beside the binary for a `github:` tool
+  is assumed, not yet observed.
+
+### 11. Platform coverage
+
+The simulator matrix armador knows today names iOS, visionOS and macOS. Check whether it can drive
+tvOS and watchOS simulators and their UI tests, and add what is missing.
+
+- Done when: a UI-test lane passes through armador on each of the five platforms.
+
+## Not yet verified
+
+- That mise preserves files beside the binary for a `github:` tool (step 10).
+- Whether armador supports tvOS and watchOS today (step 11).
+- The real effort of step 6; the sources were counted, not read in depth.
+- That Gitleaks is in maintenance mode, as search results say; its own README was not read.
