@@ -45,14 +45,11 @@ struct XcsiftActoolWarningTests {
 
     """
 
-    /// `mise.toml` at the repository root, climbed from this file.
+    /// This package's own `mise.toml`, climbed from this file.
     private static let miseToml = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent() // this file
         .deletingLastPathComponent() // ArmadorCoreTests
         .deletingLastPathComponent() // Tests
-        .deletingLastPathComponent() // Armador
-        .deletingLastPathComponent() // tools
-        .deletingLastPathComponent() // Projects
         .appendingPathComponent("mise.toml")
 
     /// Runs xcsift with `arguments` over ``recordedOutput``, through the build pipe's boundary filter.

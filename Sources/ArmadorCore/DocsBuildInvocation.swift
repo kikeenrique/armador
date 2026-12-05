@@ -5,13 +5,16 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
+import ReleaseCore
+
 /// The commands and lines of the two `docs` builds — the full docbuild and `--articles-only` — and
 /// the merge both end in.
 ///
 /// See `specs/docc-documentation.md` § Tasks.
 public enum DocsBuildInvocation {
-    /// The workspace scheme the full build doc-builds.
-    public static let workspaceScheme = "ExampleApp-Workspace (ExampleApp Workspace)"
+    /// The workspace scheme the full build doc-builds, as Xcode lists it:
+    /// `<name>-Workspace (<name> Workspace)`.
+    public static let workspaceScheme = "\(AppIdentity.workspaceScheme) (\(AppIdentity.name) Workspace)"
     /// Where the full build's products are searched for archives, relative to the repo root.
     public static let productsDirectory = DocsLayout.fullBuildDirectory + "/Build/Products"
     /// How many levels under ``productsDirectory`` an archive may sit.
@@ -19,10 +22,10 @@ public enum DocsBuildInvocation {
     /// Where `--articles-only` keeps each module's `docc convert` output; a non-empty log is a module
     /// that warned.
     public static let logDirectory = "documentation/docc/logs"
-    /// The bundle identifier prefix a catalog without an `Info.plist` gets.
-    public static let fallbackBundleIdentifierPrefix = "com.example."
+    /// The bundle identifier prefix a catalog without an `Info.plist` gets: the app's own.
+    public static let fallbackBundleIdentifierPrefix = AppIdentity.bundleIdentifierPrefix
     /// The landing page name `docc merge` synthesizes.
-    public static let landingPageName = "ExampleApp"
+    public static let landingPageName = AppIdentity.name
     /// The line a successful full docbuild prints.
     public static let buildSucceededLine = "** BUILD DOCUMENTATION SUCCEEDED **"
     /// The line printed when there is nothing to merge.

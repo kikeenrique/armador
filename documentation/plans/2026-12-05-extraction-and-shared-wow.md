@@ -1,7 +1,7 @@
 # Plan: armador as a standalone tool with a shared way of working
 
 - Date: 2026-12-05
-- Status: steps 1, 2, 4 and 5 done on 2026-12-05; step 3 drafted, its review due before the first push
+- Status: steps 1, 2, 4, 5 and 6 done on 2026-12-05; step 3 drafted, its review due before the first push
 - Authors: the human owner (decisions), laia-LLM (survey and drafting)
 
 ## Goal
@@ -17,8 +17,11 @@ WoW.
 
 - armador lives in this repository, which is public. It starts from the most complete existing copy,
   with the additions made in a diverged copy merged back.
-- A per-app config file (working name `armador.toml`) carries what was hard-coded for one app: scheme,
-  bundle ids, platforms, docs root, test plans.
+- An app's configuration is the `[env]` table of its own `mise.toml`, which armador already read for
+  the simulator matrix, the Xcode pin and the bundle id. `APP_NAME` names the app, and the workspace,
+  project, scheme, artifact and folder names derive from it. The first design had a separate
+  `armador.toml`; reading the sources showed every existing setting already arrives through the
+  environment, so a second file and a parser for it would duplicate that.
 - armador ships as a prebuilt binary in a GitHub release. An app pins the version in its `mise.toml`
   through mise's `github:` backend. No app builds armador in its `postinstall` hook.
 
@@ -95,7 +98,7 @@ uses for its own docs, so armador's docs commands run here with no configuration
 
 ### How an app adopts armador
 
-1. Add the config file.
+1. Set `APP_NAME` and the other variables armador reads in the `[env]` table of `mise.toml`.
 2. Pin the armador release in `mise.toml` and call the two writers from the `postinstall` hook.
 3. Run `mise install` and commit `.armador/wow.md` and the shared task shims.
 4. Add the line `@.armador/wow.md` to `AGENTS.md` and keep only app-specific content there.
@@ -197,10 +200,29 @@ Run the four checks of the table above on the washed branch.
 
 ### 6. Replace the hard-coded app values
 
-Introduce the config file and read from it every value that names one app.
+Read from the app's configuration every value that names one app.
 
 - Done when: no app-specific name remains in the sources, `swift build` and `swift test` pass on
   macOS, and the package still compiles on Linux.
+- Result, 2026-12-05: done on macOS; the Linux build was not run.
+  - `AppIdentity` reads `APP_NAME`. Workspace, project, the `-Workspace` and `-Tests` schemes, release
+    artifact names, the results-archive folder, the DocC setting prefix and the docs landing page all
+    derive from it. `TEST_SCHEME_MACOS` names the default scheme of a native macOS test run, and
+    `BUNDLE_ID_<scheme>` the bundle id of a scheme other than the app's.
+  - With `APP_NAME` unset the name is the placeholder `ExampleApp`, so commands that need no app and
+    the package's own tests still run; `armador machine` fails on the unset variable.
+  - The suites that read an app's files (test plans, the test-parts file, Tuist manifests) run when
+    `ARMADOR_APP_REPOSITORY` names an app's checkout and are skipped otherwise. One test that listed
+    an app's suite names was removed.
+  - `mise run test`: 915 tests, none failing, in a standalone checkout.
+- Still open under this step:
+  - Those app-reading suites guard an app, not the tool. Once no app vendors armador they no longer
+    run in the app's lanes by themselves; they should become an armador command an app runs.
+  - The third-party targets exempt from strict DocC (`DocsCheckInvocation.lenientTargets`) are one
+    app's dependencies and should be configuration.
+  - `README.md` and many comments still describe armador as living inside an app repository
+    (`Projects/tools/Armador`, `specs/…`, decision ids).
+  - Test fixtures still carry an app's UI-test names.
 
 ### 7. Merge the diverged copy
 

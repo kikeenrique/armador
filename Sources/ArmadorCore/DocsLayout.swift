@@ -5,6 +5,8 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
+import ReleaseCore
+
 /// The DocC tasks' paths, relative to the repo root, and their shared docbuild argv.
 public enum DocsLayout {
     /// The merged archive `docs` produces and `docs-serve` / `docs-export` read.
@@ -17,7 +19,7 @@ public enum DocsLayout {
     public static let cleanedPaths = [mergedArchive, site, fullBuildDirectory]
     /// The workspace every docbuild names explicitly, because auto-detection aborts as ambiguous when a
     /// stray `Manifests.xcworkspace` from `tuist edit` is present.
-    public static let workspace = "ExampleApp.xcworkspace"
+    public static let workspace = AppIdentity.workspaceName
     /// The one destination every docbuild uses, so a symbol compiled only for another platform is
     /// absent from the graph a link resolves against.
     public static let destination = "generic/platform=iOS Simulator"

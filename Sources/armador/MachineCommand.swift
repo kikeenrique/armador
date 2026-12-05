@@ -56,6 +56,14 @@ struct MachineCommand: AsyncParsableCommand {
         guard !noPinCheck else {
             return
         }
+        // Every name armador derives (workspace, schemes, artifacts) comes from this one variable; a
+        // lane that ran without it would build a placeholder app's names and fail far from the cause.
+        guard AppIdentity.isConfigured(environment: environment) else {
+            throw ValidationError("""
+            \(AppIdentity.nameVariable) is not set, so armador does not know which app it works for — \
+            set it in mise.toml [env] to the Tuist project's name, as in <name>.xcworkspace.
+            """)
+        }
         try await verifyToolchainPin(environment: environment)
     }
 

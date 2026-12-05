@@ -45,14 +45,14 @@ public struct ReleaseLayout: Sendable {
     }
 
     /// A platform's `.xcarchive`, under the Organizer's build-dated subfolder with a deterministic,
-    /// per-build name (`ExampleApp-<platform> <build>.xcarchive`). The path derives entirely from the
+    /// per-build name (`<app name>-<platform> <build>.xcarchive`). The path derives entirely from the
     /// recorded ``ReleaseVersion``, so `archive`, `export`, and `retain` each recompute the identical
     /// path — no directory search — while the dated folder + per-build name keep each build a distinct,
     /// browsable Organizer entry.
     public func archiveURL(_ platform: Platform, version: ReleaseVersion) -> URL {
         organizerArchivesDir
             .appendingPathComponent(version.organizerDateFolder)
-            .appendingPathComponent("ExampleApp-\(platform.rawValue) \(version.build).xcarchive")
+            .appendingPathComponent("\(AppIdentity.name)-\(platform.rawValue) \(version.build).xcarchive")
     }
 
     /// The export **directory** for one platform × type (`-exportArchive -exportPath`).
@@ -60,9 +60,10 @@ public struct ReleaseLayout: Sendable {
         buildDir.appendingPathComponent("export-\(platform.rawValue)-\(type.artifactTag)")
     }
 
-    /// The final, type-tagged artifact path: `build/ExampleApp-<platform>-<type>.{ipa,pkg}`.
+    /// The final, type-tagged artifact path: `build/<app name>-<platform>-<type>.{ipa,pkg}`.
     public func artifactURL(_ platform: Platform, _ type: DistributionType) -> URL {
-        buildDir.appendingPathComponent("ExampleApp-\(platform.rawValue)-\(type.artifactTag).\(platform.artifactExtension)")
+        let name = "\(AppIdentity.name)-\(platform.rawValue)-\(type.artifactTag).\(platform.artifactExtension)"
+        return buildDir.appendingPathComponent(name)
     }
 
     /// `build/dSYMs-<platform>.zip` — dSYMs are distribution-type-agnostic (one zip per platform).

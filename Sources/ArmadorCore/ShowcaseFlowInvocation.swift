@@ -5,6 +5,8 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
+import ReleaseCore
+
 /// The `armador test` line one showcase canvas runs: the one test scheme, the `Showcase` plan, the
 /// plan configuration that carries the canvas's orientation, and the flow alone.
 ///
@@ -14,7 +16,7 @@
 /// `-only-test-configuration` — the plan offers both and fixes neither.
 public enum ShowcaseFlowInvocation {
     /// The one test scheme.
-    public static let scheme = "ExampleApp-Tests"
+    public static let scheme = AppIdentity.testsScheme
     /// The plan that passes the flow its capture switch and its orientation.
     public static let testPlan = "Showcase"
     /// The flow, as `-only-testing:` names it.

@@ -12,15 +12,15 @@ import ReleaseCore
 /// The app and signing facts the release commands need, each overridable from the environment so a
 /// one-off run or a fork can retarget without editing code.
 enum ReleaseConfig {
-    static let scheme = env("RELEASE_SCHEME", default: "ExampleApp")
+    static let scheme = env("RELEASE_SCHEME", default: AppIdentity.name)
     /// Signing team, from the environment, with no default: a team identifier is account-specific and
     /// never lives in the repo (AGENTS.md § Working agreements). It comes from the untracked
     /// `.env.local`; an archive without it fails loudly rather than signing as somebody else.
     static let teamID = env("DEVELOPMENT_TEAM", default: "")
-    static let workspaceName = "ExampleApp.xcworkspace"
+    static let workspaceName = AppIdentity.workspaceName
     /// The generated project. Not used to locate a built product: that query names the workspace the
     /// build named (`AppRunFlow`).
-    static let projectName = "ExampleApp.xcodeproj"
+    static let projectName = AppIdentity.projectName
 
     /// App Store Connect app id override for `status` queries — one record, Universal Purchase across
     /// iOS/macOS/visionOS (ADR-0020). From the environment, with no default: the id is account-specific

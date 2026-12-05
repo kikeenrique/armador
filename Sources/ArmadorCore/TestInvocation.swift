@@ -282,15 +282,17 @@ public struct TestInvocation: Sendable {
         String(Int(seconds.rounded(.up)))
     }
 
-    /// Default scheme per platform: iOS and visionOS run the full workspace; native macOS runs one
-    /// module, and its other lanes name the test scheme and a plan, as `test-snapshot --macos` does.
+    /// Default scheme per platform: iOS and visionOS run the full workspace; native macOS runs the
+    /// scheme `TEST_SCHEME_MACOS` names (one module, where the whole workspace does not build for the
+    /// Mac) and the workspace when it is unset. Its other lanes name the test scheme and a plan, as
+    /// `test-snapshot --macos` does.
     public static func defaultScheme(for platform: Platform) -> String {
         switch platform {
         case .iOS,
              .visionOS:
-            "ExampleApp-Workspace"
+            AppIdentity.workspaceScheme
         case .macOS:
-            "Sample3DKit"
+            AppIdentity.macOSTestScheme
         }
     }
 

@@ -1,2 +1,7 @@
 [task_config]
 includes = ["mise/tasks"]
+
+[tools]
+# The build-output formatter armador pipes xcodebuild through. Pinned so that the tests which run the
+# real xcsift (XcsiftActoolWarningTests) check the version an app would get.
+"github:ldomaradzki/xcsift" = "1.7.4"

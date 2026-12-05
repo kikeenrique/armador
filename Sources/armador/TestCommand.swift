@@ -33,7 +33,7 @@ struct TestCommand: AsyncParsableCommand {
     @Argument(help: "Platform to test on: ios | macos | visionos.")
     var platform: Platform
 
-    @Argument(help: "Scheme to test (default: ExampleApp-Workspace; macos: Sample3DKit).")
+    @Argument(help: "Scheme to test (default: the <APP_NAME>-Workspace scheme; macos: TEST_SCHEME_MACOS when set).")
     var scheme: String?
 
     @Option(name: .long, help: "Result-bundle label: build/TestResults-<label>.xcresult (empty → TestResults.xcresult).")
@@ -104,7 +104,7 @@ struct TestCommand: AsyncParsableCommand {
     /// The only switch for the runner-local results archive, so who archives is readable off the
     /// command line (specs/build-and-commands.md § Runner-local results archive).
     @Flag(name: .customLong("archive-results"),
-          help: "Archive this run's TestResults-<label>.xcresult, log and summary to ~/ci-results/exampleapp (7-day retention).")
+          help: "Archive this run's TestResults-<label>.xcresult, log and summary to ~/ci-results/<app name> (7-day retention).")
     var archiveResults: Bool = false
 
     /// How the xcodebuild line is launched (``XcodebuildRoute``): `direct` by default

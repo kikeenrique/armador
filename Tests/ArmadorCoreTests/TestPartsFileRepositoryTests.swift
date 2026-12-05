@@ -16,8 +16,10 @@ import Testing
 /// iPhone (`specs/testing-strategy.md` § UI-test lane). A device added to ``TestDevice`` without a run in
 /// `ui-devices`, a device dropped from or added to a group, or a group not named here makes this suite red.
 ///
-/// It lives in armador's package because `test-armador` needs no generated project.
-@Suite("TestParts.json runs the UITests plan on every iOS device")
+/// It lives in armador's package because it needs no generated project. The file is read from the app
+/// repository ``AppRepository`` names; without one the suite is skipped.
+@Suite("TestParts.json runs the UITests plan on every iOS device",
+       .enabled(if: AppRepository.isAvailable, AppRepository.skipComment))
 struct TestPartsFileRepositoryTests {
     /// The UI lane's `--label` on iOS (`mise/tasks/test-uitests`), which `--device` suffixes.
     private static let uiLabel = "UITests-iOS"
@@ -31,16 +33,9 @@ struct TestPartsFileRepositoryTests {
         "ios-job": [.iPhone, .iPad]
     ]
 
-    /// The repository root, climbed from this file:
-    /// `…/Projects/tools/Armador/Tests/ArmadorCoreTests/<this>`.
+    /// The app repository's root.
     private static var repositoryRoot: URL {
-        URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent() // ArmadorCoreTests
-            .deletingLastPathComponent() // Tests
-            .deletingLastPathComponent() // Armador
-            .deletingLastPathComponent() // tools
-            .deletingLastPathComponent() // Projects
-            .deletingLastPathComponent() // repository root
+        AppRepository.root
     }
 
     private static func partsFile() throws -> TestPartsFile {

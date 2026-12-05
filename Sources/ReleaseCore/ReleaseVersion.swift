@@ -34,12 +34,12 @@ public struct ReleaseVersion: Equatable, Sendable {
 
     /// The `YYYY-MM-DD` folder Xcode Organizer groups archives under, derived from the `YYMMDD…` build
     /// number (not the wall clock) so every phase computes the same folder from the recorded version.
-    /// Falls back to a stable `ExampleApp` folder if the build isn't the canonical 10-digit date-time
-    /// integer (e.g. a hand-passed `--build` override).
+    /// Falls back to a stable folder named after the app if the build isn't the canonical 10-digit
+    /// date-time integer (e.g. a hand-passed `--build` override).
     public var organizerDateFolder: String {
         let digits = build.prefix(6)
         guard digits.count == 6, digits.allSatisfy(\.isNumber) else {
-            return "ExampleApp"
+            return AppIdentity.name
         }
         let yy = digits.prefix(2)
         let mm = digits.dropFirst(2).prefix(2)

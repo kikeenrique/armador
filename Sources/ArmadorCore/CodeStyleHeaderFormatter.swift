@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import ReleaseCore
 
 /// Formats one Swift file's module-aware header from the file's text alone.
 ///
@@ -24,8 +25,8 @@ public struct CodeStyleHeaderFormatter: Sendable {
     }
 
     /// The module a repository-relative path belongs to: `Projects/<Module>/…` (`Tools` for
-    /// `Projects/tools/…`), `Scripts`, `Manifests` for the Tuist manifests, else `ExampleApp`.
-    public static func moduleName(relativePath: String) -> String {
+    /// `Projects/tools/…`), `Scripts`, `Manifests` for the Tuist manifests, else the app's name.
+    public static func moduleName(relativePath: String, appName: String = AppIdentity.name) -> String {
         let components = relativePath.split(separator: "/").map(String.init)
         if components.first == "Projects", components.count > 1 {
             return components[1] == "tools" ? "Tools" : components[1]
@@ -36,7 +37,7 @@ public struct CodeStyleHeaderFormatter: Sendable {
         if components.first == "Tuist" || components.first == "Project.swift" || components.first == "Tuist.swift" {
             return "Manifests"
         }
-        return "ExampleApp"
+        return appName
     }
 
     /// Whether the line is a SwiftLint disable or enable directive, which stays above the header.

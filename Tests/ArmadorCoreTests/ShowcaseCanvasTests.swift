@@ -120,16 +120,11 @@ struct ShowcaseCanvasTests {
         #expect(mac.contains("Window"))
     }
 
-    @Test("the Showcase plan's orientation configurations pass the capture switch and their own orientation")
+    @Test("the Showcase plan's orientation configurations pass the capture switch and their own orientation",
+          .enabled(if: AppRepository.isAvailable, AppRepository.skipComment))
     func planConfigurationsCarryTheArguments() throws {
-        // Given: Showcase.xctestplan, read through #filePath.
-        let root = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent() // ArmadorCoreTests
-            .deletingLastPathComponent() // Tests
-            .deletingLastPathComponent() // Armador
-            .deletingLastPathComponent() // tools
-            .deletingLastPathComponent() // Projects
-            .deletingLastPathComponent() // repository root
+        // Given: the app repository's Showcase.xctestplan.
+        let root = AppRepository.root
         let data = try Data(contentsOf: root.appendingPathComponent("Showcase.xctestplan"))
         let plan = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
         let configurations = try #require(plan["configurations"] as? [[String: Any]])

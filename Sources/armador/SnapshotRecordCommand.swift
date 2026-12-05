@@ -26,7 +26,7 @@ struct SnapshotRecordCommand: AsyncParsableCommand {
 
     /// The one test scheme and its plan holding the `<Module>SnapshotTests` targets, defined once so the
     /// record and verify passes cannot select differently.
-    private static let scheme = "ExampleApp-Tests"
+    private static let scheme = AppIdentity.testsScheme
     private static let testPlan = "Snapshot"
 
     @Argument(help: "Module whose <Module>SnapshotTests target to record (e.g. FeatureSearch).")

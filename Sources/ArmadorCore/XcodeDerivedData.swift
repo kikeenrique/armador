@@ -6,12 +6,13 @@
 //
 
 import Foundation
+import ReleaseCore
 
 /// Finds a workspace's own folders in Xcode's DerivedData directory.
 ///
 /// Xcode names each folder `<workspace name>-<hash>` and records the workspace it belongs to in the
 /// folder's `info.plist` (`WorkspacePath`), so two checkouts of this repository each have their own
-/// `ExampleApp-<hash>` folder and only the plist tells them apart.
+/// `<workspace name>-<hash>` folder and only the plist tells them apart.
 public enum XcodeDerivedData {
     /// Xcode's default DerivedData directory under `home`; no lane passes `-derivedDataPath` to a test
     /// run, so every test product lives there.
@@ -19,8 +20,9 @@ public enum XcodeDerivedData {
         (home as NSString).appendingPathComponent("Library/Developer/Xcode/DerivedData")
     }
 
-    /// Whether a DerivedData folder name can belong to the workspace `ExampleApp.xcworkspace`.
-    public static func isCandidateFolder(_ name: String, workspaceName: String = "ExampleApp") -> Bool {
+    /// Whether a DerivedData folder name can belong to the workspace `<workspaceName>.xcworkspace`,
+    /// the app's by default.
+    public static func isCandidateFolder(_ name: String, workspaceName: String = AppIdentity.name) -> Bool {
         name.hasPrefix(workspaceName + "-")
     }
 

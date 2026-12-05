@@ -5,6 +5,8 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
+import ReleaseCore
+
 /// The `--check` docbuild of one module, and the lines around the run.
 ///
 /// See `specs/docc-documentation.md` § What `--check` judges and § Third-party catalogs are not held
@@ -36,18 +38,22 @@ public enum DocsCheckInvocation {
     /// The build settings that scope `--warnings-as-errors` by target name: a flat command-line
     /// `OTHER_DOCC_FLAGS` would reach every dependency too, and a red third-party catalog would fail
     /// the build before ours is judged.
+    ///
+    /// The setting names carry the app's name in capitals (`<NAME>_DOCC_…`), so they cannot collide
+    /// with a setting of a dependency.
     public static var buildSettings: [String] {
-        [
-            "OTHER_DOCC_FLAGS=$(EXAMPLEAPP_DOCC_FLAGS_$(EXAMPLEAPP_DOCC_MODE_$(TARGET_NAME):default=STRICT))",
-            "EXAMPLEAPP_DOCC_FLAGS_STRICT=--warnings-as-errors"
-        ] + lenientTargets.map { "EXAMPLEAPP_DOCC_MODE_\($0)=LENIENT" }
+        let prefix = AppIdentity.doccSettingPrefix
+        return [
+            "OTHER_DOCC_FLAGS=$(\(prefix)FLAGS_$(\(prefix)MODE_$(TARGET_NAME):default=STRICT))",
+            "\(prefix)FLAGS_STRICT=--warnings-as-errors"
+        ] + lenientTargets.map { "\(prefix)MODE_\($0)=LENIENT" }
     }
 
     /// The scheme that doc-builds `module`: its own name, except the app, whose target is
-    /// `Application` while its scheme is `ExampleApp` (without this the docbuild fails with "does not
-    /// contain a scheme named Application").
+    /// `Application` while its scheme carries the app's name (without this the docbuild fails with
+    /// "does not contain a scheme named Application").
     public static func scheme(for module: String) -> String {
-        module == "Application" ? "ExampleApp" : module
+        module == "Application" ? AppIdentity.name : module
     }
 
     /// `xcodebuild`'s arguments to check `module`.

@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import ReleaseCore
 
 /// Where a finished `armador test` run copies its result bundle, raw log and run summary on the
 /// runner's own disk, so a green run's bundle survives failure-only artifact uploads.
@@ -30,9 +31,10 @@ public struct ResultsArchivePlan: Sendable {
         }
     }
 
-    /// The one archive root, relative to the user's home directory — a constant, not a knob: it is
-    /// stated in `--archive-results`' help text, so the invocation plus `--help` tells the whole story.
-    public static let relativeRoot = "ci-results/exampleapp"
+    /// The one archive root, relative to the user's home directory: `ci-results/<app name, lowercased>`.
+    /// Not a knob of its own: it is stated in `--archive-results`' help text, so the invocation plus
+    /// `--help` tells the whole story.
+    public static let relativeRoot = "ci-results/" + AppIdentity.name.lowercased()
 
     /// Run directories older than this are pruned. A week keeps "what did last night's lane do?"
     /// answerable while bounding a persistent runner's disk.

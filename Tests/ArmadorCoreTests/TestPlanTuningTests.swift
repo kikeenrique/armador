@@ -15,8 +15,9 @@ import Testing
 ///
 /// The keys are Xcode's plan model's. `diagnosticCollectionPolicy` takes the policy's own capitalised
 /// description (`Never`): Xcode compares it exactly, and `never` or xcodebuild's `on-failure` spelling
-/// makes the plan unreadable before any test runs. The plans are read through `#filePath`.
-@Suite("Test plan tuning")
+/// makes the plan unreadable before any test runs. The plans are read from the app repository
+/// ``AppRepository`` names; without one the suite is skipped.
+@Suite("Test plan tuning", .enabled(if: AppRepository.isAvailable, AppRepository.skipComment))
 struct TestPlanTuningTests {
     // MARK: - The plan file's tuning fields
 
@@ -61,15 +62,9 @@ struct TestPlanTuningTests {
         (plan: "Showcase", parallel: false)
     ]
 
-    /// The repository root, climbed from this file: `…/Projects/tools/Armador/Tests/ArmadorCoreTests/<this>`.
+    /// The app repository's root.
     private static var repositoryRoot: URL {
-        URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent() // ArmadorCoreTests
-            .deletingLastPathComponent() // Tests
-            .deletingLastPathComponent() // Armador
-            .deletingLastPathComponent() // tools
-            .deletingLastPathComponent() // Projects
-            .deletingLastPathComponent() // repository root
+        AppRepository.root
     }
 
     private static func loadPlan(named name: String) throws -> TestPlan {

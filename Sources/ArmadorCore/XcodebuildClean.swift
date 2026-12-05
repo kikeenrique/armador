@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import ReleaseCore
 
 /// The `xcodebuild clean` that `--clean` runs before `armador build` or a building `armador test`, so
 /// the build compiles our targets again and prints every warning again — an incremental build prints none
@@ -13,7 +14,7 @@ import Foundation
 /// replayed*).
 ///
 /// It cleans ``scheme``, Tuist's workspace scheme, whose build action holds every target of the
-/// workspace, test bundles included. Not the build's own scheme: `ExampleApp-Tests` holds its targets in
+/// workspace, test bundles included. Not the build's own scheme: the tests scheme holds its targets in
 /// its test action only, and xcodebuild refuses a clean of it, alone or ahead of `build-for-testing` in
 /// the same line ("Supported platforms for the buildables in the current scheme is empty"). Its own
 /// process, so the build's log stays build output alone. Always `xcodebuild` directly: a clean compiles
@@ -21,7 +22,7 @@ import Foundation
 /// workspace, so they are not cleaned.
 public struct XcodebuildClean: Sendable, Equatable {
     /// Tuist's workspace scheme: every target of the workspace in its build action.
-    public static let scheme = "ExampleApp-Workspace"
+    public static let scheme = AppIdentity.workspaceScheme
 
     public let workspace: URL
     /// The build's destination, which picks the platform whose products are cleaned.

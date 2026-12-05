@@ -15,8 +15,9 @@ import Testing
 /// It lives in armador's package because `test-armador` runs before `tuist generate` in the CI push
 /// lanes, so it needs no generated project. The expected targets are read off the folder convention
 /// the Tuist helpers encode (`Projects/<Module>/Tests/` → `<Module>Tests`, …), because a new folder is
-/// what a developer creates first. The repository is read through `#filePath`.
-@Suite("Test plan membership")
+/// what a developer creates first. The app repository is the one ``AppRepository`` names; without one
+/// the suite is skipped.
+@Suite("Test plan membership", .enabled(if: AppRepository.isAvailable, AppRepository.skipComment))
 struct TestPlanMembershipTests {
     // MARK: - The plan file's shape (Xcode's `.xctestplan`, version 1)
 
@@ -100,16 +101,9 @@ struct TestPlanMembershipTests {
 
     // MARK: - Locating the repository
 
-    /// The repository root, climbed from this file:
-    /// `…/Projects/tools/Armador/Tests/ArmadorCoreTests/<this>`.
+    /// The app repository's root.
     private static var repositoryRoot: URL {
-        URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent() // ArmadorCoreTests
-            .deletingLastPathComponent() // Tests
-            .deletingLastPathComponent() // Armador
-            .deletingLastPathComponent() // tools
-            .deletingLastPathComponent() // Projects
-            .deletingLastPathComponent() // repository root
+        AppRepository.root
     }
 
     /// The four structural lanes, the tag-selected one, and the showcase plan, by plan file name.

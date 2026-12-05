@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+#MISE dir = "{{ config_root }}"
+#MISE description = "Build armador; warnings are errors (Package.swift)"
+set -euo pipefail
+swift build "$@"

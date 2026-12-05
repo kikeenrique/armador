@@ -74,15 +74,28 @@ struct AppLocatorTests {
 
     @Test("bundle ids resolve from the scheme's mise [env] variable")
     func bundleResolution() throws {
-        // Given: both bundle-id variables in the environment.
-        let environment = ["APP_BUNDLE_ID": "com.example.app", "EXAMPLE_3D_BUNDLE_ID": "com.example.3d"]
-        // When/Then: each scheme resolves to its own variable's value.
+        // Given: the app's bundle-id variable and one for another scheme, with no APP_NAME.
+        let environment = ["APP_BUNDLE_ID": "com.example.app", "BUNDLE_ID_FeatureSample3DExample": "com.example.3d"]
+        // When/Then: the placeholder app scheme and the other scheme each resolve to their own variable.
         #expect(try AppLocator.bundleIdentifier(forScheme: "ExampleApp",
                                                 explicit: nil,
                                                 environment: environment) == "com.example.app")
         #expect(try AppLocator.bundleIdentifier(forScheme: "FeatureSample3DExample",
                                                 explicit: nil,
                                                 environment: environment) == "com.example.3d")
+    }
+
+    @Test("the scheme named by APP_NAME is the one APP_BUNDLE_ID covers")
+    func appSchemeFollowsAppName() throws {
+        // Given: an environment that names the app.
+        let environment = ["APP_NAME": "Sample", "APP_BUNDLE_ID": "com.example.sample"]
+        // When/Then: the app's scheme resolves; the placeholder scheme is now just another scheme.
+        #expect(try AppLocator.bundleIdentifier(forScheme: "Sample",
+                                                explicit: nil,
+                                                environment: environment) == "com.example.sample")
+        #expect(throws: AppLocatorError.noBundleIdentifier(scheme: "ExampleApp")) {
+            try AppLocator.bundleIdentifier(forScheme: "ExampleApp", explicit: nil, environment: environment)
+        }
     }
 
     @Test("an explicit bundle id wins; an unknown scheme without one throws")

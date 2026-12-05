@@ -12,43 +12,28 @@ import Testing
 /// no skip lists, here or in the Tuist manifests; a run that wants one suite types `-only-testing:`
 /// (ADR-0028; `specs/build-and-commands.md` § Recording flags).
 ///
-/// Where knowledge lives is invisible to a behavioural test, so this suite reads armador's sources and
-/// the manifests through `#filePath` and pins the absence. `--record-replays` is no counter-example:
-/// it takes one of Replay's record modes and names no suite (``ReplayRecordMode``).
+/// Where knowledge lives is invisible to a behavioural test, so this suite reads armador's sources
+/// through `#filePath`, and an app's manifests when one is named (``AppRepository``), and pins the
+/// absence. `--record-replays` is no counter-example: it takes one of Replay's record modes and names
+/// no suite (``ReplayRecordMode``).
+///
+/// armador is its own repository, so it cannot name an app's suites by accident the way a vendored
+/// copy could; what stays checkable here is that it never builds a skip list.
 @Suite("armador carries no project knowledge")
 struct WrapperHasNoProjectKnowledgeTests {
-    /// Names of this repository's live-network and recorder test suites, a suite registry and a suite
-    /// selection flag. None may appear in armador's sources — not even in a comment: the wrapper stays
-    /// readable without knowing any of them.
-    private static let projectNames = [
-        "RecordServiceOutage",
-        "RecordPerformSearch",
-        "SampleLiveSmokeTests",
-        "SampleRecordingTests",
-        "FeatureSample3DLiveUITests",
-        "RecorderSuiteRegistry",
-        "live-sample"
-    ]
-
-    /// `Projects/tools/Armador/Sources`, climbed from this file: `…/Tests/ArmadorCoreTests/<this>`.
+    /// The package's `Sources`, climbed from this file: `…/Tests/ArmadorCoreTests/<this>`.
     private static var sourcesDirectory: URL {
         URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent() // ArmadorCoreTests
             .deletingLastPathComponent() // Tests
-            .deletingLastPathComponent() // Armador
+            .deletingLastPathComponent() // the package root
             .appendingPathComponent("Sources")
     }
 
-    /// `Tuist/ProjectDescriptionHelpers`, `Project.swift` and `Tuist.swift` — climbed the same way,
-    /// because a skip list generated into a scheme's test action is the same knowledge one layer down.
+    /// The app's `Tuist/ProjectDescriptionHelpers`, `Project.swift` and `Tuist.swift`, because a skip
+    /// list generated into a scheme's test action is the same knowledge one layer down.
     private static var manifestFiles: [URL] {
-        let root = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent() // ArmadorCoreTests
-            .deletingLastPathComponent() // Tests
-            .deletingLastPathComponent() // Armador
-            .deletingLastPathComponent() // tools
-            .deletingLastPathComponent() // Projects
-            .deletingLastPathComponent() // repository root
+        let root = AppRepository.root
         let helpers = (try? swiftFiles(under: root.appendingPathComponent("Tuist/ProjectDescriptionHelpers"))) ?? []
         return helpers
             + ["Project.swift", "Tuist.swift"].map { root.appendingPathComponent($0) }
@@ -68,26 +53,9 @@ struct WrapperHasNoProjectKnowledgeTests {
         return files
     }
 
-    @Test("no armador source names one of the project's test suites")
-    func noSuiteNames() throws {
-        // Given: every Swift file under `Projects/tools/Armador/Sources`.
-        let sources = try Self.swiftFiles(under: Self.sourcesDirectory)
-
-        // When: each is searched for a suite name or a retired selection flag.
-        for file in sources {
-            let text = try String(contentsOf: file, encoding: .utf8)
-            for name in Self.projectNames {
-                // Then: none of them is there, so no armador code path can hold a suite back or reach
-                // one by name.
-                #expect(!text.contains(name),
-                        "\(file.lastPathComponent) names \(name) — armador carries no project knowledge")
-            }
-        }
-    }
-
     @Test("no armador source builds a -skip-testing: argument")
     func noSkipTestingArgument() throws {
-        // Given: the same sources. `-only-testing:` is built in one place — `SnapshotRecordPlan`, from
+        // Given: every Swift file under the package's `Sources`. `-only-testing:` is built in one place — `SnapshotRecordPlan`, from
         // the target and suite a caller typed — which is forwarding, not knowledge. A caller's own
         // `-skip-testing:` is forwarded verbatim; armador building one would be armador deciding what
         // to hold back.
@@ -101,12 +69,13 @@ struct WrapperHasNoProjectKnowledgeTests {
         }
     }
 
-    @Test("no Tuist manifest generates a skippedTests list into a scheme's test action")
+    @Test("no Tuist manifest generates a skippedTests list into a scheme's test action",
+          .enabled(if: AppRepository.isAvailable, AppRepository.skipComment))
     func noSkippedTestsInSchemeTemplates() throws {
-        // Given: the manifest tier. A scheme test action carrying `skippedTests:` holds a suite back
-        // with no command line saying so — a skip list one layer below armador.
+        // Given: the app's manifest tier. A scheme test action carrying `skippedTests:` holds a suite
+        // back with no command line saying so — a skip list one layer below armador.
         let manifests = Self.manifestFiles
-        #expect(!manifests.isEmpty, "the #filePath climb must reach the repository's Tuist manifests")
+        #expect(!manifests.isEmpty, "the app repository must carry Tuist manifests")
 
         // When/Then: neither the helpers nor the two root manifests mention it.
         for file in manifests {
