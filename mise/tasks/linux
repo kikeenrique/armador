@@ -1,0 +1,57 @@
+#!/usr/bin/env zsh
+#MISE dir = "{{ config_root }}"
+#MISE description = "Compile armador for Linux on this Mac (Static Linux SDK): every source file must build without Darwin's APIs"
+# A Darwin-only API is invisible to an import audit (some arrive through Foundation with no
+# `import Darwin`), so the only way to find one is to compile for Linux. This task cross-compiles the
+# whole package with the swift.org Static Linux SDK.
+#
+# It is a COMPILE check: the product is a static x86_64 musl binary that cannot run on the Mac, and
+# musl is not the glibc a Linux host or container builds against; both lack Darwin's APIs.
+#
+# ONE-TIME SETUP (per machine). Xcode's own toolchain cannot use the Static Linux SDK, and a swift.org
+# toolchain older than the installed Xcode's Swift cannot either. Install the swift.org release that
+# matches, then its SDK (URL and checksum: swift.org's install page for that release):
+#
+#   swiftly install <version>
+#   ~/Library/Developer/Toolchains/swift-<version>-RELEASE.xctoolchain/usr/bin/swift sdk install <url> --checksum <checksum>
+#
+# THE ZLIB OVERLAY. Bagbutik's `zlibLinux` module map names the ABSOLUTE header `/usr/include/zlib.h`.
+# On a Linux host with zlib's headers installed that path exists; in a cross-compile it does not, and
+# the sysroot does not redirect an absolute path. A clang VFS overlay maps it onto the SDK's own
+# zlib.h / zconf.h.
+#
+# Output goes through xcsift with `-W -E`, so a warning in the Linux build fails the task.
+set -euo pipefail
+
+PACKAGE=${MISE_PROJECT_ROOT:-$PWD}
+TOOLCHAIN_NAME="swift-${ARMADOR_LINUX_TOOLCHAIN:-6.4.0}-RELEASE"
+SDK_TRIPLE="x86_64-swift-linux-musl"
+SWIFT_BIN="$HOME/Library/Developer/Toolchains/$TOOLCHAIN_NAME.xctoolchain/usr/bin/swift"
+
+if [[ ! -x "$SWIFT_BIN" ]]; then
+  print -u2 "✗ swift.org toolchain $TOOLCHAIN_NAME not found — see the ONE-TIME SETUP in mise/tasks/linux"
+  exit 2
+fi
+
+# The SDK's include dir, found by globbing the installed bundle rather than naming a machine path.
+zlib_headers=("$HOME"/Library/org.swift.swiftpm/swift-sdks/${TOOLCHAIN_NAME}_static-linux-*.artifactbundle/*/swift-linux-musl/*.sdk/x86_64/usr/include/zlib.h(N))
+if (( ${#zlib_headers} == 0 )); then
+  print -u2 "✗ Static Linux SDK for $TOOLCHAIN_NAME not installed — see the ONE-TIME SETUP in mise/tasks/linux"
+  exit 2
+fi
+include_dir=${zlib_headers[1]:h}
+
+# Its own scratch directory inside the ignored `.build/`, so the macOS products are never invalidated.
+scratch="$PACKAGE/.build/linux-static"
+mkdir -p "$scratch"
+overlay="$scratch/zlib-overlay.yaml"
+cat > "$overlay" <<OVERLAY
+{ "version": 0, "case-sensitive": "false",
+  "roots": [ { "name": "/usr/include", "type": "directory", "contents": [
+    { "name": "zlib.h",  "type": "file", "external-contents": "$include_dir/zlib.h" },
+    { "name": "zconf.h", "type": "file", "external-contents": "$include_dir/zconf.h" } ] } ] }
+OVERLAY
+
+"$SWIFT_BIN" build -c release --package-path "$PACKAGE" --scratch-path "$scratch" \
+  --swift-sdk "$SDK_TRIPLE" -Xcc -ivfsoverlay -Xcc "$overlay" --no-color-diagnostics 2>&1 \
+  | xcsift -w -W -E -f toon

@@ -189,6 +189,8 @@ commit on top.
   test fixtures carried, with distinct generic names so fixtures that tell two tests apart still do.
   Two runs gave the same tip; the later commits were replayed, the tests pass and the gate of step 5
   finds nothing.
+- Third run, 2026-12-05: every commit now carries one author and committer address. File contents
+  are unchanged by this run.
 
 ### 5. Privacy gate
 
@@ -208,7 +210,9 @@ Read from the app's configuration every value that names one app.
 
 - Done when: no app-specific name remains in the sources, `swift build` and `swift test` pass on
   macOS, and the package still compiles on Linux.
-- Result, 2026-12-05: done on macOS; the Linux build was not run.
+- Result, 2026-12-05: done on macOS. The Linux compile passes too: `mise run linux` cross-compiles the
+  whole package with the Static Linux SDK (musl), with no error and no warning, the merged release
+  flow of step 7 included. A build on a glibc Linux host or container was not completed.
   - `AppIdentity` reads `APP_NAME`. Workspace, project, the `-Workspace` and `-Tests` schemes, release
     artifact names, the results-archive folder, the DocC setting prefix and the docs landing page all
     derive from it. `TEST_SCHEME_MACOS` names the default scheme of a native macOS test run, and
