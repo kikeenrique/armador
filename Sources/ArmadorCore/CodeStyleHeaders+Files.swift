@@ -22,8 +22,8 @@ extension CodeStyleHeaders {
                 throw .missingPath(path)
             }
             if isDirectory.boolValue {
-                files += swiftFiles(under: url, fileManager: fileManager)
-            } else if shouldFormat(url) {
+                files += swiftFiles(under: url, root: root, fileManager: fileManager)
+            } else if shouldFormat(url, root: root) {
                 files.append(url)
             }
         }
@@ -31,7 +31,7 @@ extension CodeStyleHeaders {
     }
 
     /// The `.swift` files under `directory`, skipping hidden entries and excluded directories.
-    static func swiftFiles(under directory: URL, fileManager: FileManager) -> [URL] {
+    static func swiftFiles(under directory: URL, root: URL, fileManager: FileManager) -> [URL] {
         guard let enumerator = fileManager.enumerator(at: directory,
                                                       includingPropertiesForKeys: [.isDirectoryKey],
                                                       options: [.skipsHiddenFiles]) else {
@@ -39,24 +39,26 @@ extension CodeStyleHeaders {
         }
         var files: [URL] = []
         for case let url as URL in enumerator {
-            if isExcluded(url) {
+            if isExcluded(url, root: root) {
                 enumerator.skipDescendants()
                 continue
             }
-            if shouldFormat(url) {
+            if shouldFormat(url, root: root) {
                 files.append(url.standardizedFileURL)
             }
         }
         return files
     }
 
-    static func shouldFormat(_ url: URL) -> Bool {
-        url.pathExtension == "swift" && !isExcluded(url)
+    static func shouldFormat(_ url: URL, root: URL) -> Bool {
+        url.pathExtension == "swift" && !isExcluded(url, root: root)
     }
 
-    /// Whether the path runs through a `.build`, `Derived` or `tmp` directory.
-    static func isExcluded(_ url: URL) -> Bool {
-        let components = url.standardizedFileURL.pathComponents
+    /// Whether the path runs through a `.build`, `Derived` or `tmp` directory below `root`. The part of
+    /// the path above `root` does not count: a checkout that itself sits under a `tmp` directory is
+    /// still checked.
+    static func isExcluded(_ url: URL, root: URL) -> Bool {
+        let components = relativePath(url, root: root).split(separator: "/").map(String.init)
         return components.contains(".build") || components.contains("Derived") || components.contains("tmp")
     }
 

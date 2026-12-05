@@ -97,6 +97,29 @@ enum CodeStyleHeadersTests {
             #expect(CodeStyleHeaderError.missingMode.message == "Usage: armador code-style-headers --fix|--check [paths...]")
         }
 
+        @Test("a checkout under a directory named tmp is still checked; only tmp below the root is skipped")
+        func excludedNamesCountBelowTheRootOnly() throws {
+            // Given: a root that itself sits under a `tmp` directory, with one stale file in its
+            // sources and one in its own `tmp`.
+            let base = FileManager.default.temporaryDirectory.appendingPathComponent("headers-\(UUID().uuidString)")
+            let root = base.appendingPathComponent("tmp/checkout")
+            let sources = root.appendingPathComponent("Projects/Kit/Sources")
+            try FileManager.default.createDirectory(at: sources, withIntermediateDirectories: true)
+            try FileManager.default.createDirectory(at: root.appendingPathComponent("tmp"), withIntermediateDirectories: true)
+            defer { try? FileManager.default.removeItem(at: base) }
+            try "struct Stale {}\n".write(to: sources.appendingPathComponent("Stale.swift"), atomically: true, encoding: .utf8)
+            try "struct Scratch {}\n".write(to: root.appendingPathComponent("tmp/Scratch.swift"), atomically: true, encoding: .utf8)
+
+            // When: the whole root is checked.
+            let checked = try CodeStyleHeaders.run(mode: .check,
+                                                   paths: ["."],
+                                                   root: root,
+                                                   formatter: CodeStyleHeadersTests.formatter)
+
+            // Then: the source file is listed and the root's own scratch file is not.
+            #expect(checked == ["Projects/Kit/Sources/Stale.swift"])
+        }
+
         @Test("--check lists the stale files and writes nothing; --fix rewrites them; excluded trees are skipped")
         func checkThenFix() throws {
             // Given: a root with one good file, one stale file, and a stale file under a Derived directory.

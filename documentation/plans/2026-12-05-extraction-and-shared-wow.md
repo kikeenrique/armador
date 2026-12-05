@@ -213,7 +213,10 @@ Read from the app's configuration every value that names one app.
 - Result, 2026-12-05: done on macOS. The Linux compile passes too: `mise run linux` cross-compiles the
   whole package with the Static Linux SDK (musl), with no error and no warning, the merged release
   flow of step 7 included. `swift build` also passes on glibc Linux, in the `swift:6.4.2-noble`
-  container on arm64 with zlib's headers installed; the tests were not run on Linux.
+  container on arm64 with zlib's headers installed, and so does `swift test` there (2026-12-06): 930
+  tests, none failing; the suites that need xcsift or an app's checkout are skipped. The first Linux
+  run found two faults, both fixed: the header check skipped every file of a checkout that sits under
+  a directory named `tmp`, and one test of Darwin-only reads ran off Darwin.
   - `AppIdentity` reads `APP_NAME`. Workspace, project, the `-Workspace` and `-Tests` schemes, release
     artifact names, the results-archive folder, the DocC setting prefix and the docs landing page all
     derive from it. `TEST_SCHEME_MACOS` names the default scheme of a native macOS test run, and
@@ -265,6 +268,7 @@ Separate the shared rules from the app-specific ones in the existing `AGENTS.md`
 shared text as `Support/wow.md`.
 
 - Done when: the human owner has approved `Support/wow.md`.
+- Draft written on 2026-12-06 from the rules the existing apps share; not committed until approved.
 
 ### 9. Add the support files, their commands and the release checks
 

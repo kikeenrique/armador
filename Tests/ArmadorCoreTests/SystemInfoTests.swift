@@ -11,6 +11,14 @@ import Testing
 
 @Suite("SystemInfo")
 struct SystemInfoTests {
+    private static var hostIsDarwin: Bool {
+        #if canImport(Darwin)
+            true
+        #else
+            false
+        #endif
+    }
+
     /// A `sysctlbyname` reply: the bytes, a NUL terminator, and `count` bytes of slack — the shape the
     /// kernel actually hands back, since `size` is a buffer length and not the string length.
     private static func reply(_ text: String, slack: Int = 0) -> [CChar] {
@@ -73,7 +81,9 @@ struct SystemInfoTests {
         #expect(SystemInfo.decodeSysctlString(buffer) == nil)
     }
 
-    @Test("the live reads answer with a plausible machine")
+    // Platform scope: the two reads are `sysctlbyname`, which only Darwin has; elsewhere they answer nil
+    // by design, so there is nothing live to check.
+    @Test("the live reads answer with a plausible machine", .enabled(if: SystemInfoTests.hostIsDarwin))
     func liveReadsArePlausible() {
         // Given/When: the two string reads that go through the decode on this host.
         let model = SystemInfo.hardwareModel
