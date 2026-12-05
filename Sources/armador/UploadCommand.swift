@@ -5,7 +5,7 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  Release phase 3 (ADR-0020): pushes an already retained `.ipa`/`.pkg` to App Store Connect and
+//  The upload step of a release: pushes an already retained `.ipa`/`.pkg` to App Store Connect and
 //  nothing else, so a failed upload is a plain retry from the retained copy. `altool --upload-package`
 //  detects the platform itself.
 //
@@ -27,7 +27,16 @@ struct UploadCommand: AsyncParsableCommand {
     @Option(name: .long, help: "Artifact path (default: the platform's app-store export).")
     var artifact: String?
 
+    @Flag(name: .long, help: UploadCheck.skipHelp)
+    var skipUploadCheck = false
+
     func run() async throws {
+        try await UploadCheck.run(skip: skipUploadCheck)
+        try await upload()
+    }
+
+    /// The upload alone — `upload-all` runs the app's upload check once, then this per platform.
+    func upload() async throws {
         let layout = ReleaseLayout.fromEnvironment()
         let path = artifact ?? layout.artifactURL(platform, .appStore).path
 

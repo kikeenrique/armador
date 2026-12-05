@@ -51,4 +51,17 @@ public struct ReleaseVersion: Equatable, Sendable {
         self.marketing = marketing
         self.build = build
     }
+
+    /// The version a release tag names (`v2026.11.100_2611071307`): the tag comes first and the build
+    /// takes its version from it. nil for any other shape.
+    public init?(tag: String) {
+        guard tag.hasPrefix("v") else {
+            return nil
+        }
+        let parts = tag.dropFirst().split(separator: "_", omittingEmptySubsequences: false)
+        guard parts.count == 2, !parts[0].isEmpty, !parts[1].isEmpty, parts[1].allSatisfy(\.isNumber) else {
+            return nil
+        }
+        self.init(marketing: String(parts[0]), build: String(parts[1]))
+    }
 }

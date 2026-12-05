@@ -71,6 +71,11 @@ public struct ReleaseLayout: Sendable {
         buildDir.appendingPathComponent("dSYMs-\(platform.rawValue).zip")
     }
 
+    /// `documentation/releases/` — the git-tracked manifest of every retained release.
+    public var releaseRecordsDir: URL {
+        root.appendingPathComponent("documentation/releases")
+    }
+
     public func exportOptionsURL(_ platform: Platform, _ type: DistributionType) -> URL {
         exportOptionsDir.appendingPathComponent("ExportOptions-\(platform.rawValue)-\(type.artifactTag).plist")
     }

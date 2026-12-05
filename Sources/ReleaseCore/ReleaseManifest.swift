@@ -46,6 +46,18 @@ public struct ReleaseManifest: Codable, Equatable, Sendable {
         self.artifacts = artifacts
     }
 
+    /// The creation time to record: an existing record of the same build keeps its own, so a re-run of
+    /// `retain` (after `release-all`, or after a failed tag check) does not rewrite it and leave the
+    /// committed record behind the GitHub Release's.
+    public static func createdAtUTC(existingRecord: Data?, build: String, now: Date) -> String {
+        if let existingRecord,
+           let existing = try? JSONDecoder().decode(ReleaseManifest.self, from: existingRecord),
+           existing.buildNumber == build {
+            return existing.createdAtUTC
+        }
+        return ISO8601DateFormatter().string(from: now)
+    }
+
     /// Pretty-printed, key-sorted JSON so the manifest diffs cleanly in the git-tracked release record.
     public func jsonData() throws -> Data {
         let encoder = JSONEncoder()

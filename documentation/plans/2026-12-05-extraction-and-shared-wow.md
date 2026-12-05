@@ -1,7 +1,7 @@
 # Plan: armador as a standalone tool with a shared way of working
 
 - Date: 2026-12-05
-- Status: steps 1, 2, 4, 5 and 6 done on 2026-12-05; step 3 drafted, its review due before the first push
+- Status: steps 1, 2, 4, 5, 6 and 7 done on 2026-12-05; step 3 drafted, its review due before the first push
 - Authors: the human owner (decisions), laia-LLM (survey and drafting)
 
 ## Goal
@@ -185,6 +185,10 @@ commit on top.
   165 washed commits with the plan's commit on top, on `main`, with no tags and no remote. Nothing is
   pushed. If the review changes a message or a rule, the wash is run again and the later commits are
   replayed on the new history.
+- Second run, 2026-12-05: the wash now also replaces an app's suite and test-method names that the
+  test fixtures carried, with distinct generic names so fixtures that tell two tests apart still do.
+  Two runs gave the same tip; the later commits were replayed, the tests pass and the gate of step 5
+  finds nothing.
 
 ### 5. Privacy gate
 
@@ -215,6 +219,7 @@ Read from the app's configuration every value that names one app.
     `ARMADOR_APP_REPOSITORY` names an app's checkout and are skipped otherwise. One test that listed
     an app's suite names was removed.
   - `mise run test`: 915 tests, none failing, in a standalone checkout.
+  - Configuration stays in the app's `mise.toml` `[env]`; there is no separate armador file.
 - Still open under this step:
   - Those app-reading suites guard an app, not the tool. Once no app vendors armador they no longer
     run in the app's lanes by themselves; they should become an armador command an app runs.
@@ -222,7 +227,6 @@ Read from the app's configuration every value that names one app.
     app's dependencies and should be configuration.
   - `README.md` and many comments still describe armador as living inside an app repository
     (`Projects/tools/Armador`, `specs/…`, decision ids).
-  - Test fixtures still carry an app's UI-test names.
 
 ### 7. Merge the diverged copy
 
@@ -230,6 +234,25 @@ Bring the release commands that exist only in the diverged copy into the tool, a
 release behaviour where the two differ.
 
 - Done when: every command the diverged copy offered exists here with the same name and arguments.
+- Result, 2026-12-05: done; the diverged copy's flow, the more recent one, is now the only flow.
+  - `armador tag` starts a release: it tags `HEAD` `v<marketing>_<build>`, records the version and
+    stops for the push. It refuses uncommitted changes and an existing tag.
+  - `release-all [tag]` builds exactly the pushed tag: `ReleaseGate` stops it unless `HEAD` is the
+    tag's commit, nothing tracked is uncommitted and GitHub has the same tag (asked through `gh`).
+    Per platform it archives with the tag's version, exports and validates; then `retain` creates the
+    GitHub Release, before the upload, and `upload-all` uploads. `--no-upload` stops after the
+    Release, `--skip-validate` skips validation.
+  - Each exported artifact records its build beside it (`<artifact>.build`). A run for one platform
+    keeps another platform's artifact of the same build, `retain` leaves out an artifact of another
+    build, and `upload-all` refuses artifacts of different builds.
+  - `retain` publishes the Release (a draft only with `--draft`), verifies the tag, and keeps a
+    record's creation time when the same build is retained again.
+  - Two steps only some apps have are named by the app and run as mise tasks:
+    `RELEASE_ARCHIVE_AUDIT_TASK` after each archive, with the platform appended, and
+    `RELEASE_UPLOAD_CHECK_TASK` once before any upload (`--skip-upload-check` skips it). Unset, they
+    do not run. The diverged copy's `--skip-schema-check` is this `--skip-upload-check`.
+  - `mise run test`: 929 tests, none failing. No release was run with the merged flow: that needs an
+    app, its signing and a pushed tag, and comes with the first app's migration.
 
 ### 8. Write the shared WoW
 

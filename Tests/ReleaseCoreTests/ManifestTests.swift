@@ -48,4 +48,30 @@ struct ManifestTests {
         // When/Then: hashing it gives the known SHA-256 vector for "hello".
         #expect(try Checksum.sha256(ofFileAt: tmp) == "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824")
     }
+
+    @Test("a re-run for the same build keeps the recorded creation time")
+    func createdAtKeptOnRerun() throws {
+        // Given: the record of an earlier retain of one build.
+        let existing = try ReleaseManifest(
+            tag: "v2026.09.100_2609301420",
+            version: ReleaseVersion(marketing: "2026.09.100", build: "2609301420"),
+            commit: "abc123",
+            createdAtUTC: "2026-09-30T14:31:03Z",
+            artifacts: []
+        ).jsonData()
+        let now = Date(timeIntervalSince1970: 1_790_000_000)
+        let fresh = ISO8601DateFormatter().string(from: now)
+
+        // When/Then: the same build keeps its time; another build, no record or an unreadable one get now.
+        #expect(ReleaseManifest.createdAtUTC(existingRecord: existing, build: "2609301420", now: now) == "2026-09-30T14:31:03Z")
+        #expect(ReleaseManifest.createdAtUTC(existingRecord: existing, build: "2610011200", now: now) == fresh)
+        #expect(ReleaseManifest.createdAtUTC(existingRecord: nil, build: "2609301420", now: now) == fresh)
+        #expect(ReleaseManifest.createdAtUTC(existingRecord: Data("not json".utf8), build: "2609301420", now: now) == fresh)
+    }
+
+    @Test("release records are kept under documentation/releases")
+    func recordsDirectory() {
+        let layout = ReleaseLayout(root: URL(fileURLWithPath: "/repo"))
+        #expect(layout.releaseRecordsDir.path == "/repo/documentation/releases")
+    }
 }

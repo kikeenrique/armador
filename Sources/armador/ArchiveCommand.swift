@@ -34,6 +34,9 @@ struct ArchiveCommand: AsyncParsableCommand {
     )
     var build: String?
 
+    @Option(name: .long, help: "Pin the marketing version, e.g. a release tag's (default: computed YYYY.MM.MICRO).")
+    var marketing: String?
+
     /// How xcodebuild is reached (``XcodebuildRoute``) — `via-tuist` unless typed
     /// (``XcodebuildRoute/archiveDefault``).
     @Option(name: .customLong("xcodebuild"), help: XcodebuildRoute.archiveHelp)
@@ -41,7 +44,8 @@ struct ArchiveCommand: AsyncParsableCommand {
 
     func run() async throws {
         let layout = ReleaseLayout.fromEnvironment()
-        let version = ReleaseVersion.resolve(micro: micro, buildOverride: build)
+        let resolved = ReleaseVersion.resolve(micro: micro, buildOverride: build)
+        let version = ReleaseVersion(marketing: marketing ?? resolved.marketing, build: resolved.build)
         let archiveURL = layout.archiveURL(platform, version: version)
 
         // The Organizer's dated folder, so the build appears in Xcode's Organizer; build/ holds the

@@ -48,20 +48,33 @@ installed by `mise install`*; the pin: § *The Xcode pin: `xcode-pin` and `xcode
 The package must compile on Linux, where the measures lane builds it (AGENTS.md § CI/CD Pipeline):
 every Darwin-only API is guarded, and `mise run armador-linux` proves it from a Mac.
 
-## Phases → subcommands → mise tasks
+## Release: subcommands → mise tasks
 
-| Phase | Subcommand | mise task |
+The tag comes first. `tag` names the version and tags `HEAD`; the owner pushes the tag; `release-all`
+then builds exactly that pushed tag and does everything else.
+
+| Step | Subcommand | mise task |
 |---|---|---|
-| — | `version` | (the CalVer version the release tasks stamp) |
-| 1a archive | `archive <platform>` | `archive <platform>` |
-| 1b export | `export <platform> <type>` | `export <platform> <type>` |
-| 1c validate | `validate <platform>` | `validate <platform>` |
-| 2 retain | `retain <tag>` | `publish-release <tag>` |
-| 3 upload | `upload <platform>` | `testflight <platform>` |
+| — | `version` | (the CalVer version a tag would get) |
+| start | `tag` | `release-tag` |
+| everything after the push | `release-all [tag]` | `release-all` |
+| archive | `archive <platform>` | `archive <platform>` |
+| export | `export <platform> <type>` | `export <platform> <type>` |
+| validate | `validate <platform>` | `validate <platform>` |
+| GitHub Release | `retain [tag]` | `publish-release [tag]` |
+| upload | `upload <platform>` / `upload-all` | `testflight <platform>` / `upload-all` |
 | — | `status` | `status [platform]` |
 
-Every task takes the platform (`ios`/`macos`/`visionos`) as an argument — no unsuffixed iOS default —
-so the mise tasks map 1:1 to the CLI subcommands.
+`release-all` chains the single steps — per platform `archive`, `export`, `validate`; then `retain`
+(the GitHub Release, before the upload, so the bytes are kept even if the upload fails) and
+`upload-all` — and each can be run by itself to redo one step. Every task takes the platform
+(`ios`/`macos`/`visionos`) as an argument.
+
+Two steps only some apps have are named in the app's `mise.toml` `[env]` and run as mise tasks; unset,
+they do not run:
+
+- `RELEASE_ARCHIVE_AUDIT_TASK` — after each archive, with the platform appended.
+- `RELEASE_UPLOAD_CHECK_TASK` — once before any upload (`--skip-upload-check` skips it).
 
 ## Test
 

@@ -54,6 +54,7 @@ struct Armador: AsyncParsableCommand {
             DocsServeCommand.self,
             DocsSetupCommand.self,
             VersionCommand.self,
+            TagCommand.self,
             ArchiveCommand.self,
             ExportCommand.self,
             ValidateCommand.self,

@@ -70,11 +70,13 @@ struct ExportCommand: AsyncParsableCommand {
         ])
 
         let artifactURL = layout.artifactURL(platform, type)
-        try? fileManager.removeItem(at: artifactURL)
+        StagedArtifact.remove(platform, type, layout: layout)
         let produced = try exportedArtifact(in: exportDir, platform: platform, fileManager: fileManager)
         try fileManager.moveItem(at: produced, to: artifactURL)
+        // The build beside the artifact, so retain and upload-all can tell which build it is from.
+        try StagedArtifact.recordBuild(version.build, platform, type, layout: layout)
 
-        ArmadorLog.output.info("✓ exported \(platform.rawValue) \(type.rawValue) → \(artifactURL.path)")
+        ArmadorLog.output.info("✓ exported \(platform.rawValue) \(type.rawValue) (\(version.build)) → \(artifactURL.path)")
     }
 
     /// The `.ipa`/`.pkg` `xcodebuild -exportArchive` dropped in the export directory.

@@ -10,23 +10,25 @@ import Foundation
 import Logging
 import ReleaseCore
 
-/// Release phase 2 (ADR-0020): retains the exact bytes, keyed to the tag, before upload — TestFlight
-/// expires builds, so App Store Connect is not an archive.
+/// Retains the exact bytes of a build, keyed to its tag, before upload — TestFlight expires builds, so
+/// App Store Connect is not an archive.
 ///
-/// Collects every exported artifact and each platform's dSYMs, writes a checksummed manifest and its
-/// git-tracked record under `documentation/releases/`, creates the annotated tag at the build commit,
-/// and, once that tag is pushed, drafts a GitHub Release attached to it.
+/// Collects every artifact staged under the recorded build and each platform's dSYMs, writes a
+/// checksummed manifest and its git-tracked record under `documentation/releases/`, and creates a
+/// published GitHub Release attached to the pushed tag (`armador tag` made it; when it is missing
+/// locally it is still created at the build commit).
 struct RetainCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "retain",
-        abstract: "Retain artifacts + dSYMs + manifest to a per-tag GitHub Release (draft), before upload."
+        abstract: "Retain artifacts + dSYMs + manifest to a per-tag GitHub Release (published), before upload."
     )
 
     @Argument(help: "Release tag (default: derived from the recorded version, e.g. v2026.07.100_2607181747).")
     var tagOverride: String?
 
-    @Flag(name: .long, inversion: .prefixedNo, help: "Create the GitHub Release as a draft (default: yes).")
-    var draft = true
+    /// Published unless asked otherwise: drafts pile up unpublished.
+    @Flag(name: .long, inversion: .prefixedNo, help: "Create the GitHub Release as a draft (default: no, published).")
+    var draft = false
 
     @Flag(name: .long, help: "Build the manifest + record but skip the `gh release` call (dry run).")
     var skipGitHub = false
@@ -40,13 +42,19 @@ struct RetainCommand: AsyncParsableCommand {
         let tag = tagOverride ?? version.tag
         let commit = try await buildCommit(for: tag, layout: layout)
 
-        // 1. Collect every type-tagged artifact this cycle produced.
+        // 1. Collect every type-tagged artifact staged under this build.
         var artifacts: [ReleaseManifest.Artifact] = []
         var assetPaths: [String] = []
+        var platforms: [Platform] = []
         for platform in Platform.allCases {
             for type in DistributionType.allCases where type.supports(platform) {
                 let url = layout.artifactURL(platform, type)
                 guard fileManager.fileExists(atPath: url.path) else {
+                    continue
+                }
+                // A per-platform run can leave another build's artifact staged; never file it here.
+                guard StagedArtifact.build(platform, type, layout: layout) == version.build else {
+                    ArmadorLog.output.info("↷ skipping \(url.lastPathComponent): not from build \(version.build)")
                     continue
                 }
                 let sha = try Checksum.sha256(ofFileAt: url)
@@ -59,26 +67,35 @@ struct RetainCommand: AsyncParsableCommand {
                     byteCount: bytes
                 ))
                 assetPaths.append(url.path)
+                if !platforms.contains(platform) {
+                    platforms.append(platform)
+                }
             }
         }
 
         guard !artifacts.isEmpty else {
-            throw ValidationError("No exported artifacts found in \(layout.buildDir.path). Run `release export …` first.")
+            throw ValidationError(
+                "No artifacts from build \(version.build) in \(layout.buildDir.path). "
+                    + "Run `mise run export <platform> app-store` first."
+            )
         }
 
-        // 2. Zip each archived platform's dSYMs (type-agnostic — one zip per platform).
-        for platform in Platform.allCases {
+        // 2. Zip the dSYMs of each platform filed above (type-agnostic — one zip per platform).
+        for platform in platforms {
             if let zip = try await zipDSYMs(platform: platform, version: version, layout: layout, fileManager: fileManager) {
                 assetPaths.append(zip.path)
             }
         }
 
         // 3. Manifest — the checksummed "what shipped" record.
+        let recordURL = layout.releaseRecordsDir.appendingPathComponent("\(tag).json")
         let manifest = ReleaseManifest(
             tag: tag,
             version: version,
             commit: commit,
-            createdAtUTC: ISO8601DateFormatter().string(from: Date()),
+            createdAtUTC: ReleaseManifest.createdAtUTC(existingRecord: try? Data(contentsOf: recordURL),
+                                                       build: version.build,
+                                                       now: Date()),
             artifacts: artifacts
         )
         let manifestURL = layout.buildDir.appendingPathComponent("release-manifest.json")
@@ -86,9 +103,8 @@ struct RetainCommand: AsyncParsableCommand {
         assetPaths.append(manifestURL.path)
 
         // 4. Git-tracked release record (survives even if the binary store is pruned).
-        let recordsDir = layout.root.appendingPathComponent("documentation/releases")
-        try fileManager.createDirectory(at: recordsDir, withIntermediateDirectories: true)
-        try manifest.jsonData().write(to: recordsDir.appendingPathComponent("\(tag).json"))
+        try fileManager.createDirectory(at: layout.releaseRecordsDir, withIntermediateDirectories: true)
+        try manifest.jsonData().write(to: recordURL)
 
         ArmadorLog.output.info("Retaining \(artifacts.count) artifact(s) for \(tag) — \(version.marketing) (\(version.build)):")
         for artifact in artifacts {
@@ -98,29 +114,26 @@ struct RetainCommand: AsyncParsableCommand {
         // 5. Git creates the tag, so it never depends on the Release being published.
         try await ensureLocalTag(tag, at: commit, version: version)
 
-        // 6. Draft GitHub Release with everything attached.
+        // 6. GitHub Release with everything attached.
         if skipGitHub {
             ArmadorLog.output.info("↷ --skip-github: local tag + manifest + record written; `gh release` not called.")
             return
         }
 
-        // The Release attaches to the tag and never creates it, so the tag must already be on the
-        // remote; pushing it is the manual gate.
-        let remoteTag = try await Shell.run("git",
-                                            ["ls-remote", "--tags", "origin", "refs/tags/\(tag)"],
-                                            echo: false,
-                                            stream: false)
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !remoteTag.isEmpty else {
-            throw ValidationError(
-                "Tag \(tag) isn't on the remote yet — push it, then re-run:\n  git push origin \(tag)"
-            )
+        // The Release attaches to the tag and never creates it, so the tag must already be on GitHub;
+        // pushing it is the owner's step. Asked through `gh`, not git over SSH (`ReleaseGit`).
+        guard let remoteTag = try await ReleaseGit.remoteTagObject(tag) else {
+            throw ValidationError("Tag \(tag) isn't on GitHub yet — push it, then re-run:\n  git push origin \(tag)")
+        }
+        guard await remoteTag == ReleaseGit.tagObject(tag) else {
+            throw ValidationError("Tag \(tag) on GitHub isn't the local tag: one of them was moved.")
         }
 
         var ghArgs = [
             "release",
             "create",
             tag,
+            "--verify-tag",
             "--title",
             tag,
             "--notes",
@@ -174,7 +187,8 @@ struct RetainCommand: AsyncParsableCommand {
             return recorded
         }
         throw ValidationError(
-            "No build/release-version.json — run `release archive …` before retaining so the shipped version is recorded."
+            "No build/release-version.json — run `mise run release-tag` (or `mise run archive <platform>`) first, "
+                + "so the version is recorded."
         )
     }
 
