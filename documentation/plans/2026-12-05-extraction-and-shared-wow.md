@@ -1,7 +1,7 @@
 # Plan: armador as a standalone tool with a shared way of working
 
 - Date: 2026-12-05
-- Status: steps 1, 2 and 4 done on 2026-12-05; step 3 drafted, its review due before the first push
+- Status: steps 1, 2, 4 and 5 done on 2026-12-05; step 3 drafted, its review due before the first push
 - Authors: the human owner (decisions), laia-LLM (survey and drafting)
 
 ## Goal
@@ -188,6 +188,12 @@ commit on top.
 Run the four checks of the table above on the washed branch.
 
 - Done when: all four find nothing. Nothing is pushed before this.
+- Result, 2026-12-05: all four find nothing on the washed history. The secrets and identifiers checks
+  are in this repository as `mise run check:secrets` and `mise run check:identifiers`, each with
+  `--all` for whole history. The identifiers check reads the simulators that exist on the Mac today,
+  so it could not see four simulator identifiers of devices deleted since; a search for
+  identifier-shaped values found them in old file versions, and the wash now replaces them. That
+  search is part of the gate from now on. The gate is run again before the first push.
 
 ### 6. Replace the hard-coded app values
 
