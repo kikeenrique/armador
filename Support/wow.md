@@ -110,6 +110,12 @@ mise owns every task and every tool pin (`mise.toml`); armador implements the ta
   `specs`.
 - **Specs describe what is true now** and are edited in place. **Decision records are immutable**: a
   new one supersedes an old one.
+- **History lives in `git log`, not in a doc.** What was done, when and in which commit belongs in
+  commit messages. A doc holds the result and the reason, keyed by topic; no doc exists only to grow
+  by date.
+- **The roadmap holds what is open.** A finished item is removed or archived once anything still true
+  in it has reached its spec or decision record. The roadmap is never the only copy of a current
+  fact.
 - **Docs never point at a file under `tmp/`.** Write the finding itself, or point at something
   tracked.
 
@@ -121,15 +127,15 @@ Work in small tasks that can each ship alone. A task is done when every step is 
 2. Build with no warnings on every platform the change can affect.
 3. Add or extend the tests, and ask which existing test should have grown.
 4. Check by hand, once, only what no test can reach.
-5. Update every doc the change affects, and the roadmap: the task moves to done, and anything it
+5. Update every doc the change affects, and the roadmap: the task is closed there, and anything it
    left pending is written down.
 6. Commit.
 
 - **Nothing durable stays only in the conversation.** After each finished group of tasks, and before
   a session is compacted or ends, the main session checks that the docs and the roadmap hold
-  everything a new session needs to continue: what was achieved, what is pending and what was
-  decided. The owner may ask for this check at any time, typically when the context is about two
-  fifths used.
+  everything a new session needs to continue: what is pending and what was decided. What was
+  achieved is in `git log`. The owner may ask for this check at any time, typically when the context
+  is about two fifths used.
 
 ## Commits
 
