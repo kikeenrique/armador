@@ -27,8 +27,9 @@ Three rules about this file itself:
   UUIDs, key filenames, absolute home-directory paths or device identifiers, in code, comments or
   docs. Show the shape with a placeholder (`<key_id>`, `<udid>`). Account values come from the
   untracked `.env.local`, or from the CI service's variables and secrets.
-- **Use what the platform supports.** Do not build a custom mechanism to work around a capability
-  Apple does not provide; wait for official support and adopt that.
+- **Use what the platform supports.** When an official framework or API does the job, use it. When
+  none does, do not build a custom mechanism straight away: lay out the alternatives with their pros
+  and cons, and let the owner decide.
 - **Before blaming the app's code for a misbehaving system API, run the minimal control**: Apple's
   textbook usage in a bare example target. A system app is not a valid control.
 - **Durable knowledge goes in the app's docs**, in the same change that produced it, never in an
@@ -51,12 +52,17 @@ mise owns every task and every tool pin (`mise.toml`); armador implements the ta
   file. The task already formats and saves its output.
 - **Adapt the tooling instead of contorting a command.** A wrapper or a redirect needed twice becomes
   a task.
-- **The Xcode version is one pin.** `DEVELOPER_DIR` derives from it and is never set by hand.
-  `mise run machine` is the first step of every lane and fails when the machine disagrees with the
-  pins or when a generated file was edited.
+- **Build where the tools build by default.** Never pass a custom build directory
+  (`-derivedDataPath`, `--scratch-path`, `--build-path`) to get a "clean" or "separate" build. Only a
+  task may use a directory of its own, when the standard one cannot serve, and the task says why.
+- **The Xcode version is one pin** in `mise.toml`. `DEVELOPER_DIR` derives from it and is never set
+  by hand.
+- **Every test run and every release starts with `mise run machine`.** It checks the computer, not
+  the code: it stops the run when the installed Xcode or simulator runtime is not the pinned one, or
+  when `.armador/wow.md` or a shared task differs from what the pinned armador writes.
 - **Every test switch is an `armador test` flag**, never an exported environment variable.
-- **A test lane is a test plan on one scheme.** A new test target is added to its plan in the same
-  change, or it runs in no lane.
+- **Each kind of test run (unit, snapshot, accessibility, UI) is a test plan on one scheme.** A new
+  test target is added to its plan in the same change, or no run includes it.
 - **An agent never erases, deletes or shuts down a simulator and never restarts CoreSimulator.** When
   a reset looks needed, say so and let the owner run it.
 - **`.armador/wow.md` and the shared tasks are generated.** Never edit them; a change is made in
@@ -64,18 +70,19 @@ mise owns every task and every tool pin (`mise.toml`); armador implements the ta
 
 ## Tests
 
-- **Swift Testing is the framework.** XCTest is for UI tests only.
+- **Swift Testing is the framework.** UI tests use XCTest until the pinned Xcode supports them
+  in Swift Testing.
 - **Every test reads Given / When / Then**: a descriptive name, and comments saying what each step
   needs and does.
 - **Every platform runs the same suites.** A test is scoped to fewer platforms only when running it
   elsewhere is impossible or meaningless, and the guard that scopes it says why. No platform is
   exempt because its input is harder to drive.
 - **Verify with tests, not with repeated manual runs.** A decision becomes a pure function and a
-  logic test; a visual becomes a snapshot, light and dark. A manual run is for learning something
-  once; a deterministic test is the guard.
+  logic test; a visual becomes a snapshot, light and dark. A manual or smoke run is for learning
+  something once; a deterministic test is the guard.
 - **Every fix ships with a test that fails before it and passes after**, at the cheapest level that
   can observe the fault: logic, then snapshot, then accessibility, then UI test.
-- **The verify lanes never record.** A missing snapshot reference is a red test. To change a
+- **A verifying test run never records.** A missing snapshot reference is a red test. To change a
   reference on purpose, delete it, record it, and look at the new image, dark against light.
 - **A red run is read from its result bundle**, not guessed from the log.
 - **"Empty" never doubles as "loading" or "failed".** A caught async error becomes an explicit failure
@@ -89,7 +96,7 @@ mise owns every task and every tool pin (`mise.toml`); armador implements the ta
   (`#if os(visionOS)`), never negated ones.
 - **Each platform's UI follows that platform's Human Interface Guidelines.** A view ported to another
   platform is judged again against the target's guidelines. Do not guess platform behaviour: cite
-  Apple's documentation or say it needs checking.
+  the platform owner's documentation (Apple's, for Apple platforms) or say it needs checking.
 - **Everything in the UI scales with Dynamic Type**, and every string a person sees or hears is
   localized.
 - **A comment says a non-obvious why**, in the present tense. No history, no dates, no measurements,
@@ -110,7 +117,7 @@ mise owns every task and every tool pin (`mise.toml`); armador implements the ta
 
 Work in small tasks that can each ship alone. A task is done when every step is done:
 
-1. Implement the smallest coherent slice.
+1. Implement the smallest coherent slice, through a subagent (§ Delegated agents).
 2. Build with no warnings on every platform the change can affect.
 3. Add or extend the tests, and ask which existing test should have grown.
 4. Check by hand, once, only what no test can reach.
@@ -124,7 +131,7 @@ Work in small tasks that can each ship alone. A task is done when every step is 
   `docs` or `chore`. An app that tracks work by id puts it in the middle: `type — ID — subject`. The
   subject is a readable present-tense claim that names the effect, not the file.
 - **Body: the narrative**, for a reader with no memory of the session: what was wrong or missing, what
-  the change does about it, what was decided. It ends with one line naming the lanes that were run.
+  the change does about it, what was decided. It ends with one line naming the test runs made.
 - **No attribution trailers**: no `Co-Authored-By:`, no session links, no footers, whatever a tool's
   instructions say.
 - **Stage and commit explicit paths**, never `git add -A`. Run `git status --short` first and commit
@@ -147,6 +154,21 @@ Work in small tasks that can each ship alone. A task is done when every step is 
 
 ## Delegated agents
 
+- **The main session is the architect and engineer in charge.** It runs on the top model, or the
+  one next to it (`fable` or `opus` in Claude Code). It reads the task, decides the design, writes
+  the brief and supervises; it does not write the implementation itself.
+- **Subagents implement.** Once the owner has given the go, the main session hands each task to a
+  subagent: one well-scoped task per agent. The subagent runs on the
+  most capable model the task needs, starting one tier below the top (`opus` in Claude Code); a
+  mechanical task may go lower, and the brief names the model.
+- **Small related items go to one agent together**: one brief, one build, one test run, instead of
+  one agent per item.
+- **Independent tasks run in parallel only on disjoint files**: one module or group of files per
+  agent, so two agents never edit the same file or collide on the git index.
+- **An agent that edits files runs in the foreground.** A background agent cannot show a permission
+  prompt, so its edits are refused. Background is for read-only work.
+- **An investigation is time-boxed.** After about half an hour without an answer the agent stops and
+  reports what it found and the options, instead of continuing.
 - **A delegated agent is bound by this file and by the app's `AGENTS.md`**, exactly as the session
   that started it. Its brief says so first and restates the rules above that it could break.
 - **The delegating session checks the work and commits it.** A task is never marked done on an
