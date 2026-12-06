@@ -121,8 +121,15 @@ Work in small tasks that can each ship alone. A task is done when every step is 
 2. Build with no warnings on every platform the change can affect.
 3. Add or extend the tests, and ask which existing test should have grown.
 4. Check by hand, once, only what no test can reach.
-5. Update every doc the change affects.
+5. Update every doc the change affects, and the roadmap: the task moves to done, and anything it
+   left pending is written down.
 6. Commit.
+
+- **Nothing durable stays only in the conversation.** After each finished group of tasks, and before
+  a session is compacted or ends, the main session checks that the docs and the roadmap hold
+  everything a new session needs to continue: what was achieved, what is pending and what was
+  decided. The owner may ask for this check at any time, typically when the context is about two
+  fifths used.
 
 ## Commits
 
@@ -167,8 +174,11 @@ Work in small tasks that can each ship alone. A task is done when every step is 
   agent, so two agents never edit the same file or collide on the git index.
 - **An agent that edits files runs in the foreground.** A background agent cannot show a permission
   prompt, so its edits are refused. Background is for read-only work.
-- **An investigation is time-boxed.** After about half an hour without an answer the agent stops and
-  reports what it found and the options, instead of continuing.
+- **A delegated task is time-boxed, and the brief states the time box.** After about half an hour
+  without a result, the subagent stops and reports where it is, what it tried and what is blocking
+  it. The main session then works out why the task is taking so long (a brief too broad, a loop on a
+  failing step, a wait, a task harder than judged) and decides: narrow the brief, split the task,
+  change the approach, or let it continue. It does not simply restart the same brief.
 - **A delegated agent is bound by this file and by the app's `AGENTS.md`**, exactly as the session
   that started it. Its brief says so first and restates the rules above that it could break.
 - **The delegating session checks the work and commits it.** A task is never marked done on an
