@@ -1,7 +1,7 @@
 # Plan: armador as a standalone tool with a shared way of working
 
 - Date: 2026-12-05
-- Status: steps 1, 2 and 4 to 8 done by 2026-12-06; step 3's map is in use, its reading for accuracy optional
+- Status: steps 1, 2 and 4 to 9 done by 2026-12-06; step 3's map is in use, its reading for accuracy optional
 - Authors: the human owner (decisions), laia-LLM (survey and drafting)
 
 ## Goal
@@ -63,8 +63,8 @@ Betterleaks 1.10.1, or, including commit messages, with Betterleaks 2.0.0-rc.17.
 
 ### Support files
 
-- The WoW text and the mise task shims are plain files in this repository, in a support folder
-  (working name `Support/`, holding `wow.md` and `tasks/`).
+- The WoW text and the mise task shims are plain files in this repository, in the support folder
+  `Support/`, holding `wow.md` and `tasks/`.
 - The folder is declared as a SwiftPM resource of the armador target, so a resource bundle sits beside
   the executable in a local build and in the release archive, and the code finds it through
   `Bundle.module`.
@@ -99,7 +99,7 @@ uses for its own docs, so armador's docs commands run here with no configuration
 ### How an app adopts armador
 
 1. Set `APP_NAME` and the other variables armador reads in the `[env]` table of `mise.toml`.
-2. Pin the armador release in `mise.toml` and call the two writers from the `postinstall` hook.
+2. Pin the armador release in `mise.toml` and run `armador support-write` from the `postinstall` hook.
 3. Run `mise install` and commit `.armador/wow.md` and the shared task shims.
 4. Add the line `@.armador/wow.md` to `AGENTS.md` and keep only app-specific content there.
 5. Remove any vendored copy of armador.
@@ -282,6 +282,25 @@ manzanero as release checks.
 
 - Done when: unit tests cover the writer and the check, including the missing-bundle message, and both
   release checks run clean.
+- Result, 2026-12-06: done.
+  - `Support/` is the target `ArmadorSupport`: `wow.md` and `tasks/` are its resources and one source
+    file names the bundle. The bundle (`Armador_ArmadorSupport.bundle`) is built beside the
+    executable on macOS and on Linux; armador finds it there itself, so a missing bundle is an error
+    that lists the folders it looked for, not a trap.
+  - One command writes both kinds of file: `armador support-write` writes `.armador/wow.md`, under a
+    "generated" header, and the shims into `mise/tasks`, and reports only what changed. An app's
+    `postinstall` hook runs it. `armador support-check` fails on a missing, edited or non-executable
+    file, and `armador machine` runs the same check after the toolchain pin.
+  - Shared shims, ten: `machine`, `release-tag`, `release-all`, `archive`, `export`, `validate`,
+    `publish-release`, `testflight`, `upload-all`, `status`. Build, test, docs and code-style tasks
+    stay app-own for now: the existing apps give them different arguments, and they join the shared
+    set as each app migrates.
+  - The secrets and identifiers checks were already ported in step 5 and run clean on every commit.
+  - `mise run test` on macOS and `swift test` on glibc Linux: 938 tests, none failing. The commands
+    were also run against a scratch folder: write, check, check after an edit, and a binary copied
+    away from its bundle.
+- Still open under this step: a shim that a later armador no longer ships is not removed from an app;
+  nothing records which files an earlier version wrote.
 
 ### 10. Publish and cut the first release
 

@@ -20,7 +20,7 @@ import ReleaseCore
 struct MachineCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "machine",
-        abstract: "Print this host's shape and verify the mise.toml toolchain pin (Xcode + simulator runtime)."
+        abstract: "Print this host's shape; verify the toolchain pin (Xcode + simulator runtime) and the generated files."
     )
 
     @Flag(name: .long, help: "Emit the stable JSON shape instead of aligned key: value lines.")
@@ -65,6 +65,9 @@ struct MachineCommand: AsyncParsableCommand {
             """)
         }
         try await verifyToolchainPin(environment: environment)
+        // The way of working and the shared tasks are generated from the pinned armador; a run on
+        // hand-edited or stale copies would follow rules and tasks that no version wrote.
+        try SupportCheckCommand.requireCurrent()
     }
 
     /// Checks `XCODE_VERSION` / `SIM_OS_VERSION` against the toolchain that answers and exits 5 on any

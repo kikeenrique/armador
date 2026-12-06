@@ -1,0 +1,207 @@
+//
+//  SupportFilesTests.swift
+//  Tools
+//
+//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//
+
+import ArmadorSupport
+import Foundation
+import Testing
+@testable import ArmadorCore
+
+@Suite("Support files — the bundle, the writer and the check")
+struct SupportFilesTests {
+    /// A scratch folder that holds a support folder and an app root, removed by the caller.
+    private static func makeScratch() throws -> URL {
+        let scratch = FileManager.default.temporaryDirectory.appendingPathComponent("support-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
+        return scratch
+    }
+
+    /// A support folder with a way of working and two shims, the second sorting before the first.
+    private static func makeSupport(in scratch: URL) throws -> URL {
+        let support = scratch.appendingPathComponent("support")
+        try FileManager.default.createDirectory(at: support.appendingPathComponent("tasks"), withIntermediateDirectories: true)
+        try "# Way of working\n".write(to: support.appendingPathComponent("wow.md"), atomically: true, encoding: .utf8)
+        try "#!/bin/sh\narmador tag\n".write(to: support.appendingPathComponent("tasks/release-tag"), atomically: true, encoding: .utf8)
+        try "#!/bin/sh\narmador machine\n".write(to: support.appendingPathComponent("tasks/machine"), atomically: true, encoding: .utf8)
+        return support
+    }
+
+    // MARK: - The bundle
+
+    @Test("a missing bundle is an error that names every folder armador looked for")
+    func missingBundleNamesTheFolders() throws {
+        // Given: a folder with a binary's worth of nothing beside it.
+        let scratch = try Self.makeScratch()
+        defer { try? FileManager.default.removeItem(at: scratch) }
+
+        // When: the support files are looked up there.
+        let error = #expect(throws: SupportBundleError.self) {
+            try SupportBundleLocator.resourceDirectory(bundleName: "Tool_Support", executableDirectory: scratch)
+        }
+
+        // Then: the message says they are missing and lists both bundle names it expected.
+        let message = try #require(error?.description)
+        #expect(message.contains("support files are missing"))
+        #expect(message.contains(scratch.appendingPathComponent("Tool_Support.bundle").path))
+        #expect(message.contains(scratch.appendingPathComponent("Tool_Support.resources").path))
+        #expect(message.contains("mise install"))
+    }
+
+    @Test("a bundle is found flat, with Contents/Resources, and under the name other platforms use")
+    func bundleShapes() throws {
+        // Given: three folders, each with the bundle in one of its shapes.
+        let scratch = try Self.makeScratch()
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        let shapes = [
+            "flat": "Tool_Support.bundle",
+            "xcode": "Tool_Support.bundle/Contents/Resources",
+            "linux": "Tool_Support.resources"
+        ]
+        for (folder, resources) in shapes {
+            let directory = scratch.appendingPathComponent(folder).appendingPathComponent(resources)
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            try "x".write(to: directory.appendingPathComponent("wow.md"), atomically: true, encoding: .utf8)
+        }
+
+        // When/Then: each lookup answers the folder that holds wow.md.
+        for (folder, resources) in shapes {
+            let found = try SupportBundleLocator.resourceDirectory(bundleName: "Tool_Support",
+                                                                   executableDirectory: scratch.appendingPathComponent(folder))
+            #expect(found.standardizedFileURL.path
+                == scratch.appendingPathComponent(folder).appendingPathComponent(resources).standardizedFileURL.path)
+        }
+    }
+
+    @Test("a bundle without wow.md is reported as incomplete, not as missing")
+    func incompleteBundle() throws {
+        // Given: an empty bundle folder.
+        let scratch = try Self.makeScratch()
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        try FileManager.default.createDirectory(at: scratch.appendingPathComponent("Tool_Support.bundle"),
+                                                withIntermediateDirectories: true)
+
+        // When/Then: the error names the file that is not there.
+        #expect(throws: SupportBundleError.incomplete(directory: scratch.appendingPathComponent("Tool_Support.bundle").path,
+                                                      missingFile: "wow.md")) {
+            try SupportBundleLocator.resourceDirectory(bundleName: "Tool_Support", executableDirectory: scratch)
+        }
+    }
+
+    // MARK: - What is written
+
+    @Test("the way of working goes to .armador/wow.md under a generated header; shims go to mise/tasks unchanged")
+    func generatedFiles() throws {
+        // Given: a support folder.
+        let scratch = try Self.makeScratch()
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        let support = try Self.makeSupport(in: scratch)
+
+        // When: the files to write are read from it.
+        let files = try SupportFiles.generatedFiles(supportDirectory: support)
+
+        // Then: the way of working comes first with its header, then the shims sorted, executable.
+        #expect(files.map(\.relativePath) == [".armador/wow.md", "mise/tasks/machine", "mise/tasks/release-tag"])
+        #expect(files[0].contents.hasPrefix("<!-- Generated by armador"))
+        #expect(files[0].contents.hasSuffix("-->\n\n# Way of working\n"))
+        #expect(!files[0].isExecutable)
+        #expect(files[1] == GeneratedFile(relativePath: "mise/tasks/machine", contents: "#!/bin/sh\narmador machine\n", isExecutable: true))
+    }
+
+    // MARK: - The writer and the check
+
+    @Test("writing fills an empty app, a second write changes nothing, and the check then passes")
+    func writeThenCheck() throws {
+        // Given: an app root with nothing generated in it.
+        let scratch = try Self.makeScratch()
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        let files = try SupportFiles.generatedFiles(supportDirectory: Self.makeSupport(in: scratch))
+        let root = scratch.appendingPathComponent("app")
+        #expect(SupportSync.drift(files, root: root).map(\.kind) == [.missing, .missing, .missing])
+
+        // When: the files are written, twice.
+        let first = try SupportSync.write(files, root: root)
+        let second = try SupportSync.write(files, root: root)
+
+        // Then: the first write reports all three, the second none; the shims are executable.
+        #expect(first == files.map(\.relativePath))
+        #expect(second.isEmpty)
+        #expect(SupportSync.drift(files, root: root).isEmpty)
+        #expect(FileManager.default.isExecutableFile(atPath: root.appendingPathComponent("mise/tasks/machine").path))
+        #expect(!FileManager.default.isExecutableFile(atPath: root.appendingPathComponent(".armador/wow.md").path))
+    }
+
+    @Test("an edited file, a deleted file and a shim that lost its executable bit are each reported")
+    func driftKinds() throws {
+        // Given: a written app, then one file edited, one deleted, one made non-executable.
+        let scratch = try Self.makeScratch()
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        let files = try SupportFiles.generatedFiles(supportDirectory: Self.makeSupport(in: scratch))
+        let root = scratch.appendingPathComponent("app")
+        try SupportSync.write(files, root: root)
+        try "edited\n".write(to: root.appendingPathComponent(".armador/wow.md"), atomically: true, encoding: .utf8)
+        try FileManager.default.removeItem(at: root.appendingPathComponent("mise/tasks/machine"))
+        try FileManager.default.setAttributes([.posixPermissions: 0o644],
+                                              ofItemAtPath: root.appendingPathComponent("mise/tasks/release-tag").path)
+
+        // When: the app is checked.
+        let drift = SupportSync.drift(files, root: root)
+
+        // Then: each fault is named, and the report ends with what to do.
+        #expect(drift == [
+            SupportDrift(relativePath: ".armador/wow.md", kind: .differs),
+            SupportDrift(relativePath: "mise/tasks/machine", kind: .missing),
+            SupportDrift(relativePath: "mise/tasks/release-tag", kind: .notExecutable)
+        ])
+        let lines = SupportSync.failureLines(drift)
+        #expect(lines.first == "✗ 3 generated file(s) are not what the pinned armador writes:")
+        #expect(lines.contains("  • mise/tasks/machine is missing"))
+        #expect(lines.last?.contains("mise install") == true)
+
+        // When: the files are written again. Then: only the three are rewritten and the check passes.
+        #expect(try SupportSync.write(files, root: root).count == 3)
+        #expect(SupportSync.drift(files, root: root).isEmpty)
+    }
+
+    @Test("an app's own task beside the shared ones is left alone")
+    func appTasksAreUntouched() throws {
+        // Given: an app with a task of its own.
+        let scratch = try Self.makeScratch()
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        let files = try SupportFiles.generatedFiles(supportDirectory: Self.makeSupport(in: scratch))
+        let root = scratch.appendingPathComponent("app")
+        let own = root.appendingPathComponent("mise/tasks/app-only")
+        try FileManager.default.createDirectory(at: own.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try "#!/bin/sh\n".write(to: own, atomically: true, encoding: .utf8)
+
+        // When: the shared files are written and checked.
+        try SupportSync.write(files, root: root)
+
+        // Then: the app's task is as it was, and it is no drift.
+        #expect(try String(contentsOf: own, encoding: .utf8) == "#!/bin/sh\n")
+        #expect(SupportSync.drift(files, root: root).isEmpty)
+    }
+
+    // MARK: - The shipped bundle
+
+    @Test("the bundle this package builds holds the way of working and a shim per shared task, each calling armador")
+    func shippedBundle() throws {
+        // Given/When: the files generated from the package's own support bundle.
+        let files = try SupportFiles.generatedFiles(supportDirectory: SupportBundle.moduleResourceDirectory)
+        let shims = files.dropFirst()
+
+        // Then: the way of working is there, and every shim is a mise file task that runs armador.
+        #expect(files.first?.relativePath == SupportFiles.wowPath)
+        #expect(files.first?.contents.contains("# Way of working") == true)
+        #expect(shims.map(\.relativePath).contains("mise/tasks/machine"))
+        #expect(shims.map(\.relativePath).contains("mise/tasks/release-tag"))
+        for shim in shims {
+            #expect(shim.contents.hasPrefix("#!/usr/bin/env zsh\n#MISE description="), "\(shim.relativePath)")
+            #expect(shim.contents.contains("# Generated by armador"), "\(shim.relativePath)")
+            #expect(shim.contents.hasSuffix(" \"$@\"\n"), "\(shim.relativePath)")
+            #expect(shim.contents.contains("\narmador "), "\(shim.relativePath)")
+        }
+    }
+}

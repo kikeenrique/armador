@@ -1,0 +1,37 @@
+//
+//  SupportDrift.swift
+//  Tools
+//
+//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//
+
+import Foundation
+
+/// One generated file in an app that is not what the pinned armador writes.
+public struct SupportDrift: Equatable, Sendable {
+    public enum Kind: Equatable, Sendable {
+        case missing
+        case differs
+        case notExecutable
+    }
+
+    public let relativePath: String
+    public let kind: Kind
+
+    public init(relativePath: String, kind: Kind) {
+        self.relativePath = relativePath
+        self.kind = kind
+    }
+
+    /// One line for the report.
+    public var line: String {
+        switch kind {
+        case .missing:
+            "\(relativePath) is missing"
+        case .differs:
+            "\(relativePath) differs from what this armador writes"
+        case .notExecutable:
+            "\(relativePath) is not executable"
+        }
+    }
+}

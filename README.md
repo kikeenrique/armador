@@ -76,6 +76,21 @@ they do not run:
 - `RELEASE_ARCHIVE_AUDIT_TASK` — after each archive, with the platform appended.
 - `RELEASE_UPLOAD_CHECK_TASK` — once before any upload (`--skip-upload-check` skips it).
 
+## Support files: the way of working and the shared tasks
+
+`Support/` holds the files every app receives: `wow.md`, the shared way of working, and `tasks/`,
+the shared mise task shims. They ship as a resource bundle beside the binary, not as text inside it.
+
+| Subcommand | What it does |
+|---|---|
+| `support-write` | Writes `.armador/wow.md` and the shims into `mise/tasks`; reports only what changed |
+| `support-check` | Fails when one of them is missing, edited or not executable |
+| `machine` | Runs the same check after verifying the toolchain pin |
+
+An app runs `armador support-write` from the `postinstall` hook of its `mise.toml`, tracks the files,
+and imports the way of working from its `AGENTS.md` with the line `@.armador/wow.md`. The files are
+never edited in the app: a change is made here and arrives with the next pin bump.
+
 ## Test
 
 ```bash

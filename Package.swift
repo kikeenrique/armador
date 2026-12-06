@@ -60,11 +60,20 @@ let package = Package(
                 swiftSettings: warningsAsErrors),
         // Pure, unit-tested logic of every other command family; reuses ReleaseCore's `Shell` and `Platform`.
         .target(name: "ArmadorCore", dependencies: ["ReleaseCore"], swiftSettings: warningsAsErrors),
+        // The support files an app receives — the shared way of working and the shared mise task shims
+        // — as a resource bundle that sits beside the executable. They are plain files, not text
+        // compiled into the binary; the one source file names the bundle.
+        .target(name: "ArmadorSupport",
+                path: "Support",
+                sources: ["SupportBundle.swift"],
+                resources: [.copy("wow.md"), .copy("tasks")],
+                swiftSettings: warningsAsErrors),
         .executableTarget(
             name: "armador",
             dependencies: [
                 "ReleaseCore",
                 "ArmadorCore",
+                "ArmadorSupport",
                 .product(name: "ArgumentParser", package: "swift-argument-parser"),
                 .product(name: "Logging", package: "swift-log"),
                 // Only the App Store domain: the umbrella `Bagbutik` would compile every ASC domain.
@@ -79,7 +88,7 @@ let package = Package(
         ),
         .testTarget(
             name: "ArmadorCoreTests",
-            dependencies: ["ArmadorCore"],
+            dependencies: ["ArmadorCore", "ArmadorSupport"],
             swiftSettings: warningsAsErrors
         )
     ]
