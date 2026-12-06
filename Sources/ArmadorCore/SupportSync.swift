@@ -11,16 +11,21 @@ import Foundation
 public enum SupportSync {
     /// What to tell someone whose generated files drifted.
     public static let remedy = """
-    These files are generated: run `mise install` (its postinstall hook runs `armador support-write`) \
-    and commit the result. After a pin bump, the bump and this diff belong in one commit.
+    These files are generated: run `mise install` (its postinstall hook runs `armador support-write`, \
+    which writes, updates and removes them) and commit the result. After a pin bump, the bump and this diff belong in one commit.
     """
 
-    /// Writes every file under `root`, creating folders as needed, and returns the paths whose
-    /// contents or permissions changed.
+    /// Brings `root` to what `files` says: writes every file that is missing or differs, creating
+    /// folders as needed, and removes every file an earlier armador listed and this one no longer
+    /// ships. Returns the paths written and the paths removed.
     @discardableResult
     public static func write(_ files: [GeneratedFile],
                              root: URL,
-                             fileManager: FileManager = .default) throws -> [String] {
+                             fileManager: FileManager = .default) throws -> (written: [String], removed: [String]) {
+        let removed = obsolete(files, root: root, fileManager: fileManager)
+        for path in removed {
+            try fileManager.removeItem(at: root.appendingPathComponent(path))
+        }
         var written: [String] = []
         for file in files where drift(of: file, root: root, fileManager: fileManager) != nil {
             let url = root.appendingPathComponent(file.relativePath)
@@ -30,12 +35,27 @@ public enum SupportSync {
             try fileManager.setAttributes([.posixPermissions: permissions], ofItemAtPath: url.path)
             written.append(file.relativePath)
         }
-        return written
+        return (written, removed)
     }
 
-    /// Every file under `root` that is missing, differs, or lost its executable bit.
+    /// Every file under `root` that is missing, differs or lost its executable bit, then every file
+    /// that is no longer shipped.
     public static func drift(_ files: [GeneratedFile], root: URL, fileManager: FileManager = .default) -> [SupportDrift] {
         files.compactMap { drift(of: $0, root: root, fileManager: fileManager) }
+            + obsolete(files, root: root, fileManager: fileManager).map { SupportDrift(relativePath: $0, kind: .obsolete) }
+    }
+
+    /// The files the app's own list names that `files` no longer contains and that still exist. Only
+    /// a file an earlier armador listed is ever a candidate; an app's own task never is.
+    private static func obsolete(_ files: [GeneratedFile], root: URL, fileManager: FileManager) -> [String] {
+        let manifest = root.appendingPathComponent(SupportFiles.manifestPath)
+        guard let data = fileManager.contents(atPath: manifest.path) else {
+            return []
+        }
+        let current = Set(files.map(\.relativePath))
+        return SupportFiles.manifestPaths(String(decoding: data, as: UTF8.self))
+            .filter { !current.contains($0) && fileManager.fileExists(atPath: root.appendingPathComponent($0).path) }
+            .sorted()
     }
 
     /// The lines of a failed check: one per drifted file, then the remedy.

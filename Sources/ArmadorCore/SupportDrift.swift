@@ -13,6 +13,8 @@ public struct SupportDrift: Equatable, Sendable {
         case missing
         case differs
         case notExecutable
+        /// An earlier armador wrote it and this one no longer ships it.
+        case obsolete
     }
 
     public let relativePath: String
@@ -32,6 +34,8 @@ public struct SupportDrift: Equatable, Sendable {
             "\(relativePath) differs from what this armador writes"
         case .notExecutable:
             "\(relativePath) is not executable"
+        case .obsolete:
+            "\(relativePath) is no longer shipped by this armador and should be removed"
         }
     }
 }

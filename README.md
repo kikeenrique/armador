@@ -79,8 +79,8 @@ the shared mise task shims. They ship as a resource bundle beside the binary, no
 
 | Subcommand | What it does |
 |---|---|
-| `support-write` | Writes `.armador/wow.md` and the shims into `mise/tasks`; reports only what changed |
-| `support-check` | Fails when one of them is missing, edited or not executable |
+| `support-write` | Writes and updates `.armador/wow.md` and the shims in `mise/tasks`, and removes a shim this armador no longer ships |
+| `support-check` | Fails when one of them is missing, edited, not executable or left over |
 | `machine` | Runs the same check after verifying the toolchain pin |
 
 An app runs `armador support-write` from the `postinstall` hook of its `mise.toml`, tracks the files,

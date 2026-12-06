@@ -301,8 +301,10 @@ manzanero as release checks.
   - `mise run test` on macOS and `swift test` on glibc Linux: 938 tests, none failing. The commands
     were also run against a scratch folder: write, check, check after an edit, and a binary copied
     away from its bundle.
-- Still open under this step: a shim that a later armador no longer ships is not removed from an app;
-  nothing records which files an earlier version wrote.
+  - `support-write` installs, updates and removes. A tracked `.armador/files` lists every generated
+    file; a file an earlier armador listed and this one no longer ships is removed on the next write
+    and reported by the check until then. Only listed paths inside the app are ever removed, so an
+    app's own task never is.
 
 ### 10. Publish and cut the first release
 

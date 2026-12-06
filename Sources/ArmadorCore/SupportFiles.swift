@@ -17,6 +17,9 @@ public enum SupportFiles {
     public static let wowPath = ".armador/wow.md"
     /// Where the shared task shims land in an app, beside the app's own tasks.
     public static let tasksDirectory = "mise/tasks"
+    /// The list of every generated file, one path per line, itself generated and tracked. It is how a
+    /// later armador knows which files an earlier one wrote, so it can remove one it no longer ships.
+    public static let manifestPath = ".armador/files"
 
     /// The first lines of the written way of working. An HTML comment, so it does not render.
     public static let wowHeader = """
@@ -25,7 +28,7 @@ public enum SupportFiles {
 
     """
 
-    /// Every file to write, the way of working first, then the shims sorted by name.
+    /// Every file to write: the way of working, the shims sorted by name, then the list of them all.
     public static func generatedFiles(supportDirectory: URL,
                                       fileManager: FileManager = .default) throws -> [GeneratedFile] {
         let wow = try String(contentsOf: supportDirectory.appendingPathComponent(SupportBundleLocator.wowFileName),
@@ -40,6 +43,18 @@ public enum SupportFiles {
             let contents = try String(contentsOf: tasks.appendingPathComponent(name), encoding: .utf8)
             files.append(GeneratedFile(relativePath: "\(tasksDirectory)/\(name)", contents: contents, isExecutable: true))
         }
+        let listed = (files.map(\.relativePath) + [manifestPath]).sorted()
+        files.append(GeneratedFile(relativePath: manifestPath,
+                                   contents: listed.joined(separator: "\n") + "\n",
+                                   isExecutable: false))
         return files
+    }
+
+    /// The paths a manifest's text lists, keeping only ones that are safe to act on: relative, with no
+    /// `..`, so a damaged or hand-edited list can never point outside the app.
+    public static func manifestPaths(_ text: String) -> [String] {
+        text.split(separator: "\n")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty && !$0.hasPrefix("/") && !$0.split(separator: "/").contains("..") }
     }
 }
