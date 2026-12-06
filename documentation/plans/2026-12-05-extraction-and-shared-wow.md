@@ -308,8 +308,10 @@ Run the gate once more, make the first public push, and add the release lane: bu
 binary with its resource bundle side by side, publish a GitHub release.
 
 - Done when: `mise install` of the pinned version in a scratch project leaves a working `armador` and
-  the bundle is present beside it. That mise keeps extra files beside the binary for a `github:` tool
-  is assumed, not yet observed.
+  the bundle is present beside it.
+- Observed on 2026-12-06, ahead of the release: mise keeps the other files of a release archive
+  beside the binary for a `github:` tool. Installed tools on this Mac show it, among them a Swift
+  tool whose SwiftPM resource bundle sits beside its executable, the same shape armador ships.
 
 ### 11. Platform coverage
 
@@ -320,7 +322,6 @@ tvOS and watchOS simulators and their UI tests, and add what is missing.
 
 ## Not yet verified
 
-- That mise preserves files beside the binary for a `github:` tool (step 10).
 - Whether armador supports tvOS and watchOS today (step 11).
 - The real effort of step 6; the sources were counted, not read in depth.
 - That Gitleaks is in maintenance mode, as search results say; its own README was not read.
