@@ -429,11 +429,23 @@ Behaviour worth knowing before running them:
   It forwards `--archive-results`, `--xcodebuild` and `--slow-threshold` to every run and takes no
   tuning flag: each run's tuning is its plan's. `test-cleanup` needs nothing new for it: every run's
   `xcodebuild` and `tuist` name paths in `build/`, and its runner runs from the bundle there.
-  `TestPartsFileRepositoryTests` reads an app's parts file (only when `ARMADOR_APP_REPOSITORY` names
-  the app's checkout) and fails when a group lacks a `UITests` run on any `TestDevice`, labels one other
-  than the UI lane does, splits or reorders the Duo's runs, runs a UI plan on a device nobody erased, or
-  records a reference. The local default stays `mise run test-uitests [--device <device>]`: the whole
-  plan, one device.
+  `armador check-test-plans` (next bullet) applies the same rules to the file without running anything.
+  Which group runs which plan on which devices is the app's to pin, with a test of its own. The local
+  default stays `mise run test-uitests [--device <device>]`: the whole plan, one device.
+- **`check-test-plans` guards the plans themselves** (`armador check-test-plans`; the app runs it in its
+  own checks, and it needs no generated project). It reads the repository root's `Logic`, `Snapshot`,
+  `Accessibility`, `UITests`, `Contract` and `Showcase` plans, the directories under `Projects/`, the
+  `TestParts.json` when there is one, and `Project.swift`, `Tuist.swift` and
+  `Tuist/ProjectDescriptionHelpers`. It prints one `✗ <problem>` line per broken rule and exits 1, or
+  `✓ test plans: …` and exits 0. The rules (`TestPlanCheck`, ArmadorCore, unit-tested on in-memory
+  fixtures): every target the folder convention implies is in exactly one structural plan; no plan selects
+  or skips a test by name; every plan enables coverage, is version 1 and names its containers
+  `container:<APP_NAME>.xcodeproj`; every plan carries its lane's tuning; the Contract plan, when there is
+  one, selects one tag and nothing else, and Logic skips that tag; the Showcase plan, when there is one,
+  lists only the showcase flow's target and is the only plan passing `-showcaseCaptures YES`; the parts
+  file breaks none of `test-parts`' rules; and no manifest generates a `skippedTests` list or builds a
+  `-skip-testing:` argument ([`testing-strategy.md`](testing-strategy.md) § *The lanes are five test plans
+  on ONE scheme*).
 - **A direct simulator run boots its device itself and leaves it booted.** `--no-parallel`, a worker
   cap of one, or a serial plan runs on the worktree device with no clone; `armador test` boots that
   device (bounded, fatal on failure, a no-op when it is booted already; the `▶ device:` header line
@@ -489,9 +501,9 @@ Behaviour worth knowing before running them:
   `xcsift -w -W -E -f toon` so a warning fails it too. `linux` needs a one-time per-machine setup (a
   swift.org toolchain through swiftly, plus its SDK; the commands are in the task's header), exits 2
   naming the missing piece otherwise, and keeps its scratch in `.build/linux-static`, apart from the
-  macOS products. The suites that read an app's files (test plans, the parts file, Tuist manifests) run
-  only when `ARMADOR_APP_REPOSITORY` names an app's checkout, and the ones that run the real xcsift only
-  when it is on `PATH`; otherwise they are skipped. These tests are the only guard on the logic every
+  macOS products. No suite reads an app's files: the app's test plans, parts file and Tuist manifests
+  are `armador check-test-plans`' to check, in the app. The suites that run the real xcsift run only
+  when it is on `PATH`, and are skipped otherwise. These tests are the only guard on the logic every
   lane depends on: destination resolution, the worker cap, the timeouts, the results archive, the run
   record and summary, the session report and PR comment, the bounded simulator boot and the release
   logic. Why each piece of the Linux build is needed: gotchas § *armador must compile on Linux*.

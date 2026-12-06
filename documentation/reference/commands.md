@@ -53,9 +53,9 @@ mise run check:secrets [--all | --since <revision>]       # Gitleaks over the co
 mise run check:identifiers [--all | --since <revision>]   # no machine or account identifier in them
 ```
 
-- `test` runs the suites that read an app's files (test plans, the test-parts file, Tuist manifests)
-  only when `ARMADOR_APP_REPOSITORY` names an app's checkout, and the ones that run the real xcsift only
-  when it is on PATH; otherwise they are skipped.
+- `test` reads no app's files (an app checks its test plans, test-parts file and Tuist manifests with
+  `armador check-test-plans`); it runs the suites that run the real xcsift only when it is on PATH, and
+  skips them otherwise.
 - `linux` is a compile check: its product is a static musl binary that does not run on the Mac. It
   needs a one-time setup per machine (a swift.org toolchain matching the installed Xcode's Swift and
   its Static Linux SDK), named in the task's header. A warning fails it.
@@ -122,6 +122,7 @@ armador test-report --post [--job-name <name>] [--job-status <status>]   # GitHu
 armador test-parts <group> --file <parts file> --test-products <path> [--archive-results] \
   [--xcodebuild direct|via-tuist] [--slow-threshold <s>]   # a group's parts at once, one simulator each
 armador test-cleanup [--dry-run]               # end the test processes this checkout left running
+armador check-test-plans                       # the plans cover every test target once, with their tuning
 armador snapshot-record <Module> [--suite <Suite>[/<case>]] [--visionos | --macos] \
   [--xcodebuild direct|via-tuist]               # record MISSING references only, then verify
 ```
@@ -139,6 +140,9 @@ armador snapshot-record <Module> [--suite <Suite>[/<case>]] [--visionos | --maco
   Each line of a run is prefixed with `[<label>]`; the exit is the first red run's code, in file order.
 - `test-cleanup` sends SIGTERM, waits up to 5 s, then SIGKILLs what is left, touching nothing outside
   this checkout. It exits 0 once it has run and 1 only when the process list cannot be read.
+- `check-test-plans` reads the repository root's test plans, `Projects/`, `TestParts.json` and Tuist
+  manifests, and needs no generated project. It prints one `✗` line per broken rule and exits 1, or one
+  `✓` line and exits 0.
 - `snapshot-record` never overwrites a reference that was not deleted; to update one, delete the image
   first. Both of its passes run as `armador test` does, `--xcodebuild` default `direct`.
 

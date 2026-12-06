@@ -13,9 +13,9 @@ import Testing
 /// (ADR-0028; `specs/build-and-commands.md` § Recording flags).
 ///
 /// Where knowledge lives is invisible to a behavioural test, so this suite reads armador's sources
-/// through `#filePath`, and an app's manifests when one is named (``AppRepository``), and pins the
-/// absence. `--record-replays` is no counter-example: it takes one of Replay's record modes and names
-/// no suite (``ReplayRecordMode``).
+/// through `#filePath` and pins the absence. `--record-replays` is no counter-example: it takes one of
+/// Replay's record modes and names no suite (``ReplayRecordMode``). The same absence one layer down, in
+/// an app's Tuist manifests, is `armador check-test-plans`' to check (``TestPlanCheck``).
 ///
 /// armador is its own repository, so it cannot name an app's suites by accident the way a vendored
 /// copy could; what stays checkable here is that it never builds a skip list.
@@ -28,15 +28,6 @@ struct WrapperHasNoProjectKnowledgeTests {
             .deletingLastPathComponent() // Tests
             .deletingLastPathComponent() // the package root
             .appendingPathComponent("Sources")
-    }
-
-    /// The app's `Tuist/ProjectDescriptionHelpers`, `Project.swift` and `Tuist.swift`, because a skip
-    /// list generated into a scheme's test action is the same knowledge one layer down.
-    private static var manifestFiles: [URL] {
-        let root = AppRepository.root
-        let helpers = (try? swiftFiles(under: root.appendingPathComponent("Tuist/ProjectDescriptionHelpers"))) ?? []
-        return helpers
-            + ["Project.swift", "Tuist.swift"].map { root.appendingPathComponent($0) }
     }
 
     /// Every `.swift` file under `directory`.
@@ -65,24 +56,6 @@ struct WrapperHasNoProjectKnowledgeTests {
         for file in sources {
             let text = try String(contentsOf: file, encoding: .utf8)
             #expect(!text.contains("\"-skip-testing:"),
-                    "\(file.lastPathComponent) builds a -skip-testing: argument")
-        }
-    }
-
-    @Test("no Tuist manifest generates a skippedTests list into a scheme's test action",
-          .enabled(if: AppRepository.isAvailable, AppRepository.skipComment))
-    func noSkippedTestsInSchemeTemplates() throws {
-        // Given: the app's manifest tier. A scheme test action carrying `skippedTests:` holds a suite
-        // back with no command line saying so — a skip list one layer below armador.
-        let manifests = Self.manifestFiles
-        #expect(!manifests.isEmpty, "the app repository must carry Tuist manifests")
-
-        // When/Then: neither the helpers nor the two root manifests mention it.
-        for file in manifests {
-            let text = try String(contentsOf: file, encoding: .utf8)
-            #expect(!text.contains("skippedTests"),
-                    "\(file.lastPathComponent) generates a skippedTests list into a scheme test action")
-            #expect(!text.contains("-skip-testing:"),
                     "\(file.lastPathComponent) builds a -skip-testing: argument")
         }
     }

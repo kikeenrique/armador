@@ -73,16 +73,21 @@ change:
   and contributes 0 tests. So such a plan may list targets generously: "filter by tag only, never narrow
   the target list by hand" is a safe rule.
 
-**The membership guard (`TestPlanMembershipTests`).** It lives in armador's own package, not in a module's
-test target, because it must run without a generated project (a fresh checkout has no `project.pbxproj`).
-It reads the app checkout that `ARMADOR_APP_REPOSITORY` names, and is skipped when the variable is unset.
-Its source of truth is the **folder convention** the app's Tuist helpers encode: a `Tests/`,
-`SnapshotTests/`, `AccessibilityTests/` or `UITests/` directory under `Projects/<Module>/`. It asserts
-that each such target appears in **exactly one** structural plan, that the four structural plans are
-disjoint, that the `Contract` plan selects the tag and nothing else, that the `Logic` plan skips it on
-every entry, that no plan carries a by-name test list, that every entry names the manifest-relative
-container, that the tag string in the plans is the one symbol the app declares, and that only the
-Showcase plan passes the showcase launch argument.
+**The membership guard (`armador check-test-plans`).** It is an armador command the app runs in its own
+checks, not a test in a module's target, because it must run without a generated project (a fresh checkout
+has no `project.pbxproj`). It reads the repository at the root armador works in, prints one `✗` line per
+broken rule and exits 1, or one `✓` line and exits 0. Its source of truth is the **folder convention** the
+app's Tuist helpers encode: a `Tests/`, `SnapshotTests/`, `AccessibilityTests/` or `UITests/` directory
+under a `Projects/<Module>/` that holds `Sources/`. It asserts that each such target appears in **exactly
+one** structural plan, that the four structural plans are disjoint (a structural plan file may be absent
+only when the convention implies no target for it), that no plan carries a by-name test list, and that
+every plan enables coverage and names every entry's container `container:<APP_NAME>.xcodeproj`. When a
+`Contract` plan exists, every entry selects exactly one tag, the same tag throughout, and nothing else, and
+the `Logic` plan skips that tag on every entry; the tag is read from the `Contract` plan itself. When a
+`Showcase` plan exists, it lists only the showcase flow's UI-test target and is the only plan that passes
+the showcase launch argument, and its configurations are the showcase canvases'. The same command checks
+the plans' tuning (§ *The plans carry the lane's tuning*), the `TestParts.json` rules (§ *UI-test lane*)
+and the Tuist manifests (§ *Recording is a mode, never a suite*).
 
 **Why the plans are checked-in files.** A Tuist-**generated** plan has no tag field anywhere in its chain
 (`ProjectDescription` → manifest mapper → test-plan graph model → plan descriptor → file): per
@@ -151,9 +156,8 @@ way from Xcode's test navigator and from the command line, and the tuning is rea
   `-parallel-testing-enabled NO`); the banner says which. A plan-decided simulator run still boots its
   device first. Details: [`build-and-commands.md`](build-and-commands.md) § *`armador test` — options,
   banner, exit codes*.
-- **`TestPlanTuningTests`** (armador's package, beside `TestPlanMembershipTests`, reading the same app
-  checkout) reds a plan that loses any of the values in the table, so the tuning cannot drift out of a
-  plan silently.
+- **`armador check-test-plans`** fails on a plan that loses any of the values in the table (the
+  `Showcase` plan carries the serial column too), so the tuning cannot drift out of a plan silently.
 
 ### The Contract lane — the live tests
 
@@ -252,12 +256,10 @@ same wall time, not a faster iPhone run. `armador test-parts <group> --file <par
   Duo's cover and inner runs go in one part, one after the other); a part has a run and all its runs land
   on one simulator; a run names a plan and a known device, its label is a plain file-name word, its
   recording mode is a known one, and a run that compares references stays on the canonical iPhone.
-- Which plans run on which devices is the app's, never armador's (ADR-0072). An app may pin its file's
-  shape with a test; armador's own `TestPartsFileRepositoryTests` reads the app checkout that
-  `ARMADOR_APP_REPOSITORY` names and asserts that a `ui-devices` group runs the `UITests` plan once on every
-  device `--device` knows (so a device added to armador without a run there is red), that an `ios-job`
-  group runs it on exactly the iPhone and the iPad, that the Duo's cover runs first and erases and its inner
-  display follows, that every UI run starts on an erased device, and that a reference run only verifies.
+- Which plans run on which devices is the app's, never armador's (ADR-0072). `armador check-test-plans`
+  checks only armador's rules above, when the app has a `TestParts.json`; an app that wants its file's
+  shape pinned (which group runs which plan on which devices, the Duo's run order, which runs erase) pins it
+  with a test of its own.
 
 Running UI tests on several devices at once loads the host: separate simulators each running a whole plan
 slow each other down, 3D tests most, and a host short of memory can push a test past its allowance while
@@ -353,11 +355,12 @@ anywhere, and **scoping a re-record is the plain `-only-testing:` armador forwar
   live calls — and they report skips on every lane, which trains readers to ignore skips. A list of
   recorder suites inside the test wrapper, or a generated `skippedTests:` list in the manifest, does not
   remove the list.
-- **Two tripwires in armador's package pin this.** `WrapperHasNoProjectKnowledgeTests` reads armador's
-  own sources — and an app's manifests when `ARMADOR_APP_REPOSITORY` names a checkout — and fails on a
-  built `-skip-testing:` string or a `skippedTests` list. armador must not DECIDE a `-skip-testing:`; a
-  caller may type one, and armador forwards it. `RetiredEnvironmentKnobTests` fails if armador reads a
-  retired tuning variable back (§ *Tuning flags, not environment variables*).
+- **Two tripwires in armador's package pin this, and one command in the app.**
+  `WrapperHasNoProjectKnowledgeTests` reads armador's own sources and fails on a built `-skip-testing:`
+  string. armador must not DECIDE a `-skip-testing:`; a caller may type one, and armador forwards it.
+  `RetiredEnvironmentKnobTests` fails if armador reads a retired tuning variable back (§ *Tuning flags,
+  not environment variables*). In the app, `armador check-test-plans` fails on a `skippedTests` list or a
+  built `-skip-testing:` in `Project.swift`, `Tuist.swift` or `Tuist/ProjectDescriptionHelpers`.
 
 ## Simulator identity — one device per worktree
 

@@ -1,0 +1,97 @@
+//
+//  TestPlanCheck.swift
+//  Tools
+//
+//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//
+
+import Foundation
+
+/// What `armador check-test-plans` verifies in an app repository: its test plans, its `TestParts.json`
+/// and its Tuist manifests, already read (`specs/testing-strategy.md` § *The lanes are five test plans
+/// on ONE scheme*).
+///
+/// A plan lists targets, so a target nobody added to one runs nowhere and stays green; and a `-testPlan`
+/// run gets its tuning from the plan alone (ADR-0028, ADR-0059), so a plan that loses an option changes
+/// its lane silently. Each rule is a static function over decoded data that returns one line per
+/// problem; ``problems`` runs them all over the files as read.
+public struct TestPlanCheck: Sendable {
+    /// The four structural lanes, by plan file name.
+    public static let structuralPlanNames = ["Logic", "Snapshot", "Accessibility", "UITests"]
+    /// The tag-selected lane.
+    public static let contractPlanName = "Contract"
+    /// The plan `armador showcase` runs; it gates nothing.
+    public static let showcasePlanName = "Showcase"
+    /// Every plan the check reads, structural first.
+    public static var planNames: [String] {
+        structuralPlanNames + [contractPlanName, showcasePlanName]
+    }
+
+    /// The parts file `armador test-parts` reads, at the repository root.
+    public static let partsFileName = "TestParts.json"
+
+    /// The text of each plan in ``planNames`` that exists, by plan name.
+    public let plans: [String: String]
+    /// Each directory under `Projects/`, by name, with the names of the directories it holds.
+    public let modules: [String: Set<String>]
+    /// The parts file's text; nil when the repository has none.
+    public let partsFile: String?
+    /// The Tuist manifests that could generate a scheme (`Project.swift`, `Tuist.swift`, the helpers),
+    /// by repository-relative path.
+    public let manifests: [String: String]
+    /// The generated project's file name, `<APP_NAME>.xcodeproj`, which every plan's container names.
+    public let projectName: String
+
+    /// A check over files as read.
+    public init(plans: [String: String],
+                modules: [String: Set<String>],
+                partsFile: String?,
+                manifests: [String: String],
+                projectName: String) {
+        self.plans = plans
+        self.modules = modules
+        self.partsFile = partsFile
+        self.manifests = manifests
+        self.projectName = projectName
+    }
+
+    /// Every broken rule, one line each; empty when the repository passes.
+    public var problems: [String] {
+        var problems: [String] = []
+        var decoded: [String: TestPlanFile] = [:]
+        for name in Self.planNames {
+            guard let text = plans[name] else {
+                continue
+            }
+            do {
+                decoded[name] = try TestPlanFile(name: name, json: text)
+            } catch {
+                problems.append(error.description)
+            }
+        }
+        let expected = Self.expectedTargets(modules: modules)
+        if expected.values.allSatisfy(\.isEmpty) {
+            problems.append("Projects/ holds no module with a Sources/ folder and a test folder — is this an app repository?")
+        }
+        problems += Self.membershipProblems(plans: decoded, expected: expected)
+        for name in Self.planNames {
+            guard let plan = decoded[name] else {
+                continue
+            }
+            problems += Self.identifierListProblems(plan)
+            problems += Self.optionsAndContainerProblems(plan, projectName: projectName)
+            problems += Self.tuningProblems(plan, parallel: name == "Logic")
+        }
+        if let contract = decoded[Self.contractPlanName] {
+            let known = expected.values.reduce(into: Set<String>()) { $0.formUnion($1) }
+            problems += Self.contractProblems(contract: contract, logic: decoded["Logic"], knownTargets: known)
+        }
+        if let showcase = decoded[Self.showcasePlanName] {
+            let others = (Self.structuralPlanNames + [Self.contractPlanName]).compactMap { decoded[$0] }
+            problems += Self.showcaseProblems(showcase: showcase, otherPlans: others)
+        }
+        problems += Self.partsFileProblems(partsFile)
+        problems += Self.manifestProblems(manifests)
+        return problems
+    }
+}

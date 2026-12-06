@@ -223,18 +223,20 @@ Read from the app's configuration every value that names one app.
     `BUNDLE_ID_<scheme>` the bundle id of a scheme other than the app's.
   - With `APP_NAME` unset the name is the placeholder `ExampleApp`, so commands that need no app and
     the package's own tests still run; `armador machine` fails on the unset variable.
-  - The suites that read an app's files (test plans, the test-parts file, Tuist manifests) run when
-    `ARMADOR_APP_REPOSITORY` names an app's checkout and are skipped otherwise. One test that listed
-    an app's suite names was removed.
-  - `mise run test`: 915 tests, none failing, in a standalone checkout.
+  - The suites that read an app's files (test plans, the test-parts file, Tuist manifests) guarded
+    an app, not the tool, and no longer ran by themselves once armador left the app. They are now
+    the command `armador check-test-plans`, which an app runs in its own checks; its rules are
+    unit-tested on fixtures. The container is `container:<APP_NAME>.xcodeproj`, and the Contract tag
+    is read from the Contract plan itself.
   - Configuration stays in the app's `mise.toml` `[env]`; there is no separate armador file.
 - Still open under this step:
-  - Those app-reading suites guard an app, not the tool. Once no app vendors armador they no longer
-    run in the app's lanes by themselves; they should become an armador command an app runs.
-  - The third-party targets exempt from strict DocC (`DocsCheckInvocation.lenientTargets`) are one
-    app's dependencies and should be configuration.
-    `TestPlanMembershipTests` among them expects the container `ExampleApp.xcodeproj` literally
-    instead of deriving it from the app's `APP_NAME`.
+  - `armador check-test-plans` has not been run against a real app, and it expects the modules
+    under `Projects/`; an app with another workspace layout needs that path configurable.
+  - Rules the command dropped because they were one app's choices, for that app to keep as its own
+    test: which devices each `TestParts.json` group runs and in which order, the labels of those
+    runs, and that the app's showcase UI test reads the capture switch.
+  - `ShowcaseFlowInvocation.flow` names the UI-test target `ApplicationUITests` literally: project
+    knowledge inside armador, which the Showcase rule of the command now relies on.
   - The docs check builds into `build/docc-check`, a directory of its own with no stated reason
     beyond the comment in `DocsCheckInvocation`. Decided: use the standard directory, or the task
     states why it cannot.

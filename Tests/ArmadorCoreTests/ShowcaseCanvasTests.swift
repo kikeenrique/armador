@@ -11,7 +11,7 @@ import Testing
 
 /// The canvas set of `armador showcase`: each canvas a display in one orientation, the deprecated
 /// pre-orientation names, the 1x size each promises, and how the orientation reaches the flow — the
-/// `armador test` line and the `Showcase` plan's configurations.
+/// `armador test` line. An app's `Showcase` plan configurations are `armador check-test-plans`' to check.
 @Suite("Showcase — canvas orientation, aliases, test line")
 struct ShowcaseCanvasTests {
     // MARK: - Display and orientation
@@ -118,35 +118,5 @@ struct ShowcaseCanvasTests {
         ])
         #expect(mac.first == "macos")
         #expect(mac.contains("Window"))
-    }
-
-    @Test("the Showcase plan's orientation configurations pass the capture switch and their own orientation",
-          .enabled(if: AppRepository.isAvailable, AppRepository.skipComment))
-    func planConfigurationsCarryTheArguments() throws {
-        // Given: the app repository's Showcase.xctestplan.
-        let root = AppRepository.root
-        let data = try Data(contentsOf: root.appendingPathComponent("Showcase.xctestplan"))
-        let plan = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
-        let configurations = try #require(plan["configurations"] as? [[String: Any]])
-
-        // When: each configuration's launch arguments are read by name.
-        var arguments: [String: [String]] = [:]
-        for configuration in configurations {
-            let name = try #require(configuration["name"] as? String)
-            let options = configuration["options"] as? [String: Any] ?? [:]
-            let entries = options["commandLineArgumentEntries"] as? [[String: Any]] ?? []
-            arguments[name] = entries.compactMap { $0["argument"] as? String }
-        }
-
-        // Then: a configuration's arguments REPLACE the plan's defaults, so each orientation repeats
-        // the capture switch; Window passes nothing of its own and inherits the switch.
-        for orientation in ShowcaseOrientation.allCases {
-            #expect(arguments[orientation.testPlanConfiguration] == [
-                "-showcaseCaptures YES", "-showcaseOrientation \(orientation.rawValue)"
-            ])
-        }
-        #expect(arguments["Window"]?.isEmpty == true, "Window must pass no argument of its own")
-        #expect(Set(arguments.keys) == Set(ShowcaseCanvas.allCases.map(\.testPlanConfiguration)),
-                "every configuration is some canvas's, and every canvas's exists")
     }
 }

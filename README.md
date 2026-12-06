@@ -100,10 +100,11 @@ mise run check:identifiers   # no machine or account identifier in them
 ```
 
 Both library targets are unit-tested with Swift Testing (`Tests/ReleaseCoreTests`,
-`Tests/ArmadorCoreTests`). The suites that read an app's files run only when `ARMADOR_APP_REPOSITORY`
-names an app's checkout, and the ones that run the real xcsift only when it is on PATH; otherwise
-they are skipped. What the executable does by launching `tuist`, `xcodebuild`, `altool` or `gh` is
-exercised by real runs: a release needs signing credentials, so that path is not unit-tested.
+`Tests/ArmadorCoreTests`). No suite reads an app's files: an app checks its own test plans, test-parts
+file and Tuist manifests with `armador check-test-plans`. The suites that run the real xcsift run only
+when it is on PATH, and are skipped otherwise. What the executable does by launching `tuist`,
+`xcodebuild`, `altool` or `gh` is exercised by real runs: a release needs signing credentials, so that
+path is not unit-tested.
 
 ## What a real release run needs
 

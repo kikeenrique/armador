@@ -1,0 +1,58 @@
+//
+//  TestPlanFile+Options.swift
+//  Tools
+//
+//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//
+
+import Foundation
+
+public extension TestPlanFile {
+    /// The options of a plan's `defaultOptions` or of one configuration that armador's checks read.
+    ///
+    /// The keys are Xcode's plan model's; an absent key reads as nil (or empty), never as a default,
+    /// because a check asks whether the plan says it explicitly.
+    struct Options: Equatable, Sendable {
+        /// `codeCoverage`.
+        public let codeCoverage: Bool?
+        /// The `argument` of every `commandLineArgumentEntries` entry, in file order.
+        public let arguments: [String]
+        /// `testTimeoutsEnabled`.
+        public let testTimeoutsEnabled: Bool?
+        /// `defaultTestExecutionTimeAllowance`, in seconds.
+        public let defaultTestExecutionTimeAllowance: Double?
+        /// `maximumTestExecutionTimeAllowance`, in seconds.
+        public let maximumTestExecutionTimeAllowance: Double?
+        /// `diagnosticCollectionPolicy`, spelled as the file spells it.
+        public let diagnosticCollectionPolicy: String?
+        /// `testRepetitionMode`.
+        public let testRepetitionMode: String?
+
+        /// The options read from an `options` / `defaultOptions` object; nil reads as all absent.
+        init(_ value: Any?) {
+            let object = value as? [String: Any] ?? [:]
+            codeCoverage = object["codeCoverage"] as? Bool
+            arguments = (object["commandLineArgumentEntries"] as? [[String: Any]] ?? [])
+                .compactMap { $0["argument"] as? String }
+            testTimeoutsEnabled = object["testTimeoutsEnabled"] as? Bool
+            defaultTestExecutionTimeAllowance = object["defaultTestExecutionTimeAllowance"] as? Double
+            maximumTestExecutionTimeAllowance = object["maximumTestExecutionTimeAllowance"] as? Double
+            diagnosticCollectionPolicy = object["diagnosticCollectionPolicy"] as? String
+            testRepetitionMode = object["testRepetitionMode"] as? String
+        }
+    }
+
+    /// One entry of a plan's `configurations`.
+    struct Configuration: Equatable, Sendable {
+        /// The configuration's name; empty when absent.
+        public let name: String
+        /// Its own options, which replace the plan's defaults key by key.
+        public let options: Options
+
+        /// The configuration read from one `configurations` object.
+        init(_ object: [String: Any]) {
+            name = object["name"] as? String ?? ""
+            options = Options(object["options"])
+        }
+    }
+}

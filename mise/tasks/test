@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #MISE dir = "{{ config_root }}"
 #MISE description = "Run armador's tests with the pinned tools on PATH"
-# The suites that read an app's files (test plans, the test-parts file, Tuist manifests) run only when
-# ARMADOR_APP_REPOSITORY names that app's checkout; without it they are skipped.
+# Every suite reads only the package: an app's test plans, test-parts file and Tuist manifests are checked
+# by `armador check-test-plans`, which the app runs in its own checks.
 set -euo pipefail
 swift test "$@"
