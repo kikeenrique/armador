@@ -35,6 +35,10 @@ Three rules about this file itself:
 - **Durable knowledge goes in the app's docs**, in the same change that produced it, never in an
   agent's memory store.
 - **A document written for review is not committed** until the owner has decided on it.
+- **A new branch never tracks another branch.** Create it with `--no-track`
+  (`git switch --no-track -c <new> <start>`), above all when it starts from a remote branch: without
+  it the new branch tracks the start branch, and a later push that follows the tracking lands the
+  commits there. Only the owner sets an upstream, when pushing.
 - **A worktree is assigned by the owner.** A session works in the one worktree it was given and never
   creates another.
 
