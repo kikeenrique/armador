@@ -114,5 +114,8 @@ exercised by real runs: a release needs signing credentials, so that path is not
 - For a macOS App Store `.pkg`, a *Mac Installer Distribution* signing identity.
 - The `gh` command, logged in: the tag check and the GitHub Release go through it.
 
-Many comments in the sources still point at documents of the app repository armador was extracted
-from (`specs/…`, `reference/…`, decision ids); those documents are not in this repository yet.
+## Documentation
+
+[`documentation/`](documentation/README.md) holds the specs, the command index, the gotchas and the
+decision records. The comments in the sources cite them by path and section
+(`specs/build-and-commands.md § Tests`).

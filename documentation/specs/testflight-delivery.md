@@ -1,0 +1,294 @@
+# TestFlight delivery — local-first, multi-platform, tag-first
+
+How armador archives, signs, retains and ships an app to App Store Connect and TestFlight for iOS and
+iPadOS, macOS and visionOS. The reasons (local-first ownership, the platform × type matrix, the
+versioning scheme, retain before upload, a Swift command-line tool) are
+[ADR-0020](../decisions/0020-testflight-delivery-architecture.md); armador as the single entry point for
+an app's tooling is [ADR-0022](../decisions/0022-mise-swift-tooling-migration.md). Every command and
+flag is listed in [`../reference/commands.md`](../reference/commands.md) § Release — TestFlight delivery.
+
+## Delivery model
+
+A release is **local-first**: the owner, on an Apple Silicon Mac, runs mise tasks in the app's
+checkout. Each task is a one-line shim over `armador`, the command-line tool of this repository: the
+app pins a prebuilt armador release in its `mise.toml`, `mise install` puts it on PATH, and the app's
+`postinstall` hook runs `armador support-write`, which writes the ten shared tasks into the app's
+`mise/tasks`. Destinations, export options and version stamping live in armador's Swift sources, so
+no task carries an `xcodebuild` line.
+
+A CI release job, if one is added, calls the same tasks, so a local run and a CI run are one
+implementation. Reproducibility comes from the git tag, the tool pins in `mise.toml` (armador's
+included), `Tuist/Package.resolved` and the pinned Xcode: rebuilds are functionally equivalent, not
+byte-identical, because signatures and timestamps differ per run.
+
+Everything that names the app comes from the `[env]` table of its `mise.toml`: `APP_NAME` names the
+workspace, the scheme (overridable with `RELEASE_SCHEME`) and the artifacts; `APP_BUNDLE_ID` is how
+`status` finds the app in App Store Connect.
+
+## Platforms × distribution types
+
+Delivery is a matrix of **platform** (what is built) × **distribution type** (how it is signed and
+exported). A platform is **archived once**, type-agnostic; each type is then an export of that one
+`.xcarchive`, because `-exportArchive` re-signs for the chosen `method`.
+
+| Platform | Archive destination | app-store artifact |
+|---|---|---|
+| iOS and iPadOS | `generic/platform=iOS` | `.ipa` (one universal archive covers both) |
+| macOS | `generic/platform=macOS` | `.pkg` |
+| visionOS | `generic/platform=visionOS` | `.ipa` |
+
+| Type | Xcode `method` | Platforms |
+|---|---|---|
+| `app-store` | `app-store-connect` | all |
+| `ad-hoc` | `release-testing` | iOS, visionOS |
+| `development` | `debugging` | all |
+| `developer-id` | `developer-id` | macOS |
+
+A release exports **`app-store` only**; the other types are single-platform exports run by hand with
+`mise run export <platform> <type>`. Only `app-store` artifacts are validated and uploaded.
+
+## Versioning
+
+App Store Connect shows a build as `marketingVersion (buildNumber)`:
+
+- **`CFBundleShortVersionString`** (marketing): CalVer `YYYY.MM.MICRO`, e.g. `2026.07.100`, with a
+  zero-padded month; `MICRO` is a release counter, default 100, set with `--micro`.
+- **`CFBundleVersion`** (build): one integer `YYMMDDHHMM` in UTC, e.g. `2607190836`. It has no dot
+  (Xcode Cloud accepts it), it only increases (the macOS rule), it needs no shared counter, and with a
+  two-digit year it fits the App Store Connect field. UTC keeps two machines in different time zones
+  from stamping colliding values.
+
+The release tag is `v<marketing>_<build>`, e.g. `v2026.07.100_2607190836`: marketing and build, so
+several builds of one marketing version each get their own tag. `armador version` prints the version a
+tag made now would get; `--build` pins the build number instead of computing it.
+
+The version is set when the tag is made and read back from it: `release-all` parses the tag and passes
+its marketing version and build to every platform's archive, so all platforms share one build.
+
+**The app's wiring (load-bearing).** `archive` passes `MARKETING_VERSION=` and
+`CURRENT_PROJECT_VERSION=` as `xcodebuild` build settings. They reach the bundle only when the app's
+Info.plist reads them: `CFBundleShortVersionString = $(MARKETING_VERSION)` and
+`CFBundleVersion = $(CURRENT_PROJECT_VERSION)`, with defaults for development builds set in the app's
+manifests. Without the `$( )` references the stamping is a silent no-op; altool `--validate-app` does
+not catch it, only a duplicate build number at upload does. The generated `ExportOptions.plist` sets
+`manageAppVersionAndBuildNumber = false`, so the export keeps the version as stamped.
+
+## The pipeline
+
+The tag comes first. Every step after it builds exactly the pushed tag, so no step waits on a push
+halfway through.
+
+1. **`mise run release-tag [--build N] [--micro N]`** (`armador tag`) refuses uncommitted changes to
+   tracked files and an existing tag; tags `HEAD` with an annotated `v<marketing>_<build>`; records the
+   version and `HEAD` in `build/release-version.json`; and stops.
+2. **`git push origin <tag>`**, by the owner. Pushing is never a task.
+3. **`mise run release-all [tag]`** (`armador release-all`) does everything else, below.
+
+`release-all` takes the tag given, or else the one `armador tag` recorded, and then:
+
+1. **The release gate** (`ReleaseGate`) stops it, listing every problem, unless the local tag exists,
+   `HEAD` is the tag's commit, no tracked file has uncommitted changes, and GitHub has the tag with the
+   same tag object as the local one. GitHub is asked through `gh api repos/{owner}/{repo}/git/ref/tags/<tag>`
+   (HTTPS, `gh`'s own login), never over SSH, so no terminal is needed for a key's passphrase.
+2. **Stale artifacts are cleared** (§ Staged artifacts and their builds).
+3. **Per platform**, in the order of `--platforms` (default `ios,macos,visionos`): `archive` with the
+   tag's build and marketing version; the app's archive audit, if it has one (§ App hooks); `export`
+   to `app-store`; `validate`, unless `--skip-validate` (for example before the App Store Connect app
+   record exists).
+4. **The GitHub Release**: `retain <tag>` (§ Permanent storage), before the upload, so the bytes are
+   kept even if the upload fails.
+5. **The upload**: `upload-all --platforms <the same list>`, unless `--no-upload`, which stops after the
+   Release and prints the `mise run upload-all` to run later. `--skip-upload-check` is passed on.
+
+Each step is also a command of its own, run to redo just that step:
+
+- **`mise run archive <platform> [--build N] [--marketing V]`** (`armador archive`) archives one
+  platform into Xcode's Organizer folder with the given (or computed) version, and records the version
+  and `HEAD` in `build/release-version.json`.
+- **`mise run export <platform> <type>`** (`armador export`) runs `xcodebuild -exportArchive` on the
+  recorded version's archive with a generated `ExportOptions.plist`, into a fresh export directory;
+  moves the product to `build/<APP_NAME>-<platform>-<type tag>.{ipa,pkg}` (type tags `appstore`,
+  `adhoc`, `development`, `developerid`) and records its build beside it.
+- **`mise run validate <platform>`** (`armador validate`) runs `altool --validate-app` on the app-store
+  artifact (missing icons, bad entitlements, a duplicate build number) and uploads nothing.
+- **`mise run publish-release [tag]`** (`armador retain`) creates the GitHub Release
+  (§ Permanent storage).
+- **`mise run testflight <platform>`** (`armador upload`) runs the app's upload check, then
+  `altool --upload-package` on the app-store artifact; altool detects the platform.
+- **`mise run upload-all [--platforms …]`** (`armador upload-all`) runs the upload check once, then the
+  upload per platform.
+- **`mise run status [platform] [--build N] [--limit K]`** (`armador status`) shows App Store Connect's
+  processing state per build (`PROCESSING`, `VALID`, `INVALID`).
+
+`archive` reaches xcodebuild through `tuist xcodebuild archive` by default, or `xcodebuild archive`
+with `--xcodebuild direct`, with the same arguments either way
+([ADR-0058](../decisions/0058-xcodebuild-route-direct-or-via-tuist.md)). Those arguments include
+`-allowProvisioningUpdates`, `CODE_SIGN_STYLE=Automatic` and `DEVELOPMENT_TEAM`, so signing is
+automatic and cloud-managed through the App Store Connect key.
+
+Archives land at `~/Library/Developer/Xcode/Archives/<YYYY-MM-DD>/<APP_NAME>-<platform> <build>.xcarchive`,
+the date folder taken from the build number, not the clock. The path follows from the recorded
+version alone, so `export` and `retain` find the archive with no directory search, and every build
+shows in Xcode's Organizer. Archiving the same build again replaces its archive. A build number that
+is not the ten-digit form (a hand-typed `--build`) files under a folder named after the app instead.
+
+**`status` is the one step that calls the App Store Connect HTTP API**, through
+[Bagbutik](https://github.com/MortenGregersen/Bagbutik). It signs its own ES256 JWT from the same
+credentials, so it needs the `.p8` file itself (§ Authentication). It finds the app by
+`APP_BUNDLE_ID`: `GET /v1/apps?filter[bundleId]=…`, taking the one app whose bundle id matches
+exactly; none (the key's team does not own the app) or more than one is an error naming the bundle id.
+`ASC_APP_ID`, when set, names the app directly and skips the lookup; `ASCAppResolution` picks the
+route and `status` logs which one it used.
+
+## Staged artifacts and their builds
+
+Each exported artifact records the build it was exported from in a file beside it,
+`<artifact>.build` (`StagedArtifact`). That record lets the steps tell artifacts of one release from
+leftovers:
+
+- `release-all` clears every artifact of the platforms it builds, and any other platform's artifact
+  staged under a different or unknown build. Another platform's artifact of the same build survives,
+  so one tag can be released one platform per run.
+- `retain` files only artifacts staged under the recorded build and logs each one it skips.
+- `upload-all` with more than one platform refuses artifacts that are missing their record or come
+  from different builds: one release is one build.
+
+`build/` is the app's ephemeral, gitignored working directory: the version record, the export
+options, the export directories, the artifacts and their records, the dSYM zips and the manifest.
+
+## Permanent storage (retain)
+
+TestFlight expires builds after about 90 days, so App Store Connect is not an archive. `retain`
+(`mise run publish-release`) keeps a permanent copy per tag, before the upload:
+
+- **A GitHub Release per tag**, published (a draft only with `--draft`), holding every artifact staged
+  under the build, one `dSYMs-<platform>.zip` per platform from the Organizer archive, and a
+  checksummed `release-manifest.json`.
+- **A git-tracked record** at `documentation/releases/<tag>.json` in the app: marketing version, build,
+  commit, and each artifact's name, size and SHA-256, so what shipped is known even if the binaries
+  are pruned. Retaining the same build again keeps the record's original creation time.
+
+The version comes from `build/release-version.json`; without it `retain` stops and names
+`mise run release-tag`. The tag defaults to that version's tag. The commit recorded for it is the one
+the archive was built from, not wherever `HEAD` is now: the commit in the version record, else the
+existing tag's target, else `HEAD`.
+
+`retain` makes sure the local annotated tag exists at that commit, creating it when it is missing and
+stopping when it points at another commit. It then checks, through `gh` as the gate does, that GitHub
+has the tag with the same tag object, and runs `gh release create <tag> --verify-tag`, so the Release
+attaches to the pushed tag and never creates one. `--skip-git-hub` writes the manifest, the record
+and the local tag and stops before `gh`.
+
+## App hooks
+
+Two release steps exist only in some apps. armador knows when they run, not what they check: the app
+names each as a mise task, with fixed arguments if it needs them, in its `mise.toml` `[env]`, and an
+app without the step leaves the variable unset or blank (`ReleaseHook`).
+
+- **`RELEASE_ARCHIVE_AUDIT_TASK`** runs as `mise run <task…> <platform>` straight after each
+  platform's archive in `release-all`: for example an audit of the archive's intermediates, which the
+  next platform's archive replaces.
+- **`RELEASE_UPLOAD_CHECK_TASK`** runs as `mise run <task…>` once before anything is uploaded, in
+  `upload`, in `upload-all` and so in `release-all`: for example a check that something the build
+  needs on a server is in place.
+
+A failing hook stops the release. The upload check runs on every upload, since it holds no state and
+an upload cannot be taken back; `--skip-upload-check` skips it, with a warning, only when what it
+checks is known to hold. There is no flag to skip the archive audit.
+
+## macOS App Store specifics
+
+macOS App Store distribution needs more than iOS and visionOS; altool validation rejects the `.pkg`
+otherwise:
+
+- **The installer identity.** The app-store `.pkg` export sets
+  `installerSigningCertificate = "Mac Installer Distribution"`, an automatic selector that resolves to
+  the *3rd Party Mac Developer Installer* identity in the keychain. That identity must be installed.
+- **App Sandbox** (`com.apple.security.app-sandbox`) in the app's macOS entitlements (validation error
+  90296), with only the grants the app uses.
+- **`LSApplicationCategoryType`** in the app's Info.plist (validation error 90242); iOS and visionOS
+  ignore it.
+
+The embedded frameworks are signed on copy with the app's distribution identity during the archive,
+so they need no team of their own. To check an artifact: unpack it and run `codesign -dvv` on each
+`Frameworks/*.framework` (macOS: `Contents/Frameworks/`), then `codesign --verify --deep --strict` on
+the app.
+
+## Authentication
+
+JWT through an App Store Connect API key (`.p8`), used for cloud signing (`-allowProvisioningUpdates`),
+validation, upload and `status` (`ASCCredentials`). Resolution order; the environment wins, so CI can
+inject credentials without a file:
+
+1. `ASC_KEY_ID` and `ASC_ISSUER_ID`, with an optional `ASC_P8_PATH`. Without `ASC_P8_PATH`, altool
+   searches its default folders for `AuthKey_<key_id>.p8`, and `status` cannot sign: it needs
+   `ASC_P8_PATH` or the file route below.
+2. A Fastlane-shaped JSON (`key_id`, `issuer_id`, optional `key_filepath`) at `ASC_API_KEY_PATH`, else
+   the first `*.json` in `~/.appstoreconnect/private_keys/`. The key is the JSON's same-name `.p8`
+   sibling unless `key_filepath` names it. The JSON holds ids only; the key material stays in the
+   `.p8`, outside every repository.
+
+armador passes the key to altool with `--api-key`, `--api-issuer` and `--p8-file-path`; `status` reads
+the `.p8` to sign its own token. A missing or blank value stops the command with a message naming
+what to set. A dry check of the credentials:
+`xcrun altool --generate-jwt --apiKey <key_id> --apiIssuer <issuer_id> --p8-file-path <path>`.
+
+The app's App Store Connect id, `ASC_APP_ID`, is optional and only `status` reads it: unset, `status`
+finds the app through the key by `APP_BUNDLE_ID` (§ The pipeline), so the key alone is enough. It is
+account-specific, so when set it lives in the untracked `.env.local` or the CI service's variables.
+With neither `ASC_APP_ID` nor `APP_BUNDLE_ID` set, `status` stops before any request.
+
+### Signing team
+
+`DEVELOPMENT_TEAM` is account-specific, so it is never a literal in a tracked file. It lives in the
+app's untracked `.env.local`, written by hand, beside the `DEVELOPER_DIR` that `armador xcode-pin`
+writes at `mise install`; the app's `mise.toml` loads that file in its `[env]`. armador reads the plain
+name and passes it to every archive and into the generated `ExportOptions.plist`; it has no default,
+so an archive without it fails rather than signing as somebody else.
+
+Tuist manifests run in their own process and see only `TUIST_`-prefixed variables, so an app whose
+manifests set the team derives `TUIST_DEVELOPMENT_TEAM` from it in `mise.toml`. Such an app writes the
+team only on the targets that sign at build time (the app, example and host apps, test bundles and
+UI-test runners), never on the project or a framework target, so it cannot enter a module's
+binary-cache hash; leaving the build setting out when the variable is unset is not the same as writing
+it empty, which would pin every target to no team and break automatic signing.
+
+Building and testing need no team: only an archive for distribution signs with it. A future CI
+release lane would take it by name from the CI service's variables.
+
+## Tooling
+
+The release logic is part of armador, built from this repository and installed in an app as a pinned
+prebuilt release. Its subcommands mirror the steps (`version`, `tag`, `archive`, `export`, `validate`,
+`retain`, `upload`, `status`) and the orchestrators `release-all` and `upload-all` chain them, so
+there is one implementation of each step.
+
+The pure, testable logic lives in the `ReleaseCore` library: version computation and parsing
+(`ReleaseVersion`), the version record (`VersionState`) and the build-commit resolution, the release
+gate (`ReleaseGate`), staged-artifact records (`StagedArtifact`), app hooks (`ReleaseHook`),
+`ExportOptions` templating, the manifest and checksums, credential resolution (`ASCCredentials`), the
+app-id route (`ASCAppResolution`), platform parsing, the `status` table and the on-disk layout
+(`ReleaseLayout`). It is covered by Swift Testing. The executable holds the argument-parsing commands
+and the orchestration that launches `git`, `gh`, `tuist`, `xcodebuild`, `altool` and `ditto`; those
+need signing credentials and a pushed tag, so they are exercised by real release runs, not mocked.
+
+## Re-building a shipped tag
+
+`git checkout <tag>` restores the exact `mise.toml` (armador's pin included) and
+`Tuist/Package.resolved`; then `mise install`, `tuist install`, `tuist generate --no-open`, and the
+single steps from `mise run archive <platform> --build <build> --marketing <marketing>` to
+`mise run testflight <platform>`. Rebuilt artifacts are functionally equivalent, not byte-identical:
+check them by version and behaviour, not by checksum. `release-all` needs `HEAD` at the tag, which a
+checkout of the tag gives.
+
+## Not yet decided
+
+- Releases run locally only; there is no CI release lane.
+- Xcode Cloud's role, if any.
+- The `developer-id` and notarization flow for macOS distribution outside the App Store: the export
+  type exists, nothing more.
+- Whether a release generates the workspace from source (`--cache-profile none`), as Tuist's
+  module-cache guide advises for archives, instead of the plain `tuist generate --no-open` the tasks
+  assume today.
+- The tag-first flow has not yet shipped a release from an app that installs armador as a pinned
+  release.

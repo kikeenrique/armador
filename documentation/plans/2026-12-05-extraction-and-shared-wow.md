@@ -233,10 +233,25 @@ Read from the app's configuration every value that names one app.
     run in the app's lanes by themselves; they should become an armador command an app runs.
   - The third-party targets exempt from strict DocC (`DocsCheckInvocation.lenientTargets`) are one
     app's dependencies and should be configuration.
-  - Many comments still point at documents of the app repository armador came from (`specs/…`,
-    `reference/…`, decision ids), about 160 files. `README.md` was rewritten for a standalone
-    repository on 2026-12-06. The pointers become valid if the documents that describe armador are
-    brought here, washed like the history; the other choice is to strip them.
+    `TestPlanMembershipTests` among them expects the container `ExampleApp.xcodeproj` literally
+    instead of deriving it from the app's `APP_NAME`.
+  - The third-party targets exempt from strict DocC (`DocsCheckInvocation.lenientTargets`) are one
+    app's dependencies and should be configuration.
+  - `armador commands-graph` defaults `--sources` to the path armador had inside the app repository.
+    An app that installs the prebuilt armador has no armador sources, so the command needs another
+    way to learn which tools each subcommand runs. Unverified by a run; read from the code.
+  - `documentation/ways-of-working.md` keeps the per-feature `<feature>.log.md` changelog that
+    `armador roadmap-rotate` archives, while `Support/wow.md` § Docs says history lives in `git log`.
+    One of the two has to give.
+- Resolved on 2026-12-06: the documents the source comments cite are in `documentation/`
+  (`specs/build-and-commands.md`, `specs/testing-strategy.md`, `specs/testflight-delivery.md`,
+  `specs/docc-documentation.md`, `reference/commands.md`, `reference/gotchas.md`,
+  `ways-of-working.md` and decision records 0019, 0020, 0022, 0028, 0058 to 0061 and 0072). They
+  carry the current text only, washed with the history's rules, reduced to what concerns armador and
+  brought in line with the standalone tool: the tag-first release, the support files, the prebuilt
+  install. Every section a source comment cites exists. Option names, defaults, exit
+  codes and the release flow were checked against the code; other behavioural detail (banner texts,
+  the macOS App Store requirements, the simulator traps) is carried over from the originals unchecked.
 
 ### 7. Merge the diverged copy
 

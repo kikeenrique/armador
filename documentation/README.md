@@ -1,0 +1,11 @@
+# Documentation
+
+armador's own documents, organized **by lifecycle**, not by date.
+
+| Folder / file | Holds |
+|---|---|
+| [`specs/`](specs/) | How armador works today: [build and commands](specs/build-and-commands.md), the [testing strategy](specs/testing-strategy.md), [TestFlight delivery](specs/testflight-delivery.md) and [DocC documentation](specs/docc-documentation.md). |
+| [`reference/`](reference/) | Stable facts: [`commands.md`](reference/commands.md) (the command index) and [`gotchas.md`](reference/gotchas.md) (traps in the tooling armador drives). |
+| [`decisions/`](decisions/) | Decision records imported from the app repository armador was extracted from — immutable; superseded, never edited. |
+| [`plans/`](plans/) | Forward-looking plans for work in flight: [the extraction and the shared way of working](plans/2026-12-05-extraction-and-shared-wow.md). |
+| [`ways-of-working.md`](ways-of-working.md) | The documentation convention armador's commands expect in an app, which this repository follows too: layout, where a document goes, roadmap item states, branch names and task ids, decision records. |

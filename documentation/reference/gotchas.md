@@ -1,0 +1,1133 @@
+# Gotchas — hard-won, non-obvious facts about the tooling armador drives
+
+This file collects traps in Xcode, `xcodebuild`, `simctl`, Tuist, SwiftPM, xcsift, mise, result bundles,
+simulators and CI runners that the code alone does not show, gathered while armador was built inside an app
+repository. Each entry names the trap (the symptom to search for) and the rule; armador's sources cite
+entries by their heading, so a heading is renamed only together with every citation of it.
+
+Names such as `ExampleApp`, `<App>` and `<Module>` stand for the app armador runs in and its modules.
+
+---
+
+## Tuist and Xcode project mechanics
+
+### A brand-new file isn't compiled until `tuist generate` re-runs
+Source globs resolve at *generate* time, and neither `armador build` nor `armador test` regenerates. A new
+file (a new `*Tests.swift`, say) is not in its target until `tuist generate --no-open` runs: the lane stays
+green, `passed_tests` does not grow, and the new test is absent from `build/TestResults-<suite>.xcresult`.
+**Rule:** after adding or removing a file, `tuist generate --no-open` before the build or lane, and check
+that the passed count went up. Editing an existing file needs no regenerate.
+
+### `tuist xcodebuild build` can build against a STALE generated project after a manifest / new-file change
+`tuist xcodebuild build` builds whatever project `tuist generate` last wrote. After a `Tuist/**` manifest
+edit — a build setting, an `[sdk=…]` override, a `destinations` change — the change is not in the project
+yet, and the build passes without exercising it (both arms of an `#if` compile).
+**Rule:** `tuist generate --no-open` first, then build.
+
+### A config-level `SWIFT_ACTIVE_COMPILATION_CONDITIONS` OVERRIDES the base-level one (doesn't merge)
+A configuration-level setting replaces the same key in `baseSettings`; the two never concatenate. When
+Debug already sets `SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) MOCKING"`, a new `#if` flag added to
+`baseSettings` is shadowed: it appears 0 times in the generated `project.pbxproj`, every `#if FLAG` arm
+compiles as off, and the build stays green. **Rule:** add the flag to the configuration dictionaries,
+regenerate, and confirm it with `grep -c FLAG <App>.xcodeproj/project.pbxproj`.
+
+### Version stamping is a SILENT no-op unless the app Info.plist references the build settings
+armador's `archive` passes `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION` as build settings; they reach the
+app only because its Info.plist references them (`CFBundleShortVersionString = $(MARKETING_VERSION)`,
+`CFBundleVersion = $(CURRENT_PROJECT_VERSION)`). Without the references Tuist's
+`InfoPlist.extendingDefault` writes literal `1.0` / `1`, the archive ships mis-versioned, and
+`altool --validate-app` does not notice. **Verify** a version change in the archive's Info.plist
+(`PlistBuddy -c 'Print :CFBundleVersion'`), not by a green archive
+([ADR-0020](../decisions/0020-testflight-delivery-architecture.md)).
+
+### An UNKNOWN build-setting name is a SILENT no-op — confirm the spelling against the xcspec, not the sheet
+`xcodebuild` writes any `KEY = value` into the project and `-showBuildSettings` echoes it back, so a
+misspelled setting does nothing, with no diagnostic and a green build. Xcode's recommended-settings sheet
+invites the mistake: its row titles are display strings, not keys
+(`ENABLE_MODULE_VERIFIER_SUPPORTED_LANGUAGES` does not exist; the key is
+`MODULE_VERIFIER_SUPPORTED_LANGUAGES`), and the sheet keeps listing the item.
+**Rule:** confirm a name in the build-system specs — grep the `.xcspec` files under Xcode's
+`XCBSpecifications.ideplugin/Contents/Resources/` (the module-verifier keys are in `ClangVerifier.xcspec`;
+the display strings beside it are binary plists, read with `plutil -p`). No hit means no such setting;
+`-showBuildSettings` only proves a value landed.
+
+**Same family: `modules-verifier` swallows an unknown flag and exits 0.** `OTHER_MODULE_VERIFIER_FLAGS` is
+appended to `modules-verifier <framework> [options] -- [<clang args>]`; a `-F<path>` before the `--` prints
+usage, exits 0, and the `VerifyModule` step passes having verified nothing. Clang arguments go after `--`.
+Evidence of a real run is the variant's `VerifyModule/…/termination.log` reading `status=0`, not a green
+build.
+
+### An emptied user cache leaves `Tuist/.build/checkouts` pointing at nothing
+Each entry in `Tuist/.build/checkouts/` is a symbolic link into the machine-wide package cache
+(`~/.cache/swifterpm/sources/<package>/<version>-<sha>`), and the binary cache lives in
+`~/.cache/tuist/Binaries`. When something empties those folders, every worktree on the machine breaks at
+once: `tuist generate` fails with "Package.swift not found at path …/Tuist/.build/checkouts/<package>", a
+test run against the old workspace with "There is no XCFramework found at …/Binaries/<hash>/…", and
+`tuist install` fails on the same dangling links, so it cannot repair them. **Fix, per worktree:** remove
+`Tuist/.build` (a human decision), then `tuist install`, `tuist cache --cache-profile only-external` and
+`tuist generate --no-open`; with the Tuist server configured the cache comes back as remote hits.
+
+### `tuist xcodebuild test --help` runs a test
+`tuist xcodebuild test` passes unrecognised arguments through to xcodebuild, `--help` included: it starts a
+test run, which a logged-in Tuist uploads as a failed run. Ask `tuist xcodebuild --help` instead. The
+pass-through is what `armador test --xcodebuild via-tuist` is built on
+([ADR-0058](../decisions/0058-xcodebuild-route-direct-or-via-tuist.md)).
+
+### A failed build can poison incremental state → later "successful" builds run STALE code
+A build that fails mid-phase — typically a lint script phase aborting the target around the Swift
+compile — can leave the incremental record inconsistent. After the error is fixed, later builds report
+success but do not recompile the changed file: a dependency framework keeps a binary with an old mtime,
+and every edit "does nothing" in the simulator. **Confirm:** `stat -f '%Sm'` on
+`<DerivedData>/…/<Module>.framework/<Module>` predates the edit, or a changed string literal is missing
+from `strings <binary>`, or no `Compiling <File>.swift` line appears. **Recover:** `touch` the edited
+files and rebuild with `--xcodebuild direct`, or build clean — a recovery step, not a per-edit ritual.
+Before concluding a change had no effect, check that it reached the running app.
+
+### `tuist xcodebuild` builds the **project** when given no `-workspace` — a DIFFERENT DerivedData from a `-workspace` build
+`tuist generate` writes both `<App>.xcodeproj` and `<App>.xcworkspace`, and Xcode keys DerivedData off the
+container's path. A bare `tuist xcodebuild build`/`test` builds the `.xcodeproj` into one folder; a lookup
+with `-showBuildSettings -workspace …` reads the other, and installs a stale `.app` that survives `touch`,
+rebuilds and simulator reboots. **Rule:** locate products from the same container that was built — never
+paper over it with a custom `-derivedDataPath`. armador does this structurally: every command that builds
+passes `-workspace`, and one `BuildInvocation` feeds both the build and
+`AppLocator.showBuildSettingsArguments(for:)`, so both `--xcodebuild` routes share one folder. Only a
+hand-typed bare `tuist xcodebuild` still hits this. **Which container owns a folder:**
+`/usr/libexec/PlistBuddy -c 'Print :WorkspacePath' ~/Library/Developer/Xcode/DerivedData/<App>-*/info.plist`.
+
+### A test target that imports a dependency it doesn't declare compiles from source by ACCIDENT — and breaks under the binary cache
+Built from source, every framework lands in one shared `Build/Products/<config>` folder, so a test bundle
+can `import` anything a sibling happened to build there. Under the binary cache
+(`--cache-profile all-possible`) nothing puts the module there, and the lane fails with `Unable to resolve
+module dependency: '<Module>' (in target '<Target>Tests' …)`.
+
+**Detector:** `tuist inspect dependencies --only implicit` — Tuist's module-cache guide recommends exactly
+this, and it belongs in CI. Its sibling `--only redundant` can report many edges by construction (for
+instance when several test bundles share one dependency list): read it, don't gate on it. **Fix:** declare
+every import in the manifest.
+
+**A STATIC external that two targets import must become `.framework`** in `Tuist/Package.swift`'s
+`productTypes`: declared from a framework and its test bundle, a static one makes every `tuist generate`
+warn *"… it is a static product so may introduce unwanted side effects"* and the runtime print *"Class … is
+implemented in both …"*. A product-type change re-keys the binary, so run
+`tuist cache --cache-profile only-external` before the next build.
+
+### A default scheme can be a leaf — pass the scheme actually changed
+A leaf scheme with no edits relinks instantly, so a task run against one "passes" without compiling app or
+feature changes. `armador build` and `armador test` each have a default scheme
+(`TestInvocation.defaultScheme(for:)`), and the two need not be the same. **Rule:** always pass the scheme
+that was changed.
+
+### A main-actor warning on an Objective-C SDK declaration survives `SWIFT_TREAT_WARNINGS_AS_ERRORS`
+A nonisolated function that reads `UIDevice.current`, `XCUIElement.identifier` or `NSApplication.shared`
+compiles with a yellow `main actor-isolated property '…' can not be referenced from a nonisolated context`
+— no "error in the Swift 6 language mode" suffix — although the target's `swiftc` line carries both
+`-warnings-as-errors` and `-swift-version 6`. Swift imports every Objective-C declaration as though it were
+`@preconcurrency` (SE-0337), which downgrades the Swift 6 error to a warning, and `-warnings-as-errors`
+does not promote a downgraded diagnostic; it has no diagnostic group, so `-Werror <group>` cannot either.
+The same read of a Swift `@MainActor` type is an error. Shown with a one-file control: `xcrun swiftc
+-typecheck -swift-version 6 -warnings-as-errors` against the iOS simulator SDK. **Rule:** a log reader is
+the net — `armador build`'s `-W`, `armador test --build-for-testing`'s `-W -E` (every test target), and
+the SwiftPM tasks' build steps. A test run that builds as it tests lets it through, so on CI every job
+that runs tests builds first. Fix it by isolating the function to the main actor.
+
+### An incremental build prints no warning for a file it did not recompile
+xcodebuild and SwiftPM print a file's diagnostics only when they compile it. Once the file is built, a
+second `--build-for-testing` (or `armador build`, or a SwiftPM build) over unchanged sources is green
+whatever the first run said: 0 `SwiftCompile` lines, 0 warnings, exit 0. **Rule:** a warning gate is only
+as good as the run that compiled the file; locally, a re-run without a source change proves nothing —
+change the file or pass `--clean` (`armador build`, `armador test`), which cleans the scheme first. Every
+CI build step passes it, so a re-run of a red CI build step fails again on the same warning.
+
+### SwiftPM colours its diagnostics even into a pipe — xcsift then reads no warning
+`swift build … 2>&1 | xcsift -W -E` stays green over a real warning: SwiftPM prints
+`<file>:<line>:<col>: \e[1;33mwarning: …` with no TTY attached, and xcsift does not read a `warning:`
+behind an escape code. Its diagnostics also go to **stderr**, which a bare `| xcsift` never sees.
+**Rule:** `--no-color-diagnostics` and `2>&1` on every SwiftPM step whose output xcsift reads.
+
+### `tuist generate` compiles the manifests with every warning suppressed — and xcsift refuses empty input
+Tuist builds `Tuist/ProjectDescriptionHelpers` and compiles `Project.swift` printing no warning (the
+`tuist` binary carries a `suppress-warnings` flag string; the behaviour is what was observed), so an
+unused `let` in a helper passes `tuist generate`, `tuist dump` and every lane, exit 0; only `tuist edit`
+shows it, in Xcode. **Rule:** `armador manifest-check` type-checks the manifests itself. Running it by
+hand: a clean `swiftc -typecheck` prints nothing, and `xcsift` on empty stdin exits 64 ("No input
+provided"), so the check reads output through xcsift only when the compiler printed some.
+
+### An asset-catalog (actool) warning does not fail a build whose output is xcbeautify-formatted — the formatter drops its line before xcsift's `-W`
+Non-compiler warnings are enforced only by xcsift's `-W` over the build log. `tuist xcodebuild` without
+`--verbose` pipes xcodebuild through its formatter, which has no pattern for actool's
+`…/Assets.xcassets:./<Name>.imageset/[universal]…: warning: The file "<Name>.png" … does not exist.` — the
+line never reaches xcsift and the build stays green. armador's `via-tuist` route therefore passes
+`--verbose` (`BuildInvocation.tuistOptions`) and both routes read raw output, so `armador build` fails on
+it. **Rule:** any `tuist xcodebuild` whose warnings must gate runs with `--verbose`; never feed xcsift
+formatted output ([ADR-0058](../decisions/0058-xcodebuild-route-direct-or-via-tuist.md)).
+
+### External-SPM-dep modules need a cache rebuild before they build macOS/visionOS
+A module depending on an external package that the local binary cache holds only iOS slices of fails its
+first macOS or visionOS build with *"unable to resolve module dependency"*. **Recipe:** `tuist generate` →
+`tuist cache --cache-profile only-external` (rebuilds the externals as multi-platform XCFrameworks) →
+`tuist generate` → build for macOS or visionOS. The remote cache serves those binaries only to a `tuist`
+that sees the handle (§ *A running shell keeps the `.env.local` values mise's hook last exported*).
+
+**The cache step only helps if the package declares the platform.** Tuist builds one slice per platform in
+the dependency's `Package.swift` `platforms:`; an omitted platform gets none, and no warm can conjure it.
+Upstream `swift-snapshot-testing` omits `.visionOS`, for example, so a visionOS build of it needs a fork.
+Check `platforms:` first when an external will not resolve for one platform.
+
+### Tuist ≤ 4.207 mapped a package's PER-TARGET Swift language mode twice; 4.212 maps it once
+A package that sets its language mode per target (`.swiftLanguageMode(.v6)`) came out of Tuist ≤ 4.207
+with both `SWIFT_VERSION = 6` and `OTHER_SWIFT_FLAGS = -swift-version 6`; Xcode 27 reports *"language mode
+was overridden by extra Swift flags"*, which fails a warnings-as-errors build of the package from source.
+Tuist 4.212 maps it once (tuist/tuist#13755). If the message comes back, check the Tuist pin in
+`mise.toml` first.
+
+### A package that imports Testing warns at link time when it is built from source
+Tuist raises a package's `platforms:` minimum only to its own floor (iOS 15, macOS 12), while Xcode's
+`Testing.framework` is built for iOS 17 / macOS 14. Built from source on a cache miss, `SnapshotTesting`
+(which imports `Testing`) links with `ld: warning: building for iOS-simulator-15.0 … but linking with dylib
+'@rpath/Testing.framework…' which was built for newer version 17.0` — a zero-warnings break a cache hit
+hides. **Fix:** `PackageSettings(targetSettings:)` in `Tuist/Package.swift` raises it to the project's
+baseline — and a package that imports the raised one must follow it (or it fails *"module
+'SnapshotTesting' has a minimum deployment target of iOS 26.0"*). Only a build from source shows it; run
+one after raising a package.
+
+### A STATIC cached external makes `dsymutil` warn about missing `.pcm` files in a build-for-testing run
+`tuist cache` builds each external in a temporary `CacheWarm-<uuid>/derived-data` and deletes it, so a
+static framework from a warm carries `-gmodules` debug info pointing at `.pcm` files that no longer exist.
+A build-for-testing run (`dwarf-with-dsym`) then makes `dsymutil` warn for a bundle that pulled the static
+objects in: *"…/CacheWarm-…/SDKExplicitPrecompiledModules/Foundation-<hash>.pcm: No such file or
+directory"* and *"Linking a static library that was built with -gmodules, but the module cache was not
+found"* — a zero-warnings break. **Rule:** a test-only external a bundle imports is `.framework` in
+`Tuist/Package.swift`: linked rather than copied, its objects never reach the bundle's dSYM.
+
+### A `tuist cache` warm leaves the workspace WITHOUT the test scheme — `tuist generate --no-open` before any lane
+`tuist cache` rewrites the workspace for its own build (Tuist's module-cache guide: *"any CI steps that
+need the workspace should run `tuist generate` first"*), and the rewritten one has no test scheme. Right
+after a warm a lane fails in a second with *"The workspace named "<App>" does not contain a scheme named
+"<App>-Tests"."* — nothing in the manifest is wrong. **Rule:** `tuist generate --no-open` after every warm,
+before any lane.
+
+### Under `--cache-profile all-possible` a module's own scheme has no module in it — DocC fails with "Supported platforms … is empty"
+`tuist generate --cache-profile all-possible` swaps every framework of the project for its cached
+XCFramework, and a module's scheme keeps only its source targets (the tests, not the module — the
+`.xcscheme` is still written, so listing scheme files proves nothing). Anything that builds a module
+through its own scheme, such as a DocC check of that module, fails before compiling with
+*"IDERunDestination: Supported platforms for the buildables in the current scheme is empty."* **Fix:** a
+from-source generate before the step (`--no-open`, or `--cache-profile only-external`). The app scheme
+and the test scheme are unaffected.
+
+### A module binary uploaded from a developer Mac is a miss on the CI runner — a machine-specific setting in the hash
+Tuist hashes build settings as written (it filters warning and compilation-cache keys, never signing) and
+folds the project's settings into every target's hash. A machine- or account-specific value on a cacheable
+target or at project level — the signing team, for one — gives the developer Mac and the team-less runner
+different hashes for every module, so a binary one uploads never serves the other. **Rule:** the team goes
+only on products that sign at build time, none of them cacheable; never put a machine-specific setting on
+a framework or in the project settings. **Diagnose** a cross-machine miss by comparing
+`tuist hash cache --configuration Debug --verbose` for one module on both machines.
+
+### Tuist's selective testing is platform-blind — a pass on iOS marks macOS and visionOS covered
+`tuist test`'s selective testing skips a test target whose `{name, hash}` a previous green run stored. For
+a unit-test target the hash holds the manifest's **declared** destinations (the same set on every
+platform) and, since Tuist 4.211.0, the toolchain — never the platform the run targets: the simulator
+device and runtime enter the hash only for `.uiTests` (`TargetContentHasher`, since 4.48.0), and
+`--platform` never reaches the hasher. Test runs do record their destinations on the server, but the skip
+lookup ignores them. So a green iOS run would make the same unchanged target skip on macOS and visionOS.
+Read from the Tuist 4.212.0 source, not run. The maintainers say the same: asked whether the test
+destination is hashed, "No, it is not – but I'd say it should", and the model assumes "you are always
+using the same destination", which "falls apart in a multi-platform testing scenario" (community.tuist.dev,
+topic 136, *Stop using focus when testing*). It does not bite armador: it tests through
+`tuist xcodebuild test` (the via-tuist route) or plain `xcodebuild`, and `tuist xcodebuild` has had no
+selective testing since 4.126.0. Recheck if upstream adds the run platform to unit-test hashes. The
+binary cache skips compiling, never testing, so it is safe to use meanwhile.
+
+### `tuist generate <Target> …` prunes the rest — a lane run in that workspace runs only the focused tests
+Tuist's focus mode keeps the named targets as source, their dependencies as binaries, and prunes
+everything else — test-plan entries included — so a lane there stays green over a fraction of the plan,
+and a bare `tuist generate <Module>` has no app or test scheme at all. Focus mode is for editing; **a lane
+runs in a normally generated workspace** (`tuist generate --no-open`).
+
+### A lint rule that only Xcode reports means the build phase ran a SwiftLint other than the mise pin
+A bare `swiftlint` in a build phase resolves against Xcode's PATH (typically Homebrew's), while every other
+gate runs the `mise.toml` pin; a newer binary's default-on rules then fire only in Xcode — a rule id absent
+from `.swiftlint.yml`, from `swiftlint rules` on the pinned binary and from the repository. **Rule:** script
+phases call `mise exec -- swiftlint`. After a version bump, check the number of enabled rules the pinned
+binary reports.
+
+### A missing test scheme after a generate means its plans resolved to nothing, not that the scheme needs a build action
+A test scheme with a `TestAction.testPlans([...])` test action and no build action is kept by Tuist as
+long as one plan survives (`TreeShakePrunedTargetsGraphMapper`: `hasBuildTargets || hasTestTargets ||
+hasTestPlans || …`). It vanishes — silently, with `tuist generate` green — when every plan resolves to
+nothing, which a wrong `containerPath` does (next entry). **Rule:** run
+`xcodebuild -showTestPlans -scheme <App>-Tests` and check the plans resolve before suspecting the scheme.
+Never add a build action to anchor it: the scheme would survive with every plan inside it gone.
+
+### A test plan's `containerPath` is resolved from TWO different directories — which is why the plans sit at the repo root
+Every entry in an `.xctestplan` carries `"containerPath": "container:<App>.xcodeproj"`, read two ways:
+- **Tuist resolves it against the manifest directory** (the repository root), drops every plan entry whose
+  container misses, drops a plan with no entry left, and then writes no `<TestPlans>` at all — so
+  `-testPlan <Name>` fails "unknown test plan" for a plan on disk and in the manifest, with no warning.
+- **Xcode's test-plan editor resolves it against the plan file's own folder**, and lists every target as
+  "(missing)" in red when no `<App>.xcodeproj` sits beside the plan, while `xcodebuild` runs it fine.
+
+The two agree only where the manifest and the plan share a folder, so **the plans live at the repository
+root**, beside `Project.swift` — Tuist's own examples do the same. A unit test that asserts the spelling
+and that every entry names an existing target catches a rename.
+
+### `xcodebuild` has NO tag flag — a Swift Testing tag filter is reachable only through a test plan
+`xcodebuild` selects tests only with `-testPlan`, `-only-testing`, `-skip-testing` and
+`-only-test-configuration`; `-only-testing:` matches identifiers, never tags. A tag filter is reachable
+only through a plan whose entries carry `selectedTags` / `skippedTags`, the symbol spelled with its
+leading dot (`".integrationContract"`). A target with no matching test in such a plan costs only its
+build. Tuist cannot generate a tagged plan (no tag field in `ProjectDescription`), so tagged plans are
+checked-in files ([ADR-0059](../decisions/0059-test-tuning-in-options-and-plans.md)).
+
+### A SANDBOXED host app can't RECORD snapshots — its hosted test bundle can't write into the repo
+**The trap:** recording a hosted macOS snapshot suite (one that runs inside the app) fails with *"You
+don't have permission to save the file"*, the failure image lands in `~/Library/Containers/<id>/Data/tmp/`,
+and verify runs keep passing — so it surfaces only at the next re-record, looking like nondeterminism. A
+sandboxed host (the Mac App Store requires the sandbox) cannot write into the repository.
+
+**The rule:** set `CODE_SIGN_ENTITLEMENTS[sdk=macosx*]` for the **Release** configuration only: archives
+build Release, test runs build Debug unsandboxed. If a hosted macOS suite fails with only glyph-edge diffs
+after a re-record, check that its references actually rewrote.
+
+### Overriding `PRODUCT_NAME` on a host app breaks its *implicitly-hosted* test bundles (`TEST_HOST` + `@testable import`)
+**The trap:** when the app target ships under another name (`PRODUCT_NAME` set to the commercial name),
+`PRODUCT_NAME` also renames the executable and, by default, the Swift module. The bundles Tuist implicitly
+hosts in the app then fail with "Could not find test host" (Tuist's inferred `TEST_HOST` uses the target
+name for the executable: `ExampleApp.app/…/<Target>`) and *"Unable to resolve module dependency:
+'<Target>'"*. Building and launching the app catches neither — only running the hosted suites does.
+
+**The fix lives in the manifest:** pin `PRODUCT_MODULE_NAME` to the target name and set the hosted
+bundles' `TEST_HOST` explicitly, so they resolve `ExampleApp.app/…/ExampleApp`. Do not also add the host
+app as a dependency — Tuist warns of a duplicate target dependency.
+
+### A `.when([.ios])` host-app dependency does NOT scope the `TEST_HOST` Tuist infers — blank it per non-iOS SDK
+**The trap:** a multiplatform test bundle hosted on iOS only (host edge
+`.target(name:condition: .when([.ios]))`) fails to link on macOS and visionOS:
+`ld: library '…/<Host>.app/Contents/MacOS/…' not found` plus *"Unable to find a target which creates the
+host product for value of $(TEST_HOST)"*. The condition scopes only the build dependency; Tuist still
+writes an unconditional `TEST_HOST` / `BUNDLE_LOADER` into every configuration. `tuist generate` and the
+iOS lane do not see it.
+
+**The fix is subtraction:** write the base `TEST_HOST`/`BUNDLE_LOADER` explicitly and blank them per
+non-iOS SDK — `macosx*`, `xros*` **and** `xrsimulator*` (an empty `TEST_HOST` is *Host Application:
+None*). Verify in the generated pbxproj, not the manifest. `TEST_TARGET_NAME` may stay unconditional.
+
+### Native macOS builds need a REAL signing identity under `automatic` — simulator SDKs ad-hoc sign on their own
+Automatic signing with a team costs nothing on the simulator SDKs, which Xcode signs ad hoc, but a native
+macOS build looks for a "Mac Development" certificate — which only a developer Mac holds. A CI macOS leg
+then fails *"No signing certificate 'Mac Development' found"*, and no local run can catch it, because
+local runs see the host's keychain. **Fix:** Debug signs macOS ad hoc (`CODE_SIGN_STYLE[sdk=macosx*] =
+Manual`, `CODE_SIGN_IDENTITY[sdk=macosx*] = "-"`; a Debug app without entitlements); Release keeps
+automatic signing for archiving. Frameworks and libraries are not signed at build time at all (empty
+identity, `CODE_SIGNING_ALLOWED = NO`, `CODE_SIGNING_REQUIRED = NO`); the embedding app signs them.
+
+### A DocC symbol link resolves ONLY against the module's own PUBLIC symbol graph
+**The trap:** a \`\`Foo\`\` link fails a warnings-as-errors DocC check when `Foo` is `internal`, belongs to
+another module (\`\`OtherKit/Repository\`\` too), is another module's catalog (`<doc:OtherKit>` resolves
+only in a merged archive), or is compiled out on the platform the check builds (anything behind
+`#if os(visionOS)` is absent from the iOS-Simulator symbol graph). A Topics group entry for an internal
+symbol fails as "Only links are allowed in task group list items".
+
+**The rule:** write a plain code literal in all of those cases
+([DocC documentation](../specs/docc-documentation.md)).
+
+### `TestResults-*.xcresult` can be STALE — a failed run may not overwrite it
+`armador test` deletes `build/TestResults-<suite>.xcresult` just before its test line, so a run that fails
+**earlier** — resolving the toolchain or the simulator, booting the device — leaves the previous run's
+bundle in place, and it reports that run's result, `"result": "Passed"` included. Symptom: the bundle's
+test names do not match the suite just run.
+
+**Rule:** take pass/fail from the run summary; open the bundle only to get the `failureText` / snapshot
+diff for a failure the summary already reported. `xcrun xcresulttool get test-results tests` also lists
+the test names, which is the cheapest way to confirm the bundle belongs to the run.
+
+---
+
+## mise, SwiftPM and armador itself
+
+### A running shell keeps the `.env.local` values mise's hook last exported — edit the file or move the Xcode pin mid-session and a bare `tuist` there runs stale (no handle; or the old Xcode's binaries)
+`.env.local` (`TUIST_FULL_HANDLE`, `DEVELOPMENT_TEAM`, `DEVELOPER_DIR`) is loaded by `mise.toml`'s
+`[env] _.file`. `mise run` and `mise exec` read it on every call; a running shell — an agent tool's session
+shell included — holds what mise's hook last exported. After an edit, a bare `tuist` there runs with the
+old values, and a missing handle fails silently: the Tuist manifest receives `nil`, and the remote cache
+is never consulted. **The tell:** `0 remote hits` on a machine that should have the handle — check
+`printenv TUIST_FULL_HANDLE` in that shell before suspecting the server. **Rule:** after editing
+`.env.local`, call `tuist` through `mise exec -- tuist …` or a `mise run` task, or re-run the hook
+(`eval "$(mise hook-env -s zsh)"`). The same staleness hits a tool bump: a long-lived `PATH` can still find
+the old binary, so verify a bump with `mise which tuist` / `mise exec -- tuist version`, never a bare name.
+
+**A pin move is the same trap with a louder symptom.** `mise install` rewrites `DEVELOPER_DIR` in
+`.env.local` for the new `XCODE_VERSION`, but a shell — or an agent session — started before the move
+still exports the old one. A bare `tuist generate` there hashes and links the binary cache for the OLD
+Xcode, and the next build, which reads the new pin, fails with *"Unable to resolve Swift module dependency
+to a compatible module: '<Package>'"* … *"SDK does not match"*. It is not a cache-key collision, and a
+`tuist cache` reporting local hits does not mean the two Xcodes share a key: the hash does carry the
+toolchain (§ *Tuist's binary-cache hash includes the Xcode/Swift version*), and `tuist hash cache` gives
+the same package different hashes under the two pins. `armador` called bare, outside `mise run` /
+`mise exec`, reads the same stale environment and reports the old pin. **Rule:** after a pin move,
+generate with `mise exec -- tuist generate --no-open` (or from a fresh shell), and run `armador` only
+through mise.
+
+### A Tuist handle with no login makes `tuist generate` FAIL — it does not fall back to a local-only generate
+With `TUIST_FULL_HANDLE` set and the server login lapsed, `tuist generate` stops with *"Token for Tuist was
+not found. Run 'tuist auth login' to authenticate yourself."* and generates nothing. **Fix:** the developer
+runs `tuist auth login` (interactive — not an agent), or removes the handle line from `.env.local`. CI
+authenticates with `TUIST_TOKEN` instead.
+
+### A mise `github:` binary that dies silently with exit 137 is unsigned — macOS SIGKILLs an unsigned arm64 executable
+**The trap:** `mise install` reports the tool installed, `mise which` finds it, and running it prints
+nothing and exits 137. No "killed" line, no Gatekeeper dialog: the kernel refuses to start an arm64 Mach-O
+with no code signature at all (`codesign -dv` says "code object is not signed at all"). A release asset
+built without signing hits this; a Homebrew formula for the same tool can hide the problem by ad-hoc
+signing in its install step. **The fix** is the same signature, as a `postinstall` on the pin:
+`codesign --force --sign - --timestamp=none "$MISE_TOOL_INSTALL_PATH/<binary>"`. Observed with a
+pre-release build of AXe.
+
+### A fail-at-end zsh task needs a renamed loop variable and a trailing `exit 0` — `status` is read-only
+**The trap:** a zsh task that collects per-step exit codes exits 1 although every step passed — and
+`zsh -n` accepts both causes:
+- **`status` is a read-only alias for `$?` in zsh.** `for status in …` fails with
+  `read-only variable: status`, which under `set -e` aborts after the summary has printed. Use another
+  name.
+- **A false `if` test is the script's last status.** A tail of
+  `if [[ "$STATUS" -ne 0 ]]; then exit "$STATUS"; fi` exits 1 when all passed. End with `exit 0`.
+
+Capture each step as `( … ) || STATUS_x=$?` so `set -e` does not abort on a red step.
+
+### armador must compile on Linux — and a Mac cannot tell you it doesn't
+armador's package compiles and its tests pass on Linux as well as macOS, so every file must compile on
+Linux, macOS-only commands included. `mise run linux` cross-compiles the whole package from a Mac with the
+Static Linux SDK and encodes the traps:
+- **A Darwin-only API needs no Darwin import** — `sysctlbyname` arrives through `import Foundation`, so
+  only a compile finds it. Guard with a positive `#if canImport(Darwin)` and give the other arm an honest
+  fallback (`SystemInfo`).
+- **`URLSession` lives in `FoundationNetworking` on Linux** — guard the import with
+  `#if canImport(FoundationNetworking)`.
+- **A manifest's `#if os(Linux)` tests the host evaluating it**, so it drops a dependency in a
+  cross-compile ("no such module 'Crypto'"). Declare the package unconditionally and restrict the product
+  with `.when(platforms: [.linux])` in `Package.swift`.
+- **The cross-compile needs the swift.org toolchain matching the installed Xcode** — Xcode's own cannot
+  use the Static Linux SDK, and a mismatched one can crash compiling manifests
+  (`unknown argument: '-target-arch-variant'`). Move the task's toolchain version with every Xcode bump.
+- **Bagbutik's zlib module map names `/usr/include/zlib.h`**, absent in a cross-compile sysroot; the task
+  maps it onto the SDK's header with a clang VFS overlay. A native Linux build needs nothing.
+
+### A debug `swift test` in armador's shared `.build` invalidates the release binary
+**The trap:** a release build of armador after a debug `swift test` in the same package pays a full
+rebuild with no source change — it looks like a flaky build. SwiftPM shares one scratch tree between the
+configurations, and the debug re-plan invalidates the release binary.
+
+**The rule:** a build that must keep its products apart from the debug ones gets its own
+`--scratch-path` inside `.build/` (so `.gitignore` covers it), as `mise run linux` does with
+`.build/linux-static`. Apps are unaffected: they install armador as a pinned prebuilt release through
+mise and build nothing of it.
+
+---
+
+## CI runners and services
+
+### `[skip ci]` is read from the push's HEAD commit only — it skips every commit under it, code included
+GitHub Actions decides the skip from the head commit's message alone: a push of code commits with a
+`docs — … [skip ci]` commit on top builds nothing, and the code commits show no run at all — not a red
+one, none. Only a manual `workflow_dispatch` (which ignores the marker and `paths-ignore`) builds them. The
+token is a substring match over the whole message — body, backticks and a sentence saying it is *not*
+being used all count, on GitHub and Codemagic alike. **Rules:** use the marker only when every commit
+pushed with it is non-code; never write the literal bracketed token anywhere else in a message — say "the
+skip-ci marker". The same holds for `[ci skip]`, `[no ci]`, `[skip actions]` and `[actions skip]`.
+
+### A step killed by a limit or a cancel leaves its test session running
+**Symptom:** the step is red (GitHub shows it timed out or cancelled), but xcodebuild runs the rest of the
+plan, the macOS app and the UI-test runner keep driving the runner's desktop, and the next job on a
+self-hosted runner starts underneath them and collides — a fresh simulator booted under those leftovers
+can time out XCTest's first launch. **Cause:** on a timeout or cancel the runner (actions/runner
+`ProcessInvoker`) signals only the step's top shell — SIGINT, then SIGTERM, then a kill of that one
+process — never its process group, so `mise` → task script → `armador test` → `tuist xcodebuild` →
+`xcodebuild` receive nothing; the app and the runner are launched by the system's test service, not as
+xcodebuild's children, so they would outlive it anyway. Teaching armador to forward signals cannot help:
+none reaches it. **Rule:** CI kills nothing — no `timeout-minutes`, `cancel-in-progress: false`, no
+cleanup step. After cancelling a run by hand, run `armador test-cleanup` on the runner (`--dry-run` first
+lists what it would end); it touches only that checkout.
+
+### Two branches pinned to different Xcodes on one runner break each other's next build — "SDK does not match"
+**Symptom:** a PR lane that passed before fails within two minutes, at compile time, on every module:
+*"Unable to resolve Swift module dependency to a compatible module: '<Module>'"* with the note *"Found
+incompatible module '…/DerivedData/<App>-…/Build/Products/Debug/<Module>.framework/…': SDK does not
+match"*. The lane's own `mise run machine` reports the right pin. **Cause:** a self-hosted runner keeps
+one DerivedData folder per checkout path, and every branch builds in the same `_work` checkout. A branch
+pinned to another Xcode ran in between and rebuilt that folder's frameworks against its SDK; the next
+build on the older pin finds modules it refuses to load. **Rule:** while one branch moves the pin, the
+others are red on the runner until they take that pin. Merge the pin bump into a branch once it lands,
+rather than re-running its lanes. The same error on a developer Mac after a pin move is a stale shell
+instead: § *A running shell keeps the `.env.local` values mise's hook last exported*.
+
+### A GitHub job that "fails" in seconds with ZERO steps is the account's Actions quota, not the lane
+Signature: `failure` in about 5 s, no steps, an empty runner name, and one annotation: *"The job was not
+started because recent account payments have failed or your spending limit needs to be increased."*
+Nothing ran, so there is nothing to triage. It clears at the monthly reset or with a spending-limit change.
+Read a job's annotations with `gh api`.
+
+### `cmagic build logs` can SILENTLY TRUNCATE a failing step — triage from the artefact's own raw log
+The served step log can stop mid-step with no truncation marker — no `Test case '` lines, no
+`** TEST FAILED **` — and read as a complete log of a step that never reached the tests; it is not a
+fixed size cap. **Rule:** classify a red Codemagic step from the artefact's own
+`build/xcodebuild-<suite>.log`, never from `cmagic build logs` alone. On a step killed mid-test the
+`.xcresult` is unreadable too, so the raw log and the `.ips` files are the only evidence.
+
+### Hundreds of `error:` strings in a GREEN macOS test log are an absent Shortcuts daemon — don't chase them
+A passing macOS test run logs hundreds of `Unable to get synchronousRemoteObjectProxy … "connection to
+service named com.apple.linkd.autoShortcut"` and `Unable to re-register with Process Instance Registry`
+lines, and every build warns `appintentsmetadataprocessor: Metadata extraction skipped. No
+AppIntents.framework dependency found`. Inferred harmless: a headless session has no Shortcuts daemon,
+and an app without App Intents has nothing to extract. Read the verdict from `failed_tests` and
+`** TEST SUCCEEDED **`, never from an `error:` count.
+
+### Codemagic's dependency cache is WRITE-ONCE per 14-day life — it is NEVER updated mid-life
+Codemagic seeds a workflow's cache from its first successful build and then never updates it (*"Skip
+caching dependencies as cache already exists"*) until the 14-day expiry or a manual clear
+(`cmagic caches delete`). It has no key, so once anything rolls Tuist's binary hashes (next entry) the
+warm rebuilds every external, every build, silently — the warm logs `Using cache binaries for the
+following targets:` followed by nothing. Caches are per workflow, so a "warm" workflow cannot feed the
+others; the cross-machine answer is the Tuist remote cache.
+
+### Tuist's binary-cache hash includes the Xcode/Swift version — so the GitHub `actions/cache` key must too
+An external's hash covers its sources, its settings and the toolchain, and is otherwise reproducible
+across machines, so an Xcode bump alone rolls every external without touching `Package.swift`. **Rule:** a
+cache that may hold Tuist output is keyed on `mise.toml` (the Xcode and Tuist pins) and
+`Package.resolved` as well as `Package.swift`. Codemagic has no key to rotate (previous entry).
+
+### `actions/cache` silently DROPS a `~/`-relative path — the Tuist Binaries half never round-tripped
+The symptom is a healthy exact-key hit followed by `0 remote hits, 0 local hits, N misses`. The action
+stores an out-of-workspace path relative to the workspace (`gtar -P -C <workspace>`), so a `~/…` entry
+does not come back, and `${{ env.HOME }}` is empty (the `env` context holds only workflow-set variables).
+Cache only workspace paths (`Tuist/.build`): a self-hosted runner keeps its own `~/.cache/tuist`, and a
+fresh VM gets binaries from the Tuist remote cache. Codemagic's `$HOME/…` in `cache_paths` is a real shell
+expansion and works. An empty store logs `0 local hits`; a stale-hash store logs misses with a populated
+`Binaries/` — read the warm's summary line.
+
+**`actions/cache` traps:** keys are write-once (*"Cache hit occurred on the primary key …, not saving"*),
+so a poisoned entry needs a new salt in the key or `gh cache delete`; jobs sharing a key race, so one job
+owns the save; the combined action skips its post-save when the job fails, so use
+`actions/cache/restore` + `actions/cache/save` with `if: always()`.
+
+### Codemagic's `mise install` needs an authenticated `GITHUB_TOKEN` or it intermittently 403s on GitHub's anonymous rate limit
+`mise install` resolves its tools through the GitHub API, and unauthenticated calls are capped per IP. On
+Codemagic's shared VM pool that budget is often spent, so the tool-install step intermittently fails with
+HTTP 403 — the same commit passes on another VM. **Fix:** every workflow references a secure environment
+group holding a no-scope `GITHUB_TOKEN` (`environment.groups` in `codemagic.yaml`), which mise reads
+automatically. An **invalid** token fails differently: a deterministic 401 Bad credentials, typically in
+the window of a token rotation. A warm mise cache hides token problems (`mise install` becomes a no-op),
+so a 401 on a lane's first, cold run is the stored credential, not the lane.
+
+### GitHub Actions ARTIFACT storage bills GB-HOURS — deleting frees space but not the month's accrual
+Artifact storage is billed as GB-months accrued hourly: deleting artifacts stops future accrual, but what
+the cycle has accrued stays until the monthly reset — and with no payment method, uploads are blocked
+while over quota (hence `continue-on-error: true` on an upload step). `actions/cache` is a separate pool
+and never counts. Download an artifact before deleting it; a 410 means no copy exists. Levers:
+`failure()`-only `.xcresult` uploads and a short `retention-days`.
+
+### Codemagic `pull_request` triggers are dead until the WEBHOOK delivers pull_request events
+`triggering.events: [pull_request]` only routes events that arrive, and a webhook set up push-only never
+sends them: PR workflows silently never fire. **Fix** (UI-side): enable pull-request events on the
+repository's codemagic.io webhook and check its Recent Deliveries. Editing `codemagic.yaml` never fixes
+it — PR builds read the yaml from the source branch.
+
+---
+
+## Simulators and devices
+
+### Xcode 27 has no Simulator.app — the simulator GUI is Device Hub, and armador opens NEITHER
+With only Xcode 27 installed, `open -a Simulator` fails *"Unable to find application named 'Simulator'"*.
+No test needs a GUI — every `xcodebuild` / `simctl` command boots its device itself — and armador opens
+none: `sim-prep`, `run` and `shot` are `simctl` only and print `✓ sim booted (headless): <device> —
+<runtime> (<udid>)`. **Rules:** no step opens the simulator GUI; never resolve it by name (`open -a`
+searches every installed Xcode and can open the one not in charge — the pin decides). For a person who
+wants to watch, the app moved:
+
+| Xcode | Path | Bundle id | Process |
+|---|---|---|---|
+| ≤ 26 | `<Xcode>.app/Contents/Developer/Applications/Simulator.app` | `com.apple.iphonesimulator` | `Simulator` |
+| 27 | `<Xcode>.app/Contents/Applications/DeviceHub.app` | `com.apple.dt.Devices` | `DeviceHub` |
+
+Device Hub also opens from *Xcode ▸ Open Developer Tool ▸ Device Hub* or `devices://`. Its bundle
+executable is `DevicesTrampoline`, but the process that stays up is `DeviceHub`, and `killall DeviceHub`
+does not quit it. A hand-run `ps` diagnosis covers both process names, since a branch may still pin an
+older Xcode.
+
+### Every sim task pins the runtime via `SIM_OS_VERSION` — never `OS=latest`
+**The trap:** installing a newer simulator runtime makes snapshots fail deterministically locally while
+CI stays green — `OS=latest` resolves to the newest installed runtime, and references are bound to one.
+
+**The rule:** the runtime is one pin, `SIM_OS_VERSION` in `mise.toml` `[env]`, beside `XCODE_VERSION`.
+armador resolves the device on that runtime (`SimulatorList` reads only its `-- <platform> <version> --`
+section) and composes a UDID destination (`platform=iOS Simulator,id=<udid>`, no `name=`/`OS=`). Bump the
+pin, and re-record, only when the canonical runtime moves; a one-off elsewhere is
+`SIM_OS_VERSION=<version> mise run …` ([testing strategy](../specs/testing-strategy.md)).
+
+### Every checkout gets its OWN simulator, named `<model> (<worktree dir>)` — and the `simctl` mechanics behind it
+**The trap:** parallel sessions sharing one simulator per model break each other with no code cause — an
+erase mid-suite, crossed installs, clones inheriting another session's state. So
+`SIM_DEVICE_IOS`/`SIM_DEVICE_VISIONOS` default to `<model> (<checkout dir>)` (`WORKTREE_TAG` in
+`mise.toml` `[env]`), and armador creates the device when missing (`SimulatorEnsure`, inside
+`build`/`test`/`sim-erase`/boot). References are bound to the device **type** + runtime, not the name.
+
+**The `simctl` and mise mechanics that are easy to get wrong:**
+- **A device-type display name is not its identifier** — read it off `simctl list devicetypes`, from the
+  **last** parenthesised group (names contain parentheses too).
+- **`Apple Vision Pro` is two models** (`…Apple-Vision-Pro-4K` vs `Apple Vision Pro (at 2732x2048)` →
+  `…Apple-Vision-Pro`), so the lookup is exact — a `contains` match changes every visionOS render.
+- **visionOS runtime identifiers are `xrOS-*`** — read them off `simctl list runtimes available`, never
+  compose them.
+- **mise's Tera cannot parenthesise a filter inside a filter argument** — hence a separate
+  `WORKTREE_DIR = "{{ config_root | basename }}"` line (`[env]` entries resolve in order).
+- **`X = "{{ env.X | default(…) }}"` is a one-off override** (`SIM_OS_VERSION=<v> mise run …`); the
+  exception is `WORKTREE_TAG`, whose template reads `SIM_WORKTREE_TAG`.
+
+### `simctl create` allows DUPLICATE device names; a name-based `-destination` then fails with *multiple devices matched*
+**The trap:** `xcrun simctl create` accepts an existing name and adds a second device, and a name-based
+`-destination` then fails *"multiple devices matched the request"* with `totalTestCount: 0` — reads like a
+filter bug. A device name derived from a generic CI checkout path (`…/clone` → `iPhone 18 Pro (clone)`)
+also collides with CoreSimulator's own clone naming.
+
+**The rules:** address simulators by UDID (`platform=iOS Simulator,id=<udid>`, `BuildDestination`); pin
+the device tag on CI (`SIM_WORKTREE_TAG`). `SimulatorEnsure` matches names exactly (a `Clone N of <name>`
+or `<name> (clone)` is another device), re-checks a miss without the `available` filter before creating,
+and stops on an unavailable or duplicated name with each device's UDID, state, runtime and the
+`xcrun simctl delete <udid>` step (`SimulatorEnsurePlan`).
+
+### `simctl boot` failing with EINVAL, then silence: armador waited on a device that was never going to boot
+**The trap:** `simctl boot` fails with `NSPOSIXErrorDomain, code=22 … Invalid argument` (CoreSimulator's
+unified log: `SimRenderingServices rejected boot … Invalid connectionUUID specified.`, typically after a
+previous session's XPC interruptions), and boot code built the obvious way then waits forever:
+- `try? simctl boot` swallows **every** failure, not only the already-booted refusal (`SimError` 405,
+  exit 149, `Unable to boot device in current state: Booted`).
+- `simctl bootstatus <udid>` without `-b` waits for someone else to boot the device — forever.
+- `print`ed status lines are block-buffered off a terminal, so a killed run loses them.
+
+Read CoreSimulator's side with
+`/usr/bin/log show --predicate 'process BEGINSWITH "com.apple.CoreSimulator"'` (`log` is a zsh builtin).
+`Unable to discover any Simulator runtimes` on every `simctl` call is noise.
+
+**armador fails fast** (`SimulatorBoot`, the one boot path behind `sim-prep`, `run` and `shot`): a failed
+boot is fatal unless the device then lists `Booted`; boot + `bootstatus` share one deadline
+(`SimulatorBootPlan.bootWaitLimit`); each failure names the UDID, simctl's status and text and the
+device's state; stdout is line-buffered with UTC timestamps. It does not retry a refused boot — a retry
+would hide a CoreSimulator fault.
+
+### `simctl list devices booted` with no `--set` cannot see a test lane's clones
+**The trap:** `xcrun simctl list devices booted` shows no devices while a lane's clones are booted —
+xcodebuild keeps them (`Clone N of <device>`) in its private set `~/Library/Developer/XCTestDevices`.
+List both sets (`--set ~/Library/Developer/XCTestDevices`), resolving the path from the home directory.
+
+**And a clone's `system.log` is empty:** `~/Library/Logs/CoreSimulator/<udid>/system.log` is the legacy
+ASL file, and simulator processes log through `os_log`. Read a clone live with
+`xcrun simctl spawn <udid> log show --last <N>m` while it is booted; after the fact, the launch-refusal
+reason is in xcodebuild's `simctl diagnose` output in the `.xcresult` staging directory.
+
+### Simulator daemon crash reports (SIGTERM_TIMEOUT) pile up when xcodebuild shuts down a device it booted
+**The trap:** `~/Library/Logs/DiagnosticReports` fills with `SIGTERM_TIMEOUT` reports from simulator
+daemons, and simulator-service crash dialogs pop up. Every simulator *shutdown* kills daemons past their
+SIGTERM deadline — xcodebuild shutting down a device it had to boot itself, a parallel run tearing down
+its `Clone N of <device>` clones, a hand `simctl shutdown`, `sim-restart-core`, `sim-erase`.
+
+**The rule: a direct run must find its device booted, and nothing shuts it down.** `armador test` boots
+the destination before any direct run (`--no-parallel` or a worker cap of one) and leaves it booted; its
+header says `▶ device: booted before the run (…)` or `▶ device: was already booted (…)`
+(`TestDeviceBootPolicy`). Clone runs still produce the reports by design; a run that must avoid them is
+`armador test <platform> <App>-Tests -testPlan <Plan> --no-parallel`.
+
+### The CoreSimulator SERVICE log is the instrument for timing the build→test handoff — and it rotates
+`~/Library/Logs/CoreSimulator/CoreSimulator.log` records xcodebuild's requests of `CoreSimulatorService`
+**with timestamps** — the only place the build→test window shows as events. Grep, in order:
+`Clone device request`, `Boot requested`, `Requesting install of`, `Requesting launch of`,
+`Requesting spawn of …/xctest`.
+
+**The traps:** it rotates to `CoreSimulator.prev.log` on every service restart, so copy both aside before
+anything that may bounce the service (`sim-restart-core`, a reboot, an erase). And an **empty** per-clone
+`MobileInstallation/mobile_installation.log.0` means the clone never reached install, not that install
+failed; find the clone's UDID with `xcrun simctl --set ~/Library/Developer/XCTestDevices list devices`
+(§ *`simctl list devices booted` with no `--set`*).
+
+### A "dirty" local sim degrades RealityKit orbit input to near-dead — erase before trusting a red 3D UI test
+**The trap:** after several back-to-back suites on one device, 3D UI tests degrade — the RealityView stops
+presenting while the orbit camera moves, or a test that passed in isolation goes red — while the same
+build passes on a fresh device. It is accumulated simulator state, not a regression.
+
+**The rule:** rerun after `armador sim-erase <platform>` (the source device clones inherit from) and
+`armador sim-prep`, which an app's UI-test task runs before every run. A session never erases or resets a
+simulator by hand outside that task; when the host graphics stack itself has stalled, erasing is not
+enough, and a person decides on `sim-restart-core`.
+
+### `UIPasteboard.general` blocks indefinitely on a freshly cloned headless simulator
+**The trap:** a test that touches `UIPasteboard.general` (read or write) passes locally and hangs on CI —
+on a freshly cloned headless simulator the pasteboard daemon is not running, the XPC call never returns,
+and the unfinished bundle wedges the whole `xcodebuild test` action.
+
+**The rule:** never unit-test against the system pasteboard — inject a pasteboard abstraction and assert
+on the fake. `armador test` enables per-test timeouts (`-test-timeouts-enabled YES` + an allowance) so a
+hung test fails fast, and tees the raw stream so the hanging test is visible live. In an incomplete
+bundle, the target whose `Staging/1_Test/Diagnostics/<Target>*/StandardOutputAndStandardError.txt` lacks
+a "Test run with N tests … passed" line is the one that hung.
+
+### A `simctl privacy grant location` made before the app is installed does not stick
+On the iOS and visionOS 27.0 simulators, a `simctl privacy grant location` made while the app is **not
+installed** (after an erase, before `armador test` installs it) is not applied: the app's first
+authorization callback reports `notDetermined` and it prompts. The same grant on an installed app works.
+**Rule:** the lane grants nothing (`armador sim-prep` has no grant flag); a UI test that needs location
+resets with `resetAuthorizationStatus(for: .location)` and answers the prompt after its own tap. A denial
+persists across launches. Where the prompt lives:
+
+- **iOS:** an `alert` in `com.apple.springboard`.
+- **visionOS:** SpringBoard is not running; the prompt is in `com.apple.RealityNotifications` (container
+  `com.apple.RealityNotifications.SystemAlert`), not an `alert`, but
+  `host.buttons["Allow While Using App"]` finds its buttons.
+- **macOS:** no reset exists (`XCUIProtectedResource.location` is iOS-family only).
+
+### After an erase and boot, the iPhone Duo can refuse to switch displays
+**The trap:** right after a UI-test lane's `sim-erase` + `sim-prep`, `axe hinge` can set the angle and
+still never switch the active display, so AXe gives up after its 8 s wait ("Send the angle again after a
+moment; if the display still does not switch, shut down and boot the simulator again") and the lane stops
+before any test. Four lanes on the iOS 27.2 Duo simulator showed it:
+- **Two inner-display lanes** sent `open` 2 s and seconds after the boot. Both failed, leaving the cover
+  active and unlit with the inner display lit. Six re-sends over five minutes failed, and an
+  `axe button home` press did not light the cover. One `close`, then `open`, took.
+- **A third inner-display lane** started from a lit cover at 0° and took a plain `open`; its tests passed.
+- **A cover lane** sent `close` 13 s after the boot, from a posture that read healthy (0°, cover active and
+  lit). It failed, with the inner display lit as well. Re-sent `close`s kept failing for minutes, before
+  and after an `open` that took.
+
+So neither waiting, nor re-sending the angle, nor going through the other pose reliably brings the
+display over. The lane's erase already shuts the device down and boots it, which is AXe's own remedy.
+
+**What the state is:** after the erase and boot, `axe posture --json` lists the inactive display lit as
+well (`"active": false, "backlight": "activeOn"`), which the one-line summary of the active display never
+showed. A cover lane failed its `close` 15 s after the boot from exactly that posture (cover active at 0°,
+the inner display lit). By hand, on the same device, a second `close` failed the same way; then `open`
+took, `close` took and left the inner display `off`, and a further `close` on that settled device took at
+once. In a later inner-display lane `open` took and settled the device, and a `close` one second later
+failed again — yet `axe posture` then read the cover active at 0° with the inner display still lit. So
+what fails is AXe's own wait: with both displays lit it calls the active display "unknown" and gives up,
+while the posture already shows the fold taken.
+
+**The rule:** armador reads the posture before the fold. A device already in the asked-for pose with
+every other display `off` is sent no `axe hinge` at all — a fold not needed can only fail. When a display
+other than the active one is lit, armador moves the hinge away from its current pose and back, then to
+the asked-for pose when that is the other one (`SimulatorFold.hingeSequence`, logged as
+`▶ posture before the fold: …, inner display lit too; axe hinge open, then axe hinge close`); otherwise
+it sends the pose once. When `axe hinge` gives up, armador reads the posture: the asked-for display
+active is the fold taken, logged `⚠︎ axe hinge close gave up waiting for the display, but the posture
+reads …; going on`; any other display active stops the lane, the device is left as it is, and armador
+names the posture before it and leaves the reset to a person.
+
+### `devicectl` photographs the primary display, which on the Duo is the cover, even when it is dark
+**The trap:** `xcrun devicectl device capture screenshot` without `--display-unique-id` returns the cover
+display's 1398×2034 pixels; with the device unfolded that picture is black and nothing says why.
+`info displays` lists both displays with their `uniqueId`, `active` and `backlightState`; capture the one
+whose backlight is on. The inner display returns 2853×2007 (951×669 at @3x).
+
+---
+
+## visionOS simulator
+
+### UI-automate the visionOS sim with XCUITest, not AXe
+AXe is coordinate-based and fails on the visionOS simulator (`describe-ui`: "No translation object
+returned for simulator"; `tap`: "Unable to determine rotated simulator orientation") — the window floats
+in a simulated room, so screen coordinates map to nothing; `simctl openurl` stops at an unconfirmable
+"Open in app?" prompt. **Rule:** drive it with XCUITest, which queries the accessibility tree and maps
+`tap()` to a pinch on the element — the same UI-test plan as the other platforms, through `armador test`.
+Three conditions:
+
+- **Native `.appleVision` UI-test destinations need a recent Tuist**; generation fails on an older one
+  (tuist/tuist#11512) — never downgrade past the pin. The first `tuist generate` after editing the UI-test
+  destinations can show a stale error; re-run it.
+- **Always serial:** parallel testing runs on a CLONE of the device, where the runner dies "never
+  finished bootstrapping"; the plan's `parallelizable: false` runs on the device itself, headless
+  (`armador sim-erase` + `sim-prep` are `simctl` only, and `xcodebuild` itself passes
+  `param_testing_suppressSimulatorApp = 1`). No GUI step comes back without evidence
+  (§ *Xcode 27 has no Simulator.app*).
+- **The lane grants no location permission:** a test that needs it answers the prompt itself — a prompt
+  left floating in the room flakes the audit. Why: § *A `simctl privacy grant location` made before the
+  app is installed does not stick*.
+
+Flows that depend on app state deep-link with a DEBUG launch argument, since spatial content is not
+accessibility-drivable everywhere.
+
+### Picture the visionOS sim with `simctl` (XCUITest returns a 1×1 pixel or an app-layer render, never the composite); audit a11y with `performAccessibilityAudit()`
+On visionOS, no XCUITest screenshot shows what the person sees:
+
+- **`XCUIScreen.main.screenshot()` and `XCUIScreen.screens[0].screenshot()` return a 1×1 px image**
+  (about 4 KB on disk). The simulator has one `XCUIScreen` and it has no framebuffer behind it.
+- **`XCUIApplication().screenshot()`, `app.windows.firstMatch.screenshot()`**
+  **and `element.screenshot()` return real pixels, but an app-layer render without the compositor** — an
+  opaque dark fill where the glass should be, no passthrough room, and the SwiftUI chrome and the
+  RealityKit layer at inconsistent scale and offset (the element crop also treats points as pixels).
+- **`xcrun simctl io <udid> screenshot` returns the spatial composite** — the room, the glass window and
+  the RealityKit content placed correctly. It is the capture path Apple documents for the simulator
+  ("Capturing screenshots and videos from Simulator"; "Interacting with your app in the visionOS
+  simulator"). Apple documents nothing about `XCUIScreen` on visionOS (`XCUIScreen.main` lists macOS,
+  iOS and tvOS only), and no Xcode release note mentions it.
+
+So window placement and size are checked with `armador shot` (`simctl`), not with a UI test. `simctl`
+cannot navigate, so a state below the fold can be asserted by XCUITest but not pictured. Observed on
+Xcode 27.2 / visionOS 27.2.
+
+- **An all-black capture means a stuck simulator, not a failed app** — a person reboots it; Device Hub is
+  opened by hand, never by a command (§ *Xcode 27 has no Simulator.app*).
+- **A window at the frame's edge is the capture's single fixed pose,** not necessarily the app's
+  placement; allow settle time for network-backed content.
+- **`performAccessibilityAudit(for:_:)` works on the visionOS simulator** and can gate visionOS UI tests.
+
+### The visionOS simulator's backboardd aborts in a loop until the Mac's microphone prompt for SimulatorTrampoline is answered
+**The trap:** a visionOS lane fails to launch its test host ("The system shell (SurfBoard) probably
+crashed … XPC error", then a spiral of per-test timeouts and a wall of backboardd `EXC_CRASH / SIGABRT`
+`.ips` reports, none from the app). On a Mac whose microphone permission for the simulator's
+`SimulatorTrampoline` is undecided, booting a visionOS simulator raises a macOS prompt (**"Allow
+"SimulatorTrampoline.xpc" to access your microphone?"**); until it is answered, backboardd aborts in a
+loop (`[com.apple.coreaudio:default] Initialize: RPC timeout. Apparently deadlocked. Aborting now.`, or
+"Start:") and SurfBoard cannot launch apps. Answering Allow stops it. A red visionOS run with these
+signatures is an environment verdict, not a code regression.
+
+**Variant at host-app launch:** *"Failed to install or launch the test runner … The system shell
+(SurfBoard:<pid>) probably crashed"* (or *"Early unexpected exit … never finished bootstrapping"*), with
+every red test collateral of that one launch crash; `failed_tests: 0` **with exit 65** is this signature
+too. A healthy leg boots `- xctest` and `- <App>` clones; a failing one never creates `- <App>`.
+
+**Where it applies:** a self-hosted Mac or a developer Mac needs the prompt answered once by a person;
+GitHub's hosted macOS 27 image pre-approves it in provisioning. Codemagic's VMs do not, so a build step
+there runs `armador sim-grant-microphone --apply` through password-free sudo, writing the grant into the
+per-user `TCC.db` and restarting `tccd`
+([ADR-0061](../decisions/0061-sim-grant-microphone-writes-protected-tcc-database.md)).
+
+**macOS 27 moved the per-user `TCC.db`** into a `tccd`-owned container
+(`/private/var/containers/Data/ProtectedSystem/<UUID>/Data/Library/Application Support/com.apple.TCC/TCC.db`);
+`~/Library/Application Support/com.apple.TCC/` does not exist, so `sqlite3`'s "unable to open database
+file" there means missing, not SIP. Apple treats TCC's on-disk settings as undocumented; MDM profiles can
+only deny microphone access. When counting aborts, scope `log show` to backboardd — a predicate quoting
+"Apparently deadlocked" matches its own invocation.
+
+### visionOS sim backboardd crash-looping on AudioToolbox = HOST coreaudiod wedge — erase/recreate won't fix it
+Symptom: a visionOS run dies "never finished bootstrapping" / "Test crashed with signal kill" — in any
+lane; in a unit lane as exactly the app-hosted bundles failing, while the host-less bundles pass. Check
+for `backboardd-*.ips` reports: a SIGABRT loop under `launchd_sim` in the shell's spatial-audio start
+(`re::AudioManager_PHASE_Async::configureAndStartEngine` → `AURemoteIO::Start` → `_ReportRPCTimeout`).
+The visionOS shell starts spatial audio at boot and aborts when the **host's** `coreaudiod` does not
+answer, so every app launch fails while the device stays booted; iOS simulators are unaffected.
+
+- **No simulator-side remedy works** — erase, recreate, `sim-restart-core` (which cannot reach a host
+  daemon); a green reset is never evidence the wedge cleared. The fix is host-side and needs root:
+  `sudo killall coreaudiod` (or `launchctl stop`/`start` of `com.apple.audio.coreaudiod`), then boot the
+  device again — a person's step, never an agent's.
+- **Confirm without root:**
+  `xcrun simctl spawn <udid> log show --last 30m --predicate 'process == "backboardd"'` prints
+  `Start: RPC timeout. Apparently deadlocked. Aborting now.`; stranded
+  `com.apple.audio.SandboxHelper` processes accumulate meanwhile.
+- **Count reports by `captureTime`** — filenames lag it by up to ~90 s.
+- **On a Codemagic VM** the same stack is the microphone-prompt state (previous entry).
+
+### The visionOS UI lane degrades with REPETITION — instant (~0.1 s) failures reading fixtures from a `Dead/temp…` path mean erase the device, not debug the code
+**The trap:** after repeated visionOS UI runs, one dies mid-suite (*"Restarting after unexpected exit,
+crash, or test timeout"*) and every later test fails in about 0.1 s reading the test bundle's resources at
+a path under `…/com.apple.containermanagerd/Dead/temp.…/<Target>-Runner.app/…`. It names the resources,
+but the runner bundle is being torn down while its tests read them (`Bundle(for:)`). `sim-restart-core`
+does not clear it; an erase does.
+
+**The rules:** instant, uniform failures across unrelated tests are an environment signal — rerun on an
+erased device before reading anything into them. Judge a suspicious visionOS failure against a freshly
+erased device before recording it as a defect: a real one reproduces there, a flake does not.
+
+### RealityKit UI tests must run SERIAL on CI — parallel sim clones exhaust the runner's shared GPU
+**The trap:** 3D UI tests pass in isolation and fail under parallel clones — a different 3D test red each
+run: hangs past the execution allowance, flaky audits, `RequestDenied` runner launches. Each clone mounts
+a live `RealityView` with its own drawable pool on the runner's one shared GPU, and the pools exhaust it.
+It is contention, not machine size; retries and a worker cap of 2 do not fix it.
+
+**The rule:** the UI-test plan runs its targets `"parallelizable" : false`. Never parallelize it to save
+time.
+
+### visionOS sim CoreLocation works ONLY via the Simulator GUI, not `simctl`
+`simctl location … set` / `start` exit 0 on the visionOS simulator but deliver nothing — the app gets only
+`kCLErrorLocationUnknown`. A location set by hand in the simulator GUI's Features ▸ Location does deliver
+fixes, so locate is checkable there, just not scriptable.
+
+---
+
+## macOS UI tests
+
+### macOS UI tests on an UNATTENDED runner die "enabling automation mode" — the retracted grant is real overnight
+**The trap:** the UI-test runner fails with `XCTFuture Code=1000 "Timed out while enabling automation
+mode"` 60 s after "Running tests…" — zero tests, exit 65 — or an overnight run fails with *"Failed to
+activate application"*. An unattended self-hosted Mac has nobody to approve the automation consent, and a
+locked screen blocks UI automation even after consent. Hosted and Codemagic VMs come provisioned and do
+not hit it.
+
+**The fix on such a runner:** `sudo automationmodetool enable-automationmode-without-authentication`, and
+keep the console session unlocked during CI windows; a red on a locked machine is the lock, not a code
+regression. **Interactively** the grant lasts the login session: the first macOS UI run times out unless
+the Automation Mode dialog (which can hide behind the frontmost window) is approved — re-run watching for
+it rather than reaching for `automationmodetool`.
+
+**A reboot drops the grant too.** The first macOS UI run after the runner restarts fails the same way,
+"Timed out while enabling automation mode", although nothing else changed. Run the `automationmodetool`
+command above again after every reboot of the runner.
+
+### A macOS XCUITest that can't foreground its app is an AUTOMATION-MODE denial, not a product bug
+Two symptoms of a missing Automation Mode grant, neither a code failure:
+
+- **Loud:** every run fails at runner start —
+  `The test runner failed to initialize for UI testing. (Underlying Error: Authentication canceled. …)`
+  — because macOS's authorization prompt is pending. It is host-wide until someone at the machine
+  answers it; an agent shell cannot.
+- **Quiet:** `app.launch()` succeeds, then 60 s later
+  `Failed to activate application '<bundle id>' … (current state: Running Background)` points at the
+  test's `launch()` line. The tell is an unrelated, known-green flow failing the same way.
+
+`automationmodetool` printing *"Automation Mode is disabled"* only means the permanent grant (a one-time
+interactive admin step) is absent; runs still pass once the prompt is answered, so try a run before
+calling macOS UI verdicts unobtainable. `Application … Disabled` at the top of a failure hierarchy appears
+in passing runs too and is not a tell. Never flip a platform gate on a run that never started.
+
+### A macOS UI run on a locked or sleeping Mac fails in bulk — "Running Background", or no window
+**The trap:** with Automation Mode granted, a macOS UI run still goes red by the dozen —
+`Failed to activate application '<bundle id>' … (current state: Running Background)`, or the main app
+up with no window — on tests that pass elsewhere. On one Mac, three runs of a 54-test plan failed 27, 17
+and then 37 tests; the same plan run with the Mac unlocked, awake and untouched was green. Each red run
+spent about 40 minutes failing tests one timeout at a time. It looks like flaky tests or a slow app; it is
+the desktop: on a locked screen or a sleeping display XCTest cannot bring the app to the foreground.
+
+**The rule:** `armador test` checks before a macOS UI run — the console user, the screen lock, the
+displays — and stops at once with exit 75 and a `❌ preflight:` line naming the condition; a run that
+starts holds a display-sleep assertion so the idle timer cannot sleep the display or lock the screen
+part-way (`MacUITestPreflight`). Unlock the Mac, wake the display, leave it alone during the run, and
+re-run. The lock flag the check reads is an undocumented session key, present only while the screen is
+locked, so its absence reads as unlocked: if a macOS release stops writing it, a locked screen passes the
+preflight with its ok line, and this entry's symptom is back to read by eye. A lock taken by hand mid-run
+is not preventable and still fails the rest of the run.
+
+### macOS UI tests run 3–8× slower, or hang on a spinner, when Screen Time's App & Website Activity sync is on — `dmd` answers every policy query 10 s late
+**The trap:** every macOS UI test slows down by the same amount on every attempt, a test that took 15 s
+takes 60 s, and the run drags on with a different test named red each time. The app can sit on a spinner
+while the test log shows `Capturing element debug description` or `waiting with 30.00s responsiveness
+timeout`. It survives a reboot, iOS and visionOS simulator lanes on the same Mac are unaffected, and no
+code change explains it.
+
+**The cause, from a spindump and `dmd`'s log:** every accessibility snapshot XCTest takes makes AppKit
+walk the menu bar, and the Edit menu's character-palette item asks HIServices whether the Globe key is
+available (`HIS_XPC_GetGlobeKeyAvailability`; the text cursor's Caps Lock query takes the same road).
+HIServices asks LaunchServices for the app's device-management policy, which asks `/usr/libexec/dmd`, the
+Screen Time policy daemon. With App & Website Activity sync on, `dmd` tries to categorise the app through
+ContextKit, gets `com.apple.siri.context Code=7 "Feature is disabled or unavailable"`, logs `[Policy]
+Failed fetching categories for bundle identifiers`, and answers only after about 10 s. A snapshot that
+makes two or three such queries costs 20–30 s, on the main thread of the app under test. `dmd` cannot be
+restarted: `launchctl kickstart` and `killall dmd` are both refused under System Integrity Protection.
+
+**The fix on the runner:** System Settings › Screen Time › App & Website Activity: untick its sync across
+devices. Every macOS UI test returned to its usual duration on the next run, with no reboot.
+**To tell it apart:** `log show --last 5m --predicate 'process == "dmd"'` printing `Error querying
+ContextKit` every few seconds while the tests run, and `sample <app pid>` showing the main thread inside
+`DMFPolicyMonitor requestPoliciesForBundleIdentifiers:`.
+
+### On macOS 27 `XCUIElement.tap()` no longer drives a SwiftUI control — use `click()`
+Symptom: on macOS 27 every UI test whose step has to change the screen times out at its own wait, while
+query-only tests pass. `tap()` synthesizes a touch (runner log: `[DisplayManager] Found 1 displays
+containing rect …`) that AppKit no longer delivers to a SwiftUI control; `click()`, a pointer move or
+`typeKey` take the mouse/keyboard path (`Could not find any displays containing rect (inf, inf, 0.0, 0.0)`
+— benign) and land. A bare SwiftUI `Button` splits the same way, and Automation Mode and the
+accessibility grant are not the cause. Drags are the same: `press(forDuration:thenDragTo:)` is swallowed
+too.
+
+**Rule:** activate controls and drag through one shared helper that uses `click` on macOS and touch
+elsewhere, forked with `#if os(macOS)` because `click()` is not documented for visionOS. Apple's `tap()`
+page still lists macOS with no note, and the Xcode 27 release notes are silent, so this rests on
+measurement; re-read the `tap()` page after an Xcode bump. A test that drives drags and asserts only that
+the app is foregrounded passes vacuously — assert a state change.
+
+---
+
+## xcodebuild test runs, result bundles and xcsift
+
+### Run every test suite through `armador test` — never write a bare `xcodebuild test` in a task
+**The trap:** a copy-pasted `xcodebuild test` in a task drifts silently from the lanes — its worker cap,
+destination and flags stop matching. And piping `xcodebuild` live into `xcsift` shows nothing until the
+end (xcsift buffers the whole stream), so a hang is invisible.
+
+**The rule:** `armador test` is the single place any suite runs `xcodebuild test`; every test task and
+`snapshot-record` goes through it, and a lane's tuning lives in its test plan
+([ADR-0059](../decisions/0059-test-tuning-in-options-and-plans.md)). It composes the UDID destination
+(`BuildDestination`), caps parallel workers with `WorkerCap.resolve` (each worker is a full simulator
+clone, so an uncapped run can exhaust a small runner), and `tee`s the raw stream to the console and
+`build/xcodebuild[-<label>].log` before running xcsift on the saved log — a killed run still leaves a
+partial log.
+
+### `passed_tests` drifts by ±1 between identical runs — a flake-retry is counted twice, never chase the number
+**The trap:** xcsift's `passed_tests` differs between identical runs with `failed_tests: 0` in both — a
+retried flake that passes is counted twice, and the drift can exceed one. It is not a missing or extra
+test.
+
+**The rule:** a count quoted as a baseline is the `.xcresult` figure. armador's run summary
+(`build/TestSummary-<label>.md`) prints the bundle's own counts, unless it carries `(from the log —
+result bundle unreadable)`, in which case it is xcsift's and drifts (`TestRunResults.logFallbackNote`).
+
+### xcodebuild's own failure-diagnostics collection costs 600 s per failed ATTEMPT on the 27.0 runtimes — and never produces a bundle
+**The trap:** after any failed test attempt (retries included) xcodebuild's default
+`-collect-test-diagnostics on-failure` collects device diagnostics, which on the 27.0 runtimes never
+completes — 600 s of silence, then
+`Failure collecting diagnostics from simulator: Timed out after 600.0 seconds while waiting for a response
+from the invoked process`.
+
+**The fix:** every test plan carries `"diagnosticCollectionPolicy" : "Never"` (capitalised — `never`
+makes the plan unreadable), and `armador test` passes `-collect-test-diagnostics never` on a run without a
+plan (`TestInvocation`). Nothing is lost — the `.xcresult` attachments come from the test runner. A
+collection that still appears is the runner-launch denial shape (§ *Silence after a runner-launch failure
+is xcodebuild's OWN `simctl diagnose`, not a hang*). A run killed mid-silence leaves the `.xcresult`
+unreadable: read `build/xcodebuild-<label>.log`, then the `.ips` files — a zero test count there is no
+evidence that nothing failed.
+
+### `-retry-tests-on-failure` hides flaky attempts — read xcsift's `flaky_tests`, a retried attempt is a finding
+**The trap:** a retried run's verdict is its **last** attempt, so a test that failed twice and passed on
+the third reads green like any other. This binds any run a caller retries (`-retry-tests-on-failure`
+forwarded to `armador test`). xcsift's `flaky_tests` list is parsed from the log, so it can disagree with
+the bundle's attempts. Before 1.7.3 it listed every test with an `XCTExpectFailure` block on every run
+(xcsift issue #102, fixed in 1.7.3).
+
+**The rule:** read armador's reconciled lines, not xcsift's raw list — confirmed retries as `⚠︎ flaky:`,
+contradicted ones as `▶ not flaky: …`, and `(unconfirmed — xcsift only)` when the bundle is unreadable
+(`FlakyTestReconciliation`); the run summary's counts come from the `.xcresult`. A retried attempt is a
+finding, green or not.
+
+### A SERIAL simulator lane run with `-parallel-testing-enabled YES` pays for a CLONE that buys nothing — run `workers=1` lanes direct
+**The trap:** a one-worker parallel run creates a simulator clone that buys no parallelism — and under
+host load a clone can fail to become ready for minutes (its per-clone
+`MobileInstallation/mobile_installation.log.0` stays empty: install was never reached). A cloned lane also
+prints no `Test case …` line until the session closes, so its stdout has no marker at the build→test
+boundary; direct and macOS runs stream live.
+
+**The rule:** a resolved worker count of 1 runs direct on the device — `armador test` does it itself
+(`WorkerCap.runsDirectOnDevice(workers:)`; the `▶ machine:` line ends `direct on device`). Never give a
+snapshot lane that captures Liquid Glass workers to save time: two app-hosted bundles on one clone capture
+frames with the glass never composited.
+
+### An xcodebuild that loses the simulator's system shell HANGS FOREVER — it does not fail the bundle
+**The trap:** when CoreSimulator's pre-launch terminate of an app-hosted test bundle returns
+`NSPOSIXErrorDomain Code=64 "Host is down" … "The system shell probably crashed."`, xcodebuild logs it
+and then produces no output and never exits — **if no other test worker is still running**. With several
+workers the others finish and close the run (exit 65); a serial run hangs until the CI timeout. It is not
+the 600 s "waiting for a response" idle — no such line appears.
+
+**What follows:** test allowances cannot help (no test is executing). The job-level CI timeout is the
+bound; on GitHub the killed step's tee'd raw log still uploads, while a Codemagic VM killed by
+`max_build_duration` ships no artefacts. Diagnose by re-running.
+
+### "Failed to create promise" when installing a test runner is the simulator's install service, not the suite
+**The trap:** a UI-test step reds with *"Simulator device failed to install the application. Failed to
+create promise. (Failed to set metadata for `<bundle>`.xctrunner)"*, and under it *"Couldn't communicate
+with a helper application … connection to service named com.apple.installcoordinationd"*
+(`NSCocoaErrorDomain` 4097). The suites before it passed, none failed, and the `.xcresult` names no
+failing test; the one suite whose runner could not be installed simply never ran. Seen on a CI runner on
+the first run on a fresh iOS 27.2 runtime; re-running the failed job passed in full. **Rule:** read it as
+infrastructure, re-run the job once, and investigate if it comes back. A reset of the runner's simulator
+service is a person's decision, never an agent's.
+
+### Silence after a runner-launch failure is xcodebuild's OWN `simctl diagnose`, not a hang
+**The trap:** after an `SBMainWorkspace` RequestDenied runner-launch failure, xcodebuild goes silent for
+minutes and looks hung. It is **collecting**: a grandchild (`xcodebuild` → `xcrun simctl` → `simctl`)
+runs `simctl diagnose … --timeout=600 --output=<xcresult>/Staging/…/simctl_diagnostics` per clone, and
+that output is exactly what names why SpringBoard denied the launch. A one-level `pgrep -P <xcodebuild>`
+does not see it.
+
+**The rule:** do not kill the silence. Any silence-based timeout (CI-side or in-lane) must treat a live
+collector (`simctl diagnose`, `log collect`/`show`, `sysdiagnose`, `xcresulttool`) found by walking the
+process tree as activity up to its own 600 s, and a CI step limit must stay above it.
+
+### A `-only-testing` filter that matches nothing exits 0 — a *vacuous* "success" that runs and records nothing
+**The trap:** `xcodebuild test -only-testing:<id>` with an id that matches nothing exits 0 ("TEST
+SUCCEEDED", 0 tests), so a re-record "succeeds", runs nothing and rewrites no PNG. Ids that cannot match:
+- **a function-level filter for Swift Testing** (`Target/Suite/testFunc` — it works only for XCTest);
+  filter at the suite level;
+- **a two-segment XCTest id** where target and class share a name — the id is always
+  `<target>/<class>/<method>` (`FooUITests/FooUITests/testBar`).
+
+**The rule:** armador's tripwire fails an `-only-testing` run that executed 0 tests (`TestCommand`, from
+the bundle's `totalTestCount`); xcodebuild alone does not. Record snapshots with
+`armador snapshot-record` for the whole target, no per-test id, and check `git status` shows the PNG
+changed. `-only-testing` scopes execution, never the build: a plan run still compiles every test target,
+so use a per-module scheme for targeted work.
+
+### An `-only-testing` suite with ZERO runnable tests costs xcodebuild's full 600 s timeout — and still reports success
+**The trap:** an `-only-testing` list names a suite that exists but has no runnable test on this platform
+(every test `-skip-testing`'d out, or compiled away by an `#if os(…)` gate). xcodebuild prints
+`Test suite '<Name>' started`, then idles up to its 600 s "waiting for a response" timeout before
+reporting TEST SUCCEEDED — green, right count, no error line. A fast local machine idles far less, hiding
+the CI cost. armador's 0-tests tripwire fires only when that suite is the whole run.
+
+**The rule:** keep hand-forwarded suite lists per platform and exclude the empty class, never lengthen a
+timeout. The tell in a raw log: a trailing `Test suite '…' started` with no `passed` line and an
+`IDETestOperationsObserverDebug … elapsed` about 600 s past the last test.
+
+### Record MISSING snapshot refs (`record=missing`), never blanket `record=all` — it launders regressions into the golden file
+**The trap:** `--record-snapshots all` overwrites **every** reference in the run with the current render,
+so a regression becomes the new expected output and the test is green forever.
+
+**The rule:** record `missing` only — a new test via `armador snapshot-record`, which writes absent
+references and verifies the rest. To update an existing reference on purpose, delete that one PNG and
+record missing, then open the image before committing. armador sets the library's
+`TEST_RUNNER_SNAPSHOT_TESTING_RECORD` from the flag; never export it.
+
+### macOS snapshots drift by a few hundred px between the record host and a CI runner on IDENTICAL macOS+Xcode — `precision: 1` cannot survive it
+A macOS snapshot can fail on a CI runner while passing on the record host with the same macOS and Xcode
+builds and a byte-identical reference (attachment PNG hashes differ only by re-encoding — never conclude
+"reference drift" from a checksum): a hundred-odd pixels of stroke antialiasing differ between GPUs.
+Re-recording only moves the red to the other machine. **Rule:** a central `precision: 0.999` pixel-count
+budget, set once per capture helper, with `perceptualPrecision` unchanged. It is a jitter budget: a
+snapshot that still fails at 0.999 is structural and gets fixed, never widened; and a count cannot see an
+element smaller than the budget, so guard such an element structurally. **Telling drift from a
+regression:** antialiasing drift sits at pixel-match ≥ 0.9999 with the worst perceptual value near the
+bar, while a layout change is far coarser — then open the attachments, because when numbers and images
+disagree, the images win. Extract them from the `.xcresult` with
+`xcrun xcresulttool export attachments --path <bundle> --output-path <dir> --test-id "<Suite/test(args:)>"`.
+
+### xcsift's `-c` produced NO coverage from an xcodebuild log and cost ~14 s per suite — its reader is SwiftPM-only
+**The trap:** `xcsift -c` over a saved `build/xcodebuild-*.log` never emits a `coverage` block and spends
+seconds walking the tree for a SwiftPM `.build/` layout an xcodebuild run lacks; `--coverage-path` at the
+`.profdata` or the `.xcresult` does not help. Its coverage reader is SwiftPM-only here.
+
+**The rule:** `TestInvocation.xcsiftArguments` passes no `-c`, and the test tasks report no coverage. If
+coverage is wanted, read the `.xcresult` with `xcrun xccov view --report --json`. The post-pass uses
+`--slow-threshold` (armador's `--slow-threshold <seconds>`), which works on raw logs.
+
+### xcsift's `--xcbeautify` on RAW xcodebuild output invents a "Test did not complete" failure
+**The trap (xcsift as pinned in `mise.toml`):** in `--xcbeautify` mode xcsift treats every line starting
+`✔ ` as an xcbeautify pass — and Swift Testing prints `✔ Test "X" passed after …`. So on a log with
+`** TEST FAILED **` the last Swift Testing test to start is reported as "Test did not complete (possible
+crash or timeout)" though the `.xcresult` has it passed, and green runs over-count `passed_tests`. Real
+xcbeautify output does not trigger it: xcbeautify rewrites the line as `✔ "X" (0.4 seconds)` and drops
+the `✔ Test run with …` summary, and xcsift counts that correctly. So this is a misuse of the flag, not an
+upstream bug. Repro:
+
+```sh
+printf '%s\n' '◇ Test "X" started.' '✔ Test "X" passed after 0.4 seconds.' '** TEST FAILED **' \
+  | xcsift --xcbeautify -f toon     # failed_tests: 1; without the flag: 0
+```
+
+**The rule:** pass `--xcbeautify` only when the input really is formatted. armador feeds xcsift raw
+output on every route — test lanes tee raw xcodebuild, and `armador build` runs `tuist xcodebuild` with
+`--verbose` (`BuildInvocation.tuistOptions`), which bypasses Tuist's formatter — so neither
+`TestInvocation` nor `BuildInvocation` passes it. A formatted `tuist xcodebuild` (no `--verbose`) on
+GitHub also switches to xcbeautify's GitHub renderer when `GITHUB_ACTIONS` is set, printing warnings as
+`::warning …` lines that `xcsift --xcbeautify` ignores — the zero-warnings gate goes silently off (xcsift
+issue #103; the leading space the terminal renderer's `[!]  ` leaves in `file` is issue #101; both fixed
+in 1.7.3, and neither affects armador, which passes no `--xcbeautify`).
+
+### xcsift's `status` is NOT the run's verdict — it disagrees with armador's exit code in both directions
+**The trap (xcsift as pinned in `mise.toml`):**
+- **A retry-rescued run reads `failed`** — the failed attempt stays in the log.
+- **A log cut short mid-test by a kill reads `success`** — no failure is in it yet (cut during the build:
+  `incomplete`).
+- **Per-test durations exist only above `--slow-threshold`** — there is no all-tests timing table, so
+  anything needing a test's duration runs xcsift with a threshold at or below its own cut.
+- **With `GITHUB_ACTIONS=true` it appends `::error`/`::notice` lines** after the output, so `-f json` read
+  on a GitHub runner has trailing non-JSON lines.
+
+**The rule:** never quote xcsift's `status`, counts or failed list as the lane's result. The run summary's
+status is armador's (`TestLaneStatus`, from the exit code), its counts come from the `.xcresult`, and
+`XcsiftTestReport` strips the annotation lines and treats every field as optional. xcsift still feeds the
+build-error list, the near-allowance warning and the slow tests, each labelled as its reading of the log.
