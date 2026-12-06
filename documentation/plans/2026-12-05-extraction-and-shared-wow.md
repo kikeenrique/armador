@@ -235,14 +235,15 @@ Read from the app's configuration every value that names one app.
     app's dependencies and should be configuration.
     `TestPlanMembershipTests` among them expects the container `ExampleApp.xcodeproj` literally
     instead of deriving it from the app's `APP_NAME`.
-  - The third-party targets exempt from strict DocC (`DocsCheckInvocation.lenientTargets`) are one
-    app's dependencies and should be configuration.
-  - `armador commands-graph` defaults `--sources` to the path armador had inside the app repository.
-    An app that installs the prebuilt armador has no armador sources, so the command needs another
-    way to learn which tools each subcommand runs. Unverified by a run; read from the code.
-  - `documentation/ways-of-working.md` keeps the per-feature `<feature>.log.md` changelog that
-    `armador roadmap-rotate` archives, while `Support/wow.md` § Docs says history lives in `git log`.
-    One of the two has to give.
+  - The docs check builds into `build/docc-check`, a directory of its own with no stated reason
+    beyond the comment in `DocsCheckInvocation`. Decided: use the standard directory, or the task
+    states why it cannot.
+  - `armador commands-graph` in an app without armador's sources draws tasks → subcommands only.
+    The pure logic is tested; the reduced mode has not been run in a real app.
+- Decided by the owner on 2026-12-06 and done: the third-party targets not held to DocC
+  warnings-as-errors come from the app's `DOCC_SKIP_TARGETS`, and `commands-graph` defaults to
+  armador's own `Sources`. The per-feature `<feature>.log.md` stays; `Support/wow.md` § Docs was
+  reworded around it (the log never repeats a commit, and it is rotated).
 - Resolved on 2026-12-06: the documents the source comments cite are in `documentation/`
   (`specs/build-and-commands.md`, `specs/testing-strategy.md`, `specs/testflight-delivery.md`,
   `specs/docc-documentation.md`, `reference/commands.md`, `reference/gotchas.md`,

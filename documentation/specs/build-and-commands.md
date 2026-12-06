@@ -32,6 +32,7 @@ short rules; this file is the full surface. Test *strategy* (what to test, the r
   | `APP_BUNDLE_ID` | The app's bundle id |
   | `BUNDLE_ID_<scheme>` | The bundle id of a scheme other than the app's (an example app, say) |
   | `TEST_SCHEME_MACOS` | The default scheme of a native macOS test run |
+  | `DOCC_SKIP_TARGETS` | Third-party targets, comma-separated, exempt from DocC warnings-as-errors |
   | `XCODE_VERSION` | The toolchain pin (§ *The Xcode pin*) |
   | `SIM_OS_VERSION`, `SIM_DEVICE_TYPE_*`, `SIM_DEVICE_*` | The simulator matrix |
   | `DEST_MACOS` | The macOS destination |
@@ -1525,6 +1526,13 @@ page embeds the SVGs because Xcode's Markdown preview shows an image and does no
 fence. The diagrams are never hand-maintained; the page is, so the command verifies its image lines
 and never writes them. The logic is pure ArmadorCore (`CommandsGraph`, `CommandsDocumentImages`,
 unit-tested in `ArmadorCoreTests`); the command reads the files, writes, and renders.
+
+The command is mainly a development tool of armador's own repository, whose sources are in `Sources`
+(the default of `--sources`). In an app, which installs the prebuilt binary and has no armador sources,
+it draws a reduced graph: tasks to armador subcommands only, without the subcommand → tool arrows. The
+subcommand names then come from the running binary's own command tree (`Armador.configuration`, through
+`ArmadorCommandGraph(subcommandPaths:)`), so a task that runs a real subcommand is not reported as
+unknown, and one info line says the reduced mode is in use and why.
 
 - **Tasks** are read from `mise/tasks/*`: the `#MISE depends` header, then each simple command of a
   shell task (`MiseTaskScanner` over `ShellScript`, which sets aside comment lines, heredoc bodies,

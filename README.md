@@ -23,6 +23,7 @@ armador is a **command on PATH**, installed by `mise install` from the release t
 | `APP_BUNDLE_ID` | The app's bundle id |
 | `BUNDLE_ID_<scheme>` | The bundle id of a scheme other than the app's |
 | `TEST_SCHEME_MACOS` | The default scheme of a native macOS test run |
+| `DOCC_SKIP_TARGETS` | Third-party targets (comma-separated) exempt from DocC warnings-as-errors |
 | `XCODE_VERSION` | The one toolchain pin; `DEVELOPER_DIR` derives from it |
 | `DEVELOPMENT_TEAM` | The signing team, from the untracked `.env.local`, never a literal |
 

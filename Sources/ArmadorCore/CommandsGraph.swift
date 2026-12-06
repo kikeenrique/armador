@@ -35,7 +35,13 @@ public struct CommandsGraph: Sendable {
         let sources = sourceFiles.keys.sorted().map { path in
             ArmadorSourceFile(path: path, text: sourceFiles[path] ?? "")
         }
-        armador = ArmadorCommandGraph(files: sources)
+        self.init(taskFiles: taskFiles, armador: ArmadorCommandGraph(files: sources), document: document)
+    }
+
+    /// Derive the graph from tasks and an armador graph already derived, such as the reduced one of a
+    /// prebuilt armador (``ArmadorCommandGraph/init(subcommandPaths:)``).
+    public init(taskFiles: [String: String], armador: ArmadorCommandGraph, document: String) {
+        self.armador = armador
         let armadorGroups = armador.groups
         tasks = taskFiles.keys.sorted().map { name in
             MiseTaskScanner.scan(name: name, text: taskFiles[name] ?? "", armadorGroups: armadorGroups)

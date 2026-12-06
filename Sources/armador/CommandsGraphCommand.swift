@@ -26,8 +26,8 @@ struct CommandsGraphCommand: AsyncParsableCommand {
     @Option(name: .long, help: "The mise task directory, relative to the repo root.")
     var tasks: String = "mise/tasks"
 
-    @Option(name: .long, help: "armador's Swift sources, relative to the repo root.")
-    var sources: String = "Projects/tools/Armador/Sources"
+    @Option(name: .long, help: "armador's Swift sources, relative to the repo root (absent: subcommands only, no tools).")
+    var sources: String = "Sources"
 
     @Option(name: .long, help: "The commands index whose sections group the diagrams, relative to the repo root.")
     var document: String = "documentation/reference/commands.md"
@@ -50,7 +50,7 @@ struct CommandsGraphCommand: AsyncParsableCommand {
     func run() async throws {
         let root = ReleaseLayout.fromEnvironment().root
         let text = try String(contentsOf: root.appendingPathComponent(document), encoding: .utf8)
-        let graph = try CommandsGraph(taskFiles: taskFiles(root: root), sourceFiles: sourceFiles(root: root), document: text)
+        let graph = try CommandsGraph(taskFiles: taskFiles(root: root), armador: armadorGraph(root: root), document: text)
         guard graph.problems.isEmpty else {
             for problem in graph.problems {
                 ArmadorLog.diagnostics.error("✗ \(problem)")
@@ -99,6 +99,30 @@ struct CommandsGraphCommand: AsyncParsableCommand {
             files[name] = try String(contentsOf: url, encoding: .utf8)
         }
         return files
+    }
+
+    /// armador's graph from its sources, or, where they are absent (an app that installs the prebuilt
+    /// binary), the reduced graph of this binary's own subcommands, without what each one runs.
+    private func armadorGraph(root: URL) throws -> ArmadorCommandGraph {
+        var isDirectory: ObjCBool = false
+        let path = root.appendingPathComponent(sources).path
+        guard FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory), isDirectory.boolValue else {
+            ArmadorLog.output.info(
+                "· \(sources): no armador sources (a prebuilt armador) — drawing tasks → subcommands only, without the tools"
+            )
+            return ArmadorCommandGraph(subcommandPaths: Self.subcommandPaths(of: Armador.self))
+        }
+        let files = try sourceFiles(root: root)
+        return ArmadorCommandGraph(files: files.keys.sorted().map { ArmadorSourceFile(path: $0, text: files[$0] ?? "") })
+    }
+
+    /// The name paths of `command`'s runnable subcommands, from below `command` down.
+    private static func subcommandPaths(of command: any ParsableCommand.Type) -> [[String]] {
+        command.configuration.subcommands.flatMap { child -> [[String]] in
+            let name = child._commandName
+            let nested = subcommandPaths(of: child)
+            return nested.isEmpty ? [[name]] : nested.map { [name] + $0 }
+        }
     }
 
     /// Every Swift file under the sources directory, by its path below it.

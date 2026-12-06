@@ -99,18 +99,32 @@ enum DocsTasksTests {
 
     @Suite("docs --check invocation")
     struct CheckInvocation {
-        @Test("the third-party targets exempt from warnings-as-errors are exactly these four")
-        func lenientTargets() {
-            // Given/When/Then: the list pinned — a change to it must be deliberate (never one of ours).
-            #expect(DocsCheckInvocation.lenientTargets == ["XMLCoder", "TelemetryDeck", "SnapshotTesting", "ZIPFoundation"])
+        @Test("DOCC_SKIP_TARGETS lists the exempt targets in order, spaces around commas trimmed, empty entries dropped")
+        func skipTargetsParsed() {
+            // Given: a list with spaces around its commas and empty entries.
+            let environment = ["DOCC_SKIP_TARGETS": " First ,Second,, ,Third, "]
+
+            // When: the exempt targets are read.
+            let targets = DocsCheckInvocation.skipTargets(environment: environment)
+
+            // Then: the three names, trimmed, in their order.
+            #expect(targets == ["First", "Second", "Third"])
         }
 
-        @Test("a module's docbuild scopes --warnings-as-errors by target name and marks the four targets lenient")
-        func xcodebuildArguments() {
-            // Given/When: the argv for one module.
-            let arguments = DocsCheckInvocation.xcodebuildArguments(module: "DesignSystem")
+        @Test("DOCC_SKIP_TARGETS unset, empty or only separators exempts no target")
+        func skipTargetsAbsent() {
+            // Given/When/Then: no variable, an empty one and one of separators only.
+            #expect(DocsCheckInvocation.skipTargets(environment: [:]).isEmpty)
+            #expect(DocsCheckInvocation.skipTargets(environment: ["DOCC_SKIP_TARGETS": ""]).isEmpty)
+            #expect(DocsCheckInvocation.skipTargets(environment: ["DOCC_SKIP_TARGETS": " , ,"]).isEmpty)
+        }
 
-            // Then: the docbuild argv, in its order, every lenient target named.
+        @Test("a module's docbuild scopes --warnings-as-errors by target name and marks each skipped target lenient")
+        func xcodebuildArguments() {
+            // Given/When: the argv for one module with two skipped targets.
+            let arguments = DocsCheckInvocation.xcodebuildArguments(module: "DesignSystem", skipTargets: ["First", "Second"])
+
+            // Then: the docbuild argv, in its order, every skipped target named.
             #expect(arguments == [
                 "docbuild",
                 "-workspace", "ExampleApp.xcworkspace",
@@ -119,10 +133,20 @@ enum DocsTasksTests {
                 "-derivedDataPath", "build/docc-check",
                 "OTHER_DOCC_FLAGS=$(EXAMPLEAPP_DOCC_FLAGS_$(EXAMPLEAPP_DOCC_MODE_$(TARGET_NAME):default=STRICT))",
                 "EXAMPLEAPP_DOCC_FLAGS_STRICT=--warnings-as-errors",
-                "EXAMPLEAPP_DOCC_MODE_XMLCoder=LENIENT",
-                "EXAMPLEAPP_DOCC_MODE_TelemetryDeck=LENIENT",
-                "EXAMPLEAPP_DOCC_MODE_SnapshotTesting=LENIENT",
-                "EXAMPLEAPP_DOCC_MODE_ZIPFoundation=LENIENT"
+                "EXAMPLEAPP_DOCC_MODE_First=LENIENT",
+                "EXAMPLEAPP_DOCC_MODE_Second=LENIENT"
+            ])
+        }
+
+        @Test("with no skipped target every target is held to warnings-as-errors")
+        func xcodebuildArgumentsWithoutSkips() {
+            // Given/When: the build settings with no skipped target.
+            let settings = DocsCheckInvocation.buildSettings(skipTargets: [])
+
+            // Then: only the scoping settings; no target gets the lenient mode.
+            #expect(settings == [
+                "OTHER_DOCC_FLAGS=$(EXAMPLEAPP_DOCC_FLAGS_$(EXAMPLEAPP_DOCC_MODE_$(TARGET_NAME):default=STRICT))",
+                "EXAMPLEAPP_DOCC_FLAGS_STRICT=--warnings-as-errors"
             ])
         }
 

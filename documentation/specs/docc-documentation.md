@@ -118,13 +118,14 @@ resolves `OTHER_DOCC_FLAGS` per target through a `<NAME>_DOCC_MODE_<TARGET_NAME>
 without a mode is `STRICT` (`--warnings-as-errors`); the named third-party targets are `LENIENT`, so
 they still compile their documentation and only their warnings stop being fatal.
 
-The list is armador's data, `DocsCheckInvocation.lenientTargets`, each entry documented in the source
-with the failure that put it there and pinned by a logic test. Today it names `XMLCoder`,
-`TelemetryDeck`, `SnapshotTesting` and `ZIPFoundation`, each red on its own sources (undocumented or
-misnamed parameters, unresolvable symbol links, stale disambiguation hashes). The entries are the
-dependencies of the app armador came from; making the list an app's configuration is open. Add a
-target only when its DocC is red for reasons outside the app's repository; never add one of the app's
-own.
+The list is the app's configuration, not armador's: the app's `mise.toml` `[env]` sets
+`DOCC_SKIP_TARGETS` to the target names, comma-separated (spaces around a comma are trimmed, empty
+entries dropped), for example `DOCC_SKIP_TARGETS = "XMLCoder, ZIPFoundation"`. Unset or empty, no target
+is exempt and every catalog in the build is held to warnings-as-errors. armador reads it in
+`DocsCheckInvocation.skipTargets(environment:)`, a pure function pinned by logic tests. Name a target
+only when its DocC is red for reasons outside the app's repository (undocumented or misnamed parameters,
+unresolvable symbol links, stale disambiguation hashes in its own sources), and say why in a comment
+beside the entry; never name one of the app's own.
 
 The list only bites on a **from-source** generation (`tuist generate --no-open --cache-profile none`).
 A project generated with its externals from the binary cache, the default, links prebuilt frameworks

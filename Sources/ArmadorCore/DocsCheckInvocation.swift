@@ -5,6 +5,7 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
+import Foundation
 import ReleaseCore
 
 /// The `--check` docbuild of one module, and the lines around the run.
@@ -16,37 +17,38 @@ public enum DocsCheckInvocation {
     /// docbuild caches warnings and would false-pass.
     public static let buildDirectory = "build/docc-check"
 
-    /// Third-party targets whose DocC is not warnings-clean, so warnings-as-errors is NOT applied to
-    /// them. Each one fails on its own sources, not on anything of ours:
-    ///
-    /// - `XMLCoder` — `XMLEncoder.swift` documents an external parameter name (`withRootKey`) and
-    ///   leaves `doctype` undocumented.
-    /// - `TelemetryDeck` — its SwiftSDK sources carry unresolvable symbol links (`send`, `with(id:)`)
-    ///   and the same external-name / undocumented-parameter issues.
-    /// - `SnapshotTesting` — the pinned swift-snapshot-testing fork's catalog links symbols its
-    ///   sources no longer declare (`assertSnapshot(of:as:named:record:timeout:file:testName:line:)`,
-    ///   `snapshots(diffTool:record:)`) and stale disambiguation hashes. Reached only through
-    ///   TestsCoreKit.
-    /// - `ZIPFoundation` — `Archive+Progress.swift` documents a parameter (`entry`) its method does
-    ///   not have and leaves `url` undocumented. Reached through SampleDownloadKit.
-    ///
-    /// A project generated with its externals from the binary cache builds no dependency
-    /// documentation at all, so this list only bites on a from-source generation. Name a target here
-    /// only when its DocC is red for reasons outside this repository, and say which — never one of ours.
-    public static let lenientTargets = ["XMLCoder", "TelemetryDeck", "SnapshotTesting", "ZIPFoundation"]
+    /// The `[env]` variable that lists, comma-separated, the third-party targets whose DocC is not
+    /// warnings-clean, so warnings-as-errors is not applied to them. The app names them, because they
+    /// are its dependencies; unset or empty, every target is held to warnings-as-errors.
+    public static let skipTargetsVariable = "DOCC_SKIP_TARGETS"
+
+    /// The targets exempt from warnings-as-errors in this process.
+    public static var skipTargets: [String] {
+        skipTargets(environment: ProcessInfo.processInfo.environment)
+    }
+
+    /// The targets `DOCC_SKIP_TARGETS` lists in `environment`, in order: each entry trimmed, empty
+    /// entries dropped.
+    public static func skipTargets(environment: [String: String]) -> [String] {
+        (environment[skipTargetsVariable] ?? "")
+            .split(separator: ",", omittingEmptySubsequences: false)
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+    }
 
     /// The build settings that scope `--warnings-as-errors` by target name: a flat command-line
     /// `OTHER_DOCC_FLAGS` would reach every dependency too, and a red third-party catalog would fail
-    /// the build before ours is judged.
+    /// the build before ours is judged. Each of `skipTargets` gets the `LENIENT` mode, which maps to
+    /// no flag.
     ///
     /// The setting names carry the app's name in capitals (`<NAME>_DOCC_…`), so they cannot collide
     /// with a setting of a dependency.
-    public static var buildSettings: [String] {
+    public static func buildSettings(skipTargets: [String]) -> [String] {
         let prefix = AppIdentity.doccSettingPrefix
         return [
             "OTHER_DOCC_FLAGS=$(\(prefix)FLAGS_$(\(prefix)MODE_$(TARGET_NAME):default=STRICT))",
             "\(prefix)FLAGS_STRICT=--warnings-as-errors"
-        ] + lenientTargets.map { "\(prefix)MODE_\($0)=LENIENT" }
+        ] + skipTargets.map { "\(prefix)MODE_\($0)=LENIENT" }
     }
 
     /// The scheme that doc-builds `module`: its own name, except the app, whose target is
@@ -56,9 +58,10 @@ public enum DocsCheckInvocation {
         module == "Application" ? AppIdentity.name : module
     }
 
-    /// `xcodebuild`'s arguments to check `module`.
-    public static func xcodebuildArguments(module: String) -> [String] {
-        DocsLayout.docbuildArguments(scheme: scheme(for: module), derivedDataPath: buildDirectory) + buildSettings
+    /// `xcodebuild`'s arguments to check `module`, exempting `skipTargets` from warnings-as-errors.
+    public static func xcodebuildArguments(module: String, skipTargets: [String] = skipTargets) -> [String] {
+        DocsLayout.docbuildArguments(scheme: scheme(for: module), derivedDataPath: buildDirectory)
+            + buildSettings(skipTargets: skipTargets)
     }
 
     /// The line the check starts with.

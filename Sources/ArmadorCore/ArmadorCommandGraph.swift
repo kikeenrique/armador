@@ -76,6 +76,27 @@ public struct ArmadorCommandGraph: Sendable {
         self.edges = edges
     }
 
+    /// The graph of a prebuilt armador whose sources are absent: its subcommands and groups only, with
+    /// no flows and no edges, because what a subcommand runs is read from sources. Each path names a
+    /// runnable subcommand from the root down (`["build"]`, `["test-session", "start"]`); every proper
+    /// prefix of a path is a group. A subcommand is keyed by its own full name, as no type is known.
+    public init(subcommandPaths: [[String]]) {
+        var subcommands: [String: String] = [:]
+        var groups: Set<String> = []
+        for path in subcommandPaths where !path.isEmpty {
+            let full = path.joined(separator: " ")
+            subcommands[full] = full
+            for length in 1..<path.count {
+                groups.insert(path.prefix(length).joined(separator: " "))
+            }
+        }
+        self.subcommands = subcommands
+        self.groups = groups
+        flows = []
+        edges = []
+        problems = []
+    }
+
     /// The tools each file launches (plumbing removed), by file name, and the launch problems.
     static func launches(_ files: [ArmadorSourceFile], byOwner: [String: [ArmadorSourceFile]])
         -> (tools: [String: Set<String>], problems: [CommandsGraphError]) {
