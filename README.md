@@ -1,52 +1,48 @@
 # Armador — the project-tooling playmaker
 
-Standalone Swift package: the single entry point for project tooling
-([ADR-0022](../../../documentation/decisions/0022-mise-swift-tooling-migration.md)) — the build, test,
-run/screenshot, visionOS-XCUITest, code-style, DocC and housekeeping families, plus the local-first
-TestFlight delivery pipeline
-([ADR-0020](../../../documentation/decisions/0020-testflight-delivery-architecture.md)). Every mise task
-shims this CLI except four — `test-armador` and `armador-linux` (which build armador itself),
-`deps-check` (one `tuist inspect` call) and `sample-index` (a separate package). Decoupled from the
-Tuist app graph; you normally run the `mise run …` tasks, not this binary directly.
-
-What every command does, and why:
-[`specs/build-and-commands.md`](../../../documentation/specs/build-and-commands.md). Every subcommand
-and flag: [`reference/commands.md`](../../../documentation/reference/commands.md). Decisions armador
-carries out: the xcodebuild route
-([ADR-0058](../../../documentation/decisions/0058-xcodebuild-route-direct-or-via-tuist.md)), test tuning in
-options and plans ([ADR-0059](../../../documentation/decisions/0059-test-tuning-in-options-and-plans.md)),
-no Xcode fallback ([ADR-0060](../../../documentation/decisions/0060-armador-has-no-xcode-fallback.md)) and
-the CI microphone grant
-([ADR-0061](../../../documentation/decisions/0061-sim-grant-microphone-writes-protected-tcc-database.md)).
+A Swift command-line tool that is the single entry point for the tooling of an Apple multiplatform
+app: build, test, run and screenshot, simulators, code style, DocC, housekeeping, and a local-first
+release pipeline to TestFlight. An app's mise tasks are thin shims over it, so every app that adopts
+armador gets the same commands and the same way of working.
 
 *Armador* — Spanish for the playmaker ("repartidor de juego") who assembles the play, and the
-shipowner who fits out a ship and sends it off. The package directs Apple's machinery
-(`xcodebuild`/`altool`/`simctl`); it doesn't do the work itself.
+shipowner who fits out a ship and sends it off. The tool directs Apple's machinery
+(`xcodebuild`, `altool`, `simctl`); it does not do the work itself.
 
-## How it is built and invoked
+Where this repository is going, and what is done so far:
+[`documentation/plans/2026-12-05-extraction-and-shared-wow.md`](documentation/plans/2026-12-05-extraction-and-shared-wow.md).
 
-`armador` is a **command on PATH**, built by `mise install`: `mise.toml`'s `[hooks] postinstall` runs
-`swift build -c release` on this package and then `armador xcode-pin`, and `[env]`'s `_.path` puts
-`Projects/tools/Armador/.build/release` on PATH, so every task shim calls `armador <cmd> "$@"`.
-`mise install` is the bootstrap — in a fresh checkout, a task run before it fails with
-`command not found: armador`. `.build/` is gitignored; the binary is never committed. Why a binary and
-a hook: [`specs/build-and-commands.md`](../../../documentation/specs/build-and-commands.md) § *armador is
-installed by `mise install`*; the pin: § *The Xcode pin: `xcode-pin` and `xcode-locate`*.
+## How an app uses it
+
+armador is a **command on PATH**, installed by `mise install` from the release the app pins in its
+`mise.toml`. The app tells armador about itself in the `[env]` table of the same file:
+
+| Variable | Meaning |
+|---|---|
+| `APP_NAME` | The Tuist project's name, as in `<name>.xcworkspace`; every other name derives from it |
+| `APP_BUNDLE_ID` | The app's bundle id |
+| `BUNDLE_ID_<scheme>` | The bundle id of a scheme other than the app's |
+| `TEST_SCHEME_MACOS` | The default scheme of a native macOS test run |
+| `XCODE_VERSION` | The one toolchain pin; `DEVELOPER_DIR` derives from it |
+| `DEVELOPMENT_TEAM` | The signing team, from the untracked `.env.local`, never a literal |
+
+Tasks are run as `mise run <task>`, not by calling the binary. `mise run machine` is the first step
+of every test run and release: it checks the computer against the pins and the generated files
+against what this armador writes.
 
 ## Layout
 
-- **`ReleaseCore`** — pure, unit-tested release-domain logic: version computation (`ReleaseVersion` /
-  `VersionComputer`), `ExportOptions.plist` templating, the `Codable` `ReleaseManifest`, SHA-256
-  checksums, on-disk layout; the async program runner (`Shell.run` / `Shell.pipe`, built on swiftlang's
-  swift-subprocess — the spec § *armador's `Shell`*); and the log handler behind every status line (the
-  spec § *armador output*). No ArgumentParser dependency.
-- **`ArmadorCore`** — pure, unit-tested logic for every other command family: parsing, planning, argv
-  composition and output formats, as value types. The spec names the types behind each command.
-- **`armador`** — the `swift-argument-parser` executable: the subcommands, which read files, launch
+- **`ReleaseCore`** — pure, unit-tested release logic: version computation, export options, the
+  release manifest, checksums, the on-disk layout, the release gate; the async program runner
+  (`Shell.run` / `Shell.pipe`, on swift-subprocess); and the log handler behind every status line.
+  No ArgumentParser dependency.
+- **`ArmadorCore`** — pure, unit-tested logic for every other command family: parsing, planning,
+  argument composition and output formats, as value types.
+- **`ArmadorSupport`** — the support files, as a resource bundle (see below).
+- **`armador`** — the swift-argument-parser executable: the subcommands, which read files, launch
   programs through `Shell` and print.
 
-The package must compile on Linux, where the measures lane builds it (AGENTS.md § CI/CD Pipeline):
-every Darwin-only API is guarded, and `mise run armador-linux` proves it from a Mac.
+The package compiles and its tests pass on Linux as well as macOS; every Darwin-only API is guarded.
 
 ## Release: subcommands → mise tasks
 
@@ -91,30 +87,32 @@ An app runs `armador support-write` from the `postinstall` hook of its `mise.tom
 and imports the way of working from its `AGENTS.md` with the line `@.armador/wow.md`. The files are
 never edited in the app: a change is made here and arrives with the next pin bump.
 
-## Test
+## Build and test
 
 ```bash
-mise run test-armador   # swift test + xcsift, with its own scratch path
+mise install        # the pinned tools
+mise run build      # swift build; warnings are errors
+mise run test       # swift test
+mise run linux      # compile the whole package for Linux (Static Linux SDK), from a Mac
+mise run check:secrets       # secret scan of the commits to be pushed (--all: whole history)
+mise run check:identifiers   # no machine or account identifier in them
 ```
 
-Run it through the task. The raw form needs `--scratch-path Projects/tools/Armador/.build/tests`: SwiftPM
-shares one scratch tree between configurations, so a debug `swift test` in `.build` invalidates the
-release products `mise install`'s hook builds, and the next install rebuilds from scratch
-([`reference/gotchas.md`](../../../documentation/reference/gotchas.md) § *A debug `swift test` in
-armador's shared `.build` invalidates the release binary*).
+Both library targets are unit-tested with Swift Testing (`Tests/ReleaseCoreTests`,
+`Tests/ArmadorCoreTests`). The suites that read an app's files run only when `ARMADOR_APP_REPOSITORY`
+names an app's checkout, and the ones that run the real xcsift only when it is on PATH; otherwise
+they are skipped. What the executable does by launching `tuist`, `xcodebuild`, `altool` or `gh` is
+exercised by real runs: a release needs signing credentials, so that path is not unit-tested.
 
-Both library targets are unit-tested with Swift Testing: `ReleaseCore` (`Tests/ReleaseCoreTests`) and
-`ArmadorCore` (`Tests/ArmadorCoreTests`). What the `armador` executable itself does by shelling out to
-`tuist`/`xcodebuild`/`altool`/`gh` is exercised by real runs — a release needs signing credentials, so
-that path isn't unit-tested here.
+## What a real release run needs
 
-## Prerequisites for a real release run
+- A generated workspace (`tuist generate --no-open`).
+- App Store Connect credentials: a JSON file with `key_id` and `issuer_id` beside its `.p8` key in
+  `~/.appstoreconnect/private_keys/`; armador passes the key file to altool. The environment
+  variables `ASC_KEY_ID` and `ASC_ISSUER_ID` override it on CI. Dry check:
+  `xcrun altool --generate-jwt --apiKey <key_id> --apiIssuer <issuer_id> --p8-file-path <path>`.
+- For a macOS App Store `.pkg`, a *Mac Installer Distribution* signing identity.
+- The `gh` command, logged in: the tag check and the GitHub Release go through it.
 
-- Generated workspace (`tuist generate --no-open`).
-- App Store Connect credentials — a Fastlane-shaped JSON (`key_id`, `issuer_id`) beside its `.p8`
-  sibling in `~/.appstoreconnect/private_keys/`; the CLI passes the `.p8` to altool via
-  `--p8-file-path`. Env vars (`ASC_KEY_ID`/`ASC_ISSUER_ID`) override for CI. See
-  [the spec](../../../documentation/specs/testflight-delivery.md) § Authentication. Dry check:
-  `xcrun altool --generate-jwt --apiKey <id> --apiIssuer <uuid> --p8-file-path <path>`.
-- macOS App Store `.pkg` also needs a *Mac Installer Distribution* identity (in place — see the spec
-  § macOS App Store specifics).
+Many comments in the sources still point at documents of the app repository armador was extracted
+from (`specs/…`, `reference/…`, decision ids); those documents are not in this repository yet.

@@ -233,8 +233,10 @@ Read from the app's configuration every value that names one app.
     run in the app's lanes by themselves; they should become an armador command an app runs.
   - The third-party targets exempt from strict DocC (`DocsCheckInvocation.lenientTargets`) are one
     app's dependencies and should be configuration.
-  - `README.md` and many comments still describe armador as living inside an app repository
-    (`Projects/tools/Armador`, `specs/…`, decision ids).
+  - Many comments still point at documents of the app repository armador came from (`specs/…`,
+    `reference/…`, decision ids), about 160 files. `README.md` was rewritten for a standalone
+    repository on 2026-12-06. The pointers become valid if the documents that describe armador are
+    brought here, washed like the history; the other choice is to strip them.
 
 ### 7. Merge the diverged copy
 
