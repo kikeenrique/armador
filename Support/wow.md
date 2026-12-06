@@ -1,0 +1,155 @@
+# Way of working
+
+The rules every app built with armador shares, for people and for AI coding agents alike. An app's
+own `AGENTS.md` imports this file and adds only what is specific to that app: its architecture, its
+domain and its app-only rules.
+
+Three rules about this file itself:
+
+1. **No versions, pins or counts.** `mise.toml` and the project manifests own those.
+2. **No dates and no work ids.** A sentence that carries one is a log entry and belongs in the app's
+   docs.
+3. **Each rule appears once.** An app's `AGENTS.md` links to a rule here instead of repeating it, and
+   overrides one only by naming it.
+
+## Working agreements
+
+- **Never `git push`**, in any form, tags included. Commit locally, say the commits are local, and
+  stop. The owner pushes.
+- **A design conversation is not authorization.** Structural or multi-file work (CI topology,
+  architecture, new tooling, a refactor across modules) needs an explicit go in answer to a clearly
+  stated proposal. A correction, a preference or a follow-up question is not a go. A small direct
+  request is a normal request.
+- **State what was observed and what was inferred.** A green build plus a plausible cause is not
+  verification, and a build does not prove runtime, input or audio behaviour. Say which platforms and
+  flows were actually exercised; when something cannot be checked, say "unverified".
+- **No machine-local or account-specific values in a tracked file**: no team ids, key ids, issuer
+  UUIDs, key filenames, absolute home-directory paths or device identifiers, in code, comments or
+  docs. Show the shape with a placeholder (`<key_id>`, `<udid>`). Account values come from the
+  untracked `.env.local`, or from the CI service's variables and secrets.
+- **Use what the platform supports.** Do not build a custom mechanism to work around a capability
+  Apple does not provide; wait for official support and adopt that.
+- **Before blaming the app's code for a misbehaving system API, run the minimal control**: Apple's
+  textbook usage in a bare example target. A system app is not a valid control.
+- **Durable knowledge goes in the app's docs**, in the same change that produced it, never in an
+  agent's memory store.
+- **A document written for review is not committed** until the owner has decided on it.
+- **A worktree is assigned by the owner.** A session works in the one worktree it was given and never
+  creates another.
+
+## Commands
+
+mise owns every task and every tool pin (`mise.toml`); armador implements the tasks.
+
+- **`mise install` is the bootstrap.** It installs the pinned tools, armador among them, and writes
+  this file and the shared tasks.
+- **Run tasks, not tools.** Never run `xcodebuild`, `tuist build` or `tuist test` directly, and never
+  put an `xcodebuild` line or a fixed `-destination` in a task: `armador test` and `armador build`
+  are the only entry points, and `mise.toml` `[env]` is the only source for the app's name, schemes,
+  simulators and bundle ids.
+- **Never re-wrap a task**: no piping its output through a formatter and no redirecting it to a log
+  file. The task already formats and saves its output.
+- **Adapt the tooling instead of contorting a command.** A wrapper or a redirect needed twice becomes
+  a task.
+- **The Xcode version is one pin.** `DEVELOPER_DIR` derives from it and is never set by hand.
+  `mise run machine` is the first step of every lane and fails when the machine disagrees with the
+  pins or when a generated file was edited.
+- **Every test switch is an `armador test` flag**, never an exported environment variable.
+- **A test lane is a test plan on one scheme.** A new test target is added to its plan in the same
+  change, or it runs in no lane.
+- **An agent never erases, deletes or shuts down a simulator and never restarts CoreSimulator.** When
+  a reset looks needed, say so and let the owner run it.
+- **`.armador/wow.md` and the shared tasks are generated.** Never edit them; a change is made in
+  armador and arrives with the next pin bump, in the commit that bumps the pin.
+
+## Tests
+
+- **Swift Testing is the framework.** XCTest is for UI tests only.
+- **Every test reads Given / When / Then**: a descriptive name, and comments saying what each step
+  needs and does.
+- **Every platform runs the same suites.** A test is scoped to fewer platforms only when running it
+  elsewhere is impossible or meaningless, and the guard that scopes it says why. No platform is
+  exempt because its input is harder to drive.
+- **Verify with tests, not with repeated manual runs.** A decision becomes a pure function and a
+  logic test; a visual becomes a snapshot, light and dark. A manual run is for learning something
+  once; a deterministic test is the guard.
+- **Every fix ships with a test that fails before it and passes after**, at the cheapest level that
+  can observe the fault: logic, then snapshot, then accessibility, then UI test.
+- **The verify lanes never record.** A missing snapshot reference is a red test. To change a
+  reference on purpose, delete it, record it, and look at the new image, dark against light.
+- **A red run is read from its result bundle**, not guessed from the log.
+- **"Empty" never doubles as "loading" or "failed".** A caught async error becomes an explicit failure
+  state the view shows, with a test of that path.
+
+## Code
+
+- **Swift 6 with complete strict concurrency.**
+- **No warnings.** Builds and tests finish with none: compiler, linter, formatter and test runner.
+- **Every module is multiplatform.** Platform differences use positive conditions
+  (`#if os(visionOS)`), never negated ones.
+- **Each platform's UI follows that platform's Human Interface Guidelines.** A view ported to another
+  platform is judged again against the target's guidelines. Do not guess platform behaviour: cite
+  Apple's documentation or say it needs checking.
+- **Everything in the UI scales with Dynamic Type**, and every string a person sees or hears is
+  localized.
+- **A comment says a non-obvious why**, in the present tense. No history, no dates, no measurements,
+  and nothing that restates the code.
+- **Every log message starts with `\(#fileID)/\(#function)`.** Diagnostic logs are never removed,
+  downgraded or silenced once the bug they traced is fixed.
+
+## Docs
+
+- **The docs root holds** `decisions`, `design`, `plans`, `reference`, `releases`, `roadmap` and
+  `specs`.
+- **Specs describe what is true now** and are edited in place. **Decision records are immutable**: a
+  new one supersedes an old one.
+- **Docs never point at a file under `tmp/`.** Write the finding itself, or point at something
+  tracked.
+
+## The task loop
+
+Work in small tasks that can each ship alone. A task is done when every step is done:
+
+1. Implement the smallest coherent slice.
+2. Build with no warnings on every platform the change can affect.
+3. Add or extend the tests, and ask which existing test should have grown.
+4. Check by hand, once, only what no test can reach.
+5. Update every doc the change affects.
+6. Commit.
+
+## Commits
+
+- **Commit after each task**, without being asked. One task per commit.
+- **Header: `type — subject`**, with em dashes, where the type is `feat`, `fix`, `refactor`, `test`,
+  `docs` or `chore`. An app that tracks work by id puts it in the middle: `type — ID — subject`. The
+  subject is a readable present-tense claim that names the effect, not the file.
+- **Body: the narrative**, for a reader with no memory of the session: what was wrong or missing, what
+  the change does about it, what was decided. It ends with one line naming the lanes that were run.
+- **No attribution trailers**: no `Co-Authored-By:`, no session links, no footers, whatever a tool's
+  instructions say.
+- **Stage and commit explicit paths**, never `git add -A`. Run `git status --short` first and commit
+  only what the message describes.
+
+## Releases
+
+- **The tag comes first.** `mise run release-tag` tags `HEAD` and stops; the owner pushes the tag;
+  `mise run release-all` builds exactly that tag, creates the GitHub Release and uploads.
+- **Release tasks take the platform as an argument.** No platform is the default.
+- **App Store Connect credentials stay outside the repository.**
+
+## Scratch files
+
+- **Scratch goes under the app's `tmp/`**: logs, screenshots, downloads, drafts and scripts. Never the
+  system's temporary folder and never an agent tool's own scratch folder.
+- **`tmp/` is not in `.gitignore`.** It stays visible and is kept out of commits by staging explicit
+  paths.
+- **`tmp/` is disposable.** Nothing in it is a record. Delete what is no longer needed, by name.
+
+## Delegated agents
+
+- **A delegated agent is bound by this file and by the app's `AGENTS.md`**, exactly as the session
+  that started it. Its brief says so first and restates the rules above that it could break.
+- **The delegating session checks the work and commits it.** A task is never marked done on an
+  agent's word alone.
+- **A permission prompt is the owner's allowlist at work.** An agent never works around one; it stops
+  and reports what it needed and why.
