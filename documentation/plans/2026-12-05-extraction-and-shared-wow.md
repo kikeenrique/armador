@@ -1,7 +1,7 @@
 # Plan: armador as a standalone tool with a shared way of working
 
 - Date: 2026-12-05
-- Status: steps 1, 2, 4, 5, 6 and 7 done on 2026-12-05; step 3 drafted, its review due before the first push
+- Status: steps 1, 2 and 4 to 8 done by 2026-12-06; step 3's map is in use, its reading for accuracy optional
 - Authors: the human owner (decisions), laia-LLM (survey and drafting)
 
 ## Goal
@@ -268,7 +268,10 @@ Separate the shared rules from the app-specific ones in the existing `AGENTS.md`
 shared text as `Support/wow.md`.
 
 - Done when: the human owner has approved `Support/wow.md`.
-- Draft written on 2026-12-06 from the rules the existing apps share; not committed until approved.
+- Result, 2026-12-06: approved by the human owner after a review that reworded several rules and
+  added the delegation flow, the hand-over check, the limits on docs and roadmap growth, the
+  build-directory rule and the branch-tracking rule. Branching models, work ids and roadmap boards
+  stay in each app's own `AGENTS.md`.
 
 ### 9. Add the support files, their commands and the release checks
 
