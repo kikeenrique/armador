@@ -332,6 +332,25 @@ binary with its resource bundle side by side, publish a GitHub release.
   beside the binary for a `github:` tool. Installed tools on this Mac show it, among them a Swift
   tool whose SwiftPM resource bundle sits beside its executable, the same shape armador ships.
 
+- Decided by the owner on 2026-12-06:
+  - **Licence: MIT**, as manzanero. A `license` file, a `ThirdParty/` folder with the dependencies'
+    notices, and file headers without "All rights reserved"; the header check changes with them.
+  - **First version `0.1.0`**, tag `v0.1.0`.
+  - **The release follows manzanero's rules.** A pushed `vX.Y.Z` tag runs one mise task in CI that
+    builds, packages and creates a draft prerelease, with no signing or notary credential in CI. The
+    owner's Mac signs the macOS binary with the Developer ID, notarizes it, replaces the archive and
+    publishes. The same task runs locally when no workflow run comes.
+  - **Assets**, named `armador-<triple>.tar.gz` and written with `gzip -n`:
+    `aarch64-apple-darwin`, `aarch64-unknown-linux-musl` and `x86_64-unknown-linux-musl`. No Intel
+    macOS slice (armador drives Xcode and simulators on Apple silicon) and no glibc slice. The musl
+    job follows the pattern of the owner's other tools: the Swift container with the Static Linux
+    SDK, one mise task, a smoke test of the archive before upload.
+  - **Two install routes from the one archive.** Apps install through mise's `github:` backend; a
+    formula in the owner's Homebrew tap serves use outside an app, installing into `libexec` with a
+    symlink in `bin` so the support bundle stays beside the executable.
+- Unverified: which Linux asset mise's `github:` backend picks when a release has several; with musl
+  only there is nothing to choose.
+
 ### 11. Platform coverage
 
 The simulator matrix armador knows today names iOS, visionOS and macOS. Check whether it can drive
