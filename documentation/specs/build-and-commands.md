@@ -138,6 +138,38 @@ The app tracks the files and imports the way of working from its `AGENTS.md` wit
 `@.armador/wow.md`. They are never edited in the app: a change is made in armador and arrives with the
 next pin bump.
 
+### The version and the release archives
+
+`Sources/ArmadorCore/ArmadorVersion.swift` is the single version source: `public let armadorVersion =
+"<version>"`, a semantic version (a test holds the shape). `armador --version` prints `armador <version>`,
+the packaging tasks read the same line, and a release is tagged `v<version>`.
+
+The packaging tasks write to `tmp/dist/<version>/`, one archive per target triple plus `SHA256SUMS`
+over every archive there:
+
+- **`mise run package`**: `armador-aarch64-apple-darwin.tar.gz`, a release build for Apple silicon,
+  its debug map stripped (it names every object file by absolute build path), ad hoc signed. Developer ID
+  signing and notarization are not part of it.
+- **`mise run package-linux-musl`**: `armador-aarch64-unknown-linux-musl.tar.gz` and
+  `armador-x86_64-unknown-linux-musl.tar.gz`, fully static, built on the Mac with the Static Linux SDK
+  and the same toolchain and zlib overlay as `mise run linux`.
+- **`mise run smoke-test [archive]...`** checks the checksums and each archive's contents, then unpacks
+  it into a `libexec/` with `bin/armador` a relative link to it, and runs `--version`, `support-write` and
+  `support-check` in a scratch app. A Linux archive runs only for the Mac's architecture, in the
+  `container` tool with an image already present; otherwise it is checked but not executed, and says so.
+- **`mise run third-party`** refreshes `ThirdParty/` from the resolved checkouts after a dependency
+  changes.
+
+Every archive holds, at its root, `armador`, the support bundle `Armador_ArmadorSupport.bundle`,
+`license` and `ThirdParty/` (each dependency's licence and NOTICE, the Swift runtime's licence, and
+`Package.resolved`). The bundle sits beside the binary because that is where armador looks for it (§ *The
+support files*), and one archive serves both installers: mise's `github:` backend unpacks it and runs the
+binary in place; a Homebrew formula installs it all into `libexec/` and links the binary into `bin/`.
+armador resolves the link before it looks, so the bundle beside the real file is found. The macOS bundle
+has the `Contents/Resources` shape the build makes; a Linux one is flat. `tar` runs without macOS
+metadata and with a neutral owner (`root`, not the builder's account), then `gzip -n`, which leaves the
+name and time out of the compressed stream; the entries' modification times still differ between builds.
+
 ### AXe is a mise pin too, installed as a binary and ad-hoc signed
 
 AXe (`axe`) is what `armador test --device duo-cover|duo-inner`, the showcase and `armador axquery` run

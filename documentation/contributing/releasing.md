@@ -1,0 +1,176 @@
+# Releasing armador
+
+A release is a GitHub release of `kikeenrique/armador` tagged `v<version>`, carrying four assets:
+
+| Asset | Built by | Signed |
+|---|---|---|
+| `armador-aarch64-apple-darwin.tar.gz` | `mise run package` | Developer ID, hardened runtime, notarized |
+| `armador-aarch64-unknown-linux-musl.tar.gz` | `mise run package-linux-musl` | no (uploaded as built) |
+| `armador-x86_64-unknown-linux-musl.tar.gz` | `mise run package-linux-musl` | no (uploaded as built) |
+| `SHA256SUMS` | the packaging tasks, rewritten by `release:notarize` | — |
+
+What each archive holds and how it is packed is in
+[build and commands](../specs/build-and-commands.md) § *The version and the release archives*.
+`Sources/ArmadorCore/ArmadorVersion.swift` is the single version source, and the tag must equal
+`v<armadorVersion>`. A published release's assets are never replaced: a release that needs a change gets
+a new version.
+
+armador is pushed, tagged and published by the owner only, from the owner's own terminal. The tasks
+refuse to push or publish from an agent session.
+
+## The flow
+
+```sh
+mise run release v0.1.0
+```
+
+From `main` with a clean tree (`tmp/` aside). It runs these steps in order, stops at the first failure,
+and continues from where it stopped when run again:
+
+1. `check:secrets` and `check:identifiers` over every commit since the previous release tag (the first
+   commit for the first release); a finding stops the release before anything is written.
+2. Sets `armadorVersion` to the version and commits it ("Set the version to <version>") unless it is set
+   already; creates the tag, or reuses it when it points at HEAD (a tag is never moved); pushes `main`
+   and the tag in one atomic push.
+3. Waits for the release workflow the tag started and for its draft release. When no run appears within
+   three minutes, runs `mise run release:ci <tag>` on the Mac instead, which builds all three archives
+   there. A release that exists already is not waited for.
+4. `mise run release:notarize <tag>`: signs, notarizes and publishes ([below](#the-tasks)).
+5. The Homebrew formula is updated by hand in the tap ([below](#homebrew-formula)).
+
+Optionally, before tagging, the whole pipeline can run in CI without creating a release:
+
+```sh
+gh workflow run release.yml --ref main
+```
+
+The archives then come back as the workflow artifact `release-dist`.
+
+## The tasks
+
+### `release:ci <tag> [--no-release] [--linux-prebuilt]`
+
+What CI runs for a pushed tag, and what `release` runs on the Mac when no workflow run comes.
+
+- Checks the tag's shape and that it equals `v<armadorVersion>`; unless `--no-release`, that the tag
+  exists and points at HEAD, and that no release of that tag exists (one that exists is left as it is,
+  and the task ends successfully).
+- Empties `tmp/dist/<version>/` of earlier archives, `SHA256SUMS` and the `notarize/` state: a new build
+  makes them stale.
+- `mise tasks validate`, `mise run test`, `mise run package`, then `mise run package-linux-musl` unless
+  `--linux-prebuilt`, then `mise run smoke-test` over every archive.
+- Checks `SHA256SUMS` and that it lists exactly the three archives.
+- Unless `--no-release`, creates the draft with `gh release create --verify-tag --draft --generate-notes`,
+  as a prerelease when the tag has a suffix (`v0.2.0-rc.1`).
+
+`--linux-prebuilt` is how the workflow avoids a second copy of the Linux build: its Linux job runs
+`package-linux-musl`, and the macOS job puts those two archives into `tmp/dist/<version>/` and passes the
+flag, so `release:ci` takes them as they are. `package` lists every archive present in `SHA256SUMS`, so
+they get their lines there. On the Mac, without the flag, the same task builds them itself.
+
+### `release:notarize <tag> [--local] [--no-publish] [--restart]`
+
+On the owner's Mac only; no signing or notary credential ever goes to CI.
+
+1. Downloads the draft's three archives and `SHA256SUMS` and checks them. A release that is not a draft
+   is refused, so a published asset is never replaced. `--local` signs the archive `mise run package`
+   left in `tmp/dist/<version>/` instead, and requires `--no-publish`.
+2. Unpacks the macOS archive and signs, with the Developer ID and a secure timestamp, any Swift runtime
+   in `lib/` and then the executable, the executable with the hardened runtime (notarization requires
+   both). The support bundle holds only text, no code, and is not signed. Just before the first
+   signature a sound plays: the keychain may ask for the password, and answered minutes late,
+   `codesign` fails with "timestamps differ by N seconds" and is tried again.
+3. Submits a zip of the same files to the notary service, keeps the submission id, waits without a time
+   limit, requires `Accepted`, and keeps the service's log as `tmp/dist/<version>/notarization-log.json`.
+4. Waits, at most 60 minutes, until Gatekeeper (`spctl --assess --type install`) reports the executable
+   "Notarized Developer ID". A bare executable cannot hold a stapled ticket, so nothing is stapled;
+   Gatekeeper fetches the ticket online the first time a downloaded copy runs, and
+   `syspolicy_check distribution`, which demands a stapled ticket, always fails such a binary.
+5. Packs the archive again exactly as `package` does (no macOS metadata, owner `root`, `gzip -n`),
+   rewrites `SHA256SUMS` for all three archives, and runs `smoke-test` on the signed archive: under the
+   hardened runtime the binary must report the version and find its support bundle through a `bin/` link.
+   A failure leaves the draft unpublished.
+6. Uploads the signed archive and `SHA256SUMS` to the draft, replacing CI's, and publishes it: as a
+   release, or as a prerelease when the tag has a suffix. `--no-publish` stops before this step.
+7. Downloads every asset of the published release and checks it against its `SHA256SUMS`, which must be
+   the one made in step 5.
+
+### Resuming
+
+Every call to Apple or GitHub is tried three times with a growing pause. What each step achieved is kept
+in `tmp/dist/<version>/notarize/`: the signed files (reused while their Developer ID signature, hardened
+runtime and timestamp verify; never signed again), the submission id (written before the wait, so a rerun
+asks the service about that submission and never uploads a second one), and markers for the accepted
+notarization and for Gatekeeper's assessment. A run that stops says so; **running the same command again
+continues**. Packing, checking and uploading are repeated, which is harmless; a release already published
+counts as done only if it carries the same `SHA256SUMS`. A notarization that ends `Invalid` or `Rejected`
+stops with its log; after fixing the cause, `--restart` discards the kept state and starts from signing.
+
+## One-time setup
+
+On the owner's Mac:
+
+1. An Apple Developer Program membership and a *Developer ID Application* certificate with its private
+   key in the login keychain; `security find-identity -v -p codesigning` lists it.
+2. Notary credentials stored in the keychain, typed in the owner's own terminal so that no secret passes
+   through an agent session. Either an app-specific password:
+
+   ```sh
+   xcrun notarytool store-credentials <profile> --apple-id <apple-id> --team-id <team-id>
+   ```
+
+   or an App Store Connect API key (the `.p8` stays out of every repository):
+   `xcrun notarytool store-credentials <profile> --key <path.p8> --key-id <key-id> --issuer <issuer>`.
+   `xcrun notarytool history --keychain-profile <profile>` checks it.
+3. The untracked `.env.local` at the repository root, which `mise.toml` loads:
+
+   ```sh
+   ARMADOR_SIGN_IDENTITY=<identity>
+   ARMADOR_NOTARY_PROFILE=<profile>
+   ```
+
+   `<identity>` is the certificate's 40-digit SHA-1 hash as `security find-identity` prints it, or its
+   full name `Developer ID Application: <name> (<team-id>)`. Use the hash when the keychain holds two
+   certificates of one name (a renewal beside the old one): `codesign` refuses an ambiguous name, and the
+   task lists the hashes to choose from. The certificate must belong to the notary profile's team.
+4. GitHub CLI signed in (`gh auth login`), and `origin` pointing at `kikeenrique/armador`.
+5. For `release:ci` on the Mac: the swift.org toolchain and Static Linux SDK of `mise run linux`'s
+   one-time setup, which `package-linux-musl` uses.
+
+## The workflows
+
+`.github/workflows/release.yml` runs on a pushed `v*` tag and on manual dispatch:
+
+- **`linux-musl`** (`xcode-27`, macOS): installs the swift.org toolchain and the Static Linux SDK pinned
+  in the workflow, runs `package-linux-musl` and `smoke-test` (contents and file type), and uploads the
+  two archives.
+- **`linux-run`** (`ubuntu-26.04` and `ubuntu-26.04-arm`): runs each Linux binary natively through a
+  `bin/` link: `--version`, `support-write`, `support-check`.
+- **`release`** (`xcode-27`, macOS), after both: puts the Linux archives in `tmp/dist/<version>/`, runs
+  `release:ci <tag> --linux-prebuilt` (on dispatch, `--no-release`) and uploads `tmp/dist/` as
+  `release-dist`.
+
+The Linux archives are cross-compiled on a Mac runner rather than in a Linux container because
+`package-linux-musl` is written for a Mac (the toolchain under `~/Library/Developer/Toolchains`, BSD
+`tar`'s owner options), and so CI's archives are made the way the owner's Mac makes them. The toolchain
+package, the SDK URL and its checksum, and `ARMADOR_LINUX_TOOLCHAIN` move together.
+
+Only the `release` job has `contents: write`. Release runs for one ref are serialized, never cancelled.
+
+`.github/workflows/ci.yml` validates the tasks, builds and tests on macOS for pushes to `main` and pull
+requests; a newer run for the same ref cancels an older one.
+
+## Homebrew formula
+
+The tap `kikeenrique/homebrew-tap` holds `Formula/armador.rb`. It installs the macOS archive whole into
+`libexec/` (binary, support bundle, any `lib/`), links `bin/armador` to it, and puts `license` and
+`ThirdParty/` in `pkgshare`; on Linux it takes the musl archive of the machine's architecture. On macOS
+it requires Apple silicon and Xcode at run time; Linux has neither requirement.
+
+After a release is published:
+
+1. Download its `SHA256SUMS`: `gh release download <tag> --repo kikeenrique/armador --pattern SHA256SUMS`.
+2. In `Formula/armador.rb`, set `version` and the tag in the three URLs, and each `sha256` to the line
+   of its archive. Until the first release they are 64 zeros, so the draft cannot install.
+3. `brew audit --strict --formula armador`, `brew install --formula ./Formula/armador.rb` and
+   `brew test armador`, then commit in the tap.

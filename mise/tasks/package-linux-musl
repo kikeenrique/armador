@@ -1,0 +1,74 @@
+#!/usr/bin/env zsh
+#MISE dir = "{{ config_root }}"
+#MISE description = "Build the static (musl) Linux release archives for aarch64 and x86_64 under tmp/dist/<version>, with the Static Linux SDK"
+# Fully static binaries with no libc dependency, for any Linux distribution, glibc or musl. Each archive
+# holds `armador` with its support bundle beside it, the licence and ThirdParty/, as the macOS archive
+# does; the Static Linux SDK also links the Swift runtime and Foundation in, whose licence is
+# ThirdParty/swift-runtime-LICENSE.txt.
+#
+# Uses the same swift.org toolchain, Static Linux SDK and zlib overlay as `mise run linux`; its ONE-TIME
+# SETUP applies here too. The overlay is per architecture, because the SDK keeps one sysroot per
+# architecture.
+set -euo pipefail
+
+version=$(sed -n 's/^public let armadorVersion = "\(.*\)"$/\1/p' Sources/ArmadorCore/ArmadorVersion.swift)
+[[ "$version" =~ '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z][0-9A-Za-z.-]*)?$' ]] || { print -u2 "Invalid release version"; exit 1; }
+TOOLCHAIN_NAME="swift-${ARMADOR_LINUX_TOOLCHAIN:-6.4.0}-RELEASE"
+SWIFT_BIN="$HOME/Library/Developer/Toolchains/$TOOLCHAIN_NAME.xctoolchain/usr/bin/swift"
+[[ -x "$SWIFT_BIN" ]] || { print -u2 "✗ swift.org toolchain $TOOLCHAIN_NAME not found — see the ONE-TIME SETUP in mise/tasks/linux"; exit 2; }
+
+destination="$PWD/tmp/dist/$version"
+# The scratch directory `mise run linux` uses: a cross-compile would invalidate the macOS products in
+# the standard one, and its release products sit beside that task's debug ones.
+scratch="$PWD/.build/linux-static"
+mkdir -p "$destination" "$scratch"
+
+# Left: the SDK's architecture; right: the asset's target triple.
+typeset -A triples=(aarch64 aarch64-unknown-linux-musl x86_64 x86_64-unknown-linux-musl)
+for arch in aarch64 x86_64; do
+  zlib_headers=("$HOME"/Library/org.swift.swiftpm/swift-sdks/${TOOLCHAIN_NAME}_static-linux-*.artifactbundle/*/swift-linux-musl/*.sdk/$arch/usr/include/zlib.h(N))
+  (( ${#zlib_headers} > 0 )) || { print -u2 "✗ Static Linux SDK for $TOOLCHAIN_NAME ($arch) not installed — see mise/tasks/linux"; exit 2; }
+  include_dir=${zlib_headers[1]:h}
+  overlay="$scratch/zlib-overlay-$arch.yaml"
+  cat > "$overlay" <<OVERLAY
+{ "version": 0, "case-sensitive": "false",
+  "roots": [ { "name": "/usr/include", "type": "directory", "contents": [
+    { "name": "zlib.h",  "type": "file", "external-contents": "$include_dir/zlib.h" },
+    { "name": "zconf.h", "type": "file", "external-contents": "$include_dir/zconf.h" } ] } ] }
+OVERLAY
+
+  # --strip-debug: the SDK's static libraries carry their debug info, and static linking pulls it all
+  # in; dropping DWARF keeps the symbol table, so crash backtraces still name functions. The macro
+  # prefix map keeps the checkout's path out of C code that embeds __FILE__.
+  flags=(-c release --product armador --scratch-path "$scratch" --swift-sdk "$arch-swift-linux-musl"
+         -Xcc -ivfsoverlay -Xcc "$overlay" -Xcc "-fmacro-prefix-map=$PWD=." -Xlinker --strip-debug)
+  "$SWIFT_BIN" build "${flags[@]}"
+  products=$("$SWIFT_BIN" build "${flags[@]}" --show-bin-path)
+
+  work=$(mktemp -d tmp/package-linux.XXXXXX)
+  mkdir -p "$work/payload"
+  cp "$products/armador" "$work/payload/armador"
+  # SwiftPM names the bundle by the build host: `.bundle` when cross-compiling from macOS, `.resources`
+  # on Linux. The locator accepts both; the archive carries whichever the build made.
+  bundles=("$products"/Armador_ArmadorSupport.{bundle,resources}(N/))
+  (( ${#bundles} == 1 )) || { print -u2 "✗ expected one support bundle in $products"; exit 1; }
+  cp -R "${bundles[1]}" "$work/payload/"
+  cp license "$work/payload/license"
+  cp -R ThirdParty "$work/payload/ThirdParty"
+  cp Package.resolved "$work/payload/ThirdParty/Package.resolved"
+  file "$work/payload/armador"
+
+  asset="armador-${triples[$arch]}.tar.gz"
+  # A neutral owner, not the builder's account name; gzip -n leaves out the name and time.
+  COPYFILE_DISABLE=1 tar -cf "$work/payload.tar" --uid 0 --gid 0 --uname root --gname root -C "$work/payload" .
+  gzip -n -c "$work/payload.tar" > "$destination/$asset"
+  rm -rf "$work"
+  print "Packaged $destination/$asset"
+done
+
+# SHA256SUMS lists every archive present, so the macOS archive packaged earlier keeps its line.
+(
+  cd "$destination"
+  shasum -a 256 armador-*.tar.gz > SHA256SUMS
+  shasum -a 256 -c SHA256SUMS
+)

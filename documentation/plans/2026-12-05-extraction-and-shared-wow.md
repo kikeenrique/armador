@@ -362,6 +362,24 @@ binary with its resource bundle side by side, publish a GitHub release.
     symlink in `bin` so the support bundle stays beside the executable.
 - Unverified: which Linux asset mise's `github:` backend picks when a release has several; with musl
   only there is nothing to choose.
+- Built on 2026-12-07, ahead of the first release:
+  - `license`, `ThirdParty/` (refreshed by `mise run third-party`) and one version source,
+    `ArmadorVersion.swift`, which `armador --version` prints.
+  - `mise run package`, `package-linux-musl` and `smoke-test`. Observed: the three archives build;
+    the macOS one and the arm64 Linux one run `--version`, `support-write` and `support-check`
+    through a `bin` symlink into `libexec`, the layout Homebrew makes; the x86_64 Linux one was
+    inspected, not executed.
+  - `mise run release`, `release:ci`, `release:notarize`, the two workflows and
+    `documentation/contributing/releasing.md`, ported from manzanero. Checked for syntax only.
+  - A formula draft exists in the tap's checkout, uncommitted, with placeholder checksums.
+- Still open before `v0.1.0`:
+  - Nothing of the release flow has run: the workflows, the draft, signing, notarization and
+    publication are first exercised by the first release. Known risks are listed in the releasing
+    document's sources: the toolchain install on the runner, the arm64 Linux runner label, and
+    whether the notary service accepts the unsigned support bundle.
+  - The static Linux build links libraries of the Static Linux SDK (musl, zlib and others its SBOM
+    lists) whose licence texts are not in `ThirdParty/`; they were not available locally.
+  - The source file headers still say "All rights reserved" beside the MIT `license`.
 
 ### 11. Platform coverage
 

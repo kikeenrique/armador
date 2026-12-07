@@ -75,6 +75,27 @@ struct SupportFilesTests {
         }
     }
 
+    @Test("a binary reached through a symlink finds the bundle beside the real file, as Homebrew links bin into libexec")
+    func bundleBesideSymlinkTarget() throws {
+        // Given: libexec/ holding the binary and its bundle, and bin/ holding only a relative link to it.
+        let scratch = try Self.makeScratch()
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        let libexec = scratch.appendingPathComponent("libexec")
+        let resources = libexec.appendingPathComponent("Tool_Support.bundle")
+        try FileManager.default.createDirectory(at: resources, withIntermediateDirectories: true)
+        try "x".write(to: resources.appendingPathComponent("wow.md"), atomically: true, encoding: .utf8)
+        try "".write(to: libexec.appendingPathComponent("tool"), atomically: true, encoding: .utf8)
+        let link = scratch.appendingPathComponent("bin/tool")
+        try FileManager.default.createDirectory(at: link.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try FileManager.default.createSymbolicLink(atPath: link.path, withDestinationPath: "../libexec/tool")
+
+        // When: the bundle is looked up from the link.
+        let found = try SupportBundleLocator.resourceDirectory(bundleName: "Tool_Support", executable: link)
+
+        // Then: it is the bundle in libexec/.
+        #expect(found.resolvingSymlinksInPath().path == resources.resolvingSymlinksInPath().path)
+    }
+
     @Test("a bundle without wow.md is reported as incomplete, not as missing")
     func incompleteBundle() throws {
         // Given: an empty bundle folder.

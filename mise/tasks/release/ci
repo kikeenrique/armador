@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+#MISE dir = "{{ config_root }}"
+#MISE description = "What CI does for a release tag: validate, test, package all three archives, smoke-test and create the draft release (a prerelease when the tag has a suffix); also runnable on this Mac"
+#USAGE arg "<version>" help="Version tag matching armadorVersion, e.g. v0.1.0"
+#USAGE flag "--no-release" help="Validate, test and package only; create no release"
+#USAGE flag "--linux-prebuilt" help="Take the two Linux archives already in tmp/dist/<version> instead of building them (the release workflow's Linux job builds them)"
+# The release workflow runs this for a pushed tag, and `mise run release` runs it on this Mac when no
+# workflow run comes. Without --linux-prebuilt it builds every archive here; the workflow builds the
+# Linux ones in a job of its own, puts them in tmp/dist/<version> and passes --linux-prebuilt, so both
+# paths package, check and publish through this one script. `package` lists every archive present in
+# SHA256SUMS, so the prebuilt Linux archives get their lines there.
+#
+# The draft is not public: release:notarize signs and notarizes its macOS archive on the owner's Mac,
+# replaces it and SHA256SUMS, and publishes the release. A draft that exists already is left as it is.
+set -euo pipefail
+
+tag="$usage_version"
+[[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z][0-9A-Za-z.-]*)?$ ]] || { echo "Provide a version tag such as v0.1.0" >&2; exit 1; }
+version=$(sed -n 's/^public let armadorVersion = "\(.*\)"$/\1/p' Sources/ArmadorCore/ArmadorVersion.swift)
+[[ "$tag" = "v$version" ]] || { echo "Version mismatch: $tag does not match ArmadorVersion.swift ($version)." >&2; exit 1; }
+release=true
+[ "${usage_no_release:-false}" = "true" ] && release=false
+linux_prebuilt="${usage_linux_prebuilt:-false}"
+directory="tmp/dist/$version"
+assets=(armador-aarch64-apple-darwin.tar.gz armador-aarch64-unknown-linux-musl.tar.gz armador-x86_64-unknown-linux-musl.tar.gz)
+
+if [ "$release" = "true" ]; then
+  git rev-parse --verify --quiet "refs/tags/$tag" >/dev/null || { echo "No tag $tag here." >&2; exit 1; }
+  [ "$(git rev-parse "refs/tags/$tag^{commit}")" = "$(git rev-parse HEAD)" ] || { echo "HEAD is not the commit tagged $tag." >&2; exit 1; }
+  repository="${GITHUB_REPOSITORY:-$(gh repo view --json nameWithOwner --jq .nameWithOwner)}"
+  if gh release view "$tag" --repo "$repository" >/dev/null 2>&1; then
+    echo "Release $tag exists already; nothing to do."
+    exit 0
+  fi
+fi
+
+# Archives and signing state left by an earlier build of this version describe other bytes: a new
+# build starts from an empty folder, except for the Linux archives it was handed.
+mkdir -p "$directory"
+rm -rf "$directory/notarize"
+rm -f "$directory/SHA256SUMS" "$directory/armador-aarch64-apple-darwin.tar.gz"
+if [ "$linux_prebuilt" = "true" ]; then
+  for asset in "${assets[@]:1}"; do
+    [ -f "$directory/$asset" ] || { echo "--linux-prebuilt: no $directory/$asset." >&2; exit 1; }
+  done
+else
+  rm -f "$directory"/armador-*.tar.gz
+fi
+
+mise tasks validate
+mise run test
+mise run package
+[ "$linux_prebuilt" = "true" ] || mise run package-linux-musl
+mise run smoke-test
+
+# Exactly the three archives, each with its line, and nothing else.
+(cd "$directory" && shasum -a 256 -c SHA256SUMS)
+listed=$(cut -d ' ' -f 3 "$directory/SHA256SUMS" | sed 's/^\*//' | sort | tr '\n' ' ')
+expected=$(printf '%s\n' "${assets[@]}" | sort | tr '\n' ' ')
+[ "$listed" = "$expected" ] || { echo "SHA256SUMS lists [$listed]; expected [$expected]." >&2; exit 1; }
+[ "$release" = "true" ] || { echo "Packaged $version in $directory; no release created."; exit 0; }
+
+# A plain flag value, not an array: macOS's Bash 3.2 calls an empty array unbound under set -u.
+prerelease=false; [[ "$tag" == *-* ]] && prerelease=true
+gh release create "$tag" "${assets[@]/#/$directory/}" "$directory/SHA256SUMS" \
+  --repo "$repository" --verify-tag --draft --prerelease="$prerelease" --generate-notes --title "$tag"
+echo "Created the draft release $tag; mise run release:notarize $tag signs, notarizes and publishes it."

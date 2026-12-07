@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+#MISE dir = "{{ config_root }}"
+#MISE description = "Refresh ThirdParty/ from the resolved checkouts: one licence (and NOTICE) per dependency in Package.resolved, plus the Swift runtime's"
+# Run after a dependency changes. The texts come from SwiftPM's checkouts of the pinned versions, never
+# from the network, so what ships matches what is linked. A dependency without a licence file fails the
+# task rather than shipping without one.
+#
+# The Swift runtime's licence comes from the swift.org toolchain the Linux slices are built with (Xcode's
+# toolchain carries no copy); the static Linux binaries embed that runtime.
+set -euo pipefail
+
+swift package resolve
+mkdir -p ThirdParty
+# Dependency names are the last path component of each pin's location, as SwiftPM names the checkout.
+names=$(sed -n 's/^ *"location" : "\(.*\)",*$/\1/p' Package.resolved | sed -e 's#\.git$##' -e 's#.*/##' | sort -u)
+for name in $names; do
+  checkout=".build/checkouts/$name"
+  licence=""
+  for candidate in LICENSE LICENSE.txt LICENSE.md; do
+    [ -f "$checkout/$candidate" ] && { licence="$checkout/$candidate"; break; }
+  done
+  [ -n "$licence" ] || { echo "No licence file in $checkout" >&2; exit 1; }
+  cp -f "$licence" "ThirdParty/$name-LICENSE.txt"
+  for candidate in NOTICE NOTICE.txt NOTICE.md; do
+    [ -f "$checkout/$candidate" ] && cp -f "$checkout/$candidate" "ThirdParty/$name-NOTICE.txt"
+  done
+  echo "$name: $(basename "$licence")"
+done
+
+toolchain="$HOME/Library/Developer/Toolchains/swift-${ARMADOR_LINUX_TOOLCHAIN:-6.4.0}-RELEASE.xctoolchain"
+runtime="$toolchain/usr/share/swift/LICENSE.txt"
+[ -f "$runtime" ] || { echo "No Swift runtime licence in the swift.org toolchain; see mise/tasks/linux" >&2; exit 1; }
+cp -f "$runtime" ThirdParty/swift-runtime-LICENSE.txt
+echo "swift-runtime: toolchain LICENSE.txt"
+# Checkouts are read-only; the copies are ordinary files.
+chmod 644 ThirdParty/*

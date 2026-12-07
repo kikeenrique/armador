@@ -22,13 +22,10 @@ enum SupportCommandContext {
     /// The generated files of this armador. Fails with the folder it expected when the bundle is not
     /// beside the binary.
     static func generatedFiles() throws -> [GeneratedFile] {
-        let executable = (Bundle.main.executableURL ?? URL(fileURLWithPath: CommandLine.arguments[0]))
-            .resolvingSymlinksInPath()
+        let executable = Bundle.main.executableURL ?? URL(fileURLWithPath: CommandLine.arguments[0])
         do {
-            let directory = try SupportBundleLocator.resourceDirectory(
-                bundleName: SupportBundle.name,
-                executableDirectory: executable.deletingLastPathComponent()
-            )
+            let directory = try SupportBundleLocator.resourceDirectory(bundleName: SupportBundle.name,
+                                                                       executable: executable)
             return try SupportFiles.generatedFiles(supportDirectory: directory)
         } catch let error as SupportBundleError {
             throw ValidationError(error.description)

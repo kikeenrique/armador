@@ -51,6 +51,13 @@ mise run test                        # swift test
 mise run linux                       # compile the whole package for Linux on a Mac (Static Linux SDK)
 mise run check:secrets [--all | --since <revision>]       # Gitleaks over the commits to push
 mise run check:identifiers [--all | --since <revision>]   # no machine or account identifier in them
+mise run package                     # macOS arm64 release archive in tmp/dist/<version>, ad hoc signed
+mise run package-linux-musl          # static Linux archives (aarch64, x86_64) in tmp/dist/<version>
+mise run smoke-test [archive]...     # checksums, contents, and the binary run through a bin/ symlink
+mise run third-party                 # refresh ThirdParty/ from the resolved checkouts
+mise run release <tag>               # owner only: scans, version, tag and push, draft, notarize, publish
+mise run release:ci <tag> [--no-release] [--linux-prebuilt]   # test, package all, smoke-test, draft
+mise run release:notarize <tag> [--local] [--no-publish] [--restart]   # Developer ID sign, notarize, publish
 ```
 
 - `test` reads no app's files (an app checks its test plans, test-parts file and Tuist manifests with
@@ -62,6 +69,10 @@ mise run check:identifiers [--all | --since <revision>]   # no machine or accoun
 - `check:secrets` scans the commits after `origin/main` (every commit when there is none) and the
   tracked files; `check:identifiers` searches added lines and commit messages for this Mac's device
   ids, account names and signing details. `--all` covers every reachable commit.
+- `package`, `package-linux-musl` and `smoke-test`: what an archive holds and why are in
+  `specs/build-and-commands.md` § The version and the release archives.
+- `release`, `release:ci` and `release:notarize`: the flow, the one-time setup and how a stopped run
+  continues are in `contributing/releasing.md`.
 
 ## Setup & support files
 

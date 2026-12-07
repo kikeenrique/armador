@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+#MISE dir = "{{ config_root }}"
+#MISE description = "Release a version: secrets scans, version, tag and one push of main and the tag, CI's draft (or release:ci here), then release:notarize; a rerun continues"
+#USAGE arg "<version>" help="Version tag, e.g. v0.1.0"
+# Run from the owner's own terminal, on main with a clean tree: it pushes, it signs with the Developer
+# ID in this Mac's keychain and notarizes through the keychain profile, and it needs GitHub CLI signed
+# in. Each step is a mise task of its own; nothing is edited by hand before, between or after them. A
+# rerun continues: a version already set is not committed twice, a tag at HEAD is reused, an existing
+# draft is not built again and release:notarize keeps its state. The Homebrew tap is another
+# repository; documentation/contributing/releasing.md says how its formula follows a published release.
+set -euo pipefail
+
+tag="$usage_version"
+[[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z][0-9A-Za-z.-]*)?$ ]] || { echo "Provide a version tag such as v0.1.0" >&2; exit 1; }
+version="${tag#v}"
+# armador is pushed and published by the owner only; an agent session (Claude Code sets CLAUDECODE)
+# is refused before anything is written.
+[ -z "${CLAUDECODE:-}" ] || { echo "Run the release from the owner's own terminal, not from an agent session." >&2; exit 1; }
+# tmp/ is untracked on purpose and never ignored, so it is left out of the check.
+[[ -z "$(git status --porcelain -- . ':(exclude)tmp')" ]] || { echo "Commit or set aside working-tree changes before releasing." >&2; exit 1; }
+[ "$(git branch --show-current)" = "main" ] || { echo "Release from main." >&2; exit 1; }
+[ -n "${ARMADOR_SIGN_IDENTITY:-}" ] || { echo "Set ARMADOR_SIGN_IDENTITY in .env.local (documentation/contributing/releasing.md#one-time-setup)." >&2; exit 1; }
+[ -n "${ARMADOR_NOTARY_PROFILE:-}" ] || { echo "Set ARMADOR_NOTARY_PROFILE in .env.local (documentation/contributing/releasing.md#one-time-setup)." >&2; exit 1; }
+gh auth status >/dev/null 2>&1 || { echo "Sign in with gh auth login first." >&2; exit 1; }
+repository=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
+
+# 1. Secrets scans of everything since the previous release; a finding stops the release, and nothing
+# is written.
+previous=$(git tag --merged HEAD --list 'v*' --sort=-v:refname | grep -vxF "$tag" | head -1 || true)
+since="${previous:-$(git rev-list --max-parents=0 HEAD | tail -1)}"
+echo "Scanning the changes since ${previous:-the first commit}…"
+mise run check:secrets --since "$since"
+mise run check:identifiers --since "$since"
+
+# 2. The version, committed once; the tag, made once and never moved; main and the tag pushed
+# together, so neither reaches GitHub without the other.
+file=Sources/ArmadorCore/ArmadorVersion.swift
+declared=$(sed -n 's/^public let armadorVersion = "\(.*\)"$/\1/p' "$file")
+if [ "$declared" != "$version" ]; then
+  git show-ref --verify --quiet "refs/tags/$tag" && { echo "Tag $tag exists but $file says $declared." >&2; exit 1; }
+  /usr/bin/sed -i '' "s/^public let armadorVersion = \".*\"$/public let armadorVersion = \"$version\"/" "$file"
+  [ "$(sed -n 's/^public let armadorVersion = "\(.*\)"$/\1/p' "$file")" = "$version" ] || { echo "Could not set the version in $file." >&2; exit 1; }
+  git add "$file"
+  git commit --quiet -m "chore — the version is $version"
+fi
+head=$(git rev-parse HEAD)
+if git show-ref --verify --quiet "refs/tags/$tag"; then
+  [ "$(git rev-parse "refs/tags/$tag^{commit}")" = "$head" ] || { echo "Tag $tag already points at a different commit; choose another version. No tag was moved." >&2; exit 1; }
+else
+  git tag "$tag"
+fi
+git push --atomic origin main "refs/tags/$tag"
+
+# 3. The draft release from CI's release workflow; when no run comes for the tag, the same task runs
+# here and builds every archive on this Mac.
+if ! gh release view "$tag" --repo "$repository" >/dev/null 2>&1; then
+  run=""
+  for attempt in $(seq 1 18); do
+    run=$(gh run list --repo "$repository" --workflow release.yml --event push --limit 20 \
+      --json databaseId,headBranch,headSha --jq ".[] | select(.headBranch == \"$tag\" and .headSha == \"$head\") | .databaseId" | head -1)
+    [ -n "$run" ] && break
+    [ "$attempt" -eq 1 ] && echo "Waiting for the release workflow of $tag to start…"
+    sleep 10
+  done
+  if [ -n "$run" ]; then
+    echo "Following the release workflow (run $run)…"
+    gh run watch "$run" --repo "$repository" --exit-status --interval 30 >/dev/null \
+      || { echo "The release workflow failed (gh run view $run --log-failed). Rerun it (gh run rerun $run --failed) or build here (mise run release:ci $tag), then run this again." >&2; exit 1; }
+  else
+    echo "No release workflow run for $tag after three minutes; running release:ci here."
+    mise run release:ci "$tag"
+  fi
+  gh release view "$tag" --repo "$repository" >/dev/null 2>&1 || { echo "No draft release for $tag." >&2; exit 1; }
+fi
+
+# 4. Developer ID signing, notarization and publication, on this Mac only.
+mise run release:notarize "$tag"
+echo "Released $tag. Update the Homebrew formula: documentation/contributing/releasing.md#homebrew-formula."

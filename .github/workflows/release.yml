@@ -1,0 +1,153 @@
+name: Release
+on:
+  push:
+    tags: ["v[0-9]*"]
+  # Dry run: builds, tests and smoke-tests every archive and uploads them as a workflow artifact,
+  # creating no release, so the pipeline can be proved without spending a tag.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # The Static Linux SDK can only be used by the toolchain that produced it, so the toolchain package,
+  # the SDK URL and its checksum move together, and with ARMADOR_LINUX_TOOLCHAIN, which the packaging
+  # task reads to find that toolchain.
+  ARMADOR_LINUX_TOOLCHAIN: 6.4.0
+  TOOLCHAIN_PKG_URL: https://download.swift.org/swift-6.4.0-release/xcode/swift-6.4.0-RELEASE/swift-6.4.0-RELEASE-osx.pkg
+  STATIC_SDK_URL: https://download.swift.org/swift-6.4.0-release/static-sdk/swift-6.4.0-RELEASE/swift-6.4.0-RELEASE_static-linux-0.1.0.artifactbundle.tar.gz
+  STATIC_SDK_CHECKSUM: 47d2fd89eebfdf9eb4d536b6710414297f755c17926cdebc4742c08982b40a9e
+
+jobs:
+  linux-musl:
+    name: Build Linux musl (aarch64 + x86_64)
+    # A Mac, not a Linux container: package-linux-musl cross-compiles from macOS with a swift.org
+    # toolchain under ~/Library/Developer/Toolchains, as on the owner's Mac, so the archives are made the
+    # same way wherever a release is built. One SDK bundle holds both architectures.
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v7
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_27.2.app
+      - name: Install the swift.org toolchain and the Static Linux SDK
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/swift.pkg" "$TOOLCHAIN_PKG_URL"
+          pkgutil --check-signature "$RUNNER_TEMP/swift.pkg"
+          installer -pkg "$RUNNER_TEMP/swift.pkg" -target CurrentUserHomeDirectory
+          swift_bin="$HOME/Library/Developer/Toolchains/swift-$ARMADOR_LINUX_TOOLCHAIN-RELEASE.xctoolchain/usr/bin/swift"
+          "$swift_bin" --version
+          "$swift_bin" sdk install "$STATIC_SDK_URL" --checksum "$STATIC_SDK_CHECKSUM"
+      # Installs the tools pinned in mise.toml.
+      - uses: jdx/mise-action@v4
+      - name: Cache Linux builds
+        uses: actions/cache@v6
+        with:
+          path: .build/linux-static
+          key: linux-musl-v1-${{ env.ARMADOR_LINUX_TOOLCHAIN }}-${{ hashFiles('Package.swift', 'Package.resolved') }}-${{ github.sha }}
+          restore-keys: |
+            linux-musl-v1-${{ env.ARMADOR_LINUX_TOOLCHAIN }}-${{ hashFiles('Package.swift', 'Package.resolved') }}-
+            linux-musl-v1-${{ env.ARMADOR_LINUX_TOOLCHAIN }}-
+      - name: Package release binaries
+        run: mise run package-linux-musl
+      # Checksums, contents and file type; a Linux binary cannot run on this Mac, so linux-run runs them.
+      - name: Smoke-test
+        run: mise run smoke-test
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist-linux-musl
+          path: tmp/dist/*/armador-*-unknown-linux-musl.tar.gz
+          if-no-files-found: error
+
+  linux-run:
+    name: Run Linux musl (${{ matrix.arch }})
+    needs: linux-musl
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-26.04
+          - arch: aarch64
+            runner: ubuntu-26.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist-linux-musl
+          path: dist
+      # The run half of smoke-test, which on a Mac needs the container tool: the binary through a
+      # Homebrew-style bin/ link must report the source's version and find its support bundle.
+      - name: Run through a bin/ symlink
+        run: |
+          version=$(sed -n 's/^public let armadorVersion = "\(.*\)"$/\1/p' Sources/ArmadorCore/ArmadorVersion.swift)
+          test "$(uname -m)" = "${{ matrix.arch }}"
+          mkdir -p "$RUNNER_TEMP/smoke/libexec" "$RUNNER_TEMP/smoke/bin" "$RUNNER_TEMP/smoke/app"
+          tar -xzf "dist/armador-${{ matrix.arch }}-unknown-linux-musl.tar.gz" -C "$RUNNER_TEMP/smoke/libexec"
+          ln -s ../libexec/armador "$RUNNER_TEMP/smoke/bin/armador"
+          test "$("$RUNNER_TEMP/smoke/bin/armador" --version)" = "armador $version"
+          cd "$RUNNER_TEMP/smoke/app"
+          MISE_PROJECT_ROOT="$PWD" ../bin/armador support-write
+          MISE_PROJECT_ROOT="$PWD" ../bin/armador support-check
+          test -f .armador/wow.md
+
+  release:
+    name: Build macOS and create the draft
+    needs: [linux-musl, linux-run]
+    # contents: write lets release:ci create the draft (pre)release.
+    permissions:
+      contents: write
+    # Xcode 27.2 exists only on the preview `xcode-27` image, whose default Xcode is 27.1.
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v7
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_27.2.app
+      - name: Record toolchain
+        id: toolchain
+        run: |
+          sw_vers
+          xcodebuild -version
+          swift --version
+          fingerprint=$( { xcodebuild -version; swift --version; } | shasum -a 256 | cut -d ' ' -f 1)
+          echo "key=$fingerprint" >> "$GITHUB_OUTPUT"
+          version=$(sed -n 's/^public let armadorVersion = "\(.*\)"$/\1/p' Sources/ArmadorCore/ArmadorVersion.swift)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      # Installs the tools pinned in mise.toml, including the xcsift formatter the tests run.
+      - uses: jdx/mise-action@v4
+      - name: Cache builds
+        uses: actions/cache@v6
+        with:
+          path: .build
+          key: swift-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.key }}-${{ hashFiles('Package.swift', 'Package.resolved') }}-${{ github.sha }}
+          restore-keys: |
+            swift-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.key }}-${{ hashFiles('Package.swift', 'Package.resolved') }}-
+            swift-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.key }}-
+      # The Linux archives go where package-linux-musl would have written them; release:ci
+      # --linux-prebuilt takes them from there instead of building them.
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist-linux-musl
+          path: tmp/dist/${{ steps.toolchain.outputs.version }}
+      # The whole job is one mise task, which also runs on the owner's Mac when no workflow run comes
+      # (documentation/contributing/releasing.md). A pushed tag gets a draft, unseen by the public: its
+      # macOS binary is signed with the owner's Developer ID and notarized on that Mac, which then
+      # replaces the archive and SHA256SUMS and publishes it (mise run release:notarize). No signing or
+      # notary credential is used here.
+      - name: Release build and draft
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: mise run release:ci "$GITHUB_REF_NAME" --linux-prebuilt
+      - name: Build only
+        if: github.event_name != 'push'
+        run: mise run release:ci "v${{ steps.toolchain.outputs.version }}" --no-release --linux-prebuilt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-dist
+          path: tmp/dist/
+          if-no-files-found: error

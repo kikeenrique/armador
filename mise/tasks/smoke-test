@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+#MISE dir = "{{ config_root }}"
+#MISE description = "Check the packaged archives in tmp/dist/<version>: checksums, contents, and the binary run through a Homebrew-style symlink, finding its support bundle"
+#USAGE arg "[archive]..." help="Archives to test; default: every armador-*.tar.gz of this version"
+# An archive is unpacked into libexec/ with bin/armador a relative link to it, the layout Homebrew makes
+# (mise's `github:` backend calls the unpacked binary directly, which is the simpler case). Then
+# `--version` must report the source's version, and `support-write` followed by `support-check` in a
+# scratch app must succeed, which proves the bundle is found beside the real file through the link.
+#
+# The macOS archive runs on this Mac. A Linux archive runs only for the Mac's own architecture, in the
+# `container` tool with an image already present (ARMADOR_SMOKE_IMAGE, default ubuntu:26.04), so the
+# test never downloads anything; otherwise its contents and file type are checked and it says so.
+set -euo pipefail
+
+version=$(sed -n 's/^public let armadorVersion = "\(.*\)"$/\1/p' Sources/ArmadorCore/ArmadorVersion.swift)
+directory="$PWD/tmp/dist/$version"
+(cd "$directory" && shasum -a 256 -c SHA256SUMS)
+
+archives=()
+if [ -n "${usage_archive:-}" ]; then
+  eval "archives=($usage_archive)"
+else
+  archives=("$directory"/armador-*.tar.gz)
+fi
+image="${ARMADOR_SMOKE_IMAGE:-ubuntu:26.04}"
+mkdir -p tmp
+scratch=$(mktemp -d tmp/smoke.XXXXXX)
+
+for archive in "${archives[@]}"; do
+  name=$(basename "$archive" .tar.gz)
+  triple=${name#armador-}
+  grep -q " $(basename "$archive")\$" "$directory/SHA256SUMS" || { echo "$archive is not in SHA256SUMS" >&2; exit 1; }
+  work="$PWD/$scratch/$triple"
+  libexec="$work/libexec"
+  mkdir -p "$libexec" "$work/bin" "$work/app"
+  tar -xzf "$archive" -C "$libexec"
+
+  # Contents: the binary, its bundle with the way of working, the licence and every notice.
+  test -x "$libexec/armador"
+  wow=$(ls "$libexec"/Armador_ArmadorSupport.*/wow.md "$libexec"/Armador_ArmadorSupport.*/Contents/Resources/wow.md 2>/dev/null | head -1 || true)
+  [ -n "$wow" ] || { echo "$triple: no wow.md in the support bundle" >&2; exit 1; }
+  cmp license "$libexec/license"
+  for notice in ThirdParty/*; do cmp "$notice" "$libexec/$notice"; done
+  cmp Package.resolved "$libexec/ThirdParty/Package.resolved"
+  # No absolute path of the checkout, which names the builder's home directory.
+  if grep -qaF "$PWD/" "$libexec/armador"; then
+    echo "$triple: the executable carries the checkout's absolute path" >&2
+    exit 1
+  fi
+  ln -s ../libexec/armador "$work/bin/armador"
+  description=$(file -b "$libexec/armador")
+  echo "$triple: $description"
+
+  case "$triple" in
+    aarch64-apple-darwin)
+      test "$(xcrun lipo -archs "$libexec/armador")" = "arm64"
+      codesign --verify --strict "$libexec/armador"
+      test "$("$work/bin/armador" --version)" = "armador $version"
+      (cd "$work/app" && MISE_PROJECT_ROOT="$work/app" "$work/bin/armador" support-write)
+      (cd "$work/app" && MISE_PROJECT_ROOT="$work/app" "$work/bin/armador" support-check)
+      test -f "$work/app/.armador/wow.md"
+      echo "$triple: ran --version, support-write and support-check through bin/armador"
+      ;;
+    *-unknown-linux-musl)
+      arch=${triple%%-*}
+      expected=$([ "$arch" = aarch64 ] && echo "ARM aarch64" || echo "x86-64")
+      case "$description" in
+        *ELF\ 64-bit*"$expected"*statically\ linked*) ;;
+        *) echo "$triple: not a static $expected ELF executable" >&2; exit 1 ;;
+      esac
+      host=$(uname -m); [ "$host" = arm64 ] && host=aarch64
+      if [ "$arch" = "$host" ] && command -v container >/dev/null 2>&1 \
+         && container image inspect "$image" >/dev/null 2>&1; then
+        reported=$(container run --rm -v "$work:/smoke" "$image" /smoke/bin/armador --version)
+        test "$reported" = "armador $version"
+        container run --rm -v "$work:/smoke" -e MISE_PROJECT_ROOT=/smoke/app -w /smoke/app "$image" \
+          sh -c '/smoke/bin/armador support-write && /smoke/bin/armador support-check'
+        test -f "$work/app/.armador/wow.md"
+        echo "$triple: ran --version, support-write and support-check through bin/armador in $image"
+      else
+        echo "$triple: NOT EXECUTED (no local way to run $arch Linux); contents and file type checked"
+      fi
+      ;;
+    *) echo "$triple: unknown target" >&2; exit 1 ;;
+  esac
+done
+rm -rf "$scratch"
+echo "Smoke test passed for $version"

@@ -124,3 +124,8 @@ path is not unit-tested.
 [`documentation/`](documentation/README.md) holds the specs, the command index, the gotchas and the
 decision records. The comments in the sources cite them by path and section
 (`specs/build-and-commands.md § Tests`).
+
+## License
+
+Armador is available under the [MIT license](license). Third-party components retain their respective
+licenses and notices in `ThirdParty/`.
