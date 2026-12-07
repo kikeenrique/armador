@@ -6,6 +6,7 @@ armador's own documents, organized **by lifecycle**, not by date.
 |---|---|
 | [`specs/`](specs/) | How armador works today: [build and commands](specs/build-and-commands.md), the [testing strategy](specs/testing-strategy.md), [TestFlight delivery](specs/testflight-delivery.md) and [DocC documentation](specs/docc-documentation.md). |
 | [`reference/`](reference/) | Stable facts: [`commands.md`](reference/commands.md) (the command index) and [`gotchas.md`](reference/gotchas.md) (traps in the tooling armador drives). |
+| [`reference/environment.md`](reference/environment.md) | Every environment variable armador reads or sets, grouped by who sets it, with its default, where it is read and the spec section behind it. |
 | [`contributing/`](contributing/) | Working on armador itself: [releasing](contributing/releasing.md) (the release tasks, signing, notarization and the Homebrew formula). |
 | [`decisions/`](decisions/) | Decision records imported from the app repository armador was extracted from — immutable; superseded, never edited. |
 | [`roadmap/`](roadmap/) | What is done and what is open: [armador as a standalone tool](roadmap/standalone-tool.md). `armador roadmap` prints its state. |

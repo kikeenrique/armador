@@ -39,7 +39,7 @@ The subcommands, as an app's mise tasks usually wrap them:
 armador diagrams                 # render every module's .mmd → the sibling .docc/Resources/*.png
 armador diagrams <Module>        # one module
 armador diagrams --list          # the modules that have diagram sources
-armador modules-graph            # Tuist's module graph → Application.docc/Resources/modules-graph.png
+armador modules-graph            # Tuist's module graph → <APP_MODULE>.docc/Resources/modules-graph.png
 
 armador docs                     # build the merged archive of every module with a catalog
 armador docs --articles-only     # skip symbol-graph compilation (fast)

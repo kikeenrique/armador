@@ -40,7 +40,10 @@ short rules; this file is the full surface. Test *strategy* (what to test, the r
   | `XCODE_VERSION` | The toolchain pin (§ *The Xcode pin*) |
   | `SIM_OS_VERSION`, `SIM_DEVICE_TYPE_*`, `SIM_DEVICE_*` | The simulator matrix |
   | `DEST_MACOS` | The macOS destination |
-  | `RELEASE_SCHEME`, `RELEASE_*_TASK`, `ASC_*`, `DEVELOPMENT_TEAM` | The release ([`testflight-delivery.md`](testflight-delivery.md)) |
+  | `RELEASE_SCHEME`, `RELEASE_*_TASK`, `DEVELOPMENT_TEAM` | The release ([`testflight-delivery.md`](testflight-delivery.md)) |
+
+  The complete list, with every default and the variables armador reads from CI and mise or sets for
+  its children, is [`../reference/environment.md`](../reference/environment.md).
 
   The workspace (`<name>.xcworkspace`), the project, the workspace scheme (`<name>-Workspace`), the
   test scheme (`<name>-Tests`), the release artifact names, the results-archive folder, the DocC
@@ -1843,8 +1846,9 @@ DocC commands (`diagrams`, `docs`, `docs --check`, `docs-serve`, `docs-export`, 
 [`docc-documentation.md`](docc-documentation.md); an app's `docs`, `docs-export`, `docs-serve` and
 `docs-setup` tasks shim the armador commands of the same names. `armador modules-graph` runs
 `tuist graph --format png --skip-test-targets --skip-external-dependencies --no-open --path <root>
---output-path <Application.docc/Resources>` and renames tuist's `graph.png` to `modules-graph.png` (the
-argv is ArmadorCore `ModulesGraphInvocation`, unit-tested; a tuist failure exits with tuist's code).
+--output-path <MODULES_DIR>/<APP_MODULE>/Sources/<APP_MODULE>.docc/Resources` (the app module's DocC
+catalog) and renames tuist's `graph.png` to `modules-graph.png` (the argv is ArmadorCore
+`ModulesGraphInvocation`, unit-tested; a tuist failure exits with tuist's code).
 The two skip flags make the rendered picture the **product** graph only: an edge that exists only
 because a test bundle links a module its product does not never shows there. The PNG is generated and
 gitignored.

@@ -5,9 +5,9 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `armador modules-graph` — the Tuist product graph as the Application catalog's `modules-graph.png`;
-//  the argv is ArmadorCore's `ModulesGraphInvocation` (specs/build-and-commands.md § Style, docs,
-//  housekeeping).
+//  `armador modules-graph` — the Tuist product graph as `modules-graph.png` in the DocC catalog of the
+//  app's own module (`APP_MODULE`); the argv is ArmadorCore's `ModulesGraphInvocation`
+//  (specs/build-and-commands.md § Style, docs, housekeeping).
 //
 
 import ArgumentParser
@@ -18,7 +18,7 @@ import ReleaseCore
 struct ModulesGraphCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "modules-graph",
-        abstract: "Render the Tuist module graph to Application.docc/Resources/modules-graph.png."
+        abstract: "Render the Tuist module graph to modules-graph.png in the app module's DocC catalog."
     )
 
     func run() async throws {

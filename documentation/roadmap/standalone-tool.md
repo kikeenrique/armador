@@ -30,9 +30,13 @@ what is done, and what is open and on whom it waits. Item states are those of
 - [ ] `owner` **Unify the variable names before the first release.** Proposed: `BUNDLE_ID_<scheme>`
   becomes `APP_BUNDLE_ID_<scheme>` now; `SIM_DEVICE_TYPE_IOS` (which means the iPhone), `DEST_MACOS` and
   `WORKTREE_TAG` after checking whether an app's own manifests and tasks read them.
-- [ ] `ready` **One complete `[env]` reference.** The variables are described across
-  `specs/build-and-commands.md`, `specs/testflight-delivery.md` and `specs/testing-strategy.md`; one
-  table, and a test that fails when a variable read in the sources is missing from it.
+- [x] **One complete environment reference**, [`reference/environment.md`](../reference/environment.md),
+  kept complete by a test that scans the sources.
+- [ ] `ready` **The file-header owner and notice are armador's, not the app's.** `code-style-headers`
+  writes one owner's name and "All rights reserved" into every app's files; both should come from the
+  app's `[env]`.
+- [ ] `ready` **`DEVELOPMENT_TEAM` is not checked before an archive.** Unset, the archive is given an
+  empty team; a release should stop first, with a message.
 
 ## An app's layout
 
@@ -47,8 +51,7 @@ what is done, and what is open and on whom it waits. Item states are those of
   default of `test-matrix` and the plans and manifests `check-test-plans` reads are taken from the
   repository root. An app with its workspace in a subfolder can keep `Tuist.swift` and `Tuist/` at the
   root, so the rule is decided by the run above.
-- [ ] `ready` **The help text and two doc examples of `modules-graph`** still say `Application.docc`
-  where the module is `APP_MODULE`.
+- [x] **`modules-graph` names the app module's catalog**, not `Application.docc`.
 
 ## The first release
 
@@ -65,8 +68,9 @@ what is done, and what is open and on whom it waits. Item states are those of
   tap's checkout; it is filled from the release's `SHA256SUMS`.
 - [ ] `blocked` **Run the x86_64 Linux binary.** It is inspected, never executed, on the owner's Mac;
   the release workflow runs it on a native runner.
-- [ ] `ready` **NOTICE files of the Static Linux SDK's libraries** were not looked for; and the SDK's
-  component list gives no version for BoringSSL and bzip2, taken from its public build script.
+- [x] **The Static Linux SDK's libraries have no separate notice file** at their recorded versions.
+- [ ] `owner` **curl's `LICENSES/` folder.** Three more licence texts cover individual curl source
+  files; whether those files are linked was not determined. Include all three, or leave them out.
 - [ ] `kept` **The source headers say "All rights reserved"** beside the MIT `license`, by the owner's
   decision for `0.1.0`.
 

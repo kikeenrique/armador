@@ -36,6 +36,9 @@ armador is a **command on PATH**, installed by `mise install` from the release t
 | `RELEASE_SCHEME` | The scheme a release archives; default `APP_NAME` |
 | `RELEASE_ARCHIVE_AUDIT_TASK`, `RELEASE_UPLOAD_CHECK_TASK` | The app's own mise tasks a release runs on each archive and before an upload |
 
+Every variable armador reads or sets, with its default and where it is read:
+[`documentation/reference/environment.md`](documentation/reference/environment.md).
+
 Each is described in
 [`documentation/specs/build-and-commands.md`](documentation/specs/build-and-commands.md); the release
 ones and the App Store Connect credentials in

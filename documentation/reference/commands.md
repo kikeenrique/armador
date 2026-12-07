@@ -256,7 +256,7 @@ armador clean-scratch [--build|--tmp|--all] [--dry-run] [--keep <NAME>]… [--ro
 
 ```bash
 armador diagrams [Module | --list]       # mmdr per .mmd → <Module>.docc/Resources/<name>.png
-armador modules-graph                    # tuist graph → Application.docc/Resources/modules-graph.png
+armador modules-graph                    # tuist graph → <APP_MODULE>.docc/Resources/modules-graph.png
 armador docs [--articles-only] [--clean] [--check [Module]]   # the merged DocC archive, or the check
 armador docs-export [/base-path]         # static site → documentation/docc/site/
 armador docs-serve                       # preview the merged archive on localhost:$PORT (default 8000)

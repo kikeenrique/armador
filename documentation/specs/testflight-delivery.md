@@ -216,8 +216,9 @@ the app.
 
 ## Authentication
 
-JWT through an App Store Connect API key (`.p8`), used for cloud signing (`-allowProvisioningUpdates`),
-validation, upload and `status` (`ASCCredentials`). Resolution order; the environment wins, so CI can
+JWT through an App Store Connect API key (`.p8`), used for validation, upload and `status`
+(`ASCCredentials`). `archive` and `export` pass `-allowProvisioningUpdates` without the key: signing
+uses the account Xcode is signed in with. Resolution order; the environment wins, so CI can
 inject credentials without a file:
 
 1. `ASC_KEY_ID` and `ASC_ISSUER_ID`, with an optional `ASC_P8_PATH`. Without `ASC_P8_PATH`, altool
@@ -243,8 +244,9 @@ With neither `ASC_APP_ID` nor `APP_BUNDLE_ID` set, `status` stops before any req
 `DEVELOPMENT_TEAM` is account-specific, so it is never a literal in a tracked file. It lives in the
 app's untracked `.env.local`, written by hand, beside the `DEVELOPER_DIR` that `armador xcode-pin`
 writes at `mise install`; the app's `mise.toml` loads that file in its `[env]`. armador reads the plain
-name and passes it to every archive and into the generated `ExportOptions.plist`; it has no default,
-so an archive without it fails rather than signing as somebody else.
+name and passes it to every archive and into the generated `ExportOptions.plist`; it has no default.
+armador does not check it before archiving: unset, the archive is given an empty team, and whether
+that fails is xcodebuild's doing (unverified).
 
 Tuist manifests run in their own process and see only `TUIST_`-prefixed variables, so an app whose
 manifests set the team derives `TUIST_DEVELOPMENT_TEAM` from it in `mise.toml`. Such an app writes the
