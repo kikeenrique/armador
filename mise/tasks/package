@@ -60,6 +60,9 @@ test "$("$work/payload/armador" --version)" = "armador $version"
 
 cp license "$work/payload/license"
 cp -R ThirdParty "$work/payload/ThirdParty"
+# The Static Linux SDK's C libraries (musl and others) are linked only into the Linux binaries; this
+# binary links none of them, so their texts stay out of the macOS archive.
+rm -rf "$work/payload/ThirdParty/static-linux-sdk"
 cp Package.resolved "$work/payload/ThirdParty/Package.resolved"
 cp "$work/linkage.txt" "$destination/linkage.txt"
 

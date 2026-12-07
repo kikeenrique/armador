@@ -377,8 +377,10 @@ binary with its resource bundle side by side, publish a GitHub release.
     publication are first exercised by the first release. Known risks are listed in the releasing
     document's sources: the toolchain install on the runner, the arm64 Linux runner label, and
     whether the notary service accepts the unsigned support bundle.
-  - The static Linux build links libraries of the Static Linux SDK (musl, zlib and others its SBOM
-    lists) whose licence texts are not in `ThirdParty/`; they were not available locally.
+  - The licence texts of the ten C libraries the Static Linux SDK links (its SBOM lists them) are
+    in `ThirdParty/static-linux-sdk/`, with their sources, and travel in the Linux archives only.
+    The SBOM gives no version for BoringSSL and bzip2; theirs come from the SDK's public build
+    script. NOTICE files of those projects were not looked for.
   - The source file headers still say "All rights reserved" beside the MIT `license`.
 
 ### 11. Platform coverage

@@ -40,7 +40,18 @@ for archive in "${archives[@]}"; do
   wow=$(ls "$libexec"/Armador_ArmadorSupport.*/wow.md "$libexec"/Armador_ArmadorSupport.*/Contents/Resources/wow.md 2>/dev/null | head -1 || true)
   [ -n "$wow" ] || { echo "$triple: no wow.md in the support bundle" >&2; exit 1; }
   cmp license "$libexec/license"
-  for notice in ThirdParty/*; do cmp "$notice" "$libexec/$notice"; done
+  for notice in ThirdParty/*; do
+    if [ -f "$notice" ]; then cmp "$notice" "$libexec/$notice"; fi
+  done
+  # The Static Linux SDK's C libraries are linked only into the Linux binaries: their texts ship in the
+  # Linux archives and not in the macOS one.
+  case "$triple" in
+    *-unknown-linux-musl)
+      for notice in ThirdParty/static-linux-sdk/*; do cmp "$notice" "$libexec/$notice"; done ;;
+    *)
+      [ ! -e "$libexec/ThirdParty/static-linux-sdk" ] \
+        || { echo "$triple: carries the Static Linux SDK's notices" >&2; exit 1; } ;;
+  esac
   cmp Package.resolved "$libexec/ThirdParty/Package.resolved"
   # No absolute path of the checkout, which names the builder's home directory.
   if grep -qaF "$PWD/" "$libexec/armador"; then

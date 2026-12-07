@@ -153,7 +153,10 @@ On the owner's Mac:
 The Linux archives are cross-compiled on a Mac runner rather than in a Linux container because
 `package-linux-musl` is written for a Mac (the toolchain under `~/Library/Developer/Toolchains`, BSD
 `tar`'s owner options), and so CI's archives are made the way the owner's Mac makes them. The toolchain
-package, the SDK URL and its checksum, and `ARMADOR_LINUX_TOOLCHAIN` move together.
+package, the SDK URL and its checksum, and `ARMADOR_LINUX_TOOLCHAIN` move together, and so does
+`ThirdParty/static-linux-sdk/`: when the pinned Static Linux SDK changes, its licence texts are fetched
+again by hand for the versions the new SDK's `sbom.spdx.json` names (`mise run third-party` does not touch
+that folder; its `README.md` lists the sources).
 
 Only the `release` job has `contents: write`. Release runs for one ref are serialized, never cancelled.
 

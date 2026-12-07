@@ -32,5 +32,9 @@ runtime="$toolchain/usr/share/swift/LICENSE.txt"
 [ -f "$runtime" ] || { echo "No Swift runtime licence in the swift.org toolchain; see mise/tasks/linux" >&2; exit 1; }
 cp -f "$runtime" ThirdParty/swift-runtime-LICENSE.txt
 echo "swift-runtime: toolchain LICENSE.txt"
-# Checkouts are read-only; the copies are ordinary files.
-chmod 644 ThirdParty/*
+# Checkouts are read-only; the copies are ordinary files. Only the top-level files: the task overwrites
+# those it copies and never touches ThirdParty/static-linux-sdk/, the Static Linux SDK's C libraries'
+# texts, which are fetched by hand (see its README.md).
+for copy in ThirdParty/*; do
+  if [ -f "$copy" ]; then chmod 644 "$copy"; fi
+done

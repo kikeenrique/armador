@@ -162,11 +162,14 @@ over every archive there:
 
 Every archive holds, at its root, `armador`, the support bundle `Armador_ArmadorSupport.bundle`,
 `license` and `ThirdParty/` (each dependency's licence and NOTICE, the Swift runtime's licence, and
-`Package.resolved`). The bundle sits beside the binary because that is where armador looks for it (§ *The
-support files*), and one archive serves both installers: mise's `github:` backend unpacks it and runs the
-binary in place; a Homebrew formula installs it all into `libexec/` and links the binary into `bin/`.
-armador resolves the link before it looks, so the bundle beside the real file is found. The macOS bundle
-has the `Contents/Resources` shape the build makes; a Linux one is flat. `tar` runs without macOS
+`Package.resolved`). The Linux archives also hold `ThirdParty/static-linux-sdk/`: the verbatim licence
+texts of the C libraries the Static Linux SDK links into static binaries (musl, curl, BoringSSL, zlib and
+the rest of the SDK's `sbom.spdx.json`), tracked in the repository so packaging needs no network; the
+macOS archive leaves that folder out, its binary linking none of them. The bundle sits beside the binary
+because that is where armador looks for it (§ *The support files*), and one archive serves both
+installers: mise's `github:` backend unpacks it and runs the binary in place; a Homebrew formula installs
+it all into `libexec/` and links the binary into `bin/`. armador resolves the link before it looks, so the
+bundle beside the real file is found. The macOS bundle has the `Contents/Resources` shape the build makes; a Linux one is flat. `tar` runs without macOS
 metadata and with a neutral owner (`root`, not the builder's account), then `gzip -n`, which leaves the
 name and time out of the compressed stream; the entries' modification times still differ between builds.
 
