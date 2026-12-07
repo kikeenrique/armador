@@ -8,5 +8,6 @@ armador's own documents, organized **by lifecycle**, not by date.
 | [`reference/`](reference/) | Stable facts: [`commands.md`](reference/commands.md) (the command index) and [`gotchas.md`](reference/gotchas.md) (traps in the tooling armador drives). |
 | [`contributing/`](contributing/) | Working on armador itself: [releasing](contributing/releasing.md) (the release tasks, signing, notarization and the Homebrew formula). |
 | [`decisions/`](decisions/) | Decision records imported from the app repository armador was extracted from — immutable; superseded, never edited. |
+| [`roadmap/`](roadmap/) | What is done and what is open: [armador as a standalone tool](roadmap/standalone-tool.md). `armador roadmap` prints its state. |
 | [`plans/`](plans/) | Forward-looking plans for work in flight: [the extraction and the shared way of working](plans/2026-12-05-extraction-and-shared-wow.md). |
 | [`ways-of-working.md`](ways-of-working.md) | The documentation convention armador's commands expect in an app, which this repository follows too: layout, where a document goes, roadmap item states, branch names and task ids, decision records. |

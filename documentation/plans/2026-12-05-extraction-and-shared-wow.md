@@ -1,7 +1,8 @@
 # Plan: armador as a standalone tool with a shared way of working
 
 - Date: 2026-12-05
-- Status: steps 1, 2 and 4 to 9 done by 2026-12-06; step 3's map is in use, its reading for accuracy optional
+- Status: steps 1 to 9 done; step 10 built but not released, by the owner's decision; step 11 not started.
+  What is open, and on whom it waits, is on the board [`../roadmap/standalone-tool.md`](../roadmap/standalone-tool.md)
 - Authors: the human owner (decisions), laia-LLM (survey and drafting)
 
 ## Goal
@@ -397,5 +398,8 @@ tvOS and watchOS simulators and their UI tests, and add what is missing.
 ## Not yet verified
 
 - Whether armador supports tvOS and watchOS today (step 11).
-- The real effort of step 6; the sources were counted, not read in depth.
+- Anything armador does inside a real app since it left one: the configurable layout, the support
+  files, `check-test-plans`, the reduced `commands-graph` and the merged release flow are tested on
+  fixtures only.
+- The release lane: the tasks and workflows were checked for syntax, never run.
 - That Gitleaks is in maintenance mode, as search results say; its own README was not read.

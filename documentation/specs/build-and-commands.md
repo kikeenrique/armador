@@ -40,6 +40,7 @@ short rules; this file is the full surface. Test *strategy* (what to test, the r
   | `XCODE_VERSION` | The toolchain pin (§ *The Xcode pin*) |
   | `SIM_OS_VERSION`, `SIM_DEVICE_TYPE_*`, `SIM_DEVICE_*` | The simulator matrix |
   | `DEST_MACOS` | The macOS destination |
+  | `RELEASE_SCHEME`, `RELEASE_*_TASK`, `ASC_*`, `DEVELOPMENT_TEAM` | The release ([`testflight-delivery.md`](testflight-delivery.md)) |
 
   The workspace (`<name>.xcworkspace`), the project, the workspace scheme (`<name>-Workspace`), the
   test scheme (`<name>-Tests`), the release artifact names, the results-archive folder, the DocC

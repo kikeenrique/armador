@@ -9,7 +9,9 @@ armador gets the same commands and the same way of working.
 shipowner who fits out a ship and sends it off. The tool directs Apple's machinery
 (`xcodebuild`, `altool`, `simctl`); it does not do the work itself.
 
-Where this repository is going, and what is done so far:
+What is done and what is open:
+[`documentation/roadmap/standalone-tool.md`](documentation/roadmap/standalone-tool.md). The design and
+the decisions behind it:
 [`documentation/plans/2026-12-05-extraction-and-shared-wow.md`](documentation/plans/2026-12-05-extraction-and-shared-wow.md).
 
 ## How an app uses it
@@ -30,6 +32,14 @@ armador is a **command on PATH**, installed by `mise install` from the release t
 | `BUILD_ENV` | `NAME=value` pairs (space-separated) added to every `tuist` and `xcodebuild` launch only |
 | `XCODE_VERSION` | The one toolchain pin; `DEVELOPER_DIR` derives from it |
 | `DEVELOPMENT_TEAM` | The signing team, from the untracked `.env.local`, never a literal |
+| `SIM_OS_VERSION`, `SIM_DEVICE_TYPE_*`, `SIM_DEVICE_*`, `DEST_MACOS` | The simulator matrix and the macOS destination |
+| `RELEASE_SCHEME` | The scheme a release archives; default `APP_NAME` |
+| `RELEASE_ARCHIVE_AUDIT_TASK`, `RELEASE_UPLOAD_CHECK_TASK` | The app's own mise tasks a release runs on each archive and before an upload |
+
+Each is described in
+[`documentation/specs/build-and-commands.md`](documentation/specs/build-and-commands.md); the release
+ones and the App Store Connect credentials in
+[`documentation/specs/testflight-delivery.md`](documentation/specs/testflight-delivery.md).
 
 Tasks are run as `mise run <task>`, not by calling the binary. `mise run machine` is the first step
 of every test run and release: it checks the computer against the pins and the generated files
@@ -101,7 +111,13 @@ mise run test       # swift test
 mise run linux      # compile the whole package for Linux (Static Linux SDK), from a Mac
 mise run check:secrets       # secret scan of the commits to be pushed (--all: whole history)
 mise run check:identifiers   # no machine or account identifier in them
+mise run package             # the macOS release archive, under tmp/dist/<version>
+mise run package-linux-musl  # the two static Linux archives
+mise run smoke-test          # unpack each archive as an installer would and run it
 ```
+
+armador's own release (not an app's) is one task the owner runs, `mise run release <tag>`; see
+[`documentation/contributing/releasing.md`](documentation/contributing/releasing.md).
 
 Both library targets are unit-tested with Swift Testing (`Tests/ReleaseCoreTests`,
 `Tests/ArmadorCoreTests`). No suite reads an app's files: an app checks its own test plans, test-parts
