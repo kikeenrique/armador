@@ -51,11 +51,11 @@ public enum DocsCheckInvocation {
         ] + skipTargets.map { "\(prefix)MODE_\($0)=LENIENT" }
     }
 
-    /// The scheme that doc-builds `module`: its own name, except the app, whose target is
-    /// `Application` while its scheme carries the app's name (without this the docbuild fails with
-    /// "does not contain a scheme named Application").
-    public static func scheme(for module: String) -> String {
-        module == "Application" ? AppIdentity.name : module
+    /// The scheme that doc-builds `module`: its own name, except the app's module `appModule`
+    /// (`APP_MODULE`), whose scheme carries the app's name (without this the docbuild fails with
+    /// "does not contain a scheme named <module>").
+    public static func scheme(for module: String, appModule: String = AppIdentity.moduleName) -> String {
+        module == appModule ? AppIdentity.name : module
     }
 
     /// `xcodebuild`'s arguments to check `module`, exempting `skipTargets` from warnings-as-errors.

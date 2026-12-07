@@ -60,6 +60,22 @@ struct BuildEnvironmentTests {
         #expect(error.description.contains("mise.toml [env]"))
     }
 
+    @Test("the up-front problem is the parse error for a malformed BUILD_ENV and nil otherwise")
+    func problem() {
+        // Given: environments with no BUILD_ENV, a well-formed one and a malformed one.
+        let unset: [String: String] = [:]
+        let wellFormed = ["BUILD_ENV": "EXAMPLE_FLAG=1"]
+        let malformed = ["BUILD_ENV": "EXAMPLE_FLAG MORE=1 =2"]
+
+        // When: each is judged.
+        let problems = [unset, wellFormed, malformed].map(BuildEnvironment.problem(environment:))
+
+        // Then: only the malformed one has a problem, the same error the first launch would throw.
+        #expect(problems[0] == nil)
+        #expect(problems[1] == nil)
+        #expect(problems[2] == BuildEnvironmentError(invalidEntries: ["EXAMPLE_FLAG", "=2"]))
+    }
+
     @Test("only tuist and xcodebuild receive the pairs, by name or by path")
     func appliesToBuildTools() {
         // Given/When/Then: the two build tools match on their last path component; nothing else does.

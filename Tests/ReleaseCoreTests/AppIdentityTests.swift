@@ -21,6 +21,22 @@ struct AppIdentityTests {
         #expect(AppIdentity.name(environment: [:]) == AppIdentity.placeholderName)
     }
 
+    @Test("APP_MODULE names the app's module; unset or blank falls back to Application")
+    func moduleName() {
+        // Given/When/Then: a set module is taken trimmed, and no usable value gives the default.
+        #expect(AppIdentity.moduleName(environment: ["APP_MODULE": "AppMain"]) == "AppMain")
+        #expect(AppIdentity.moduleName(environment: ["APP_MODULE": " AppMain\n"]) == "AppMain")
+        #expect(AppIdentity.moduleName(environment: ["APP_MODULE": "  "]) == "Application")
+        #expect(AppIdentity.moduleName(environment: [:]) == "Application")
+    }
+
+    @Test("the UI-test target is the app module's name followed by UITests")
+    func uiTestsTarget() {
+        // Given/When/Then: the default and a custom module.
+        #expect(AppIdentity.uiTestsTarget(module: AppIdentity.defaultModuleName) == "ApplicationUITests")
+        #expect(AppIdentity.uiTestsTarget(module: "AppMain") == "AppMainUITests")
+    }
+
     @Test("an environment is configured only when APP_NAME is set and not blank")
     func isConfigured() {
         // Given/When/Then: set, blank and missing.

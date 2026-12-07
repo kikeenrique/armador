@@ -135,6 +135,25 @@ struct CommandsGraphTests {
         #expect(!graph.edges.contains { $0.to.kind == .tool })
     }
 
+    @Test("the --check success line names the sources in full mode and the subcommands in reduced mode")
+    func checkPassedLine() {
+        // Given/When: the line for the same check with and without armador's sources.
+        let full = CommandsGraph.checkPassedLine(diagramCount: 4,
+                                                 tasksDirectory: "mise/tasks",
+                                                 sourcesRead: true,
+                                                 document: "documentation/reference/commands.md")
+        let reduced = CommandsGraph.checkPassedLine(diagramCount: 4,
+                                                    tasksDirectory: "mise/tasks",
+                                                    sourcesRead: false,
+                                                    document: "documentation/reference/commands.md")
+
+        // Then: each says what was compared; only the full mode mentions the sources.
+        #expect(full
+            == "commands graph: 4 diagrams match mise/tasks, the armador sources and documentation/reference/commands.md")
+        #expect(reduced
+            == "commands graph: 4 diagrams match mise/tasks, this armador's subcommands and documentation/reference/commands.md")
+    }
+
     @Test("the Mermaid source is sorted, classed per kind and shaped per kind")
     func mermaid() {
         // Given: a small diagram given out of order.

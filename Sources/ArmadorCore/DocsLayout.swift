@@ -13,7 +13,9 @@ public enum DocsLayout {
     public static let mergedArchive = "documentation/docc/merged.doccarchive"
     /// The static site `docs-export` writes.
     public static let site = "documentation/docc/site"
-    /// The full build's DerivedData.
+    /// The full build's DerivedData, its own rather than the workspace's standard one, because `docs`
+    /// reads the archives back from a fixed path below it (``DocsBuildInvocation/productsDirectory``)
+    /// without asking xcodebuild where its products went, and `--clean` deletes it as a whole.
     public static let fullBuildDirectory = "build/docc"
     /// What `--clean` deletes, in this order.
     public static let cleanedPaths = [mergedArchive, site, fullBuildDirectory]

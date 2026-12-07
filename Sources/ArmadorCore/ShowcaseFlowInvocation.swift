@@ -20,7 +20,12 @@ public enum ShowcaseFlowInvocation {
     /// The plan that passes the flow its capture switch and its orientation.
     public static let testPlan = "Showcase"
     /// The flow, as `-only-testing:` names it.
-    public static let flow = "ApplicationUITests/ShowcaseUITests"
+    public static let flow = flow()
+
+    /// The flow inside the UI-test target of the app's module `module`.
+    public static func flow(module: String = AppIdentity.moduleName) -> String {
+        AppIdentity.uiTestsTarget(module: module) + "/ShowcaseUITests"
+    }
 
     /// The result-bundle label: `build/TestResults-Showcase-<canvas>.xcresult`, and the attachments'
     /// export folder `build/Showcase-<canvas>-attachments/`.

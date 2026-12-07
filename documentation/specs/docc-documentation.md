@@ -71,6 +71,8 @@ behave:
 - **The full build** doc-builds the workspace scheme (`<APP_NAME>-Workspace (<APP_NAME> Workspace)`) into
   `build/docc` with xcodebuild directly, its output captured; a failure prints xcsift's TOON summary of
   that output and exits 1. The archives of the modules with a catalog are merged.
+  `build/docc` is a DerivedData of its own because the archives are read back from its
+  `Build/Products` without asking xcodebuild where they went, and `--clean` deletes it as a whole.
   **`--articles-only`** runs `xcrun docc convert` on every catalog at once, each one's output in
   `documentation/docc/logs/<Module>.log` (a `Converted:` line per success, a `Note:` line counting the
   non-empty logs). Both end in `xcrun docc merge … --synthesized-landing-page-name <APP_NAME>` into
@@ -88,7 +90,8 @@ behave:
 - **`diagrams`** needs `mmdr` on PATH (exit 1 without it). It renders each `.mmd` under a module's
   `Sources/` to `<name>.png` in the `Resources/` of the `.docc` catalog of the nearest enclosing
   `Sources/`. **`modules-graph`** runs `tuist graph` without test targets or external dependencies and
-  keeps the picture as `modules-graph.png` in the `Application` module's catalog.
+  keeps the picture as `modules-graph.png` in the app module's catalog (`APP_MODULE`, default
+  `Application`).
 
 **Run `armador docs --check` before pushing a rename or a doc change**: it fails on orphaned
 references, ambiguous links and missing diagrams, which is exactly what a rename breaks.
@@ -97,7 +100,8 @@ references, ambiguous links and missing diagrams, which is exactly what a rename
 
 Each module's scheme is doc-built into a clean `build/docc-check`, deleted before the first module,
 because an incremental docbuild caches warnings and would pass falsely. The scheme is the module's own
-name, except the `Application` module, whose scheme carries the app's name. A module fails on either
+name, except the app's module (`APP_MODULE`, default `Application`), whose scheme carries the app's
+name. A module fails on either
 of two things:
 
 - a DocC diagnostic under `Projects/<Module>/`: its catalog or its own `///` comments. A scheme build

@@ -21,6 +21,8 @@ public struct ShowcaseReadme: Equatable, Sendable {
     public let screenshots: [ShowcaseScreenshot]
     /// The modules folder, relative to the repository root, the flow's path is named under.
     public let modulesDirectory: String
+    /// The app's module (`APP_MODULE`), whose UI tests hold the flow.
+    public let appModule: String
 
     /// The README's resolution line: where the other resolution is, and how to get it.
     public var resolution: String {
@@ -37,7 +39,7 @@ public struct ShowcaseReadme: Equatable, Sendable {
             "",
             """
             Written by `mise run showcase \(capture.canvas.rawValue)`: the `ShowcaseUITests` flow \
-            (`\(modulesDirectory)/Application/UITests/UserFlows/`) run through the `Showcase` test plan, one \
+            (`\(modulesDirectory)/\(appModule)/UITests/UserFlows/`) run through the `Showcase` test plan, one \
             screenshot per state, exported from the result bundle.
             """,
             "",
@@ -85,7 +87,8 @@ public struct ShowcaseReadme: Equatable, Sendable {
                 appearance: ShowcaseAppearance?,
                 native: Bool,
                 screenshots: [ShowcaseScreenshot],
-                modulesDirectory: String = ModulesLocation.directory) {
+                modulesDirectory: String = ModulesLocation.directory,
+                appModule: String = AppIdentity.moduleName) {
         self.capture = capture
         self.device = device
         self.pose = pose
@@ -93,5 +96,6 @@ public struct ShowcaseReadme: Equatable, Sendable {
         self.native = native
         self.screenshots = screenshots
         self.modulesDirectory = modulesDirectory
+        self.appModule = appModule
     }
 }

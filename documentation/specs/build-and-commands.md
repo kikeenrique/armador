@@ -35,6 +35,7 @@ short rules; this file is the full surface. Test *strategy* (what to test, the r
   | `DOCC_SKIP_TARGETS` | Third-party targets, comma-separated, exempt from DocC warnings-as-errors |
   | `WORKSPACE_DIR` | The generated workspace's folder, relative to the repository root; default the root |
   | `MODULES_DIR` | The folder holding the modules, relative to the repository root; default `Projects` |
+  | `APP_MODULE` | The app's own module, whose scheme and product carry `APP_NAME`; default `Application` |
   | `BUILD_ENV` | `NAME=value` pairs (space-separated) added to every `tuist` and `xcodebuild` launch only |
   | `XCODE_VERSION` | The toolchain pin (§ *The Xcode pin*) |
   | `SIM_OS_VERSION`, `SIM_DEVICE_TYPE_*`, `SIM_DEVICE_*` | The simulator matrix |
@@ -56,6 +57,11 @@ short rules; this file is the full surface. Test *strategy* (what to test, the r
   Each module lives at `<MODULES_DIR>/<Module>/` (`Sources/`, `Tests/`, `SnapshotTests/`, …), and every
   `Projects/` path below means that folder: `ModulesLocation` (ReleaseCore) reads it once, `Projects` when
   unset, and a value of several components (`Sources/Modules`) is matched component by component.
+
+  The app's own module is named by `APP_MODULE` (`AppIdentity.moduleName`, `Application` when unset):
+  the showcase flow's UI-test target (`<APP_MODULE>UITests`), the module the DocC check builds through
+  the app's scheme, the catalog `modules-graph` writes into and the flow folder a showcase README names
+  all derive from it.
 
   `BUILD_ENV` is for a variable an app's manifests read only while Tuist or xcodebuild runs for armador,
   and that must stay unset for the app's other command-line builds, so it cannot sit in `[env]` under its
@@ -1601,7 +1607,8 @@ The command is mainly a development tool of armador's own repository, whose sour
 it draws a reduced graph: tasks to armador subcommands only, without the subcommand → tool arrows. The
 subcommand names then come from the running binary's own command tree (`Armador.configuration`, through
 `ArmadorCommandGraph(subcommandPaths:)`), so a task that runs a real subcommand is not reported as
-unknown, and one info line says the reduced mode is in use and why.
+unknown, and one info line says the reduced mode is in use and why. A passing `--check` then says the
+diagrams match the task directory, this armador's subcommands and the page, not the armador sources.
 
 - **Tasks** are read from `mise/tasks/*`: the `#MISE depends` header, then each simple command of a
   shell task (`MiseTaskScanner` over `ShellScript`, which sets aside comment lines, heredoc bodies,
@@ -1706,6 +1713,9 @@ read each build's own line and never carry one build's numbers to another. Every
 in-process (`sysctlbyname` / `ProcessInfo`). It then checks, in order:
 
 - **`APP_NAME` is set**, or it fails saying to set it in `mise.toml [env]` to the Tuist project's name.
+- **`BUILD_ENV` parses** as `NAME=value` pairs, or it fails with the error the first `tuist` or
+  `xcodebuild` launch would raise, naming every bad entry (`BuildEnvironment.problem`), before any
+  build starts.
 - **The toolchain-pin tripwire**, which does shell out: `xcodebuild -version` under `DEVELOPER_DIR` and
   one `simctl list runtimes`, checking `XCODE_VERSION` and the `SIM_OS_VERSION` iOS and visionOS
   runtimes; `--service-xcode <version>` adds a CI service's own Xcode selector. Drift prints

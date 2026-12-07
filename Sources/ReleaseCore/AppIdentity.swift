@@ -24,6 +24,28 @@ public enum AppIdentity {
     public static let placeholderName = "ExampleApp"
     /// The bundle identifier prefix used when `APP_BUNDLE_ID` is unset.
     public static let placeholderBundleIdentifierPrefix = "com.example."
+    /// The variable that names the app's own module, the one whose scheme and product carry `APP_NAME`.
+    public static let moduleVariable = "APP_MODULE"
+    /// The app's module name used when `APP_MODULE` is unset or blank.
+    public static let defaultModuleName = "Application"
+
+    /// The app's module name in this process: `APP_MODULE`, else ``defaultModuleName``.
+    public static let moduleName = moduleName(environment: ProcessInfo.processInfo.environment)
+
+    /// The app's module name in `environment`: `APP_MODULE` when set and not blank (trimmed), else
+    /// ``defaultModuleName``.
+    public static func moduleName(environment: [String: String]) -> String {
+        guard let value = environment[moduleVariable]?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !value.isEmpty else {
+            return defaultModuleName
+        }
+        return value
+    }
+
+    /// The app module's UI-test target, `<module>UITests`.
+    public static func uiTestsTarget(module: String = moduleName) -> String {
+        module + "UITests"
+    }
 
     /// The app's name in this process: `APP_NAME`, else ``placeholderName``.
     public static let name = name(environment: ProcessInfo.processInfo.environment)

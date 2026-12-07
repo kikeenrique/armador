@@ -25,7 +25,7 @@ public enum BuildEnvironment {
     /// later of two same-named entries winning. Unset or blank adds nothing. An entry without `=` or
     /// with an empty name throws ``BuildEnvironmentError`` naming every such entry, rather than being
     /// dropped and leaving the build in a state nobody asked for.
-    public static func parse(_ value: String?) throws -> [String: String] {
+    public static func parse(_ value: String?) throws(BuildEnvironmentError) -> [String: String] {
         guard let value else {
             return [:]
         }
@@ -42,6 +42,17 @@ public enum BuildEnvironment {
             throw BuildEnvironmentError(invalidEntries: invalid)
         }
         return pairs
+    }
+
+    /// The error `environment`'s `BUILD_ENV` would raise at the first `tuist` or `xcodebuild` launch, or
+    /// nil when it parses; `armador machine` reports it before any build starts.
+    public static func problem(environment: [String: String]) -> BuildEnvironmentError? {
+        do {
+            _ = try parse(environment[variable])
+            return nil
+        } catch {
+            return error
+        }
     }
 
     /// Whether a launch of `executable` (a name or a path) receives the pairs.

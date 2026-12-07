@@ -63,6 +63,17 @@ public struct CommandsGraph: Sendable {
         }
     }
 
+    /// The line a passing `--check` prints: what the `diagramCount` committed diagrams were compared
+    /// against. `sourcesRead` is false in the reduced mode, where armador's side comes from the running
+    /// binary's subcommands rather than from its sources.
+    public static func checkPassedLine(diagramCount: Int,
+                                       tasksDirectory: String,
+                                       sourcesRead: Bool,
+                                       document: String) -> String {
+        let armadorSide = sourcesRead ? "the armador sources" : "this armador's subcommands"
+        return "commands graph: \(diagramCount) diagrams match \(tasksDirectory), \(armadorSide) and \(document)"
+    }
+
     /// Tasks that run an armador subcommand that does not exist, or a task that has no file.
     static func taskProblems(_ tasks: [MiseTaskShim], armador: ArmadorCommandGraph) -> [CommandsGraphError] {
         let names = Set(tasks.map(\.name))

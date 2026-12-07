@@ -239,16 +239,17 @@ Read from the app's configuration every value that names one app.
     non-default modules folder beyond its pure tests.
     Not yet moved with `WORKSPACE_DIR`: the code-style default paths (`Tuist`, `Project.swift`,
     `Tuist.swift`), the `--manifests` default of `test-matrix`, and the plans and manifests
-    `check-test-plans` reads, all still taken from the root; and
-    `armador machine` does not check `BUILD_ENV`, so a malformed value shows at the first launch.
+    `check-test-plans` reads, all still taken from the root. The rule is not "everything moves":
+    an app with its workspace in a subfolder can keep `Tuist.swift` and `Tuist/` at the root and
+    its `Project.swift` files in the subfolder. To be decided by running armador against such an
+    app, not before.
   - Rules the command dropped because they were one app's choices, for that app to keep as its own
     test: which devices each `TestParts.json` group runs and in which order, the labels of those
     runs, and that the app's showcase UI test reads the capture switch.
-  - `ShowcaseFlowInvocation.flow` names the UI-test target `ApplicationUITests` literally: project
-    knowledge inside armador, which the Showcase rule of the command now relies on.
-  - The docs check builds into `build/docc-check`, a directory of its own with no stated reason
-    beyond the comment in `DocsCheckInvocation`. Decided: use the standard directory, or the task
-    states why it cannot.
+  - The app module's name comes from `APP_MODULE` (default `Application`); the help text and two
+    doc examples of `modules-graph` still say `Application.docc`.
+  - Both docs build directories state their reason: the check deletes its own before each run, and
+    the full build's archives are read back from a fixed path and deleted as a whole by `--clean`.
   - `armador commands-graph` in an app without armador's sources draws tasks → subcommands only.
     The pure logic is tested; the reduced mode has not been run in a real app.
 - Decided by the owner on 2026-12-06 and done: the third-party targets not held to DocC

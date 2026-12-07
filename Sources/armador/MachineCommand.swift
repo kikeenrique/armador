@@ -64,6 +64,12 @@ struct MachineCommand: AsyncParsableCommand {
             set it in mise.toml [env] to the Tuist project's name, as in <name>.xcworkspace.
             """)
         }
+        // A malformed `BUILD_ENV` would otherwise throw only at the first `tuist` or `xcodebuild`
+        // launch, minutes into a lane; like `APP_NAME`, it is read from `[env]` alone, so it is
+        // checked before the toolchain is asked anything.
+        if let problem = BuildEnvironment.problem(environment: environment) {
+            throw ValidationError(problem.description)
+        }
         try await verifyToolchainPin(environment: environment)
         // The way of working and the shared tasks are generated from the pinned armador; a run on
         // hand-edited or stale copies would follow rules and tasks that no version wrote.

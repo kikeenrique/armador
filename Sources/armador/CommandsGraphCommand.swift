@@ -60,7 +60,7 @@ struct CommandsGraphCommand: AsyncParsableCommand {
         report(graph)
         let directory = root.appendingPathComponent(output)
         let diagramsMatch = if check {
-            try await verify(graph, in: directory)
+            try await verify(graph, in: directory, sourcesRead: sourcesPresent(root: root))
         } else {
             try await write(graph, to: directory)
         }
@@ -104,9 +104,7 @@ struct CommandsGraphCommand: AsyncParsableCommand {
     /// armador's graph from its sources, or, where they are absent (an app that installs the prebuilt
     /// binary), the reduced graph of this binary's own subcommands, without what each one runs.
     private func armadorGraph(root: URL) throws -> ArmadorCommandGraph {
-        var isDirectory: ObjCBool = false
-        let path = root.appendingPathComponent(sources).path
-        guard FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory), isDirectory.boolValue else {
+        guard sourcesPresent(root: root) else {
             ArmadorLog.output.info(
                 "· \(sources): no armador sources (a prebuilt armador) — drawing tasks → subcommands only, without the tools"
             )
@@ -114,6 +112,13 @@ struct CommandsGraphCommand: AsyncParsableCommand {
         }
         let files = try sourceFiles(root: root)
         return ArmadorCommandGraph(files: files.keys.sorted().map { ArmadorSourceFile(path: $0, text: files[$0] ?? "") })
+    }
+
+    /// Whether the sources directory exists; without it the graph is the reduced one.
+    private func sourcesPresent(root: URL) -> Bool {
+        var isDirectory: ObjCBool = false
+        let path = root.appendingPathComponent(sources).path
+        return FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory) && isDirectory.boolValue
     }
 
     /// The name paths of `command`'s runnable subcommands, from below `command` down.
@@ -158,7 +163,7 @@ struct CommandsGraphCommand: AsyncParsableCommand {
     }
 
     /// Log each file whose committed diagram is not what a fresh scan writes; returns whether all match.
-    private func verify(_ graph: CommandsGraph, in directory: URL) async throws -> Bool {
+    private func verify(_ graph: CommandsGraph, in directory: URL, sourcesRead: Bool) async throws -> Bool {
         var stale: [String] = []
         var drawn: Set<String> = []
         for diagram in graph.diagrams {
@@ -182,8 +187,11 @@ struct CommandsGraphCommand: AsyncParsableCommand {
             ArmadorLog.diagnostics.error("✗ regenerate it: mise run commands-graph")
             return false
         }
-        ArmadorLog.output
-            .info("✓ commands graph: \(graph.diagrams.count) diagrams match mise/tasks, the armador sources and \(document)")
+        let line = CommandsGraph.checkPassedLine(diagramCount: graph.diagrams.count,
+                                                 tasksDirectory: tasks,
+                                                 sourcesRead: sourcesRead,
+                                                 document: document)
+        ArmadorLog.output.info("✓ \(line)")
         return true
     }
 
