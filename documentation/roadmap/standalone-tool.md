@@ -69,8 +69,8 @@ what is done, and what is open and on whom it waits. Item states are those of
 - [ ] `blocked` **Run the x86_64 Linux binary.** It is inspected, never executed, on the owner's Mac;
   the release workflow runs it on a native runner.
 - [x] **The Static Linux SDK's libraries have no separate notice file** at their recorded versions.
-- [ ] `owner` **curl's `LICENSES/` folder.** Three more licence texts cover individual curl source
-  files; whether those files are linked was not determined. Include all three, or leave them out.
+- [x] **curl's three per-file licence texts are included**, since which of its files are linked was
+  not determined.
 - [ ] `kept` **The source headers say "All rights reserved"** beside the MIT `license`, by the owner's
   decision for `0.1.0`.
 

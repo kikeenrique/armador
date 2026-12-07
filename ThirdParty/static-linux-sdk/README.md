@@ -39,7 +39,8 @@ Sources, one per file, in the order of the table:
 No separate notice file (NOTICE, NOTICES, THIRD_PARTY_NOTICES) exists in the root of the source tree at the
 recorded version for any of the ten components, so nothing is added for them. curl's tree also holds a
 `LICENSES/` folder (BSD-3-Clause, BSD-4-Clause-UC, ISC) for individual source files; which of those files
-are linked into libcurl was not determined, and their texts are not included here.
+are linked into libcurl was not determined, so all three are included as `curl-LICENSES-<name>.txt`, from
+`https://raw.githubusercontent.com/curl/curl/curl-8_15_0/LICENSES/<name>.txt`.
 
 (1) The SBOM gives no version for BoringSSL and bzip2. The versions above are the defaults of
 `swift-ci/sdks/static-linux/scripts/fetch-source.sh` in `swiftlang/swift-docker` at commit `ea31a3331d`,
