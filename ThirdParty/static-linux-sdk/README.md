@@ -36,6 +36,11 @@ Sources, one per file, in the order of the table:
 - <https://raw.githubusercontent.com/libarchive/libarchive/v3.8.1/COPYING>
 - <https://raw.githubusercontent.com/microsoft/mimalloc/v2.2.4/LICENSE>
 
+No separate notice file (NOTICE, NOTICES, THIRD_PARTY_NOTICES) exists in the root of the source tree at the
+recorded version for any of the ten components, so nothing is added for them. curl's tree also holds a
+`LICENSES/` folder (BSD-3-Clause, BSD-4-Clause-UC, ISC) for individual source files; which of those files
+are linked into libcurl was not determined, and their texts are not included here.
+
 (1) The SBOM gives no version for BoringSSL and bzip2. The versions above are the defaults of
 `swift-ci/sdks/static-linux/scripts/fetch-source.sh` in `swiftlang/swift-docker` at commit `ea31a3331d`,
 whose other defaults match the SBOM's versions. The BoringSSL text at that commit carries the OpenSSL, ISC
