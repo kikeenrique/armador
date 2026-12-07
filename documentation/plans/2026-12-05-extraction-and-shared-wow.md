@@ -381,7 +381,10 @@ binary with its resource bundle side by side, publish a GitHub release.
     in `ThirdParty/static-linux-sdk/`, with their sources, and travel in the Linux archives only.
     The SBOM gives no version for BoringSSL and bzip2; theirs come from the SDK's public build
     script. NOTICE files of those projects were not looked for.
-  - The source file headers still say "All rights reserved" beside the MIT `license`.
+  - The source file headers keep "All rights reserved" beside the MIT `license` for `0.1.0`; the
+    owner accepted that on 2026-12-07. The `license` file is what grants the rights.
+  - The release itself is not scheduled: the owner said on 2026-12-07 that armador is not being
+    released yet. The app migrations need a published version to pin, so they wait on it.
 
 ### 11. Platform coverage
 
