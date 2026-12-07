@@ -114,12 +114,14 @@ mise owns every task and every tool pin (`mise.toml`); armador implements the ta
   `specs`.
 - **Specs describe what is true now** and are edited in place. **Decision records are immutable**: a
   new one supersedes an old one.
-- **History lives in `git log`, not in a doc.** What was done, when and in which commit belongs in
-  commit messages. A doc holds the result and the reason, keyed by topic; no doc exists only to grow
-  by date.
-- **The roadmap holds what is open.** A finished item is removed or archived once anything still true
-  in it has reached its spec or decision record. The roadmap is never the only copy of a current
-  fact.
+- **The roadmap is two files per feature.** `<feature>.md` is the board: what is open, and nothing
+  else. `<feature>.log.md` is the narrative of the work in flight: what was tried, what was measured,
+  what failed and why.
+- **The log never repeats a commit.** What a change does and why belongs in its commit message; the
+  log holds what no commit carries.
+- **The log is rotated, not kept.** When a task closes, `armador roadmap-rotate` moves its narrative
+  to the archive, after anything still true in it has reached a spec or decision record. The roadmap
+  is never the only copy of a current fact, and no other doc grows by date.
 - **Docs never point at a file under `tmp/`.** Write the finding itself, or point at something
   tracked.
 
