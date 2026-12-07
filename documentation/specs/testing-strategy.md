@@ -78,7 +78,8 @@ checks, not a test in a module's target, because it must run without a generated
 has no `project.pbxproj`). It reads the repository at the root armador works in, prints one `✗` line per
 broken rule and exits 1, or one `✓` line and exits 0. Its source of truth is the **folder convention** the
 app's Tuist helpers encode: a `Tests/`, `SnapshotTests/`, `AccessibilityTests/` or `UITests/` directory
-under a `Projects/<Module>/` that holds `Sources/`. It asserts that each such target appears in **exactly
+under a `Projects/<Module>/` that holds `Sources/` (the modules folder, `MODULES_DIR`, `Projects` by
+default). It asserts that each such target appears in **exactly
 one** structural plan, that the four structural plans are disjoint (a structural plan file may be absent
 only when the convention implies no target for it), that no plan carries a by-name test list, and that
 every plan enables coverage and names every entry's container `container:<APP_NAME>.xcodeproj`. When a

@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import ReleaseCore
 
 /// The lines of a `--check` docbuild log that the verdict and its report use.
 ///
@@ -17,13 +18,15 @@ public enum DocsCheckLog {
     public static let reportedLineCount = 20
 
     /// `module`'s own diagnostics: the ` error: ` / ` warning: ` lines that name a file under
-    /// `Projects/<module>/`, made repo-relative, deduplicated and sorted. DocC prints each issue twice,
-    /// so the `(in target …)` variant is dropped.
-    public static func moduleDiagnostics(in log: String, module: String) -> [String] {
+    /// `<modulesDirectory>/<module>/`, made repo-relative, deduplicated and sorted. DocC prints each
+    /// issue twice, so the `(in target …)` variant is dropped.
+    public static func moduleDiagnostics(in log: String,
+                                         module: String,
+                                         modulesDirectory: String = ModulesLocation.directory) -> [String] {
         let own = lines(of: log).filter { line in
-            isDiagnostic(line) && !line.contains("(in target ") && line.contains("Projects/\(module)/")
+            isDiagnostic(line) && !line.contains("(in target ") && line.contains("\(modulesDirectory)/\(module)/")
         }
-        return sortedUnique(own.map(repoRelative))
+        return sortedUnique(own.map { repoRelative($0, modulesDirectory: modulesDirectory) })
     }
 
     /// The log's ` error: ` lines, deduplicated, sorted, at most ``reportedLineCount`` — the failing
@@ -42,9 +45,9 @@ public enum DocsCheckLog {
         line.contains(" error: ") || line.contains(" warning: ")
     }
 
-    /// `line` from its last `/Projects/` on, without the leading `/`.
-    static func repoRelative(_ line: String) -> String {
-        guard let range = line.range(of: "/Projects/", options: .backwards) else {
+    /// `line` from its last `/<modulesDirectory>/` on, without the leading `/`.
+    static func repoRelative(_ line: String, modulesDirectory: String = ModulesLocation.directory) -> String {
+        guard let range = line.range(of: "/\(modulesDirectory)/", options: .backwards) else {
             return line
         }
         return String(line[line.index(after: range.lowerBound)...])

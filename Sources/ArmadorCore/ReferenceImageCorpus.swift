@@ -5,6 +5,8 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
+import ReleaseCore
+
 /// The reference images of every module, filed by platform from the file name alone.
 ///
 /// The platform is the trailing slug, matched case-sensitively, because `visionOS` also occurs inside
@@ -30,25 +32,25 @@ public struct ReferenceImageCorpus: Equatable, Sendable {
     /// Per module, the number of references in each slot.
     public let counts: [String: [Slot: Int]]
 
-    /// File `paths` — `Projects/<Module>/(SnapshotTests|AccessibilityTests)/__Snapshots__/…/<name>.png`;
+    /// File `paths` — `<modulesDirectory>/<Module>/(SnapshotTests|AccessibilityTests)/__Snapshots__/…/<name>.png`;
     /// any other path is ignored.
-    public init(paths: [String]) {
+    public init(paths: [String], modulesDirectory: String = ModulesLocation.directory) {
         var counts: [String: [Slot: Int]] = [:]
         for path in paths where path.hasSuffix(".png") {
-            let parts = path.split(separator: "/")
-            guard parts.count > 4, parts[0] == "Projects", parts[3] == "__Snapshots__" else {
+            guard let parts = ModulesLocation.moduleRelativeComponents(path, modulesDirectory: modulesDirectory),
+                  parts.count > 3, parts[2] == "__Snapshots__" else {
                 continue
             }
             let slot: Slot
-            switch parts[2] {
+            switch parts[1] {
             case "AccessibilityTests":
                 slot = .accessibility
             case "SnapshotTests":
-                slot = Self.slot(ofName: String(parts[parts.count - 1]))
+                slot = Self.slot(ofName: parts[parts.count - 1])
             default:
                 continue
             }
-            counts[String(parts[1]), default: [:]][slot, default: 0] += 1
+            counts[parts[0], default: [:]][slot, default: 0] += 1
         }
         self.counts = counts
     }

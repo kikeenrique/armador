@@ -7,19 +7,22 @@
 
 import Foundation
 
-/// Finding the DocC catalogs: every `*.docc` directory at most three levels below `Projects/`.
+/// Finding the DocC catalogs: every `*.docc` directory at most three levels below the modules folder
+/// (`Projects/` by default).
 ///
 /// The modules the DocC tasks know are the ones with a catalog, so a module without one is never
 /// checked. Hidden directories count; a symbolic link is neither followed nor matched.
 public enum DocsCatalogs {
-    /// How many levels below `Projects/` a catalog may sit.
+    /// How many levels below the modules folder a catalog may sit.
     public static let maximumDepth = 3
 
-    /// The catalogs under `root`'s `Projects/`, as paths relative to `root`
-    /// (`Projects/<Module>/Sources/<Module>.docc`), sorted.
-    public static func catalogPaths(root: URL, fileManager: FileManager = .default) -> [String] {
+    /// The catalogs under `root`'s modules folder, as paths relative to `root`
+    /// (`Projects/<Module>/Sources/<Module>.docc` by default), sorted.
+    public static func catalogPaths(root: URL,
+                                    modulesDirectory: String = DocsLayout.projectsDirectory,
+                                    fileManager: FileManager = .default) -> [String] {
         var found: [String] = []
-        collect(DocsLayout.projectsDirectory, root: root, depth: 1, fileManager: fileManager, into: &found)
+        collect(modulesDirectory, root: root, depth: 1, fileManager: fileManager, into: &found)
         return found.sorted(by: order)
     }
 

@@ -11,10 +11,17 @@
 //  that exists only because a test bundle links a kit never shows there.
 //
 
+import ReleaseCore
+
 /// The `tuist graph` invocation behind the modules graph.
 public enum ModulesGraphInvocation {
     /// The DocC resources directory the picture is written to, relative to the repo root.
-    public static let outputDirectory = "Projects/Application/Sources/Application.docc/Resources"
+    public static let outputDirectory = outputDirectory()
+
+    /// The Application module's DocC resources directory inside `modulesDirectory`.
+    public static func outputDirectory(modulesDirectory: String = ModulesLocation.directory) -> String {
+        "\(modulesDirectory)/Application/Sources/Application.docc/Resources"
+    }
     /// The file `tuist graph` writes inside the output directory.
     public static let generatedFile = "graph.png"
     /// The name the picture is kept under.

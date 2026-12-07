@@ -62,8 +62,10 @@ public struct TestMatrix: Sendable {
     public let corpus: ReferenceImageCorpus
     /// What stops the matrix from being measured, or a guard that breaks the platform-scope convention.
     public let problems: [TestMatrixProblem]
+    /// The folder, relative to the repository root, the source paths sit under.
+    public let modulesDirectory: String
 
-    /// Measure the matrix. `sources` maps each test source's path (`Projects/<Module>/<kind
+    /// Measure the matrix. `sources` maps each test source's path (`<modulesDirectory>/<Module>/<kind
     /// directory>/…swift`) to its text, `manifests` each `Tuist/ProjectDescriptionHelpers` file's path
     /// to its text, `plans` each test plan's name to its JSON, `miseToml` is `mise.toml`, and
     /// `referenceImages` lists the paths of the committed `.png` references.
@@ -71,7 +73,9 @@ public struct TestMatrix: Sendable {
                 manifests: [String: String],
                 plans: [String: String],
                 miseToml: String,
-                referenceImages: [String]) {
+                referenceImages: [String],
+                modulesDirectory: String = ModulesLocation.directory) {
+        self.modulesDirectory = modulesDirectory
         var problems: [TestMatrixProblem] = []
         scans = sources.keys.sorted().map { TestSourceScan(path: $0, text: sources[$0] ?? "") }
         problems += scans.flatMap(\.problems)
@@ -107,24 +111,25 @@ public struct TestMatrix: Sendable {
 
         var modules: [TestKind: Set<String>] = [:]
         for path in sources.keys {
-            if let (kind, module) = Self.place(of: path) {
+            if let (kind, module) = Self.place(of: path, modulesDirectory: modulesDirectory) {
                 modules[kind, default: []].insert(module)
             }
         }
         self.modules = modules.mapValues { $0.sorted() }
-        tests = Self.tests(scans: scans, manifests: kindManifests, plans: parsedPlans)
-        corpus = ReferenceImageCorpus(paths: referenceImages)
+        tests = Self.tests(scans: scans, manifests: kindManifests, plans: parsedPlans, modulesDirectory: modulesDirectory)
+        corpus = ReferenceImageCorpus(paths: referenceImages, modulesDirectory: modulesDirectory)
         self.problems = problems
     }
 
-    /// The kind and module of a test source path, `Projects/<Module>/<kind directory>/…`.
-    public static func place(of path: String) -> (kind: TestKind, module: String)? {
-        let parts = path.split(separator: "/")
-        guard parts.count > 3, parts[0] == "Projects",
-              let kind = TestKind.allCases.first(where: { $0.directory == parts[2] }) else {
+    /// The kind and module of a test source path, `<modulesDirectory>/<Module>/<kind directory>/…`.
+    public static func place(of path: String,
+                             modulesDirectory: String = ModulesLocation.directory) -> (kind: TestKind, module: String)? {
+        guard let parts = ModulesLocation.moduleRelativeComponents(path, modulesDirectory: modulesDirectory),
+              parts.count > 2,
+              let kind = TestKind.allCases.first(where: { $0.directory == parts[1] }) else {
             return nil
         }
-        return (kind, String(parts[1]))
+        return (kind, parts[0])
     }
 
     /// A kind whose destinations leave out a platform must say why above their declaration; one
@@ -149,11 +154,12 @@ public struct TestMatrix: Sendable {
     /// Every declared test, placed in its row, with the platforms it runs on.
     static func tests(scans: [TestSourceScan],
                       manifests: [TestKind: TestKindManifest],
-                      plans: [TestPlanFile]) -> [Test] {
+                      plans: [TestPlanFile],
+                      modulesDirectory: String = ModulesLocation.directory) -> [Test] {
         let tagNames = Set(plans.flatMap { $0.entries.flatMap { $0.selectedTags + $0.skippedTags } })
         var tests: [Test] = []
         for scan in scans {
-            guard let (kind, module) = place(of: scan.path) else {
+            guard let (kind, module) = place(of: scan.path, modulesDirectory: modulesDirectory) else {
                 continue
             }
             let target = module + kind.directory

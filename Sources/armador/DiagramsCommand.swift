@@ -23,7 +23,7 @@ struct DiagramsCommand: AsyncParsableCommand {
     var arguments: [String] = []
 
     func run() async throws {
-        let projects = ReleaseLayout.fromEnvironment().root.appendingPathComponent("Projects")
+        let projects = ReleaseLayout.fromEnvironment().root.appendingPathComponent(ModulesLocation.directory)
         if arguments.contains("--list") {
             print(DiagramSources.listLines(DiagramSources.modules(projectsDirectory: projects)).joined(separator: "\n"))
             return
@@ -35,7 +35,7 @@ struct DiagramsCommand: AsyncParsableCommand {
         let filter = arguments.first { !$0.hasPrefix("-") }
         let modules = DiagramSources.modules(projectsDirectory: projects, filter: filter)
         guard !modules.isEmpty else {
-            let message = filter.map { "No .mmd files found in Projects/\($0)/Sources/" } ?? "No .mmd files found in any module."
+            let message = DiagramSources.noSourcesMessage(filter: filter)
             ArmadorLog.output.info("\(message)")
             return
         }

@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import ReleaseCore
 
 /// Finding the diagram sources and their render targets — `armador diagrams`' file side. See
 /// `specs/build-and-commands.md` § Style, docs, housekeeping.
@@ -61,6 +62,12 @@ public enum DiagramSources {
     /// `mmdr`'s arguments to render `source` into `png`.
     public static func mmdrArguments(source: URL, png: URL) -> [String] {
         ["-i", source.path, "-o", png.path, "-e", "png"]
+    }
+
+    /// The line a run that finds no source prints: naming `filter`'s `Sources/` inside the modules folder
+    /// when a module was asked for.
+    public static func noSourcesMessage(filter: String?, modulesDirectory: String = ModulesLocation.directory) -> String {
+        filter.map { "No .mmd files found in \(modulesDirectory)/\($0)/Sources/" } ?? "No .mmd files found in any module."
     }
 
     /// `--list`'s lines: one `  <Module>: <n> diagram(s)` per module, or the no-diagrams line.

@@ -11,7 +11,7 @@ import Foundation
 import ReleaseCore
 
 /// `armador check-test-plans` — the I/O around ArmadorCore's `TestPlanCheck`: reads the app
-/// repository's test plans, its `Projects/` folders, its `TestParts.json` and its Tuist manifests, and
+/// repository's test plans, its modules folder, its `TestParts.json` and its Tuist manifests, and
 /// fails on any broken rule (specs/build-and-commands.md § Tests).
 struct CheckTestPlansCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
@@ -52,10 +52,11 @@ struct CheckTestPlansCommand: ParsableCommand {
         return plans
     }
 
-    /// Each directory under `Projects/`, with the names of the directories it holds; none when there is
-    /// no `Projects/`, which the check then reports as a repository with no module.
+    /// Each directory under the modules folder (`MODULES_DIR`, `Projects` by default), with the names of
+    /// the directories it holds; none when the folder is missing, which the check then reports as a
+    /// repository with no module.
     private func modules(root: URL) throws -> [String: Set<String>] {
-        let projects = root.appendingPathComponent("Projects")
+        let projects = root.appendingPathComponent(ModulesLocation.directory)
         var modules: [String: Set<String>] = [:]
         guard FileManager.default.fileExists(atPath: projects.path) else {
             return modules

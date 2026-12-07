@@ -13,7 +13,8 @@ public enum TestKind: String, CaseIterable, Sendable {
     case accessibility
     case ui
 
-    /// The source directory under `Projects/<Module>/`, which is also the target name's suffix.
+    /// The source directory under `<modules folder>/<Module>/` (`Projects` by default), which is also
+    /// the target name's suffix.
     public var directory: String {
         switch self {
         case .unit:

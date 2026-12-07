@@ -38,11 +38,11 @@ public struct CodeMeasures: Codable, Equatable, Sendable {
     public let longestTypeName: String?
     public let longestTypeLines: Int?
 
-    /// `Projects/<Module>/Sources/**`.
+    /// `<modules folder>/<Module>/Sources/**` (`Projects` by default).
     public let production: CodeSplit
     /// Every test directory, plus the Example and accessibility host apps.
     public let tests: CodeSplit
-    /// Manifests, scripts, and `Projects/tools/**`.
+    /// Manifests, scripts, and `<modules folder>/tools/**`.
     public let tooling: CodeSplit
 
     /// Whether sitrep contributed anything at all. `armador measures --record` refuses to write a row

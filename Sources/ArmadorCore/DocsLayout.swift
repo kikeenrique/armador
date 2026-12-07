@@ -24,8 +24,8 @@ public enum DocsLayout {
     /// The one destination every docbuild uses, so a symbol compiled only for another platform is
     /// absent from the graph a link resolves against.
     public static let destination = "generic/platform=iOS Simulator"
-    /// The directory the catalogs are found under.
-    public static let projectsDirectory = "Projects"
+    /// The directory the catalogs are found under: the modules folder, `MODULES_DIR` (``ModulesLocation``).
+    public static let projectsDirectory = ModulesLocation.directory
 
     /// `xcodebuild docbuild` of `scheme` into `derivedDataPath`, before any build setting.
     public static func docbuildArguments(scheme: String,

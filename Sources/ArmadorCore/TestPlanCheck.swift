@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import ReleaseCore
 
 /// What `armador check-test-plans` verifies in an app repository: its test plans, its `TestParts.json`
 /// and its Tuist manifests, already read (`specs/testing-strategy.md` § *The lanes are five test plans
@@ -32,7 +33,7 @@ public struct TestPlanCheck: Sendable {
 
     /// The text of each plan in ``planNames`` that exists, by plan name.
     public let plans: [String: String]
-    /// Each directory under `Projects/`, by name, with the names of the directories it holds.
+    /// Each directory under the modules folder, by name, with the names of the directories it holds.
     public let modules: [String: Set<String>]
     /// The parts file's text; nil when the repository has none.
     public let partsFile: String?
@@ -41,18 +42,22 @@ public struct TestPlanCheck: Sendable {
     public let manifests: [String: String]
     /// The generated project's file name, `<APP_NAME>.xcodeproj`, which every plan's container names.
     public let projectName: String
+    /// The modules folder, relative to the repository root, the problems name.
+    public let modulesDirectory: String
 
     /// A check over files as read.
     public init(plans: [String: String],
                 modules: [String: Set<String>],
                 partsFile: String?,
                 manifests: [String: String],
-                projectName: String) {
+                projectName: String,
+                modulesDirectory: String = ModulesLocation.directory) {
         self.plans = plans
         self.modules = modules
         self.partsFile = partsFile
         self.manifests = manifests
         self.projectName = projectName
+        self.modulesDirectory = modulesDirectory
     }
 
     /// Every broken rule, one line each; empty when the repository passes.
@@ -71,9 +76,9 @@ public struct TestPlanCheck: Sendable {
         }
         let expected = Self.expectedTargets(modules: modules)
         if expected.values.allSatisfy(\.isEmpty) {
-            problems.append("Projects/ holds no module with a Sources/ folder and a test folder — is this an app repository?")
+            problems.append("\(modulesDirectory)/ holds no module with a Sources/ folder and a test folder — is this an app repository?")
         }
-        problems += Self.membershipProblems(plans: decoded, expected: expected)
+        problems += Self.membershipProblems(plans: decoded, expected: expected, modulesDirectory: modulesDirectory)
         for name in Self.planNames {
             guard let plan = decoded[name] else {
                 continue
@@ -84,7 +89,10 @@ public struct TestPlanCheck: Sendable {
         }
         if let contract = decoded[Self.contractPlanName] {
             let known = expected.values.reduce(into: Set<String>()) { $0.formUnion($1) }
-            problems += Self.contractProblems(contract: contract, logic: decoded["Logic"], knownTargets: known)
+            problems += Self.contractProblems(contract: contract,
+                                              logic: decoded["Logic"],
+                                              knownTargets: known,
+                                              modulesDirectory: modulesDirectory)
         }
         if let showcase = decoded[Self.showcasePlanName] {
             let others = (Self.structuralPlanNames + [Self.contractPlanName]).compactMap { decoded[$0] }

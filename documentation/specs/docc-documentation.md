@@ -7,7 +7,8 @@ subcommands that render and validate it. Every command and flag is listed in
 
 ## Layout
 
-armador expects a Tuist project whose modules sit under `Projects/`. Each module carries a `.docc`
+armador expects a Tuist project whose modules sit under the modules folder, `MODULES_DIR` (`Projects`
+by default). Each module carries a `.docc`
 catalog **inside its `Sources/`** (Tuist discovers it there), and its Mermaid sources in a sibling
 `Sources/Diagrams/` folder:
 

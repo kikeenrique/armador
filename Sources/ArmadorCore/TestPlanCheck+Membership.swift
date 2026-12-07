@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import ReleaseCore
 
 public extension TestPlanCheck {
     /// The structural plan that runs a test kind's targets.
@@ -23,7 +24,7 @@ public extension TestPlanCheck {
     }
 
     /// `<structural plan name>: <the test targets it must list>`, read off the folder convention the
-    /// Tuist helpers encode (`Projects/<Module>/Tests/` → `<Module>Tests`, …), because a new folder is
+    /// Tuist helpers encode (`<modules folder>/<Module>/Tests/` → `<Module>Tests`, …), because a new folder is
     /// what a developer creates first.
     ///
     /// A module is a directory that holds `Sources/`, which keeps a directory outside the Tuist graph
@@ -41,7 +42,9 @@ public extension TestPlanCheck {
     /// Every target the folder convention implies is in exactly one structural plan: none missing, none
     /// surplus, none listed twice, and the four plans disjoint. A structural plan that does not exist is
     /// a problem only when the convention implies a target for it.
-    static func membershipProblems(plans: [String: TestPlanFile], expected: [String: Set<String>]) -> [String] {
+    static func membershipProblems(plans: [String: TestPlanFile],
+                                   expected: [String: Set<String>],
+                                   modulesDirectory: String = ModulesLocation.directory) -> [String] {
         var problems: [String] = []
         var seen: [String: String] = [:]
         for lane in structuralPlanNames {
@@ -63,7 +66,7 @@ public extension TestPlanCheck {
                 problems.append("\(lane).xctestplan is missing \(missing) — those targets run in NO lane")
             }
             if !surplus.isEmpty {
-                problems.append("\(lane).xctestplan lists \(surplus), which no Projects/<Module>/ folder produces")
+                problems.append("\(lane).xctestplan lists \(surplus), which no \(modulesDirectory)/<Module>/ folder produces")
             }
             for name in listedSet.sorted() {
                 if let other = seen[name] {

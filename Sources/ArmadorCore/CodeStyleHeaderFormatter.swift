@@ -24,12 +24,15 @@ public struct CodeStyleHeaderFormatter: Sendable {
         self.currentYear = currentYear
     }
 
-    /// The module a repository-relative path belongs to: `Projects/<Module>/…` (`Tools` for
-    /// `Projects/tools/…`), `Scripts`, `Manifests` for the Tuist manifests, else the app's name.
-    public static func moduleName(relativePath: String, appName: String = AppIdentity.name) -> String {
+    /// The module a repository-relative path belongs to: `<modulesDirectory>/<Module>/…` (`Tools` for
+    /// `<modulesDirectory>/tools/…`), `Scripts`, `Manifests` for the Tuist manifests, else the app's name.
+    public static func moduleName(relativePath: String,
+                                  appName: String = AppIdentity.name,
+                                  modulesDirectory: String = ModulesLocation.directory) -> String {
         let components = relativePath.split(separator: "/").map(String.init)
-        if components.first == "Projects", components.count > 1 {
-            return components[1] == "tools" ? "Tools" : components[1]
+        if let module = ModulesLocation.moduleRelativeComponents(parts: components, modulesDirectory: modulesDirectory)?
+            .first {
+            return module == "tools" ? "Tools" : module
         }
         if components.first == "scripts" {
             return "Scripts"

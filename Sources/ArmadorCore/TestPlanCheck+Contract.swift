@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import ReleaseCore
 
 public extension TestPlanCheck {
     /// The Contract plan filters by one tag alone, never by a hand-narrowed target list, and the Logic
@@ -15,7 +16,10 @@ public extension TestPlanCheck {
     /// since an entry without one would drag that whole target's untagged tests into the live run; and
     /// one Logic entry without the skip is enough to put a live-network suite back on the push gate,
     /// where a third-party outage would red an unrelated change.
-    static func contractProblems(contract: TestPlanFile, logic: TestPlanFile?, knownTargets: Set<String>) -> [String] {
+    static func contractProblems(contract: TestPlanFile,
+                                 logic: TestPlanFile?,
+                                 knownTargets: Set<String>,
+                                 modulesDirectory: String = ModulesLocation.directory) -> [String] {
         guard !contract.entries.isEmpty else {
             return ["the Contract plan must list at least one target"]
         }
@@ -33,7 +37,7 @@ public extension TestPlanCheck {
                 problems.append("\(entry.target) also carries skippedTags in the Contract plan")
             }
             if !knownTargets.contains(entry.target) {
-                problems.append("the Contract plan lists \(entry.target), which no Projects/<Module>/ folder produces")
+                problems.append("the Contract plan lists \(entry.target), which no \(modulesDirectory)/<Module>/ folder produces")
             }
         }
         let distinct = Array(Set(tags)).sorted()

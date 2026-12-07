@@ -34,6 +34,7 @@ short rules; this file is the full surface. Test *strategy* (what to test, the r
   | `TEST_SCHEME_MACOS` | The default scheme of a native macOS test run |
   | `DOCC_SKIP_TARGETS` | Third-party targets, comma-separated, exempt from DocC warnings-as-errors |
   | `WORKSPACE_DIR` | The generated workspace's folder, relative to the repository root; default the root |
+  | `MODULES_DIR` | The folder holding the modules, relative to the repository root; default `Projects` |
   | `BUILD_ENV` | `NAME=value` pairs (space-separated) added to every `tuist` and `xcodebuild` launch only |
   | `XCODE_VERSION` | The toolchain pin (§ *The Xcode pin*) |
   | `SIM_OS_VERSION`, `SIM_DEVICE_TYPE_*`, `SIM_DEVICE_*` | The simulator matrix |
@@ -51,6 +52,10 @@ short rules; this file is the full surface. Test *strategy* (what to test, the r
   `modules-graph` passes it as its `--path`) takes the location from `WorkspaceLocation` (ReleaseCore);
   unset, every argument is what it was without the variable. `tuist xcodebuild` is given the same
   `-workspace` path.
+
+  Each module lives at `<MODULES_DIR>/<Module>/` (`Sources/`, `Tests/`, `SnapshotTests/`, …), and every
+  `Projects/` path below means that folder: `ModulesLocation` (ReleaseCore) reads it once, `Projects` when
+  unset, and a value of several components (`Sources/Modules`) is matched component by component.
 
   `BUILD_ENV` is for a variable an app's manifests read only while Tuist or xcodebuild runs for armador,
   and that must stay unset for the app's other command-line builds, so it cannot sit in `[env]` under its

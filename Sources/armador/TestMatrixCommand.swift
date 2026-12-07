@@ -28,7 +28,7 @@ struct TestMatrixCommand: ParsableCommand {
     var document: String = "documentation/reference/test-matrix.md"
 
     @Option(name: .long, help: "The directory holding one directory per module, relative to the repo root.")
-    var projects: String = "Projects"
+    var projects: String = ModulesLocation.directory
 
     @Option(name: .long, help: "The Tuist helpers that declare the test targets, relative to the repo root.")
     var manifests: String = "Tuist/ProjectDescriptionHelpers"
@@ -40,7 +40,8 @@ struct TestMatrixCommand: ParsableCommand {
                                     manifests: swiftFiles(in: root.appendingPathComponent(manifests), prefix: manifests),
                                     plans: plans(root: root),
                                     miseToml: String(contentsOf: root.appendingPathComponent("mise.toml"), encoding: .utf8),
-                                    referenceImages: sources.images)
+                                    referenceImages: sources.images,
+                                    modulesDirectory: projects)
         guard matrix.problems.isEmpty else {
             for problem in matrix.problems {
                 ArmadorLog.diagnostics.error("✗ \(problem)")

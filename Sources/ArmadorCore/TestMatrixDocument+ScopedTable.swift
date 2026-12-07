@@ -48,7 +48,7 @@ extension TestMatrixDocument {
     var guardRows: [ScopedRow] {
         var rows: [ScopedRow] = []
         for scan in matrix.scans {
-            guard let (kind, module) = TestMatrix.place(of: scan.path) else {
+            guard let (kind, module) = TestMatrix.place(of: scan.path, modulesDirectory: matrix.modulesDirectory) else {
                 continue
             }
             let suite = String(scan.path.split(separator: "/").last?.dropLast(".swift".count) ?? "")

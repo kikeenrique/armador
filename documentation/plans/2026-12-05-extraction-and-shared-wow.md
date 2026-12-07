@@ -230,14 +230,16 @@ Read from the app's configuration every value that names one app.
     is read from the Contract plan itself.
   - Configuration stays in the app's `mise.toml` `[env]`; there is no separate armador file.
 - Still open under this step:
-  - `armador check-test-plans` has not been run against a real app, and it expects the modules
-    under `Projects/`; an app with another workspace layout needs that path configurable.
+  - `armador check-test-plans` has not been run against a real app.
   - An app's layout is configurable through `[env]`: `WORKSPACE_DIR` (the folder of the generated
-    workspace, default the repository root) and `BUILD_ENV` (`NAME=value` pairs added to every
-    `tuist` and `xcodebuild` launch and to nothing else). Unverified, since no real app was run:
-    that tuist accepts the relative `--path`, and that the pairs reach the child process.
+    workspace, default the repository root), `MODULES_DIR` (the folder of the modules, default
+    `Projects`) and `BUILD_ENV` (`NAME=value` pairs added to every `tuist` and `xcodebuild` launch
+    and to nothing else). Unverified, since no real app was run with them set: that tuist accepts
+    the relative `--path`, that the pairs reach the child process, and any command with a
+    non-default modules folder beyond its pure tests.
     Not yet moved with `WORKSPACE_DIR`: the code-style default paths (`Tuist`, `Project.swift`,
-    `Tuist.swift`) and the files `check-test-plans` reads, all still taken from the root; and
+    `Tuist.swift`), the `--manifests` default of `test-matrix`, and the plans and manifests
+    `check-test-plans` reads, all still taken from the root; and
     `armador machine` does not check `BUILD_ENV`, so a malformed value shows at the first launch.
   - Rules the command dropped because they were one app's choices, for that app to keep as its own
     test: which devices each `TestParts.json` group runs and in which order, the labels of those

@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import ReleaseCore
 
 /// The three buckets the `armador measures` line split reports, read from the repo's layout because
 /// sitrep knows no targets.
@@ -13,7 +14,7 @@ import Foundation
 /// A total partition: every path lands in a bucket, so the three file counts add up to
 /// `git ls-files '*.swift' | wc -l`.
 public enum SwiftFileCategory: String, Codable, Sendable, CaseIterable {
-    /// Code that ships inside the app: `Projects/<Module>/Sources/**`.
+    /// Code that ships inside the app: `<modules folder>/<Module>/Sources/**` (`Projects` by default).
     case production
     /// Code that verifies it: every test directory a module owns, plus its Example / host apps.
     case tests
@@ -41,10 +42,11 @@ public enum SwiftFileCategory: String, Codable, Sendable, CaseIterable {
     /// > Important: `Projects/TestsCoreKit/Sources/**` classifies as **production** — by path it is a
     /// > module's `Sources/`, and by target kind it genuinely is a framework the test targets link.
     /// > It is test *infrastructure*, not tests, and this rule deliberately does not special-case it.
-    public static func classify(path: String) -> SwiftFileCategory {
+    public static func classify(path: String, modulesDirectory: String = ModulesLocation.directory) -> SwiftFileCategory {
         let components = path.split(separator: "/").map(String.init)
+        let inModules = ModulesLocation.moduleRelativeComponents(parts: components, modulesDirectory: modulesDirectory)
 
-        if components.count >= 2, components[0] == "Projects", components[1] == "tools" {
+        if let inModules, inModules.first == "tools" {
             return .tooling
         }
         if components.first == "Tuist" || components.first == "scripts" {
@@ -53,12 +55,12 @@ public enum SwiftFileCategory: String, Codable, Sendable, CaseIterable {
         if components.count == 1, components[0] == "Project.swift" || components[0] == "Tuist.swift" {
             return .tooling
         }
-        // `Projects/<Module>/<kind>/…` — the third component names the kind.
-        if components.count >= 3, components[0] == "Projects" {
-            if components[2] == "Sources" {
+        // `<modules folder>/<Module>/<kind>/…` — the component after the module names the kind.
+        if let inModules, inModules.count >= 2 {
+            if inModules[1] == "Sources" {
                 return .production
             }
-            if testDirectories.contains(components[2]) {
+            if testDirectories.contains(inModules[1]) {
                 return .tests
             }
         }

@@ -7,7 +7,7 @@
 
 import Foundation
 
-/// A module under `Projects/` with Mermaid diagram sources (`*.mmd`) in its `Sources/`.
+/// A module under the modules folder (`Projects` by default) with Mermaid diagram sources (`*.mmd`) in its `Sources/`.
 public struct DiagramModule: Equatable, Sendable {
     /// The module's directory name.
     public let name: String
