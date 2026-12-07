@@ -26,7 +26,8 @@ struct ModulesGraphCommand: AsyncParsableCommand {
         let directory = root.appendingPathComponent(ModulesGraphInvocation.outputDirectory)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         do {
-            try await Shell.run("tuist", ModulesGraphInvocation.tuistArguments(projectPath: root.path,
+            let project = WorkspaceLocation.directoryURL(in: root)
+            try await Shell.run("tuist", ModulesGraphInvocation.tuistArguments(projectPath: project.path,
                                                                                outputDirectory: directory.path))
         } catch let error as CommandError {
             ArmadorLog.diagnostics.error("✗ tuist graph failed (exit \(error.exitCode))")

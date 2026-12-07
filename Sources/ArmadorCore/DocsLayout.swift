@@ -18,8 +18,9 @@ public enum DocsLayout {
     /// What `--clean` deletes, in this order.
     public static let cleanedPaths = [mergedArchive, site, fullBuildDirectory]
     /// The workspace every docbuild names explicitly, because auto-detection aborts as ambiguous when a
-    /// stray `Manifests.xcworkspace` from `tuist edit` is present.
-    public static let workspace = AppIdentity.workspaceName
+    /// stray `Manifests.xcworkspace` from `tuist edit` is present. Relative to the repository root,
+    /// inside `WORKSPACE_DIR` when set (``WorkspaceLocation``).
+    public static let workspace = WorkspaceLocation.workspacePath()
     /// The one destination every docbuild uses, so a symbol compiled only for another platform is
     /// absent from the graph a link resolves against.
     public static let destination = "generic/platform=iOS Simulator"
@@ -27,7 +28,9 @@ public enum DocsLayout {
     public static let projectsDirectory = "Projects"
 
     /// `xcodebuild docbuild` of `scheme` into `derivedDataPath`, before any build setting.
-    public static func docbuildArguments(scheme: String, derivedDataPath: String) -> [String] {
+    public static func docbuildArguments(scheme: String,
+                                         derivedDataPath: String,
+                                         workspace: String = workspace) -> [String] {
         [
             "docbuild",
             "-workspace", workspace,

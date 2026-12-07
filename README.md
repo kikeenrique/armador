@@ -24,6 +24,8 @@ armador is a **command on PATH**, installed by `mise install` from the release t
 | `BUNDLE_ID_<scheme>` | The bundle id of a scheme other than the app's |
 | `TEST_SCHEME_MACOS` | The default scheme of a native macOS test run |
 | `DOCC_SKIP_TARGETS` | Third-party targets (comma-separated) exempt from DocC warnings-as-errors |
+| `WORKSPACE_DIR` | The generated workspace's folder, relative to the repository root; default the root |
+| `BUILD_ENV` | `NAME=value` pairs (space-separated) added to every `tuist` and `xcodebuild` launch only |
 | `XCODE_VERSION` | The one toolchain pin; `DEVELOPER_DIR` derives from it |
 | `DEVELOPMENT_TEAM` | The signing team, from the untracked `.env.local`, never a literal |
 

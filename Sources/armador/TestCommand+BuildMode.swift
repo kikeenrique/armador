@@ -73,7 +73,7 @@ extension TestCommand {
         TestInvocation(
             scheme: scheme ?? TestInvocation.defaultScheme(for: platform),
             destination: destination,
-            workspace: layout.root.appendingPathComponent(ReleaseConfig.workspaceName),
+            workspace: WorkspaceLocation.workspace(in: layout.root),
             resultBundle: TestInvocation.resultBundleURL(label: runLabel, buildDir: layout.buildDir),
             parallel: parallel,
             workers: workers,

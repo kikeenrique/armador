@@ -38,7 +38,7 @@ struct TestCleanupCommand: AsyncParsableCommand {
 
     func run() async throws {
         let root = ReleaseLayout.fromEnvironment().root.standardizedFileURL.path
-        let workspace = (root as NSString).appendingPathComponent(ReleaseConfig.workspaceName)
+        let workspace = (root as NSString).appendingPathComponent(WorkspaceLocation.workspacePath())
         let products = productsDirectories(for: workspace)
         ArmadorLog.diagnostics.info("▶ test-cleanup: workspace \(workspace)")
         if products.isEmpty {

@@ -22,7 +22,8 @@ extension Shell {
     /// `second`'s stdin; `second`'s combined output streams to this process's stderr and is returned.
     /// Throws `CommandError` for whichever process exits non-zero, `first` checked first.
     ///
-    /// - Both `first` and `second` inherit this process's environment unchanged.
+    /// - Both `first` and `second` inherit this process's environment, plus ``BuildEnvironment``'s
+    ///   pairs for whichever of them is `tuist` or `xcodebuild`.
     /// - `echo` logs `→ <first> … | <second> …` through `ArmadorLog.diagnostics` first.
     /// - A program that cannot be launched counts as exiting 127 (not found) or 126 (not runnable), as
     ///   `env` reports them; the launch error's text goes to this process's stderr.
@@ -41,16 +42,16 @@ extension Shell {
             ArmadorLog.diagnostics.info("\(line)")
         }
 
-        let producer = Configuration(
+        let producer = try Configuration(
             executable: executable(for: first),
             arguments: Arguments(firstArguments),
-            environment: .inherit,
+            environment: environment(for: first, merging: [:]),
             platformOptions: boundedPlatformOptions()
         )
-        let consumer = Configuration(
+        let consumer = try Configuration(
             executable: executable(for: second),
             arguments: Arguments(secondArguments),
-            environment: .inherit,
+            environment: environment(for: second, merging: [:]),
             platformOptions: boundedPlatformOptions()
         )
         let outcome = if let lineFilter {

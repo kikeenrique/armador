@@ -36,6 +36,24 @@ extension Shell {
         return .inherit.updating(keyed(overrides).mapValues { Optional($0) })
     }
 
+    /// The environment a launch of `program` gets: this process's, with ``BuildEnvironment``'s pairs
+    /// when `program` is `tuist` or `xcodebuild`, then `overrides`. Throws ``BuildEnvironmentError``
+    /// before anything starts when `BUILD_ENV` is malformed.
+    static func environment(for program: String, merging overrides: [String: String]) throws -> Subprocess.Environment {
+        try environment(merging: childOverrides(for: program, merging: overrides))
+    }
+
+    /// The variables a launch of `program` sets over this process's environment: ``BuildEnvironment``'s
+    /// additions for `program` read from `environment`, then `overrides`, which win because a caller
+    /// that names a variable (a pinned `DEVELOPER_DIR`) means that value for this one launch.
+    static func childOverrides(for program: String,
+                          merging overrides: [String: String],
+                          environment: [String: String] = ProcessInfo.processInfo.environment) throws
+        -> [String: String] {
+        try BuildEnvironment.additions(for: program, environment: environment)
+            .merging(overrides) { _, override in override }
+    }
+
     /// `values` keyed by swift-subprocess's environment key type.
     static func keyed(_ values: [String: String]) -> [Subprocess.Environment.Key: String] {
         var keyed: [Subprocess.Environment.Key: String] = [:]

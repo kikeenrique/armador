@@ -18,7 +18,8 @@ extension Shell {
     /// `CommandError` on a non-zero exit.
     ///
     /// - `executable` is a name looked up on the child environment's `PATH`, or a path when it holds a `/`.
-    /// - `environment` is MERGED over this process's environment (empty inherits it unchanged).
+    /// - `environment` is MERGED over this process's environment (empty inherits it unchanged); a
+    ///   `tuist` or `xcodebuild` launch also gets ``BuildEnvironment``'s pairs, under `environment`.
     /// - `echo` logs `→ <command>` through `ArmadorLog.diagnostics` first.
     /// - `stream` copies the captured output to this process's stderr live, so long builds aren't
     ///   silent; `false` captures only — for output that is *data* to parse, not progress to watch
@@ -49,10 +50,10 @@ extension Shell {
         if echo {
             ArmadorLog.diagnostics.info("→ \(executable) \(arguments.joined(separator: " "))")
         }
-        let configuration = Configuration(
+        let configuration = try Configuration(
             executable: Self.executable(for: executable),
             arguments: Arguments(arguments),
-            environment: Self.environment(merging: environment),
+            environment: Self.environment(for: executable, merging: environment),
             platformOptions: boundedPlatformOptions()
         )
 

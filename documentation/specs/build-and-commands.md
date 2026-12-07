@@ -33,6 +33,8 @@ short rules; this file is the full surface. Test *strategy* (what to test, the r
   | `BUNDLE_ID_<scheme>` | The bundle id of a scheme other than the app's (an example app, say) |
   | `TEST_SCHEME_MACOS` | The default scheme of a native macOS test run |
   | `DOCC_SKIP_TARGETS` | Third-party targets, comma-separated, exempt from DocC warnings-as-errors |
+  | `WORKSPACE_DIR` | The generated workspace's folder, relative to the repository root; default the root |
+  | `BUILD_ENV` | `NAME=value` pairs (space-separated) added to every `tuist` and `xcodebuild` launch only |
   | `XCODE_VERSION` | The toolchain pin (§ *The Xcode pin*) |
   | `SIM_OS_VERSION`, `SIM_DEVICE_TYPE_*`, `SIM_DEVICE_*` | The simulator matrix |
   | `DEST_MACOS` | The macOS destination |
@@ -42,6 +44,20 @@ short rules; this file is the full surface. Test *strategy* (what to test, the r
   setting prefix (`<NAME>_DOCC_`) and the docs landing page all derive from `APP_NAME`
   (`AppIdentity`, ReleaseCore). With `APP_NAME` unset the name is the placeholder `ExampleApp`, so a
   command that needs no app still runs; `armador machine` fails on the unset variable.
+
+  The workspace sits at the repository root unless `WORKSPACE_DIR` names a folder for it
+  (`Apps/<name>.xcworkspace`). Every `-workspace` argument (build, run, shot, test, archive, docs) and
+  every `tuist` command that needs the Tuist project's folder (`docs-setup` adds `--path <folder>`,
+  `modules-graph` passes it as its `--path`) takes the location from `WorkspaceLocation` (ReleaseCore);
+  unset, every argument is what it was without the variable. `tuist xcodebuild` is given the same
+  `-workspace` path.
+
+  `BUILD_ENV` is for a variable an app's manifests read only while Tuist or xcodebuild runs for armador,
+  and that must stay unset for the app's other command-line builds, so it cannot sit in `[env]` under its
+  own name. `Shell.run` and `Shell.pipe` (ReleaseCore), the only places armador starts a program, add the
+  pairs to a child whose executable is `tuist` or `xcodebuild` (by name or path), under any variable the
+  caller sets itself; no other child sees them. An entry without `=` or with an empty name is a
+  configuration error that stops the launch and names the entry (`BuildEnvironment`).
 - **Simulator destinations are not in `[env]`**: armador composes
   `platform=<iOS|visionOS> Simulator,id=<udid>` from the device `SimulatorEnsure` just resolved or
   created, and logs it once per run. There is no `DEST_IOS`/`DEST_VISIONOS`, because a name-based
@@ -471,8 +487,9 @@ Behaviour worth knowing before running them:
 - **`test-cleanup`** (`armador test-cleanup [--dry-run]`) ends what a test step of **this checkout**
   left running, and nothing else on the machine. It lists every process (`ps -axo pid=,ppid=,command=`)
   and selects, in ArmadorCore's `LeftoverTestProcessPlan` (unit-tested): an `xcodebuild`, `tuist` or
-  `xcrun` whose arguments carry this checkout's workspace, `<repo root>/<name>.xcworkspace`, as a whole
-  argument (a sibling checkout's path that merely starts or ends with it does not match), or a path in
+  `xcrun` whose arguments carry this checkout's workspace,
+  `<repo root>/[WORKSPACE_DIR/]<name>.xcworkspace`, as a whole argument (a sibling checkout's path that
+  merely starts or ends with it does not match), or a path in
   its `<repo root>/build` (a test-without-building run names no workspace, only its `.xctestproducts`
   and result bundles there, § Build once, test elsewhere); and any process whose command line starts
   with this checkout's DerivedData build products, `<folder>/Build/Products/`, or with its

@@ -58,7 +58,7 @@ struct ArchiveCommand: AsyncParsableCommand {
         let invocation = ArchiveInvocation(
             scheme: ReleaseConfig.scheme,
             destination: platform.archiveDestination,
-            workspace: layout.root.appendingPathComponent(ReleaseConfig.workspaceName),
+            workspace: WorkspaceLocation.workspace(in: layout.root),
             archivePath: archiveURL,
             teamID: ReleaseConfig.teamID,
             build: version.build,

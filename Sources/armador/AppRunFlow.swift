@@ -37,7 +37,7 @@ struct AppRunFlow {
         BuildInvocation(
             scheme: scheme,
             destination: destination,
-            workspace: layout.root.appendingPathComponent(ReleaseConfig.workspaceName)
+            workspace: WorkspaceLocation.workspace(in: layout.root)
         )
     }
 

@@ -17,7 +17,6 @@ enum ReleaseConfig {
     /// never lives in the repo (AGENTS.md § Working agreements). It comes from the untracked
     /// `.env.local`; an archive without it fails loudly rather than signing as somebody else.
     static let teamID = env("DEVELOPMENT_TEAM", default: "")
-    static let workspaceName = AppIdentity.workspaceName
     /// The generated project. Not used to locate a built product: that query names the workspace the
     /// build named (`AppRunFlow`).
     static let projectName = AppIdentity.projectName

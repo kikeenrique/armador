@@ -7,6 +7,7 @@
 
 import ArmadorCore
 import Foundation
+import ReleaseCore
 import Testing
 
 /// The DocC task family: `docs [--articles-only] [--clean] [--check [Module]]`, `docs-export`,
@@ -366,6 +367,34 @@ enum DocsTasksTests {
             // Given/When/Then: the two tuist steps.
             #expect(DocsSetupInvocation.warmArguments() == ["cache", "warm", "--cache-profile", "only-external"])
             #expect(DocsSetupInvocation.generateArguments() == ["generate", "--no-open"])
+        }
+
+        @Test("docs-setup points both tuist steps at a workspace folder when WORKSPACE_DIR names one")
+        func setupArgumentsInWorkspaceFolder() {
+            // Given: the Tuist project kept in `Apps/`.
+            let folder = "Apps"
+
+            // When/Then: each step ends with `--path Apps`; the root adds nothing.
+            #expect(DocsSetupInvocation.warmArguments(workspaceDirectory: folder)
+                == ["cache", "warm", "--cache-profile", "only-external", "--path", "Apps"])
+            #expect(DocsSetupInvocation.generateArguments(workspaceDirectory: folder)
+                == ["generate", "--no-open", "--path", "Apps"])
+            #expect(DocsSetupInvocation.generateArguments(workspaceDirectory: "") == ["generate", "--no-open"])
+        }
+
+        @Test("a docbuild names the workspace inside the workspace folder")
+        func docbuildWorkspaceInFolder() {
+            // Given: the workspace path WORKSPACE_DIR=Apps gives.
+            let workspace = "Apps/ExampleApp.xcworkspace"
+
+            // When: a docbuild's arguments are built with it.
+            let arguments = DocsLayout.docbuildArguments(scheme: "ExampleApp-Workspace",
+                                                         derivedDataPath: "build/docc",
+                                                         workspace: workspace)
+
+            // Then: `-workspace` carries the folder, and the default comes from the one workspace helper.
+            #expect(arguments.starts(with: ["docbuild", "-workspace", "Apps/ExampleApp.xcworkspace"]))
+            #expect(DocsLayout.workspace == WorkspaceLocation.workspacePath())
         }
     }
 }
