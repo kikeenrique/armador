@@ -27,9 +27,13 @@ what is done, and what is open and on whom it waits. Item states are those of
   the log never repeats a commit, the log is rotated).
 - [x] **The support files reach an app**: `support-write` installs, updates and removes them,
   `support-check` and `machine` report drift.
-- [ ] `owner` **Unify the variable names before the first release.** Proposed: `BUNDLE_ID_<scheme>`
-  becomes `APP_BUNDLE_ID_<scheme>` now; `SIM_DEVICE_TYPE_IOS` (which means the iPhone), `DEST_MACOS` and
-  `WORKTREE_TAG` after checking whether an app's own manifests and tasks read them.
+- [ ] `blocked` **The variable names, and a repository with two apps.** The owner decided to change
+  nothing until an adopting app shows what is needed. On the table for then: `BUNDLE_ID_<scheme>` (for
+  example schemes) dropped in favour of `--bundle-id`, or renamed `APP_BUNDLE_ID_<scheme>`;
+  `SIM_DEVICE_TYPE_IOS` meaning the iPhone, which an app's own `mise.toml`, tasks and CI files also
+  read. armador releases one app per repository; a second app would be a mise config environment
+  (`mise -E <name>`, a `mise.<name>.toml` overriding the identity values; unverified with armador),
+  plus a tag prefix if the two must release separately.
 - [x] **One complete environment reference**, [`reference/environment.md`](../reference/environment.md),
   kept complete by a test that scans the sources.
 - [ ] `ready` **The file-header owner and notice are armador's, not the app's.** `code-style-headers`
