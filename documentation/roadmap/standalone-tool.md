@@ -87,6 +87,11 @@ what is done, and what is open and on whom it waits. Item states are those of
 
 ## Platform coverage
 
-- [ ] `ready` **tvOS and watchOS.** Find out whether armador can drive those simulators and their UI
-  tests today, then add what is missing. Done when a UI-test run passes through armador on each of the
-  five platforms.
+- [x] **Investigated what tvOS and watchOS need** (the plan, step 11): tvOS is close, watchOS is far.
+- [ ] `owner` **The platform decisions** the plan lists under step 11: one platform set or two, the
+  default platforms of a release, one runtime pin or one per platform, the tvOS test scheme, and how a
+  watch app is modelled.
+- [ ] `blocked` **tvOS, first slice**: one UI-test run through `armador test`, about 15 sites. Waits on
+  the decisions above and on the checks against Apple's documentation the plan names.
+- [ ] `blocked` **tvOS run, screenshots, snapshots and release**, then **watchOS**. Done when a
+  UI-test run passes through armador on each of the five platforms.

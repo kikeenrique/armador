@@ -394,6 +394,37 @@ The simulator matrix armador knows today names iOS, visionOS and macOS. Check wh
 tvOS and watchOS simulators and their UI tests, and add what is missing.
 
 - Done when: a UI-test lane passes through armador on each of the five platforms.
+- Investigated on 2026-12-08, by reading the code and listing this Mac's simulators; nothing built:
+  - **One enum drives everything**: `ReleaseCore.Platform` (`ios`, `macos`, `visionos`). About 14
+    exhaustive switches and about 10 "is not the Mac" tests hang off it, across the destinations, the
+    simulators, the test defaults, the test matrix, the simulator logs, the snapshot record flags
+    and the release.
+  - **tvOS is close.** It has the shape of visionOS: a named simulator per worktree, a destination
+    by UDID, its own archive. A first slice, one tvOS UI-test run through `armador test`, is about
+    15 mechanical sites plus `SIM_DEVICE_TVOS` and `SIM_DEVICE_TYPE_TVOS`.
+  - **watchOS is far.** A watch app is usually embedded in an iOS app, its simulator is paired with
+    a phone, and it has no release of its own. None of that is modelled, and watchOS cannot simply
+    join the enum, because every case is released by default.
+  - **Observed on this Mac**: tvOS 27.2 and watchOS 27.2 runtimes and their device types are
+    installed; there is no tvOS device, and four default watchOS devices. There is an iOS 27.3
+    runtime with no 27.3 runtime of any other platform, so the single `SIM_OS_VERSION` pin cannot
+    follow an iOS point release; `armador machine` reports that gap today.
+  - **Decisions to take before coding**:
+    1. One platform enum, or a build-and-test set (with tvOS and watchOS) apart from a release set.
+    2. Whether `release-all`, `upload-all` and the matrix columns default to every platform armador
+       knows or to the platforms the app declares; with tvOS added, "every platform" would pull
+       tvOS into apps that have none. `armador machine` requires the iOS and visionOS runtimes by
+       a fixed list for the same reason.
+    3. One `SIM_OS_VERSION`, or a pin per platform that falls back to it.
+    4. Whether the whole workspace is tested on tvOS, or a `TEST_SCHEME_TVOS` as macOS has.
+    5. For watchOS: embedded, standalone or both, and whether a paired phone per worktree is
+       acceptable.
+  - **To check against Apple's documentation before coding** (none could be observed locally): the
+    tvOS destination and archive strings, whether `altool` infers tvOS without a type, ad-hoc
+    export on tvOS, XCUITest on watchOS simulators, and how `simctl` pairs a watch with a phone.
+    Tuist's destination names for the two platforms need the same check against Tuist.
+  - **Order proposed**: the tvOS test slice; tvOS run, screenshots and snapshots; the tvOS release;
+    per-platform runtime pins; watchOS build and unit tests; watchOS pairing and UI tests.
 
 ## Not yet verified
 
