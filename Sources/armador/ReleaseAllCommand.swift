@@ -54,6 +54,9 @@ struct ReleaseAllCommand: AsyncParsableCommand {
 
     func run() async throws {
         let targets = try Self.parsePlatforms(platforms)
+        // Each archive and export checks the team too; checked here as well so a missing one stops the
+        // release before the gate asks GitHub anything and before staged artifacts are cleared.
+        _ = try ReleaseConfig.teamID()
         let layout = ReleaseLayout.fromEnvironment()
         guard let tag = tagOverride ?? VersionState.read(layout)?.tag, let version = ReleaseVersion(tag: tag) else {
             throw ValidationError("No release tag: start with `mise run release-tag`, push it, then run this.")

@@ -30,6 +30,8 @@ The app describes itself here and nowhere else; armador carries no app's name.
 | `WORKSPACE_DIR` | The generated workspace's folder, relative to the repository root | the root (also when blank or `.`) | `WorkspaceLocation` (every `-workspace` and `tuist --path`) | B&C § Hard rules |
 | `MODULES_DIR` | The folder holding the modules, relative to the repository root | `Projects` (also when blank or `.`) | `ModulesLocation` | B&C § Hard rules |
 | `BUILD_ENV` | Space-separated `NAME=value` pairs added to every `tuist` and `xcodebuild` launch only; a malformed entry stops the launch | none | `BuildEnvironment`, `Shell` (ReleaseCore); `machine` reports a malformed value | B&C § Hard rules |
+| `COPYRIGHT_OWNER` | The name in the Swift file header's copyright line | required by `code-style-headers` and `code-style-fix` (also when blank) | `CodeStyleCopyright` (`code-style-headers`, `code-style-fix`) | B&C § Style, docs, housekeeping |
+| `COPYRIGHT_NOTICE` | The sentence after the owner in that line | `All rights reserved.` (also when blank) | `CodeStyleCopyright` (`code-style-headers`, `code-style-fix`) | B&C § Style, docs, housekeeping |
 | `DOCC_SKIP_TARGETS` | Third-party targets, comma-separated, exempt from DocC warnings-as-errors | none (no target exempt) | `DocsCheckInvocation` (`docs --check`) | DocC § Third-party catalogs are not held to warnings-as-errors |
 
 ### Toolchain and simulators
@@ -57,7 +59,7 @@ it. A one-off `SIM_*` override is `SIM_OS_VERSION=<version> mise run …`; a las
 | Variable | Meaning | Default | Read by | In depth |
 |---|---|---|---|---|
 | `RELEASE_SCHEME` | The scheme a release archives | `APP_NAME` | `ReleaseConfig` (`archive`, `release-all`) | TF § Delivery model |
-| `DEVELOPMENT_TEAM` | The signing team, passed to every archive and into `ExportOptions.plist`; account-specific, so it lives in the untracked `.env.local` that `[env]` loads | none: passed empty, armador does not stop first | `ReleaseConfig` (`archive`, `export`, `release-all`) | TF § Signing team |
+| `DEVELOPMENT_TEAM` | The signing team, passed to every archive and into `ExportOptions.plist`; account-specific, so it lives in the untracked `.env.local` that `[env]` loads | required by `archive`, `export` and `release-all` (also when blank) | `SigningTeam` (ReleaseCore), `ReleaseConfig` (`archive`, `export`, `release-all`) | TF § Signing team |
 | `RELEASE_ARCHIVE_AUDIT_TASK` | The app's mise task (with fixed arguments) run after each platform's archive, platform appended | none (no audit) | `ReleaseHook` (`release-all`) | TF § App hooks |
 | `RELEASE_UPLOAD_CHECK_TASK` | The app's mise task run once before anything is uploaded | none (no check) | `ReleaseHook` (`upload`, `upload-all`, `release-all`) | TF § App hooks |
 

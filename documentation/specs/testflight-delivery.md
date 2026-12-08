@@ -245,8 +245,10 @@ With neither `ASC_APP_ID` nor `APP_BUNDLE_ID` set, `status` stops before any req
 app's untracked `.env.local`, written by hand, beside the `DEVELOPER_DIR` that `armador xcode-pin`
 writes at `mise install`; the app's `mise.toml` loads that file in its `[env]`. armador reads the plain
 name and passes it to every archive and into the generated `ExportOptions.plist`; it has no default.
-armador does not check it before archiving: unset, the archive is given an empty team, and whether
-that fails is xcodebuild's doing (unverified).
+`archive`, `export` and `release-all` check it before anything else (`SigningTeam`): unset, empty or
+whitespace-only, the command stops with a message naming the variable and where it comes from, the
+untracked `.env.local` or the CI service's variables. `release-all` checks it before the release gate,
+so a missing team stops the release before GitHub is asked anything or a staged artifact is cleared.
 
 Tuist manifests run in their own process and see only `TUIST_`-prefixed variables, so an app whose
 manifests set the team derives `TUIST_DEVELOPMENT_TEAM` from it in `mise.toml`. Such an app writes the

@@ -36,11 +36,10 @@ what is done, and what is open and on whom it waits. Item states are those of
   plus a tag prefix if the two must release separately.
 - [x] **One complete environment reference**, [`reference/environment.md`](../reference/environment.md),
   kept complete by a test that scans the sources.
-- [ ] `ready` **The file-header owner and notice are armador's, not the app's.** `code-style-headers`
-  writes one owner's name and "All rights reserved" into every app's files; both should come from the
-  app's `[env]`.
-- [ ] `ready` **`DEVELOPMENT_TEAM` is not checked before an archive.** Unset, the archive is given an
-  empty team; a release should stop first, with a message.
+- [x] **The file-header owner and notice come from the app**: `COPYRIGHT_OWNER`, with no default, and
+  `COPYRIGHT_NOTICE`. An adopting app must set the owner, or the header commands stop.
+- [x] **An unset `DEVELOPMENT_TEAM` stops `archive`, `export` and `release-all`** before anything is
+  built.
 
 ## An app's layout
 

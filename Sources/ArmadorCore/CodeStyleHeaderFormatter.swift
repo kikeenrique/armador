@@ -14,14 +14,14 @@ import ReleaseCore
 /// replaced, so a note below the header survives as a source comment. See
 /// `specs/build-and-commands.md` § Style, docs, housekeeping (the header check).
 public struct CodeStyleHeaderFormatter: Sendable {
-    /// The copyright holder.
-    public static let owner = "Enrique Garcia Alvarez"
-
     /// The year a file without a dated header gets.
     public let currentYear: Int
+    /// The owner and notice the copyright line carries, from the app's configuration.
+    public let copyright: CodeStyleCopyright
 
-    public init(currentYear: Int) {
+    public init(currentYear: Int, copyright: CodeStyleCopyright) {
         self.currentYear = currentYear
+        self.copyright = copyright
     }
 
     /// The module a repository-relative path belongs to: `<modulesDirectory>/<Module>/…` (`Tools` for
@@ -69,7 +69,7 @@ public struct CodeStyleHeaderFormatter: Sendable {
             "//  \(fileName)",
             "//  \(Self.moduleName(relativePath: relativePath))",
             "//",
-            "//  Copyright \u{00A9} \(headerYear(in: contents)) \(Self.owner). All rights reserved.",
+            copyright.line(year: headerYear(in: contents)),
             "//"
         ]
 

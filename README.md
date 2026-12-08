@@ -25,6 +25,8 @@ armador is a **command on PATH**, installed by `mise install` from the release t
 | `APP_BUNDLE_ID` | The app's bundle id |
 | `BUNDLE_ID_<scheme>` | The bundle id of a scheme other than the app's |
 | `TEST_SCHEME_MACOS` | The default scheme of a native macOS test run |
+| `COPYRIGHT_OWNER` | The name in the Swift file header's copyright line; no default |
+| `COPYRIGHT_NOTICE` | The sentence after that name; default `All rights reserved.` |
 | `DOCC_SKIP_TARGETS` | Third-party targets (comma-separated) exempt from DocC warnings-as-errors |
 | `WORKSPACE_DIR` | The generated workspace's folder, relative to the repository root; default the root |
 | `MODULES_DIR` | The folder holding the modules, relative to the repository root; default `Projects` |

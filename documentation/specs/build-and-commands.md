@@ -32,6 +32,8 @@ short rules; this file is the full surface. Test *strategy* (what to test, the r
   | `APP_BUNDLE_ID` | The app's bundle id |
   | `BUNDLE_ID_<scheme>` | The bundle id of a scheme other than the app's (an example app, say) |
   | `TEST_SCHEME_MACOS` | The default scheme of a native macOS test run |
+  | `COPYRIGHT_OWNER` | The name in the Swift file header's copyright line; no default (§ *Style, docs, housekeeping*) |
+  | `COPYRIGHT_NOTICE` | The sentence after that name; default `All rights reserved.` |
   | `DOCC_SKIP_TARGETS` | Third-party targets, comma-separated, exempt from DocC warnings-as-errors |
   | `WORKSPACE_DIR` | The generated workspace's folder, relative to the repository root; default the root |
   | `MODULES_DIR` | The folder holding the modules, relative to the repository root; default `Projects` |
@@ -1470,7 +1472,12 @@ is `Projects/<Module>/…` (`Tools` for `Projects/tools/…`), `Scripts` for `sc
 the Tuist manifests, else the app's name. A `#!` line and leading `// swiftlint:disable|enable`
 directives stay above it; every stacked Xcode template header is replaced, and a note below it is kept.
 The year is the old header's copyright year, else its *Created by … on d/m/yy* year, else the current
-one. Hidden entries and anything under a `.build`, `Derived` or `tmp` directory are skipped; symbolic
+one. The copyright line is `//  Copyright © <year> <owner>. <notice>`, both values the app's: the owner
+is `COPYRIGHT_OWNER`, with no default, and the notice is `COPYRIGHT_NOTICE`, default
+`All rights reserved.` (blank counts as unset for both). Unset or blank, `COPYRIGHT_OWNER` stops
+`code-style-headers` and `code-style-fix` with exit 1 and a message naming it, before any file is read
+or written, so no header is written or accepted with an empty or placeholder owner (ArmadorCore
+`CodeStyleCopyright`). A header naming another owner or notice is a mismatch. Hidden entries and anything under a `.build`, `Derived` or `tmp` directory are skipped; symbolic
 links to directories are not followed. `--check` prints, raw on stderr,
 `Code style headers need updating:`, one `  - <path>` line per file and the `mise run code-style-fix`
 advice, and exits 1; so do a missing mode and a missing path. The mode and paths are read by hand (the

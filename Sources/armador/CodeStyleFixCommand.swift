@@ -32,10 +32,9 @@ struct CodeStyleFixCommand: AsyncParsableCommand {
         }
         let paths = CodeStyleFixInvocation.paths(paths)
         do {
-            _ = try CodeStyleHeaders.run(mode: .fix,
-                                         paths: paths,
-                                         root: root,
-                                         formatter: CodeStyleHeaderFormatter(currentYear: CodeStyleHeaders.currentYear()))
+            let formatter = try CodeStyleHeaderFormatter(currentYear: CodeStyleHeaders.currentYear(),
+                                                         copyright: CodeStyleCopyright.fromEnvironment())
+            _ = try CodeStyleHeaders.run(mode: .fix, paths: paths, root: root, formatter: formatter)
         } catch let error as CodeStyleHeaderError {
             FileHandle.standardError.write(Data("\(error.message)\n".utf8))
             throw ExitCode(1)

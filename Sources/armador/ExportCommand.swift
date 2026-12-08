@@ -32,6 +32,7 @@ struct ExportCommand: AsyncParsableCommand {
                 "\(type.rawValue) is not available for \(platform.rawValue) (see ADR-0020 platform × type matrix)."
             )
         }
+        let teamID = try ReleaseConfig.teamID()
 
         let layout = ReleaseLayout.fromEnvironment()
         let fileManager = FileManager.default
@@ -50,7 +51,7 @@ struct ExportCommand: AsyncParsableCommand {
 
         let plist = ExportOptionsPlist.make(
             distributionType: type,
-            teamID: ReleaseConfig.teamID,
+            teamID: teamID,
             installerSigningCertificate: ExportOptionsPlist.installerCertificate(for: platform, distributionType: type)
         )
         let plistURL = layout.exportOptionsURL(platform, type)

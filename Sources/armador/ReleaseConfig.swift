@@ -15,8 +15,15 @@ enum ReleaseConfig {
     static let scheme = env("RELEASE_SCHEME", default: AppIdentity.name)
     /// Signing team, from the environment, with no default: a team identifier is account-specific and
     /// never lives in the repo (AGENTS.md § Working agreements). It comes from the untracked
-    /// `.env.local`; an archive without it fails loudly rather than signing as somebody else.
-    static let teamID = env("DEVELOPMENT_TEAM", default: "")
+    /// `.env.local` or the CI service's variables; unset or blank, the command stops here, before
+    /// anything is archived or exported (``SigningTeam``).
+    static func teamID() throws -> String {
+        do {
+            return try SigningTeam.resolve(environment: ProcessInfo.processInfo.environment)
+        } catch {
+            throw ValidationError(error.description)
+        }
+    }
     /// The generated project. Not used to locate a built product: that query names the workspace the
     /// build named (`AppRunFlow`).
     static let projectName = AppIdentity.projectName

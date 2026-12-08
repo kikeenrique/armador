@@ -11,6 +11,8 @@ public enum CodeStyleHeaderError: Error, Equatable {
     case missingPath(String)
     /// Neither `--check` nor `--fix` was given.
     case missingMode
+    /// `COPYRIGHT_OWNER` is unset or blank, so no copyright line can be written or checked.
+    case missingOwner
 
     /// The line printed on stderr.
     public var message: String {
@@ -19,6 +21,11 @@ public enum CodeStyleHeaderError: Error, Equatable {
             "Path does not exist: \(path)"
         case .missingMode:
             "Usage: armador code-style-headers --fix|--check [paths...]"
+        case .missingOwner:
+            """
+            \(CodeStyleCopyright.ownerVariable) is not set: the header's copyright line needs the owner's \
+            name. Set it in the app's mise.toml [env].
+            """
         }
     }
 }

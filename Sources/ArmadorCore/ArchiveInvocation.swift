@@ -15,7 +15,8 @@ public struct ArchiveInvocation: Sendable {
     public let destination: String
     public let workspace: URL
     public let archivePath: URL
-    /// `DEVELOPMENT_TEAM` — from the untracked `.env.local`, possibly empty (never a literal).
+    /// `DEVELOPMENT_TEAM` — from the untracked `.env.local` (never a literal); `archive` checks it is
+    /// set (`SigningTeam`) before building this, so the invocation itself passes whatever it is given.
     public let teamID: String
     /// `CURRENT_PROJECT_VERSION`.
     public let build: String

@@ -43,6 +43,7 @@ struct ArchiveCommand: AsyncParsableCommand {
     var route: XcodebuildRoute = .archiveDefault
 
     func run() async throws {
+        let teamID = try ReleaseConfig.teamID()
         let layout = ReleaseLayout.fromEnvironment()
         let resolved = ReleaseVersion.resolve(micro: micro, buildOverride: build)
         let version = ReleaseVersion(marketing: marketing ?? resolved.marketing, build: resolved.build)
@@ -60,7 +61,7 @@ struct ArchiveCommand: AsyncParsableCommand {
             destination: platform.archiveDestination,
             workspace: WorkspaceLocation.workspace(in: layout.root),
             archivePath: archiveURL,
-            teamID: ReleaseConfig.teamID,
+            teamID: teamID,
             build: version.build,
             marketing: version.marketing
         )
