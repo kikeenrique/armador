@@ -74,7 +74,7 @@ public struct RoadmapReport: Equatable, Sendable {
         }
         for board in active where board.status == .doneUnarchived {
             let id = RoadmapBranchId.find(inBranch: board.branch) ?? "<id>"
-            let rotate = "mise run roadmap-rotate \(board.slug) \(id)"
+            let rotate = "armador roadmap rotate \(board.slug) \(id)"
             warnings.append("\(board.slug): no pending tasks left but not archived — rotate it: \(rotate)")
         }
         if order.hasCycle {

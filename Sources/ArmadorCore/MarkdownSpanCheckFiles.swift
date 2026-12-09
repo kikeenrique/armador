@@ -47,7 +47,7 @@ public enum MarkdownSpanCheckFiles {
     }
 
     /// Each file's text, in order. A path with nothing behind it is dropped: `git ls-files` still lists
-    /// a tracked file whose deletion is not yet staged (as `roadmap-rotate` leaves one), and a file
+    /// a tracked file whose deletion is not yet staged (as `roadmap rotate` leaves one), and a file
     /// that is not there has nothing to check. A file that is there but is not UTF-8 throws.
     public static func texts(of files: [String],
                              fileManager: FileManager = .default) throws(MarkdownSpanCheckError)

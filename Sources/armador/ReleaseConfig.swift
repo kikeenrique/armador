@@ -14,7 +14,7 @@ import ReleaseCore
 enum ReleaseConfig {
     static let scheme = env("RELEASE_SCHEME", default: AppIdentity.name)
     /// Signing team, from the environment, with no default: a team identifier is account-specific and
-    /// never lives in the repo (AGENTS.md § Working agreements). It comes from the untracked
+    /// never lives in the repo (the shared way of working, § Working agreements). It comes from the untracked
     /// `.env.local` or the CI service's variables; unset or blank, the command stops here, before
     /// anything is archived or exported (``SigningTeam``).
     static func teamID() throws -> String {

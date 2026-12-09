@@ -10,7 +10,8 @@ Command text is copy-paste exact. Everything that names the app comes from the `
 app's `mise.toml`: `APP_NAME` (the workspace, project, schemes, artifacts and folders derive from it),
 `APP_BUNDLE_ID`, `BUNDLE_ID_<scheme>`, `TEST_SCHEME_MACOS`, the simulator models and `XCODE_VERSION`.
 With `APP_NAME` unset the name is the placeholder `ExampleApp`, and `armador machine` fails. No command
-line spells out a destination, a scheme of the app or a bundle id.
+line spells out a destination, a scheme of the app or a bundle id. Every variable, with its default, is
+in [`environment.md`](environment.md).
 
 An app runs armador through mise tasks, never by calling the binary from a shell. Ten of those tasks are
 shared: they are armador's support files (`Support/tasks/`), written into the app's `mise/tasks` by
@@ -87,8 +88,9 @@ armador xcode-locate <version>     # print the developer directory of that exact
 
 - `machine` prints the host's shape, verifies the toolchain pin (Xcode and simulator runtimes) and runs
   `support-check`. It is the first step of every test run and every release. A pin that drifted exits
-  5. `--max-workers <n>` reports the test parallelism cap as if `armador test --max-workers <n>` had
-  been passed; `--service-xcode` checks a CI service's own Xcode selection against `XCODE_VERSION`;
+  5; a generated file that differs exits 1, here and in `support-check`, without the usage text. The
+  simulator runtimes it requires are those of `APP_PLATFORMS`. `--max-workers <n>` reports the test
+  parallelism cap as if `armador test --max-workers <n>` had been passed; `--service-xcode` checks a CI service's own Xcode selection against `XCODE_VERSION`;
   `--no-pin-check` prints the shape only.
 - `support-write` runs from the app's `postinstall` hook and reports only what changed. A tracked
   `.armador/files` lists every generated file, so a file an earlier armador wrote and this one no
@@ -154,9 +156,10 @@ armador snapshot-record <Module> [--suite <Suite>[/<case>]] [--visionos | --maco
   exits 1.
 - `test-cleanup` sends SIGTERM, waits up to 5 s, then SIGKILLs what is left, touching nothing outside
   this checkout. It exits 0 once it has run and 1 only when the process list cannot be read.
-- `check-test-plans` reads the repository root's test plans, `Projects/`, `TestParts.json` and Tuist
-  manifests, and needs no generated project. It prints one `✗` line per broken rule and exits 1, or one
-  `✓` line and exits 0.
+- `check-test-plans` reads the repository root's test plans, the modules folder (`MODULES_DIR`,
+  default `Projects`; a folder in it is a module only when it holds `Sources/`), `TestParts.json` and
+  the Tuist manifests with the helpers' subfolders, and needs no generated project. It prints one `✗`
+  line per broken rule and exits 1, or one `✓` line and exits 0.
 - `snapshot-record` never overwrites a reference that was not deleted; to update one, delete the image
   first. Both of its passes run as `armador test` does, `--xcodebuild` default `direct`.
 
@@ -242,6 +245,8 @@ armador roadmap rotate <board> <id> [--dry-run] [--directory <path>]   # move do
 armador clean-scratch [--build|--tmp|--all] [--dry-run] [--keep <NAME>]… [--root <path>]
 ```
 
+- `code-style-headers` and `code-style-fix` stop before reading a file when `COPYRIGHT_OWNER` is unset;
+  the header's copyright line ends in `COPYRIGHT_NOTICE` (default `All rights reserved.`).
 - `code-style-fix` defaults to `Projects Tuist Project.swift Tuist.swift scripts`; `markdown-check` to
   every tracked `*.md` file, and it exits 1 on a finding. `swiftlint-config-check` defaults to
   `.swiftlint.yml`.
@@ -272,11 +277,16 @@ armador test-matrix [--check] [--document <page>] [--projects <dir>] [--manifest
   [`../specs/docc-documentation.md`](../specs/docc-documentation.md).
 - `commands-graph` writes one Mermaid source and its mmdr SVG per section of the app's commands index
   (see the top of this page); `--check` writes nothing and fails when they drift, when a section's image
-  line is wrong, or when a task runs a subcommand armador does not have. `--sources` names armador's
-  Swift sources, which it scans for what each subcommand runs.
+  line is wrong, or when a task runs a subcommand armador does not have. `--sources` (default
+  `Sources`) names armador's Swift sources, which it scans for what each subcommand runs; where that
+  folder is absent, as in an app that installs the prebuilt binary, it takes the subcommand names from
+  the binary and draws tasks to subcommands only, without the tools, and says so. A missing commands
+  page is named, never created.
 - `test-matrix` writes the generated sections of `documentation/reference/test-matrix.md`, measured from
-  the test targets under `Projects/` and the Tuist helpers; `--check` fails when one drifts. The rest of
-  that page is hand-written.
+  the test targets of the modules folder (`MODULES_DIR`, the same module rule as `check-test-plans`)
+  and the Tuist helpers with their subfolders, over the platforms of `APP_PLATFORMS`; `--check` fails
+  when one drifts. A missing modules folder is named with `MODULES_DIR`. The rest of that page is
+  hand-written.
 - mmdr, behind `diagrams` and `commands-graph`, panics on `rect rgb()` blocks and deeply nested
   `alt`/`else`.
 
@@ -317,11 +327,16 @@ armador status [platform] [--build <N>] [--limit <K>]   # App Store Connect proc
 - The order: `release-tag`, then the owner runs `git push origin <tag>`, then `release-all`, which
   checks the tag, archives, exports and validates each platform, creates the GitHub Release through
   `retain` and uploads through `upload-all`. Each step also runs by itself to redo it.
-- `--platforms` defaults to `ios,macos,visionos`. `--no-upload` stops after the GitHub Release;
+- `--platforms` defaults to the app's platforms, `APP_PLATFORMS` (every platform armador knows when
+  unset), and a platform outside that list is refused. `--no-upload` stops after the GitHub Release;
   `--skip-validate` skips altool validation; `--skip-upload-check` skips the app's
   `RELEASE_UPLOAD_CHECK_TASK`.
 - `archive` and `release-all` take `--xcodebuild`: `via-tuist` (the default) runs `tuist xcodebuild
   archive`, `direct` runs `xcodebuild archive` with the same arguments.
+- `archive`, `export` and `release-all` stop first when `DEVELOPMENT_TEAM` is unset or blank;
+  `release-all` checks it before the release gate and before staged artifacts are cleared.
+- A failed upload check, a release the gate refuses and a version outside its limits print their
+  message and exit 1, without the usage text.
 - `retain --skip-git-hub` writes the manifest, the record and the local tag and does not call `gh`.
 
 → [`../specs/testflight-delivery.md`](../specs/testflight-delivery.md), and its § Authentication for the

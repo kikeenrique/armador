@@ -34,7 +34,7 @@ armador is a **command on PATH**, installed by `mise install` from the release t
 | `APP_PLATFORMS` | The platforms the app ships on (`ios macos visionos`, any subset); default all of them |
 | `BUILD_ENV` | `NAME=value` pairs (space-separated) added to every `tuist` and `xcodebuild` launch only |
 | `XCODE_VERSION` | The one toolchain pin; `DEVELOPER_DIR` derives from it |
-| `DEVELOPMENT_TEAM` | The signing team, from the untracked `.env.local`, never a literal |
+| `DEVELOPMENT_TEAM` | The signing team, from the untracked `.env.local`, never a literal; unset, `archive`, `export` and `release-all` stop |
 | `SIM_OS_VERSION`, `SIM_DEVICE_TYPE_*`, `SIM_DEVICE_*`, `DEST_MACOS` | The simulator matrix and the macOS destination |
 | `RELEASE_SCHEME` | The scheme a release archives; default `APP_NAME` |
 | `RELEASE_ARCHIVE_AUDIT_TASK`, `RELEASE_UPLOAD_CHECK_TASK` | The app's own mise tasks a release runs on each archive and before an upload |
@@ -88,7 +88,11 @@ then builds exactly that pushed tag and does everything else.
 `release-all` chains the single steps — per platform `archive`, `export`, `validate`; then `retain`
 (the GitHub Release, before the upload, so the bytes are kept even if the upload fails) and
 `upload-all` — and each can be run by itself to redo one step. Every task takes the platform
-(`ios`/`macos`/`visionos`) as an argument.
+(`ios`/`macos`/`visionos`) as an argument; `release-all` and `upload-all` default to the app's
+`APP_PLATFORMS` and refuse a platform outside it.
+
+Every subcommand, with its form and flags:
+[`documentation/reference/commands.md`](documentation/reference/commands.md).
 
 Two steps only some apps have are named in the app's `mise.toml` `[env]` and run as mise tasks; unset,
 they do not run:

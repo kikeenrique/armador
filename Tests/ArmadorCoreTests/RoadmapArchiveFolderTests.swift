@@ -76,8 +76,8 @@ struct RoadmapArchiveFolderTests {
         // When/Then: two notices, no warning — so the command's exit code stays 0.
         #expect(report.warnings.isEmpty)
         #expect(report.notices == [
-            "done: 1 done item — rotate at close-out: mise run roadmap-rotate done FIX-0049",
-            "long: 155 lines (budget 150) — rotate at close-out: mise run roadmap-rotate long <id>"
+            "done: 1 done item — rotate at close-out: armador roadmap rotate done FIX-0049",
+            "long: 155 lines (budget 150) — rotate at close-out: armador roadmap rotate long <id>"
         ])
         #expect(report.boardLines.suffix(3) == [
             "ℹ  NOTICES  (advice; never fails the run)",

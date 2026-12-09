@@ -83,14 +83,17 @@ what is done, and what is open and on whom it waits. Item states are those of
   the usage text, by the owner's decision. Missing configuration (`APP_NAME`, `BUILD_ENV`, the team)
   and bad arguments stay usage errors, exit 64. None of the three was run: each needs a real release.
 - [x] **`commands-graph` names a missing `mise/tasks` folder**, where it gave a raw file error.
-- [ ] `owner` **One build and one test run in that app.** Not yet tried: `tuist` given the workspace
-  folder, and `BUILD_ENV` reaching `tuist` and `xcodebuild`. It writes build output in the checkout and
-  may create a simulator. Waits on the owner's word.
+- [ ] `owner` **One build and one test run of the local binary in that second app.** Not yet tried:
+  `tuist` given the workspace folder, and `BUILD_ENV` reaching `tuist` and `xcodebuild`. It writes
+  build output in the checkout and may create a simulator. Waits on the owner's word. Done when one
+  `armador build` and one `armador test` pass there.
+- [ ] `blocked` **The same build and test run in the app armador came from.** Waits on that app's
+  pending merge.
 - [ ] `blocked` **Which paths follow `WORKSPACE_DIR`.** The code-style default paths, the `--manifests`
   default of `test-matrix` and the plans and manifests `check-test-plans` reads are taken from the
   repository root. An app with its workspace in a subfolder can keep `Tuist.swift` and `Tuist/` at the
-  root, so the rule is decided by the run above. The plans are a known contradiction: the testing spec
-  wants them beside `Project.swift`, and both checks read them at the repository root.
+  root, so the rule is decided by the build and test run above. The plans are a known contradiction:
+  the testing spec wants them beside `Project.swift`, and both checks read them at the repository root.
 - [x] **`modules-graph` names the app module's catalog**, not `Application.docc`.
 
 ## The first release
@@ -100,8 +103,10 @@ what is done, and what is open and on whom it waits. Item states are those of
   static Linux for both architectures) that pass `mise run smoke-test`.
 - [x] **The release lane is written**: `mise run release`, `release:ci`, `release:notarize`, the two
   workflows and [`contributing/releasing.md`](../contributing/releasing.md).
-- [ ] `owner` **Release `v0.1.0`.** Not scheduled. Needs the public repository as `origin`, the two
-  signing values in `.env.local`, and `mise run release v0.1.0` from the owner's terminal. Nothing of
+- [x] **The package compiles for Linux**: `mise run linux` builds it with the Static Linux SDK, and its
+  tests pass on glibc Linux.
+- [ ] `owner` **Release `v0.1.0`.** On hold by the owner's decision; not scheduled. Needs the public
+  repository as `origin`, the two signing values in `.env.local`, and `mise run release v0.1.0` from the owner's terminal. Nothing of
   the lane has run: the workflows, the draft, signing, notarization and publication are first exercised
   here.
 - [ ] `blocked` **The Homebrew formula.** A draft with placeholder checksums sits uncommitted in the
@@ -117,16 +122,18 @@ what is done, and what is open and on whom it waits. Item states are those of
 ## Adoption
 
 - [ ] `blocked` **Migrate the apps**, one at a time, each pinning a published armador: the pin, the
-  `postinstall` that runs `armador support-write`, the `[env]` values, and `@.armador/wow.md` in its
-  `AGENTS.md`. Waits on the release.
+  `postinstall` that runs `armador support-write`, its `[env]` values (`APP_NAME`, `APP_PLATFORMS`,
+  `COPYRIGHT_OWNER` and the rest of `reference/environment.md`), the four test kinds with at least one
+  test each, one target per kind, its test plans, and `@.armador/wow.md` in its `AGENTS.md`. Waits on
+  the release. Done when each app's `machine`, `check-test-plans` and `test-matrix --check` pass.
 - [ ] `blocked` **The first tag-first release of an app** through the merged flow; it has shipped none.
 
 ## Platform coverage
 
 - [x] **Investigated what tvOS and watchOS need** (the plan, step 11): tvOS is close, watchOS is far.
-- [ ] `owner` **The platform decisions** the plan lists under step 11: one platform set or two, the
-  default platforms of a release, one runtime pin or one per platform, the tvOS test scheme, and how a
-  watch app is modelled.
+- [ ] `owner` **The remaining platform decisions** the plan lists under step 11: one platform set or
+  two, one runtime pin or one per platform, the tvOS test scheme, and how a watch app is modelled. The
+  default platforms of a release are settled by `APP_PLATFORMS`.
 - [x] **The tvOS and watchOS facts were checked** against Apple's tools and documentation and Tuist's
   source; the plan, step 11, lists what is confirmed and what only a real run settles.
 - [ ] `blocked` **tvOS, first slice**: one UI-test run through `armador test`, about 15 sites. Waits on

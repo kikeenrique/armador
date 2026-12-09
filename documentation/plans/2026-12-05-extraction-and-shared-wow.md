@@ -1,8 +1,11 @@
 # Plan: armador as a standalone tool with a shared way of working
 
 - Date: 2026-12-05
-- Status: steps 1 to 9 done; step 10 built but not released, by the owner's decision; step 11 not started.
-  What is open, and on whom it waits, is on the board [`../roadmap/standalone-tool.md`](../roadmap/standalone-tool.md)
+- Status: steps 1 to 9 done, with step 6's follow-ups listed under it; step 10 built but not released,
+  the release of `v0.1.0` on hold by the owner's decision; step 11 investigated and its default-platform
+  question settled by `APP_PLATFORMS`, nothing of tvOS or watchOS built. No adopting app has run a
+  build, a test or a release through this armador. What is open, and on whom it waits, is on the board
+  [`../roadmap/standalone-tool.md`](../roadmap/standalone-tool.md)
 - Authors: the human owner (decisions), laia-LLM (survey and drafting)
 
 ## Goal
@@ -248,7 +251,8 @@ Read from the app's configuration every value that names one app.
     test: which devices each `TestParts.json` group runs and in which order, the labels of those
     runs, and that the app's showcase UI test reads the capture switch.
   - The app module's name comes from `APP_MODULE` (default `Application`); the help text and two
-    doc examples of `modules-graph` still say `Application.docc`.
+    doc examples of `modules-graph` still say `Application.docc`. Status, 2026-12-09: fixed; the help
+    and the docs name the app module's catalog.
   - Both docs build directories state their reason: the check deletes its own before each run, and
     the full build's archives are read back from a fixed path and deleted as a whole by `--clean`.
   - `armador commands-graph` in an app without armador's sources draws tasks → subcommands only.
@@ -266,6 +270,27 @@ Read from the app's configuration every value that names one app.
   install. Every section a source comment cites exists. Option names, defaults, exit
   codes and the release flow were checked against the code; other behavioural detail (banner texts,
   the macOS App Store requirements, the simulator traps) is carried over from the originals unchecked.
+- Status, 2026-12-09, from `git log` and the code:
+  - Done since: every environment variable is listed in `reference/environment.md`, kept complete by
+    a test; the conventions an app follows are `reference/app-conventions.md`; the file header's owner
+    and notice are the app's `COPYRIGHT_OWNER` (no default) and `COPYRIGHT_NOTICE`; an unset
+    `DEVELOPMENT_TEAM` stops `archive`, `export` and `release-all`; an app declares its platforms with
+    `APP_PLATFORMS` (unset, every platform armador knows); `check-test-plans` and `test-matrix` share
+    one module rule (a folder holding `Sources/`) and read the Tuist helpers with their subfolders;
+    `test-parts` checks the parts file it is given; failures that are not about the command line exit
+    1 without the usage text.
+  - The read-only commands (`machine`, `check-test-plans`, `support-check`, `commands-graph --check`,
+    `test-matrix --check`) ran from the local binary in a second app on 2026-12-09, with nothing
+    changed in its checkout; the defects it found are fixed. No build, test or release has run in an
+    app.
+  - Decided by the owner on 2026-12-08 and 2026-12-09: every app declares all four test kinds, with at
+    least one test of each, and one target per kind; a showcase plan keeps its macOS configuration;
+    the platforms are not forced on an app (`APP_PLATFORMS`); where an app differs from the
+    conventions by habit, the app adapts, and armador changes only for a real property of an app; an
+    app without a test plan fails `check-test-plans`; no variable is renamed and no two-app repository
+    is supported until an adopting app shows the need.
+  - Still open: which paths follow `WORKSPACE_DIR` (above), and the single-platform commands
+    (`build`, `test`, `run`, …) still accept a platform outside `APP_PLATFORMS`.
 
 ### 7. Merge the diverged copy
 
@@ -416,7 +441,9 @@ tvOS and watchOS simulators and their UI tests, and add what is missing.
     2. Whether `release-all`, `upload-all` and the matrix columns default to every platform armador
        knows or to the platforms the app declares; with tvOS added, "every platform" would pull
        tvOS into apps that have none. `armador machine` requires the iOS and visionOS runtimes by
-       a fixed list for the same reason.
+       a fixed list for the same reason. Status, 2026-12-09: settled and built. The app declares its
+       platforms in `APP_PLATFORMS`; `release-all`, `upload-all`, the matrix columns and the runtimes
+       `machine` requires follow it, and unset it is every platform armador knows.
     3. One `SIM_OS_VERSION`, or a pin per platform that falls back to it.
     4. Whether the whole workspace is tested on tvOS, or a `TEST_SCHEME_TVOS` as macOS has.
     5. For watchOS: embedded, standalone or both, and whether a paired phone per worktree is
@@ -453,8 +480,9 @@ tvOS and watchOS simulators and their UI tests, and add what is missing.
 ## Not yet verified
 
 - Whether armador supports tvOS and watchOS today (step 11).
-- Anything armador does inside a real app since it left one: the configurable layout, the support
-  files, `check-test-plans`, the reduced `commands-graph` and the merged release flow are tested on
-  fixtures only.
+- Anything armador does inside a real app since it left one, beyond the read-only run of 2026-12-09
+  (`machine`, `check-test-plans`, `support-check`, `commands-graph --check`, `test-matrix --check`):
+  the configurable layout in a build or a test, writing the support files, `APP_PLATFORMS`, the
+  header owner and the merged release flow are tested on fixtures only.
 - The release lane: the tasks and workflows were checked for syntax, never run.
 - That Gitleaks is in maintenance mode, as search results say; its own README was not read.

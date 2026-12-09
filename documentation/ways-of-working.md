@@ -2,9 +2,10 @@
 
 This is the documentation convention armador's commands expect in an app's repository: how the
 `documentation/` folder is organized, where a new document goes, how roadmap boards and their item states
-work, how branches and tasks are named, and how decision records are kept. armador's `roadmap` and
-`roadmap-rotate` commands implement parts of it, and this repository follows the same convention for its
-own documents (it has no roadmap boards of its own; its plans live in `plans/`).
+work, how branches and tasks are named, and how decision records are kept. armador's `roadmap show` and
+`roadmap rotate` commands implement parts of it, and this repository follows the same convention for its
+own documents (one board, `roadmap/standalone-tool.md`, with no `.log.md` beside it; its plans live in
+`plans/`).
 
 The guiding split is by **lifecycle**, not by date: durable knowledge is keyed by topic, decisions are
 keyed by number, and the chronological record lives in `git log` — not in a document that only grows.
@@ -90,7 +91,7 @@ documentation/roadmap/
 ```
 
 - **When:** the branch's close-out, in its last commit before the PR, so the rotation merges with the
-  work and touches only the feature's own files. `armador roadmap-rotate <board> <branch-id>`
+  work and touches only the feature's own files. `armador roadmap rotate <board> <branch-id>`
   (`--dry-run` first to see what moves) moves every `- [x]` item and the whole log body into
   `archive/<board>/<branch-id>.md`, adds the index line, and leaves the open items where they were.
 - **Distill first.** Before rotating, anything still true in the outgoing items or log reaches its spec,
@@ -126,7 +127,7 @@ PR all quote the same string, so nothing needs reconciling.
 
 `NNNN` is four digits, zero-padded, drawn from **one global sequence covering `ADR`, `FEAT`, `FIX` and
 `TASK` alike** — a number is used exactly once across every kind, so the number alone identifies the work
-and `FEAT-0007`/`FIX-0007` can never both exist. `armador roadmap-rotate` accepts only a branch id of this
+and `FEAT-0007`/`FIX-0007` can never both exist. `armador roadmap rotate` accepts only a branch id of this
 form.
 
 Decision records that predate the scheme are simply the first entries in that sequence, and nothing is

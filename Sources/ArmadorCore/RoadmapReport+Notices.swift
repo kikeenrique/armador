@@ -21,7 +21,7 @@ public extension RoadmapReport {
         return ["", "ℹ  NOTICES  (advice; never fails the run)"] + notices.map { "  - " + $0 }
     }
 
-    /// `<slug>: <n> lines (budget 150), <k> done items — rotate at close-out: mise run roadmap-rotate
+    /// `<slug>: <n> lines (budget 150), <k> done items — rotate at close-out: armador roadmap rotate
     /// <slug> <id>`, or `nil` when the board is within budget and holds no movable done item. The id
     /// is the one in the board's `branch`, or `<id>` when it names none.
     internal static func notice(board: RoadmapBoard, text: String) -> String? {
@@ -39,7 +39,7 @@ public extension RoadmapReport {
         }
         let id = RoadmapBranchId.find(inBranch: board.branch) ?? "<id>"
         return "\(board.slug): " + reasons.joined(separator: ", ")
-            + " — rotate at close-out: mise run roadmap-rotate \(board.slug) \(id)"
+            + " — rotate at close-out: armador roadmap rotate \(board.slug) \(id)"
     }
 
     /// The number of lines in `text`, as `wc -l` counts them plus an unterminated last line.

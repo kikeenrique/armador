@@ -15,7 +15,7 @@ import ArmadorCore
 struct Armador: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "armador",
-        abstract: "Project tooling playmaker (ADR-0022): TestFlight delivery (ADR-0020), with build/test to follow.",
+        abstract: "Builds, tests, runs and releases an Apple app from its mise tasks.",
         version: "armador \(armadorVersion)",
         subcommands: [
             BuildCommand.self,

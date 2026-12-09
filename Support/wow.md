@@ -122,7 +122,7 @@ mise owns every task and every tool pin (`mise.toml`); armador implements the ta
   what failed and why.
 - **The log never repeats a commit.** What a change does and why belongs in its commit message; the
   log holds what no commit carries.
-- **The log is rotated, not kept.** When a task closes, `armador roadmap-rotate` moves its narrative
+- **The log is rotated, not kept.** When a task closes, `armador roadmap rotate` moves its narrative
   to the archive, after anything still true in it has reached a spec or decision record. The roadmap
   is never the only copy of a current fact, and no other doc grows by date.
 - **Docs never point at a file under `tmp/`.** Write the finding itself, or point at something
