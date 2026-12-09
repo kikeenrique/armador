@@ -59,6 +59,16 @@ struct CommandsGraphCommand: AsyncParsableCommand {
             }
             throw ExitCode(1)
         }
+        var tasksIsDirectory: ObjCBool = false
+        let tasksExists = FileManager.default.fileExists(atPath: root.appendingPathComponent(tasks).path,
+                                                         isDirectory: &tasksIsDirectory)
+        if let lines = CommandsGraph.missingTasksDirectoryLines(tasksDirectory: tasks,
+                                                                isDirectory: tasksExists && tasksIsDirectory.boolValue) {
+            for line in lines {
+                ArmadorLog.diagnostics.error("\(line)")
+            }
+            throw ExitCode(1)
+        }
         let text = documentText ?? ""
         let graph = try CommandsGraph(taskFiles: taskFiles(root: root), armador: armadorGraph(root: root), document: text)
         guard graph.problems.isEmpty else {

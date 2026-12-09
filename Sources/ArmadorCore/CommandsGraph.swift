@@ -89,6 +89,21 @@ public struct CommandsGraph: Sendable {
         ]
     }
 
+    /// The lines that stop both modes when the task directory is absent; `nil` when `isDirectory` says
+    /// it exists as a directory. Neither mode creates it: the lines name the missing path and what it
+    /// must hold for a task to be drawn.
+    public static func missingTasksDirectoryLines(tasksDirectory: String, isDirectory: Bool) -> [String]? {
+        guard !isDirectory else {
+            return nil
+        }
+        return [
+            "✗ \(tasksDirectory) is missing: commands-graph reads one file per mise task from that folder, and never "
+                + "creates it.",
+            "  Move the tasks into it, one executable file per task (a `[tasks]` table in mise.toml is not read), "
+                + "then run `mise run commands-graph` (`--tasks` names another folder)."
+        ]
+    }
+
     /// Tasks that run an armador subcommand that does not exist, or a task that has no file.
     static func taskProblems(_ tasks: [MiseTaskShim], armador: ArmadorCommandGraph) -> [CommandsGraphError] {
         let names = Set(tasks.map(\.name))

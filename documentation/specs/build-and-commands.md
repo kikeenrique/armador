@@ -1612,7 +1612,9 @@ SVG `mmdr` renders from it into `documentation/reference/commands-graph/<section
 page embeds the SVGs because Xcode's Markdown preview shows an image and does not render a mermaid
 fence. The diagrams are never hand-maintained; the page is, so the command verifies its image lines
 and never writes them. Without the page both runs exit 1 naming its repository-relative path and what it
-must hold (`##` sections listing `mise run <task>` lines); neither creates it. The logic is pure ArmadorCore (`CommandsGraph`, `CommandsDocumentImages`,
+must hold (`##` sections listing `mise run <task>` lines); neither creates it. Without the task
+directory (`mise/tasks`, `--tasks`) both runs exit 1 the same way, naming the folder and that it holds
+one file per task. The logic is pure ArmadorCore (`CommandsGraph`, `CommandsDocumentImages`,
 unit-tested in `ArmadorCoreTests`); the command reads the files, writes, and renders.
 
 The command is mainly a development tool of armador's own repository, whose sources are in `Sources`
@@ -1685,7 +1687,9 @@ the app's `reference/test-matrix.md`. It reads only the tree (every `*.swift` fi
 `Projects/<Module>/{Tests,SnapshotTests,AccessibilityTests,UITests}`, the
 `Tuist/ProjectDescriptionHelpers`, the `*.xctestplan` files at the root and `mise.toml`), never a test
 run, so its numbers are exact and the same on every machine. The logic is pure ArmadorCore,
-unit-tested in `ArmadorCoreTests`; the command reads the files and writes the page.
+unit-tested in `ArmadorCoreTests`; the command reads the files and writes the page. The shapes it needs
+in those files are gathered for an adopter in
+[`../reference/app-conventions.md`](../reference/app-conventions.md).
 
 - **Sources** (`TestSourceScan`): a test is an `@Test` line or a `func test…` method in a file that
   imports XCTest; each `#if` / `#elseif` / `#else` branch, nested, admits its parent's platforms that

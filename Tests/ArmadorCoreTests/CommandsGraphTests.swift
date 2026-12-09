@@ -172,6 +172,24 @@ struct CommandsGraphTests {
         #expect(present == nil)
     }
 
+    @Test("a missing task directory stops the run naming its path and what it must hold; a present one does not")
+    func missingTasksDirectoryLines() throws {
+        // Given: the default task directory, once absent and once present.
+        let tasksDirectory = "mise/tasks"
+
+        // When: the decision is asked for each.
+        let missing = try #require(CommandsGraph.missingTasksDirectoryLines(tasksDirectory: tasksDirectory,
+                                                                            isDirectory: false))
+        let present = CommandsGraph.missingTasksDirectoryLines(tasksDirectory: tasksDirectory, isDirectory: true)
+
+        // Then: the missing folder is named by its repository-relative path with what it must hold and
+        // how to name another; a present folder goes on to the graph.
+        #expect(missing.first?.hasPrefix("✗ mise/tasks is missing") == true)
+        #expect(missing.joined().contains("one executable file per task"))
+        #expect(missing.joined().contains("`--tasks`"))
+        #expect(present == nil)
+    }
+
     @Test("the Mermaid source is sorted, classed per kind and shaped per kind")
     func mermaid() {
         // Given: a small diagram given out of order.

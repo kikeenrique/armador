@@ -88,7 +88,9 @@ the `Logic` plan skips that tag on every entry; the tag is read from the `Contra
 `Showcase` plan exists, it lists only the showcase flow's UI-test target and is the only plan that passes
 the showcase launch argument, and its configurations are the showcase canvases'. The same command checks
 the plans' tuning (§ *The plans carry the lane's tuning*), the `TestParts.json` rules (§ *UI-test lane*)
-and the Tuist manifests (§ *Recording is a mode, never a suite*).
+and the Tuist manifests (§ *Recording is a mode, never a suite*). What an app must have for the guard and
+the test matrix, gathered for an adopter:
+[`../reference/app-conventions.md`](../reference/app-conventions.md).
 
 **Why the plans are checked-in files.** A Tuist-**generated** plan has no tag field anywhere in its chain
 (`ProjectDescription` → manifest mapper → test-plan graph model → plan descriptor → file): per

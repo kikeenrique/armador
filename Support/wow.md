@@ -67,6 +67,9 @@ mise owns every task and every tool pin (`mise.toml`); armador implements the ta
 - **Every test switch is an `armador test` flag**, never an exported environment variable.
 - **Each kind of test run (unit, snapshot, accessibility, UI) is a test plan on one scheme.** A new
   test target is added to its plan in the same change, or no run includes it.
+- **The app follows armador's conventions page** (`documentation/reference/app-conventions.md` in
+  armador). Where the app differs by habit, the app changes; armador changes only for a real property
+  of the app.
 - **An agent never erases, deletes or shuts down a simulator and never restarts CoreSimulator.** When
   a reset looks needed, say so and let the owner run it.
 - **`.armador/wow.md` and the shared tasks are generated.** Never edit them; a change is made in

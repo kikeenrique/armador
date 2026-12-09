@@ -51,14 +51,22 @@ what is done, and what is open and on whom it waits. Item states are those of
   build and test half, with its workspace in a subfolder and no test plans. `machine` verified the
   toolchain pin, and `support-check` listed the generated files the app lacks, as it should before a
   migration. The run found the four items below.
-- [ ] `owner` **`test-matrix` knows one app's manifest helpers.** It requires
-  `target(name: unitTestsTargetName, …)` and three sibling names in `Tuist/ProjectDescriptionHelpers`;
-  an app that declares its test targets another way gets four errors and no matrix. Proposed, awaiting
-  the owner: find the test targets by their `product:` (`.unitTests`, `.uiTests`) in every manifest,
-  classify each by the name suffix armador already uses, and let an app declare a kind in `[env]` only
-  where its names differ. Reading `tuist graph` instead was set aside: the check would stop being a
-  pure read of the tree. The same app also needs several targets per kind, test sources outside
-  `<modules>/<Module>/<Kind>`, and `SIM_OS_VERSION` asked for only when a row needs it.
+- [x] **The conventions an app follows are written down**, in
+  [`reference/app-conventions.md`](../reference/app-conventions.md), from the code. `test-matrix`
+  requires `target(name: unitTestsTargetName, …)` and three sibling names in
+  `Tuist/ProjectDescriptionHelpers`; the owner decided this and the like stay conventions: an app adapts
+  where its difference is a habit, and armador changes only for a real property of an app. A looser
+  parser and reading `tuist graph` were both set aside.
+- [ ] `owner` **Which conventions are real properties of an app**, so armador must stop imposing them.
+  Writing the page showed these candidates: `test-matrix` demands all four test kinds in the manifests
+  though an app may have no snapshot or accessibility tests; every kind must cover iOS, macOS and
+  visionOS or carry a scope comment, and `SIM_DEVICE_TYPE_VISIONOS` is required, so an iOS-only app is
+  not modelled; a showcase plan must have the macOS `Window` configuration; one target per kind.
+- [ ] `ready` **The two test checks disagree with each other.** `check-test-plans` counts a folder as a
+  module only when it holds `Sources/` and reads the helpers folder recursively; `test-matrix` counts
+  every folder and reads the top level only. Only `TestParts.json` is checked, though `test-parts`
+  takes any file. The ban on `skippedTests` is a text search that a comment trips. One comment in
+  `TestKind.swift` still names a helper of the original app.
 - [x] **`check-test-plans` fails in an app with test targets and no `.xctestplan`**, and stays so by
   the owner's decision: an app has at least a default plan. Adding the plans is part of an app's
   migration.
@@ -69,14 +77,15 @@ what is done, and what is open and on whom it waits. Item states are those of
 - [ ] `owner` **Other failures still end as usage errors** (exit 64, with the usage text): a failed
   upload check, a refused release, a version outside its limits, a missing `APP_NAME`. Changing them
   to exit 1 changes exit codes the specs document, so the owner decides.
-- [ ] `ready` **`commands-graph` gives a raw file error when the app has no `mise/tasks` folder.**
+- [x] **`commands-graph` names a missing `mise/tasks` folder**, where it gave a raw file error.
 - [ ] `owner` **One build and one test run in that app.** Not yet tried: `tuist` given the workspace
   folder, and `BUILD_ENV` reaching `tuist` and `xcodebuild`. It writes build output in the checkout and
   may create a simulator. Waits on the owner's word.
 - [ ] `blocked` **Which paths follow `WORKSPACE_DIR`.** The code-style default paths, the `--manifests`
   default of `test-matrix` and the plans and manifests `check-test-plans` reads are taken from the
   repository root. An app with its workspace in a subfolder can keep `Tuist.swift` and `Tuist/` at the
-  root, so the rule is decided by the run above.
+  root, so the rule is decided by the run above. The plans are a known contradiction: the testing spec
+  wants them beside `Project.swift`, and both checks read them at the repository root.
 - [x] **`modules-graph` names the app module's catalog**, not `Application.docc`.
 
 ## The first release
