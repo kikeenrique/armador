@@ -154,6 +154,24 @@ struct CommandsGraphTests {
             == "commands graph: 4 diagrams match mise/tasks, this armador's subcommands and documentation/reference/commands.md")
     }
 
+    @Test("a missing commands index stops the run naming its path and what it must hold; a read one does not")
+    func missingDocumentLines() throws {
+        // Given: the default page path, once unread and once read.
+        let document = "documentation/reference/commands.md"
+
+        // When: the decision is asked for each.
+        let missing = try #require(CommandsGraph.missingDocumentLines(document: document, documentText: nil))
+        let present = CommandsGraph.missingDocumentLines(document: document, documentText: "## Build\n")
+
+        // Then: the missing page is named by its repository-relative path with how to create it; a read
+        // page, even a short one, goes on to the graph.
+        #expect(missing.first?.hasPrefix("✗ documentation/reference/commands.md is missing") == true)
+        #expect(missing.joined().contains("`##` section"))
+        #expect(missing.joined().contains("`mise run <task>`"))
+        #expect(missing.joined().contains("mise run commands-graph"))
+        #expect(present == nil)
+    }
+
     @Test("the Mermaid source is sorted, classed per kind and shaped per kind")
     func mermaid() {
         // Given: a small diagram given out of order.

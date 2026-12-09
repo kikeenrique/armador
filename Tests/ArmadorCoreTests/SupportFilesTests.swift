@@ -190,6 +190,31 @@ struct SupportFilesTests {
         #expect(SupportSync.drift(files, root: root).isEmpty)
     }
 
+    @Test("a drifted app fails the check with a check failure that exits 1, and a current one passes")
+    func requireCurrentIsACheckFailure() throws {
+        // Given: a written app with one generated file edited.
+        let scratch = try Self.makeScratch()
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        let files = try SupportFiles.generatedFiles(supportDirectory: Self.makeSupport(in: scratch))
+        let root = scratch.appendingPathComponent("app")
+        try SupportSync.write(files, root: root)
+        try "edited\n".write(to: root.appendingPathComponent(".armador/wow.md"), atomically: true, encoding: .utf8)
+
+        // When: the app is required to be current.
+        let failure = #expect(throws: SupportCheckFailure.self) {
+            try SupportSync.requireCurrent(files, root: root)
+        }
+
+        // Then: the failure names the file, carries the report lines and exits 1, not the usage code.
+        #expect(failure?.drift == [SupportDrift(relativePath: ".armador/wow.md", kind: .differs)])
+        #expect(failure?.lines.first == "✗ 1 generated file(s) are not what the pinned armador writes:")
+        #expect(failure?.exitCode == 1)
+
+        // When: the files are written again. Then: the requirement holds.
+        try SupportSync.write(files, root: root)
+        try SupportSync.requireCurrent(files, root: root)
+    }
+
     @Test("an app's own task beside the shared ones is left alone")
     func appTasksAreUntouched() throws {
         // Given: an app with a task of its own.

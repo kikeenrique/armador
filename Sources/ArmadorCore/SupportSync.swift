@@ -58,6 +58,16 @@ public enum SupportSync {
             .sorted()
     }
 
+    /// Throws a ``SupportCheckFailure`` naming every drifted file, or returns when `root` is current.
+    public static func requireCurrent(_ files: [GeneratedFile],
+                                      root: URL,
+                                      fileManager: FileManager = .default) throws(SupportCheckFailure) {
+        let drifted = drift(files, root: root, fileManager: fileManager)
+        guard drifted.isEmpty else {
+            throw SupportCheckFailure(drift: drifted)
+        }
+    }
+
     /// The lines of a failed check: one per drifted file, then the remedy.
     public static func failureLines(_ drift: [SupportDrift]) -> [String] {
         ["✗ \(drift.count) generated file(s) are not what the pinned armador writes:"]

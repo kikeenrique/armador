@@ -74,6 +74,21 @@ public struct CommandsGraph: Sendable {
         return "commands graph: \(diagramCount) diagrams match \(tasksDirectory), \(armadorSide) and \(document)"
     }
 
+    /// The lines that stop both modes when the commands index is absent; `nil` when `documentText` was
+    /// read. Neither mode creates the page, because it is hand-maintained: the lines name the missing
+    /// path and what the page must hold before a diagram can be drawn.
+    public static func missingDocumentLines(document: String, documentText: String?) -> [String]? {
+        guard documentText == nil else {
+            return nil
+        }
+        return [
+            "✗ \(document) is missing: commands-graph draws one diagram per `##` section of it, and never writes it.",
+            "  Create it with a `##` section per group of commands, each listing its tasks on lines that start "
+                + "`mise run <task>`, then run `mise run commands-graph` and paste the image line it asks for "
+                + "under each heading (`--document` names another page)."
+        ]
+    }
+
     /// Tasks that run an armador subcommand that does not exist, or a task that has no file.
     static func taskProblems(_ tasks: [MiseTaskShim], armador: ArmadorCommandGraph) -> [CommandsGraphError] {
         let names = Set(tasks.map(\.name))

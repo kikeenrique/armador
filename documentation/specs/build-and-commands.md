@@ -142,7 +142,8 @@ archive; a binary copied away from its bundle fails with a message listing the f
   `.armador/files` lists every generated file; a file an earlier armador listed and this one no longer
   ships is removed on the next write. Only listed paths are ever removed, so an app's own task never is.
 - **`armador support-check`** fails when one of those files is missing, edited, not executable or left
-  over, and names the remedy: run `mise install` and commit the result.
+  over, and names the remedy: run `mise install` and commit the result. It exits 1 with that report on
+  stderr and no usage text, because the checked tree is at fault, not the command line.
 - **`armador machine`** runs the same check after verifying the toolchain pin (§ Style, docs,
   housekeeping).
 
@@ -1610,7 +1611,8 @@ commands depend on each other, one diagram per `##` section of
 SVG `mmdr` renders from it into `documentation/reference/commands-graph/<section>.mmd` / `.svg`. The
 page embeds the SVGs because Xcode's Markdown preview shows an image and does not render a mermaid
 fence. The diagrams are never hand-maintained; the page is, so the command verifies its image lines
-and never writes them. The logic is pure ArmadorCore (`CommandsGraph`, `CommandsDocumentImages`,
+and never writes them. Without the page both runs exit 1 naming its repository-relative path and what it
+must hold (`##` sections listing `mise run <task>` lines); neither creates it. The logic is pure ArmadorCore (`CommandsGraph`, `CommandsDocumentImages`,
 unit-tested in `ArmadorCoreTests`); the command reads the files, writes, and renders.
 
 The command is mainly a development tool of armador's own repository, whose sources are in `Sources`

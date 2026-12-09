@@ -49,7 +49,17 @@ struct CommandsGraphCommand: AsyncParsableCommand {
 
     func run() async throws {
         let root = ReleaseLayout.fromEnvironment().root
-        let text = try String(contentsOf: root.appendingPathComponent(document), encoding: .utf8)
+        let documentURL = root.appendingPathComponent(document)
+        let documentText = FileManager.default.fileExists(atPath: documentURL.path)
+            ? try String(contentsOf: documentURL, encoding: .utf8)
+            : nil
+        if let lines = CommandsGraph.missingDocumentLines(document: document, documentText: documentText) {
+            for line in lines {
+                ArmadorLog.diagnostics.error("\(line)")
+            }
+            throw ExitCode(1)
+        }
+        let text = documentText ?? ""
         let graph = try CommandsGraph(taskFiles: taskFiles(root: root), armador: armadorGraph(root: root), document: text)
         guard graph.problems.isEmpty else {
             for problem in graph.problems {

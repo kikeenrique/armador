@@ -51,16 +51,25 @@ what is done, and what is open and on whom it waits. Item states are those of
   build and test half, with its workspace in a subfolder and no test plans. `machine` verified the
   toolchain pin, and `support-check` listed the generated files the app lacks, as it should before a
   migration. The run found the four items below.
-- [ ] `ready` **`test-matrix` knows one app's manifest helpers.** It requires
+- [ ] `owner` **`test-matrix` knows one app's manifest helpers.** It requires
   `target(name: unitTestsTargetName, …)` and three sibling names in `Tuist/ProjectDescriptionHelpers`;
-  an app that declares its test targets another way gets four errors and no matrix.
-- [ ] `ready` **`check-test-plans` requires the plans of the folder convention.** An app with test
-  targets and no `.xctestplan` fails with "does not exist"; whether such an app must add plans or the
-  check must say "no plans, nothing to check" is to be decided.
-- [ ] `ready` **`commands-graph --check` fails with a raw file error** when the app has no
-  `reference/commands.md`; it should say what is missing and how to create it.
-- [ ] `ready` **A failed generated-files check prints "Usage: armador <subcommand>"** after its
-  message, in `machine` and `support-check`: the failure is reported as a usage error.
+  an app that declares its test targets another way gets four errors and no matrix. Proposed, awaiting
+  the owner: find the test targets by their `product:` (`.unitTests`, `.uiTests`) in every manifest,
+  classify each by the name suffix armador already uses, and let an app declare a kind in `[env]` only
+  where its names differ. Reading `tuist graph` instead was set aside: the check would stop being a
+  pure read of the tree. The same app also needs several targets per kind, test sources outside
+  `<modules>/<Module>/<Kind>`, and `SIM_OS_VERSION` asked for only when a row needs it.
+- [x] **`check-test-plans` fails in an app with test targets and no `.xctestplan`**, and stays so by
+  the owner's decision: an app has at least a default plan. Adding the plans is part of an app's
+  migration.
+- [x] **`commands-graph` names the missing commands page** and what it must hold, where it gave a raw
+  file error.
+- [x] **A failed generated-files check exits 1 without the usage text**, in `machine` and
+  `support-check`.
+- [ ] `owner` **Other failures still end as usage errors** (exit 64, with the usage text): a failed
+  upload check, a refused release, a version outside its limits, a missing `APP_NAME`. Changing them
+  to exit 1 changes exit codes the specs document, so the owner decides.
+- [ ] `ready` **`commands-graph` gives a raw file error when the app has no `mise/tasks` folder.**
 - [ ] `owner` **One build and one test run in that app.** Not yet tried: `tuist` given the workspace
   folder, and `BUILD_ENV` reaching `tuist` and `xcodebuild`. It writes build output in the checkout and
   may create a simulator. Waits on the owner's word.
