@@ -17,7 +17,9 @@ import ReleaseCore
 
 /// The set of platforms a compilation condition admits.
 public struct PlatformCondition: Equatable, Sendable {
-    /// Every platform the test lanes run on.
+    /// Every platform armador knows: what `DEBUG`, `true` and a negation start from. The scanner
+    /// narrows each condition to the app's platforms (`APP_PLATFORMS`), so `os(visionOS)` in an app
+    /// without visionOS admits nothing.
     public static let all = Set(Platform.allCases)
 
     /// The platforms on which the condition is true.

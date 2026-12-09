@@ -71,7 +71,7 @@ extension TestMatrixDocument {
 
     /// `iOS 26.0 · macOS 26.0 · visionOS 26.0` for the platforms the targets build for.
     func minimumOS(_ manifest: TestKindManifest) -> String {
-        Platform.allCases
+        matrix.platforms
             .filter(manifest.platforms.contains)
             .map { platform in
                 "\(Self.name(of: platform)) \(manifest.deploymentTargets[platform] ?? "?")"
@@ -81,7 +81,7 @@ extension TestMatrixDocument {
 
     /// What each platform the targets build for is tested on.
     func testedOn(_ manifest: TestKindManifest) -> String {
-        Platform.allCases
+        matrix.platforms
             .filter(manifest.platforms.contains)
             .map { platform in
                 matrix.pins?.testedOn(platform) ?? "?"

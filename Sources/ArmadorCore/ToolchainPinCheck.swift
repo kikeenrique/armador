@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import ReleaseCore
 
 /// Checks the pinned toolchain against what the host actually answers.
 ///
@@ -55,6 +56,21 @@ public enum ToolchainPinCheck {
             return version.isEmpty ? nil : version
         }
         return nil
+    }
+
+    /// The `simctl list runtimes` headings whose runtime at the pinned version the app's `platforms`
+    /// need: one per simulator platform (`iOS`, `visionOS`); none for macOS, which runs on the host.
+    public static func runtimeHeadings(for platforms: [Platform]) -> [String] {
+        AppPlatforms.simulatorPlatforms(platforms).map { platform in
+            switch platform {
+            case .iOS:
+                "iOS"
+            case .visionOS:
+                "visionOS"
+            case .macOS:
+                "macOS"
+            }
+        }
     }
 
     /// Every drift between the pins and what the host answered — empty when the graph agrees.

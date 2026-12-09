@@ -1,0 +1,154 @@
+//
+//  AppPlatformsMatrixTests.swift
+//  Tools
+//
+//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//
+
+import ReleaseCore
+import Testing
+@testable import ArmadorCore
+
+@Suite("AppPlatforms — the test matrix, the pins and the runtimes of an app on fewer platforms")
+struct AppPlatformsMatrixTests {
+    private static let twoPlatforms: [Platform] = [.iOS, .macOS]
+
+    private static let plans = [
+        "Logic": #"{"testTargets": [{"target": {"name": "KitTests"}}]}"#
+    ]
+
+    /// `mise.toml` with no visionOS device type, as an app without visionOS writes it.
+    private static let miseToml = """
+    SIM_OS_VERSION = "27.0"
+    SIM_DEVICE_TYPE_IOS = "iPhone 17 Pro"
+    """
+
+    private static let sources = [
+        "Projects/Kit/Tests/KitTests.swift": """
+        @Suite("Kit")
+        struct KitTests {
+            @Test func one() {}
+            #if os(iOS) || os(macOS)
+                @Test func both() {}
+            #endif
+            #if os(iOS)
+                @Test func phone() {}
+            #endif
+        }
+        """
+    ]
+
+    /// Every kind's destinations are `unit` (no scope comment above any of them).
+    private static func manifests(unit: String) -> [String: String] {
+        var files: [String: String] = [:]
+        for (file, name) in [
+            ("Unit", "unitTestsTargetName"),
+            ("Snapshot", "snapshotTestsTargetName"),
+            ("UI", "uiTestsTargetName"),
+            ("Accessibility", "accessibilityTestsTargetName")
+        ] {
+            files["Helpers/Module+\(file)Tests.swift"] = """
+            extension Module {
+                var targets: [Target] {
+                    [target(name: \(name),
+                            destinations: \(unit),
+                            deploymentTargets: .multiplatform(iOS: "26.0", macOS: "26.0"),
+                            product: .unitTests)]
+                }
+            }
+            """
+        }
+        return files
+    }
+
+    private static func matrix(platforms: [Platform], unit: String = "[.iPhone, .iPad, .mac]",
+                               miseToml: String = miseToml) -> TestMatrix {
+        TestMatrix(sources: sources,
+                   manifests: manifests(unit: unit),
+                   plans: plans,
+                   miseToml: miseToml,
+                   referenceImages: [],
+                   modulesDirectory: "Projects",
+                   platforms: platforms)
+    }
+
+    @Test("an app on iOS and macOS needs no scope comment for the visionOS it does not ship on")
+    func baselineIsTheAppsPlatforms() {
+        // Given: destinations and a guard that cover iOS and macOS, with no scope comment, and no
+        // visionOS device type pinned
+        // When: the matrix is measured for an app on iOS and macOS
+        let matrix = Self.matrix(platforms: Self.twoPlatforms)
+
+        // Then: only the iOS-only guard, which leaves out macOS, needs a scope comment
+        #expect(matrix.problems == [
+            .missingScope(path: "Projects/Kit/Tests/KitTests.swift", line: 7, condition: "os(iOS)")
+        ])
+        let byName = Dictionary(uniqueKeysWithValues: matrix.tests.map { ($0.declaration.name, $0) })
+        #expect(byName["both"]?.runsOn == [.iOS, .macOS])
+        #expect(byName["phone"]?.runsOn == [.iOS])
+    }
+
+    @Test("the same tree in an app on every platform still requires the scope comments")
+    func baselineUnsetIsEveryPlatform() {
+        // Given/When: the same tree measured for an app on every known platform
+        let matrix = Self.matrix(platforms: Platform.allCases,
+                                 miseToml: Self.miseToml + "\nSIM_DEVICE_TYPE_VISIONOS = \"Apple Vision Pro\"")
+
+        // Then: every kind's destinations and the iOS-and-macOS guard leave out visionOS without saying why
+        #expect(matrix.problems.contains(.missingScope(path: "Projects/Kit/Tests/KitTests.swift",
+                                                       line: 4,
+                                                       condition: "os(iOS) || os(macOS)")))
+        #expect(matrix.problems.count { if case .missingTargetScope = $0 { true } else { false } } == 4)
+    }
+
+    @Test("a destination outside APP_PLATFORMS is a problem that names the variable")
+    func undeclaredDestination() {
+        // Given/When: unit destinations that include visionOS, in an app on iOS and macOS
+        let matrix = Self.matrix(platforms: Self.twoPlatforms, unit: "[.iPhone, .iPad, .mac, .appleVision]")
+
+        // Then: each kind reports the platform the app leaves out
+        let expected = TestMatrixProblem.undeclaredDestination(path: "Helpers/Module+UnitTests.swift",
+                                                               line: 4,
+                                                               kind: "Unit",
+                                                               platforms: ["visionos"])
+        #expect(matrix.problems.contains(expected), "\(matrix.problems)")
+        #expect(expected.description.contains("APP_PLATFORMS"))
+    }
+
+    @Test("the page's platform columns list the app's platforms only")
+    func columns() {
+        // Given: the matrix of an app on iOS and macOS
+        let document = TestMatrixDocument(matrix: Self.matrix(platforms: Self.twoPlatforms))
+
+        // When/Then: the runs and scoped tables carry an iOS and a macOS column and no visionOS one
+        #expect(document.runsTable.hasPrefix("| Tests (plan) | iOS | macOS |\n"))
+        #expect(document.runsTable.contains("| Unit — `Logic` plan | 3 / 3 | 2 / 3 |"))
+        #expect(document.scopedTable.hasPrefix("| Kind | Module | Test | iOS | macOS | Class | Why |\n"))
+        #expect(document.scopedTable.contains("| Unit | Kit | `KitTests/phone` | ✓ | — | ? |"))
+        #expect(!document.targetsTable.contains("visionOS"))
+    }
+
+    @Test("an app without visionOS needs no visionOS device type; an app without a simulator needs no pin")
+    func pins() throws {
+        // Given: a mise.toml with only the iOS pins
+        // When: read for an app on iOS and macOS, and for a macOS-only app with nothing pinned
+        let pins = try SimulatorPins(miseToml: Self.miseToml, platforms: Self.twoPlatforms)
+        let macOnly = try SimulatorPins(miseToml: "", platforms: [.macOS])
+
+        // Then: the visionOS device type is not required, and a macOS-only app needs no simulator pin
+        #expect(pins.osVersion == "27.0" && pins.iOSDeviceType == "iPhone 17 Pro" && pins.visionOSDeviceType == nil)
+        #expect(macOnly.osVersion == nil && macOnly.iOSDeviceType == nil)
+        // An app on every platform still requires the visionOS device type.
+        #expect(throws: TestMatrixProblem.self) {
+            try SimulatorPins(miseToml: Self.miseToml, platforms: Platform.allCases)
+        }
+    }
+
+    @Test("armador machine requires the runtimes of the app's simulator platforms only")
+    func runtimeHeadings() {
+        // Given/When/Then: the headings follow the app's simulator platforms
+        #expect(ToolchainPinCheck.runtimeHeadings(for: Platform.allCases) == ["iOS", "visionOS"])
+        #expect(ToolchainPinCheck.runtimeHeadings(for: [.iOS, .macOS]) == ["iOS"])
+        #expect(ToolchainPinCheck.runtimeHeadings(for: [.macOS]).isEmpty)
+    }
+}

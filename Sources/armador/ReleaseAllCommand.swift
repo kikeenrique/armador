@@ -26,8 +26,8 @@ struct ReleaseAllCommand: AsyncParsableCommand {
     @Argument(help: "Release tag (default: the one `armador tag` recorded).")
     var tagOverride: String?
 
-    @Option(name: .long, help: "Comma-separated platforms (default: ios,macos,visionos).")
-    var platforms: String = Platform.allCases.map(\.rawValue).joined(separator: ",")
+    @Option(name: .long, help: "Comma-separated platforms (default: the app's, from APP_PLATFORMS).")
+    var platforms: String?
 
     /// How every platform's archive reaches xcodebuild — forwarded to each `armador archive` run.
     @Option(name: .customLong("xcodebuild"), help: XcodebuildRoute.archiveHelp)
@@ -42,12 +42,14 @@ struct ReleaseAllCommand: AsyncParsableCommand {
     @Flag(name: .long, help: UploadCheck.skipHelp)
     var skipUploadCheck = false
 
-    /// Parses the comma-separated `--platforms` list, its error as a `ValidationError`. Shared with
-    /// `upload-all`.
-    static func parsePlatforms(_ raw: String) throws -> [Platform] {
+    /// Parses the comma-separated `--platforms` list (the app's platforms when absent), refusing one the
+    /// app does not ship on, its error as a `ValidationError`. Shared with `upload-all`.
+    static func parsePlatforms(_ raw: String?) throws -> [Platform] {
         do {
-            return try Platform.parse(list: raw)
+            return try AppPlatforms.requested(raw, declared: AppPlatforms.resolved())
         } catch let error as PlatformListError {
+            throw ValidationError(error.description)
+        } catch let error as AppPlatformsError {
             throw ValidationError(error.description)
         }
     }

@@ -104,11 +104,13 @@ that starts with `}`, is the literal (`return` allowed).
   destination (or a preset such as `.iOS`) is an error.
 - **Deployment targets** must be `.multiplatform(iOS: "…", macOS: "…", visionOS: "…")` (any subset of
   labels) or `.iOS("…")`, `.macOS("…")`, `.visionOS("…")`.
-- **A kind that leaves out a platform says why.** A kind's destinations that do not cover all three
-  platforms (iOS, macOS, visionOS) need a `// Platform scope (<R1|R2|R3|Variant>): <why>` comment directly
-  above the line that declares the literal; a kind that covers all three must not carry one. The same
-  rule applies to every `#if` in a test file that keeps a test off a platform
-  ([`../specs/testing-strategy.md`](../specs/testing-strategy.md) § *Platform scope comments*).
+- **A kind that leaves out a platform says why.** A kind's destinations that do not cover every one of
+  the app's platforms (`APP_PLATFORMS`; unset, iOS, macOS and visionOS) need a
+  `// Platform scope (<R1|R2|R3|Variant>): <why>` comment directly above the line that declares the
+  literal; a kind that covers all of them must not carry one, and a destination on a platform outside
+  them is an error. The same rule applies to every `#if` in a test file that keeps a test off one of
+  the app's platforms ([`../specs/testing-strategy.md`](../specs/testing-strategy.md) § *Platform scope
+  comments*).
 
 A helper that satisfies all of this (the versions are examples):
 
@@ -257,9 +259,10 @@ a parts file under another name is checked only when `test-parts` runs it. Its s
 - **`mise.toml` at the repository root, read as text.** `test-matrix` reads `SIM_OS_VERSION`,
   `SIM_DEVICE_TYPE_IOS` and `SIM_DEVICE_TYPE_VISIONOS` from the file, never from the environment, so a
   one-off override cannot reach the generated page. Each must sit on a line that starts with the key and
-  a space, with a value `"…"` or a template holding `default(value='…')`. All three are required, a
-  visionOS device type included. Every other `[env]` key is read from the environment mise exports
-  ([`environment.md`](environment.md)).
+  a space, with a value `"…"` or a template holding `default(value='…')`. Only the pins of the app's
+  platforms (`APP_PLATFORMS`) are required: `SIM_DEVICE_TYPE_IOS` with iOS, `SIM_DEVICE_TYPE_VISIONOS`
+  with visionOS, `SIM_OS_VERSION` with either. Every other `[env]` key is read from the environment mise
+  exports ([`environment.md`](environment.md)).
 - **`documentation/reference/test-matrix.md`** (`--document`) must exist and hold the five headings whose
   sections `test-matrix` writes: `### Test targets by kind`, `### Tests per module`,
   `### What runs where`, `### Tests that don't run on every platform`,
@@ -280,14 +283,14 @@ a parts file under another name is checked only when `test-parts` runs it. Its s
 | Modules folder | `check-test-plans`, `test-matrix`, `docs`, `measures`, headers | `MODULES_DIR` |
 | Test folder names, suffix rule | `check-test-plans`, `test-matrix`, `snapshot-record` | — |
 | Helper call shapes and properties | `test-matrix` | — (`--manifests` moves the folder) |
-| Platform scope comments | `test-matrix` | — |
+| Platform scope comments | `test-matrix` | `APP_PLATFORMS` (the baseline) |
 | Plan names, place and contents | `check-test-plans`, `test-matrix`, `snapshot-record`, `showcase` | — |
 | `TestParts.json` | `check-test-plans` | — (`test-parts --file` names any file, and checks it) |
 | Workspace and project names | every build and test command | `APP_NAME`, `WORKSPACE_DIR` |
 | Default test scheme | `test` | `TEST_SCHEME_MACOS` (macOS only) |
 | Showcase target | `check-test-plans`, `showcase` | `APP_MODULE` |
 | DocC catalog place and scheme | `docs`, `docs --check` | `MODULES_DIR`, `APP_MODULE` |
-| Simulator pins in `mise.toml` | `test-matrix` | — (the values are the app's) |
+| Simulator pins in `mise.toml` | `test-matrix` | `APP_PLATFORMS` (which pins are required) |
 | Commands page, `mise/tasks/` | `commands-graph` | — (`--document`, `--tasks`) |
 
 ## Fixed today — no variable moves these
@@ -297,13 +300,14 @@ a parts file under another name is checked only when `test-parts` runs it. Its s
 - The four helper properties, the `target(name: <property>,` call shape, the `func target(name: String`
   defaults and the `var <name>: Destinations {` / `DeploymentTargets {` bodies; the call for every kind
   must exist.
-- The destinations `.iPhone`, `.iPad`, `.mac`, `.appleVision`, and the three platforms a kind must cover
-  or explain.
+- The destinations `.iPhone`, `.iPad`, `.mac`, `.appleVision`, and the platforms armador knows (iOS,
+  macOS, visionOS); which of them a kind must cover or explain is the app's platforms (`APP_PLATFORMS`).
 - `Tuist/ProjectDescriptionHelpers/` for `check-test-plans`, and `Project.swift` / `Tuist.swift` at the
   root; neither command follows `WORKSPACE_DIR` to them.
 - The plan names, their place at the repository root, the container spelling, the tuning values and the
   `parallelizable` split; the `<APP_NAME>-Tests` and `<APP_NAME>-Workspace` scheme names.
 - The Showcase test class `ShowcaseUITests`, its launch arguments and its three configurations.
 - `TestParts.json` as the name `check-test-plans` checks.
-- `mise.toml` at the root and the three `SIM_*` keys `test-matrix` reads from it.
+- `mise.toml` at the root and the names of the `SIM_*` keys `test-matrix` reads from it (which of them
+  are required follows the app's platforms, `APP_PLATFORMS`).
 - The five headings of the test-matrix page; `__Snapshots__` as the reference-image folder.

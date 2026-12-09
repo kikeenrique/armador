@@ -38,6 +38,7 @@ short rules; this file is the full surface. Test *strategy* (what to test, the r
   | `WORKSPACE_DIR` | The generated workspace's folder, relative to the repository root; default the root |
   | `MODULES_DIR` | The folder holding the modules, relative to the repository root; default `Projects` |
   | `APP_MODULE` | The app's own module, whose scheme and product carry `APP_NAME`; default `Application` |
+  | `APP_PLATFORMS` | The platforms the app ships on (`ios macos visionos`, any subset); default all of them |
   | `BUILD_ENV` | `NAME=value` pairs (space-separated) added to every `tuist` and `xcodebuild` launch only |
   | `XCODE_VERSION` | The toolchain pin (§ *The Xcode pin*) |
   | `SIM_OS_VERSION`, `SIM_DEVICE_TYPE_*`, `SIM_DEVICE_*` | The simulator matrix |
@@ -1705,12 +1706,14 @@ in those files are gathered for an adopter in
   call's `destinations:` and `deploymentTargets:` (or the defaults of `func target(name:…)`), followed
   through a property to its literal. **Plans** (`TestPlanFile`): the targets and the selected / skipped
   tags. **Pins** (`SimulatorPins`): `SIM_OS_VERSION` and the device types as `mise.toml` writes them,
-  never the environment.
-- **Platform scope** is enforced here: a guard that keeps a declared test off a platform its parent
-  admits needs the `Platform scope` comment directly above it, and a kind whose destinations leave a
-  platform out needs it above the declaring property; a missing or malformed one, or one above a guard
-  that scopes no test, fails both runs naming file:line before anything is written
-  ([`testing-strategy.md`](testing-strategy.md) § *Platform scope comments*).
+  never the environment, and only those the app's platforms (`APP_PLATFORMS`) run on.
+- **Platform scope** is enforced here, against the app's platforms (`APP_PLATFORMS`): a guard that keeps
+  a declared test off a platform its parent admits needs the `Platform scope` comment directly above it,
+  and a kind whose destinations leave one of the app's platforms out needs it above the declaring
+  property; a missing or malformed one, or one above a guard that scopes no test, fails both runs naming
+  file:line before anything is written ([`testing-strategy.md`](testing-strategy.md) § *Platform scope
+  comments*). A destination on a platform `APP_PLATFORMS` leaves out fails the same way, naming the
+  variable. The page's per-platform columns list the app's platforms only.
 - **Sections are owned by their heading** (`MarkdownGeneratedSections`, reusable for any generated
   page). Xcode's preview prints HTML comments as text (gotchas § *Xcode's Markdown preview draws
   images but not Mermaid, and prints HTML comments as text*), so a section is the content under a
@@ -1740,8 +1743,9 @@ in-process (`sysctlbyname` / `ProcessInfo`). It then checks, in order:
   `xcodebuild` launch would raise, naming every bad entry (`BuildEnvironment.problem`), before any
   build starts.
 - **The toolchain-pin tripwire**, which does shell out: `xcodebuild -version` under `DEVELOPER_DIR` and
-  one `simctl list runtimes`, checking `XCODE_VERSION` and the `SIM_OS_VERSION` iOS and visionOS
-  runtimes; `--service-xcode <version>` adds a CI service's own Xcode selector. Drift prints
+  one `simctl list runtimes`, checking `XCODE_VERSION` and the `SIM_OS_VERSION` runtime of each simulator
+  platform of the app (iOS, visionOS, as `APP_PLATFORMS` lists them; a malformed `APP_PLATFORMS` stops
+  the run first); `--service-xcode <version>` adds a CI service's own Xcode selector. Drift prints
   `✗ <subject>: …` naming both values and exits **5**; a green run prints
   `✓ toolchain pin: Xcode <version> — <path>`.
 - **The support files** (`armador support-check`, § *The support files*): `.armador/wow.md` and every
@@ -1890,7 +1894,7 @@ shared support files (§ *The support files*):
 
 ```bash
 mise run release-tag [--micro N --build N]                  # tag HEAD v<marketing>_<build>, record the version, stop
-mise run release-all [tag] [--platforms ios,macos,visionos] [--no-upload] [--skip-validate] [--skip-upload-check]
+mise run release-all [tag] [--platforms <APP_PLATFORMS>] [--no-upload] [--skip-validate] [--skip-upload-check]
 mise run archive <platform> [--build N --marketing V]       # archive one platform (type-agnostic .xcarchive)
 mise run export <platform> <type>                           # app-store|ad-hoc|development|developer-id
 mise run validate <platform>                                # altool --validate-app on the app-store artifact

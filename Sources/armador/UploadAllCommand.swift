@@ -20,8 +20,8 @@ struct UploadAllCommand: AsyncParsableCommand {
         abstract: "Upload every requested platform's app-store artifact to App Store Connect (the upload half of a release)."
     )
 
-    @Option(name: .long, help: "Comma-separated platforms (default: ios,macos,visionos).")
-    var platforms: String = Platform.allCases.map(\.rawValue).joined(separator: ",")
+    @Option(name: .long, help: "Comma-separated platforms (default: the app's, from APP_PLATFORMS).")
+    var platforms: String?
 
     @Flag(name: .long, help: UploadCheck.skipHelp)
     var skipUploadCheck = false

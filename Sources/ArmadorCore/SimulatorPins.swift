@@ -11,18 +11,22 @@ import ReleaseCore
 /// written — never from the process environment, so a one-off override cannot leak into a generated
 /// document.
 public struct SimulatorPins: Equatable, Sendable {
-    /// `SIM_OS_VERSION` — the iOS and visionOS simulator runtime version.
-    public let osVersion: String
-    /// `SIM_DEVICE_TYPE_IOS`.
-    public let iOSDeviceType: String
-    /// `SIM_DEVICE_TYPE_VISIONOS`.
-    public let visionOSDeviceType: String
+    /// `SIM_OS_VERSION` — the iOS and visionOS simulator runtime version; nil when the app has no
+    /// simulator platform.
+    public let osVersion: String?
+    /// `SIM_DEVICE_TYPE_IOS`; nil when the app does not ship on iOS.
+    public let iOSDeviceType: String?
+    /// `SIM_DEVICE_TYPE_VISIONOS`; nil when the app does not ship on visionOS.
+    public let visionOSDeviceType: String?
 
-    /// Read the pins from `text`, the contents of `mise.toml`.
-    public init(miseToml text: String) throws(TestMatrixProblem) {
-        osVersion = try Self.value("SIM_OS_VERSION", in: text)
-        iOSDeviceType = try Self.value("SIM_DEVICE_TYPE_IOS", in: text)
-        visionOSDeviceType = try Self.value("SIM_DEVICE_TYPE_VISIONOS", in: text)
+    /// Read the pins from `text`, the contents of `mise.toml`. Only the pins the app's `platforms` run
+    /// on are required and read: an app without visionOS need not pin a visionOS device type.
+    public init(miseToml text: String, platforms: [Platform] = AppPlatforms.declared) throws(TestMatrixProblem) {
+        osVersion = try AppPlatforms.simulatorPlatforms(platforms).isEmpty
+            ? nil : Self.value("SIM_OS_VERSION", in: text)
+        iOSDeviceType = try platforms.contains(.iOS) ? Self.value("SIM_DEVICE_TYPE_IOS", in: text) : nil
+        visionOSDeviceType = try platforms.contains(.visionOS)
+            ? Self.value("SIM_DEVICE_TYPE_VISIONOS", in: text) : nil
     }
 
     /// The value `key = "…"` gives: the template's `default(value='…')`, or the quoted literal.
@@ -44,15 +48,15 @@ public struct SimulatorPins: Equatable, Sendable {
         throw .unreadable(path: "mise.toml", reason: "no `\(key) = …` in [env]")
     }
 
-    /// What a test of `platform` runs on.
+    /// What a test of `platform` runs on; `?` for a pin the app's platforms did not require.
     public func testedOn(_ platform: Platform) -> String {
         switch platform {
         case .iOS:
-            "iOS \(osVersion) simulator (\(iOSDeviceType))"
+            "iOS \(osVersion ?? "?") simulator (\(iOSDeviceType ?? "?"))"
         case .macOS:
             "macOS on the host Mac (no simulator)"
         case .visionOS:
-            "visionOS \(osVersion) simulator (\(visionOSDeviceType))"
+            "visionOS \(osVersion ?? "?") simulator (\(visionOSDeviceType ?? "?"))"
         }
     }
 }

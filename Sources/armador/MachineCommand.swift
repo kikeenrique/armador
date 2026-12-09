@@ -70,6 +70,11 @@ struct MachineCommand: AsyncParsableCommand {
         if let problem = BuildEnvironment.problem(environment: environment) {
             throw ValidationError(problem.description)
         }
+        // The runtimes required below follow `APP_PLATFORMS`; a malformed list would otherwise surface
+        // only in the command that reads it.
+        if let problem = AppPlatforms.problem(environment: environment) {
+            throw ValidationError(problem.description)
+        }
         try await verifyToolchainPin(environment: environment)
         // The way of working and the shared tasks are generated from the pinned armador; a run on
         // hand-edited or stale copies would follow rules and tasks that no version wrote.
@@ -121,11 +126,12 @@ struct MachineCommand: AsyncParsableCommand {
 
     /// The `simctl list runtimes` headings with no runtime at the pinned version under this Xcode.
     ///
-    /// Both simulator platforms are required: each runtime is fatal to its own lanes, and finding it
-    /// missing here costs one `simctl list` instead of a build.
+    /// Every simulator platform of the app (`APP_PLATFORMS`) is required: each runtime is fatal to its own
+    /// lanes, and finding it missing here costs one `simctl list` instead of a build.
     private func missingRuntimeHeadings(pinnedRuntimeVersion: String,
                                         developerDirectory: DeveloperDirectory) async throws -> [String] {
-        guard !pinnedRuntimeVersion.isEmpty else {
+        let headings = try ToolchainPinCheck.runtimeHeadings(for: AppPlatforms.resolved())
+        guard !pinnedRuntimeVersion.isEmpty, !headings.isEmpty else {
             return []
         }
         let runtimes = try await Shell.run("xcrun",
@@ -133,7 +139,7 @@ struct MachineCommand: AsyncParsableCommand {
                                            environment: developerDirectory.environmentOverride,
                                            echo: false,
                                            stream: false)
-        return ["iOS", "visionOS"].filter { heading in
+        return headings.filter { heading in
             SimulatorList.runtimeIdentifier(heading: heading,
                                             osVersion: pinnedRuntimeVersion,
                                             inRuntimesOutput: runtimes) == nil

@@ -57,11 +57,16 @@ what is done, and what is open and on whom it waits. Item states are those of
   `Tuist/ProjectDescriptionHelpers`; the owner decided this and the like stay conventions: an app adapts
   where its difference is a habit, and armador changes only for a real property of an app. A looser
   parser and reading `tuist graph` were both set aside.
-- [ ] `owner` **Which conventions are real properties of an app**, so armador must stop imposing them.
-  Writing the page showed these candidates: `test-matrix` demands all four test kinds in the manifests
-  though an app may have no snapshot or accessibility tests; every kind must cover iOS, macOS and
-  visionOS or carry a scope comment, and `SIM_DEVICE_TYPE_VISIONOS` is required, so an iOS-only app is
-  not modelled; a showcase plan must have the macOS `Window` configuration; one target per kind.
+- [x] **The owner decided which conventions an app must meet.** Every app declares all four test
+  kinds, with at least one test of each. A kind has one target. A showcase plan keeps its macOS
+  configuration: every app covers macOS, or will. The platforms are the exception: armador cannot
+  force them on every app.
+- [x] **An app declares its platforms with `APP_PLATFORMS`**; unset, every platform armador knows. It
+  sets the baseline of `test-matrix` and its columns, the simulator pins `mise.toml` must carry, the
+  runtimes `machine` requires, and the default of `--platforms` in `release-all` and `upload-all`,
+  which refuse a platform outside the set. This also settles the release default of step 11.
+- [ ] `ready` **`armador build visionos` still runs in an app without visionOS.** The single-platform
+  commands accept every platform armador knows; each needs the same refusal as `release-all`.
 - [x] **The two test checks read the app's tree one way.** A folder is a module only when it holds
   `Sources/`, and the helpers folder is read with its subfolders, in `check-test-plans` and
   `test-matrix` alike. `test-matrix` names a missing modules folder. A comment that mentions

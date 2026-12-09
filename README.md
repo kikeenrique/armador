@@ -31,6 +31,7 @@ armador is a **command on PATH**, installed by `mise install` from the release t
 | `WORKSPACE_DIR` | The generated workspace's folder, relative to the repository root; default the root |
 | `MODULES_DIR` | The folder holding the modules, relative to the repository root; default `Projects` |
 | `APP_MODULE` | The app's own module, whose scheme and product carry `APP_NAME`; default `Application` |
+| `APP_PLATFORMS` | The platforms the app ships on (`ios macos visionos`, any subset); default all of them |
 | `BUILD_ENV` | `NAME=value` pairs (space-separated) added to every `tuist` and `xcodebuild` launch only |
 | `XCODE_VERSION` | The one toolchain pin; `DEVELOPER_DIR` derives from it |
 | `DEVELOPMENT_TEAM` | The signing team, from the untracked `.env.local`, never a literal |

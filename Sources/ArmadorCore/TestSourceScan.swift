@@ -5,6 +5,8 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
+import ReleaseCore
+
 /// The test declarations and platform guards of one Swift test source, for `armador test-matrix`.
 ///
 /// What counts as a declaration is `reference/test-matrix.md` § *How the numbers are counted*. Each
@@ -24,9 +26,12 @@ public struct TestSourceScan: Sendable {
     /// What is wrong with the file's guards; empty when nothing is.
     public let problems: [TestMatrixProblem]
 
-    /// Scan `text`, the contents of the file at `path`.
-    public init(path: String, text: String) {
-        var scanner = TestSourceScanner(path: path, lines: text.split(separator: "\n", omittingEmptySubsequences: false))
+    /// Scan `text`, the contents of the file at `path`, for an app that ships on `platforms`: code
+    /// outside every guard compiles for those, so a guard narrows only when it leaves one of them out.
+    public init(path: String, text: String, platforms: [Platform] = AppPlatforms.declared) {
+        var scanner = TestSourceScanner(path: path,
+                                        lines: text.split(separator: "\n", omittingEmptySubsequences: false),
+                                        platforms: Set(platforms))
         scanner.run()
         self.path = path
         declarations = scanner.declarations

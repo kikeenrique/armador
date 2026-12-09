@@ -92,7 +92,8 @@ halfway through.
    same tag object as the local one. GitHub is asked through `gh api repos/{owner}/{repo}/git/ref/tags/<tag>`
    (HTTPS, `gh`'s own login), never over SSH, so no terminal is needed for a key's passphrase.
 2. **Stale artifacts are cleared** (§ Staged artifacts and their builds).
-3. **Per platform**, in the order of `--platforms` (default `ios,macos,visionos`): `archive` with the
+3. **Per platform**, in the order of `--platforms` (default the app's platforms, `APP_PLATFORMS`; a
+   platform outside them is refused, naming the variable): `archive` with the
    tag's build and marketing version; the app's archive audit, if it has one (§ App hooks); `export`
    to `app-store`; `validate`, unless `--skip-validate` (for example before the App Store Connect app
    record exists).

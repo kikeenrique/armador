@@ -311,13 +311,17 @@ counterpart). Longer history may sit above that paragraph; only the paragraph is
 verbatim as the *Why* of the test matrix's table of tests that don't run on every platform, so it is
 written to stand alone — no "above" or "below".
 
+- **The baseline is the app's platforms** (`APP_PLATFORMS` in `mise.toml` `[env]`; unset, every platform
+  armador knows). Code outside every guard compiles for those, so a platform the app does not ship on
+  needs no scope, and `#if os(visionOS)` in an app without visionOS admits no platform.
 - **Which guards need one:** a group (`#if` with its `#elseif` / `#else` branches) any branch of which keeps
   a declared test off a platform its parent admits. One comment covers the whole group, so a Variant fork
   states both arms once; a nested guard that narrows again carries its own, and a test takes the class of
   the innermost one. A guard inside a test body or a helper, a guard around imports only, and a `DEBUG` or
   all-platform guard need none — and must not carry one.
-- **A target-level scope** — a test kind whose destinations leave a platform out — carries the comment
-  above the manifest property that declares those destinations.
+- **A target-level scope** — a test kind whose destinations leave one of the app's platforms out —
+  carries the comment above the manifest property that declares those destinations. A destination on a
+  platform `APP_PLATFORMS` leaves out is itself a failure naming the variable.
 - **Enforced:** `armador test-matrix` and its `--check` fail, naming file:line, on a scoping guard without
   a well-formed comment, a malformed one, or one above a guard that scopes nothing, before anything is
   written.
@@ -740,7 +744,8 @@ every machine. The hook, the locator, its ambiguity rule and armador's refusal t
 
 **The tripwire: `armador machine`**, the first step of every test run and every release (`Support/wow.md`
 § Commands). It puts `XCODE_VERSION` and `SIM_OS_VERSION` against what the host answers — `xcodebuild
--version` under `DEVELOPER_DIR`, the iOS *and* visionOS runtimes installed for that Xcode, and a service's
+-version` under `DEVELOPER_DIR`, the runtime of every simulator platform of the app (iOS, visionOS, as
+`APP_PLATFORMS` lists them) installed for that Xcode, and a service's
 own selector when given — and exits **5** naming both values on any drift; a green lane prints the pinned
 Xcode and its path. It also stops a run whose generated way-of-working file or shared tasks differ from
 what the pinned armador writes.

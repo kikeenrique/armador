@@ -15,11 +15,11 @@ import ReleaseCore
 extension TestMatrixDocument {
     /// The runs-per-platform table.
     var runsTable: String {
-        var lines = Self.header(["Tests (plan)"] + Platform.allCases.map(Self.name(of:)))
+        var lines = Self.header(["Tests (plan)"] + matrix.platforms.map(Self.name(of:)))
         for row in rows {
             let tests = matrix.tests.filter { $0.row == row }
             let built = matrix.manifests[kind(of: row)]?.platforms ?? []
-            lines.append(Self.row([title(of: row)] + Platform.allCases.map { platform in
+            lines.append(Self.row([title(of: row)] + matrix.platforms.map { platform in
                 built.contains(platform) ? "\(tests.count { $0.runsOn.contains(platform) }) / \(tests.count)" : "—"
             }))
         }

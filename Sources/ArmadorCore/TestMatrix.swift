@@ -64,20 +64,26 @@ public struct TestMatrix: Sendable {
     public let problems: [TestMatrixProblem]
     /// The folder, relative to the repository root, the source paths sit under.
     public let modulesDirectory: String
+    /// The app's platforms (`APP_PLATFORMS`), in ``Platform`` order: the baseline a kind's destinations
+    /// and a guard must cover or explain, and the page's platform columns.
+    public let platforms: [Platform]
 
     /// Measure the matrix. `sources` maps each test source's path (`<modulesDirectory>/<Module>/<kind
     /// directory>/…swift`) to its text, `manifests` each `Tuist/ProjectDescriptionHelpers` file's path
     /// to its text, `plans` each test plan's name to its JSON, `miseToml` is `mise.toml`, and
-    /// `referenceImages` lists the paths of the committed `.png` references.
+    /// `referenceImages` lists the paths of the committed `.png` references, and `platforms` are the
+    /// app's.
     public init(sources: [String: String],
                 manifests: [String: String],
                 plans: [String: String],
                 miseToml: String,
                 referenceImages: [String],
-                modulesDirectory: String = ModulesLocation.directory) {
+                modulesDirectory: String = ModulesLocation.directory,
+                platforms: [Platform] = AppPlatforms.declared) {
         self.modulesDirectory = modulesDirectory
+        self.platforms = platforms
         var problems: [TestMatrixProblem] = []
-        scans = sources.keys.sorted().map { TestSourceScan(path: $0, text: sources[$0] ?? "") }
+        scans = sources.keys.sorted().map { TestSourceScan(path: $0, text: sources[$0] ?? "", platforms: platforms) }
         problems += scans.flatMap(\.problems)
 
         var kindManifests: [TestKind: TestKindManifest] = [:]
@@ -85,7 +91,7 @@ public struct TestMatrix: Sendable {
             do {
                 let manifest = try TestKindManifest(kind: kind, files: manifests)
                 kindManifests[kind] = manifest
-                problems += Self.targetScopeProblems(manifest)
+                problems += Self.targetScopeProblems(manifest, platforms: platforms)
             } catch {
                 problems.append(error)
             }
@@ -103,7 +109,7 @@ public struct TestMatrix: Sendable {
         self.plans = parsedPlans
 
         do {
-            pins = try SimulatorPins(miseToml: miseToml)
+            pins = try SimulatorPins(miseToml: miseToml, platforms: platforms)
         } catch {
             pins = nil
             problems.append(error)
@@ -146,10 +152,27 @@ public struct TestMatrix: Sendable {
         ]
     }
 
-    /// A kind whose destinations leave out a platform must say why above their declaration; one
-    /// that leaves out none must not carry a scope comment.
-    static func targetScopeProblems(_ manifest: TestKindManifest) -> [TestMatrixProblem] {
-        let narrowed = manifest.platforms != PlatformCondition.all
+    /// A kind whose destinations leave out one of the app's `platforms` must say why above their
+    /// declaration; one that leaves out none must not carry a scope comment. A destination outside the
+    /// app's platforms is a problem of its own: the manifest and `APP_PLATFORMS` disagree, and
+    /// silently dropping the platform would hide which one is wrong.
+    static func targetScopeProblems(_ manifest: TestKindManifest,
+                                    platforms: [Platform] = Platform.allCases)
+        -> [TestMatrixProblem] {
+        let app = Set(platforms)
+        let undeclared = Platform.allCases.filter { manifest.platforms.contains($0) && !app.contains($0) }
+        let outside: [TestMatrixProblem] = undeclared.isEmpty ? [] : [.undeclaredDestination(
+            path: manifest.destinationsPath,
+            line: manifest.destinationsLine,
+            kind: manifest.kind.title,
+            platforms: undeclared.map(\.rawValue)
+        )]
+        let narrowed = manifest.platforms.intersection(app) != app
+        return outside + scopeProblems(manifest, narrowed: narrowed)
+    }
+
+    /// Whether the scope comment above a kind's destinations agrees with whether they narrow.
+    private static func scopeProblems(_ manifest: TestKindManifest, narrowed: Bool) -> [TestMatrixProblem] {
         switch (narrowed, manifest.reading) {
         case (true, .scope),
              (false, .absent):

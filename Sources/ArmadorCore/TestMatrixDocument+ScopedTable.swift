@@ -25,13 +25,13 @@ extension TestMatrixDocument {
 
     /// The scoped-tests table and its count line.
     var scopedTable: String {
-        var lines = Self.header(["Kind", "Module", "Test"] + Platform.allCases.map(Self.name(of:)) + ["Class", "Why"])
+        var lines = Self.header(["Kind", "Module", "Test"] + matrix.platforms.map(Self.name(of:)) + ["Class", "Why"])
         let sorted = (guardRows + targetRows).sorted { lhs, rhs in
             (TestKind.allCases.firstIndex(of: lhs.kind) ?? 0, lhs.module, lhs.path, lhs.line)
                 < (TestKind.allCases.firstIndex(of: rhs.kind) ?? 0, rhs.module, rhs.path, rhs.line)
         }
         for row in sorted {
-            let marks = Platform.allCases.map { Self.mark(row.platforms.contains($0)) }
+            let marks = matrix.platforms.map { Self.mark(row.platforms.contains($0)) }
             let scope = [row.scope?.kind.rawValue ?? "?", Self.cell(row.scope?.why ?? "no Platform scope comment")]
             lines.append(Self.row([row.kind.title, row.module, row.test] + marks + scope))
         }
@@ -52,7 +52,7 @@ extension TestMatrixDocument {
                 continue
             }
             let suite = String(scan.path.split(separator: "/").last?.dropLast(".swift".count) ?? "")
-            let scoped = scan.declarations.filter { $0.platforms != PlatformCondition.all }
+            let scoped = scan.declarations.filter { $0.platforms != Set(matrix.platforms) }
             let groups = Dictionary(grouping: scoped) { "\($0.scopingGuardLine ?? 0)/\($0.scopingBranch ?? 0)" }
             for group in groups.values {
                 guard let first = group.first else {
@@ -80,7 +80,8 @@ extension TestMatrixDocument {
     /// The rows a kind's destinations make: one per target of a kind that leaves a platform out.
     var targetRows: [ScopedRow] {
         TestKind.allCases.flatMap { kind -> [ScopedRow] in
-            guard let manifest = matrix.manifests[kind], manifest.platforms != PlatformCondition.all else {
+            let app = Set(matrix.platforms)
+            guard let manifest = matrix.manifests[kind], manifest.platforms.intersection(app) != app else {
                 return []
             }
             let scope: PlatformScope? = if case let .scope(scope) = manifest.reading {

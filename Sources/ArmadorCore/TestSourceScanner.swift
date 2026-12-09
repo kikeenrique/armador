@@ -32,6 +32,8 @@ struct TestSourceScanner {
     let path: String
     let lines: [Substring]
     let importsXCTest: Bool
+    /// The app's platforms: what a line outside every guard compiles for.
+    let platforms: Set<Platform>
     var stack: [Frame] = []
     var declarations: [TestDeclaration] = []
     var guards: [PlatformGuard] = []
@@ -40,12 +42,13 @@ struct TestSourceScanner {
 
     /// The platforms the current line compiles for.
     var active: Set<Platform> {
-        stack.last?.active ?? PlatformCondition.all
+        stack.last?.active ?? platforms
     }
 
-    init(path: String, lines: [Substring]) {
+    init(path: String, lines: [Substring], platforms: Set<Platform> = PlatformCondition.all) {
         self.path = path
         self.lines = lines
+        self.platforms = platforms
         importsXCTest = lines.contains { Self.trimmed($0) == "import XCTest" }
     }
 
