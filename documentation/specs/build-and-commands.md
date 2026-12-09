@@ -513,8 +513,8 @@ Behaviour worth knowing before running them:
   one, selects one tag and nothing else, and Logic skips that tag; the Showcase plan, when there is one,
   lists only the showcase flow's target and is the only plan passing `-showcaseCaptures YES`; the parts
   file breaks none of `test-parts`' rules; and no manifest generates a `skippedTests` list or builds a
-  `-skip-testing:` argument ([`testing-strategy.md`](testing-strategy.md) § *The lanes are five test plans
-  on ONE scheme*).
+  `-skip-testing:` argument, read in code and string literals, never in comments
+  ([`testing-strategy.md`](testing-strategy.md) § *The lanes are five test plans on ONE scheme*).
 - **A direct simulator run boots its device itself and leaves it booted.** `--no-parallel`, a worker
   cap of one, or a serial plan runs on the worktree device with no clone; `armador test` boots that
   device (bounded, fatal on failure, a no-op when it is booted already; the `▶ device:` header line
@@ -1684,8 +1684,9 @@ diagrams match the task directory, this armador's subcommands and the page, not 
 **The test matrix** (`armador test-matrix`, shimmed as `mise run test-matrix`) measures which tests
 exist, which platforms each compiles for and which plans run it, and writes the generated sections of
 the app's `reference/test-matrix.md`. It reads only the tree (every `*.swift` file under
-`Projects/<Module>/{Tests,SnapshotTests,AccessibilityTests,UITests}`, the
-`Tuist/ProjectDescriptionHelpers`, the `*.xctestplan` files at the root and `mise.toml`), never a test
+`Projects/<Module>/{Tests,SnapshotTests,AccessibilityTests,UITests}` of each module, a folder that holds
+`Sources/` as for `check-test-plans`, every `*.swift` file under `Tuist/ProjectDescriptionHelpers`
+(subfolders included), the `*.xctestplan` files at the root and `mise.toml`), never a test
 run, so its numbers are exact and the same on every machine. The logic is pure ArmadorCore,
 unit-tested in `ArmadorCoreTests`; the command reads the files and writes the page. The shapes it needs
 in those files are gathered for an adopter in

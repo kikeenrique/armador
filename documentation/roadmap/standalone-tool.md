@@ -62,11 +62,11 @@ what is done, and what is open and on whom it waits. Item states are those of
   though an app may have no snapshot or accessibility tests; every kind must cover iOS, macOS and
   visionOS or carry a scope comment, and `SIM_DEVICE_TYPE_VISIONOS` is required, so an iOS-only app is
   not modelled; a showcase plan must have the macOS `Window` configuration; one target per kind.
-- [ ] `ready` **The two test checks disagree with each other.** `check-test-plans` counts a folder as a
-  module only when it holds `Sources/` and reads the helpers folder recursively; `test-matrix` counts
-  every folder and reads the top level only. Only `TestParts.json` is checked, though `test-parts`
-  takes any file. The ban on `skippedTests` is a text search that a comment trips. One comment in
-  `TestKind.swift` still names a helper of the original app.
+- [x] **The two test checks read the app's tree one way.** A folder is a module only when it holds
+  `Sources/`, and the helpers folder is read with its subfolders, in `check-test-plans` and
+  `test-matrix` alike. `test-matrix` names a missing modules folder. A comment that mentions
+  `skippedTests` no longer fails `check-test-plans`.
+- [ ] `ready` **Only `TestParts.json` is checked**, though `test-parts --file` takes any file.
 - [x] **`check-test-plans` fails in an app with test targets and no `.xctestplan`**, and stays so by
   the owner's decision: an app has at least a default plan. Adding the plans is part of an app's
   migration.

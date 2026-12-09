@@ -35,9 +35,15 @@ struct TestMatrixCommand: ParsableCommand {
 
     func run() throws {
         let root = ReleaseLayout.fromEnvironment().root
-        let sources = try testSources(root: root)
+        guard let modules = try TestTreeFiles.modules(in: root.appendingPathComponent(projects)) else {
+            for line in TestMatrix.missingModulesDirectoryLines(modulesDirectory: projects, isDirectory: false) ?? [] {
+                ArmadorLog.diagnostics.error("\(line)")
+            }
+            throw ExitCode(1)
+        }
+        let sources = try testSources(root: root, modules: modules.keys.sorted())
         let matrix = try TestMatrix(sources: sources.texts,
-                                    manifests: swiftFiles(in: root.appendingPathComponent(manifests), prefix: manifests),
+                                    manifests: TestTreeFiles.swiftFiles(under: manifests, of: root),
                                     plans: plans(root: root),
                                     miseToml: String(contentsOf: root.appendingPathComponent("mise.toml"), encoding: .utf8),
                                     referenceImages: sources.images,
@@ -84,13 +90,11 @@ struct TestMatrixCommand: ParsableCommand {
         return []
     }
 
-    /// Every Swift file under each module's test directories, and every `.png` under their
+    /// Every Swift file under each of `modules`' test directories, and every `.png` under their
     /// `__Snapshots__` directories, by repo-relative path.
-    private func testSources(root: URL) throws -> (texts: [String: String], images: [String]) {
-        let directory = root.appendingPathComponent(projects)
+    private func testSources(root: URL, modules: [String]) throws -> (texts: [String: String], images: [String]) {
         var texts: [String: String] = [:]
         var images: [String] = []
-        let modules = try FileManager.default.contentsOfDirectory(atPath: directory.path).filter { !$0.hasPrefix(".") }
         for module in modules {
             for kind in TestKind.allCases {
                 let prefix = "\(projects)/\(module)/\(kind.directory)"
@@ -107,15 +111,6 @@ struct TestMatrixCommand: ParsableCommand {
             }
         }
         return (texts, images)
-    }
-
-    /// Every Swift file directly in `directory`, keyed `<prefix>/<name>`.
-    private func swiftFiles(in directory: URL, prefix: String) throws -> [String: String] {
-        var files: [String: String] = [:]
-        for name in try FileManager.default.contentsOfDirectory(atPath: directory.path) where name.hasSuffix(".swift") {
-            files["\(prefix)/\(name)"] = try String(contentsOf: directory.appendingPathComponent(name), encoding: .utf8)
-        }
-        return files
     }
 
     /// Every `*.xctestplan` at the repository root, by plan name.

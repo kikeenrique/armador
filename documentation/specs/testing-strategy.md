@@ -363,7 +363,8 @@ anywhere, and **scoping a re-record is the plain `-only-testing:` armador forwar
   string. armador must not DECIDE a `-skip-testing:`; a caller may type one, and armador forwards it.
   `RetiredEnvironmentKnobTests` fails if armador reads a retired tuning variable back (§ *Tuning flags,
   not environment variables*). In the app, `armador check-test-plans` fails on a `skippedTests` list or a
-  built `-skip-testing:` in `Project.swift`, `Tuist.swift` or `Tuist/ProjectDescriptionHelpers`.
+  built `-skip-testing:` in `Project.swift`, `Tuist.swift` or `Tuist/ProjectDescriptionHelpers`; a
+  comment that names either holds nothing back and is not read.
 
 ## Simulator identity — one device per worktree
 

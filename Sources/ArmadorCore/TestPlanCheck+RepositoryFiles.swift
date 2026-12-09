@@ -27,12 +27,23 @@ public extension TestPlanCheck {
 
     /// No Tuist manifest generates a `skippedTests` list into a scheme's test action, or builds the
     /// skip-testing flag: either holds a suite back with no command line saying so, a skip list one
-    /// layer below armador (ADR-0072).
+    /// layer below armador (ADR-0072). Only code and string literals count: a comment that names either
+    /// spelling holds nothing back.
     static func manifestProblems(_ files: [String: String]) -> [String] {
         files.keys.sorted().flatMap { path in
-            let text = files[path] ?? ""
-            return (text.contains("skippedTests") ? ["\(path) generates a skippedTests list into a scheme test action"] : [])
-                + (text.contains(skipTestingFlag) ? ["\(path) builds a \(skipTestingFlag) argument"] : [])
+            let words = SwiftTokenizer.tokens(in: files[path] ?? "").compactMap { token -> String? in
+                switch token {
+                case let .identifier(name):
+                    name
+                case let .string(text, _):
+                    text
+                case .punctuation:
+                    nil
+                }
+            }
+            let mentions = { (text: String) in words.contains { $0.contains(text) } }
+            return (mentions("skippedTests") ? ["\(path) generates a skippedTests list into a scheme test action"] : [])
+                + (mentions(skipTestingFlag) ? ["\(path) builds a \(skipTestingFlag) argument"] : [])
         }
     }
 }

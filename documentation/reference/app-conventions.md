@@ -43,7 +43,9 @@ variable moves.
   `MODULES_DIR` moves it (for example to `Sources/Modules`). `check-test-plans`, `test-matrix` (its
   `--projects` option too), the DocC commands, `code-style-headers` and `measures` all read it.
 - **A module is a folder that holds `Sources/`.** `check-test-plans` derives targets only from such
-  folders; a folder without `Sources/` is not a module to it.
+  folders, and `test-matrix` measures tests only in them; a folder without `Sources/` (a `tools/` folder
+  with tests, for example) is not a module to either. `test-matrix` fails, naming the folder and
+  `MODULES_DIR`, when the modules folder is missing.
 - **The four test folders** sit beside `Sources/`, with these exact names. Each is one *kind* of test,
   and each kind runs in one plan:
 
@@ -73,8 +75,8 @@ variable moves.
 
 ## 2. The Tuist manifests
 
-`test-matrix` does not evaluate the manifests: it reads the text of the Swift files directly in
-`Tuist/ProjectDescriptionHelpers/` (not its subfolders; `--manifests` names another folder) and looks for
+`test-matrix` does not evaluate the manifests: it reads the text of every Swift file under
+`Tuist/ProjectDescriptionHelpers/` (subfolders included; `--manifests` names another folder) and looks for
 fixed call shapes. A helper reshaped away from them fails the measurement; it is never guessed.
 
 **One `target(name: <property>, …)` call per kind.** For each of the four kinds there must be a call
@@ -167,7 +169,8 @@ so a default written on that line is read with the brace in it.
 
 **What `check-test-plans` reads in the manifests:** `Project.swift` and `Tuist.swift` at the repository
 root and every `.swift` file under `Tuist/ProjectDescriptionHelpers/` (subfolders included). None of them
-may contain the text `skippedTests` or the `-skip-testing:` flag: a test is never held back below armador.
+may contain `skippedTests` or the `-skip-testing:` flag in its code or string literals: a test is never
+held back below armador. A `//` or `/* */` comment that names either is not read.
 
 ## 3. Target and scheme names
 

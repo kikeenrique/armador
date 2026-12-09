@@ -132,6 +132,20 @@ public struct TestMatrix: Sendable {
         return (kind, parts[0])
     }
 
+    /// The lines that stop the command when the modules folder is absent; `nil` when `isDirectory` says
+    /// it exists as a folder. The lines name the folder and the variable that moves it.
+    public static func missingModulesDirectoryLines(modulesDirectory: String, isDirectory: Bool) -> [String]? {
+        guard !isDirectory else {
+            return nil
+        }
+        return [
+            "✗ \(modulesDirectory) is missing: test-matrix reads each module's test folders from it, and never "
+                + "creates it.",
+            "  Set \(ModulesLocation.directoryVariable) in mise.toml's [env] to the folder that holds the modules "
+                + "(`--projects` names another folder)."
+        ]
+    }
+
     /// A kind whose destinations leave out a platform must say why above their declaration; one
     /// that leaves out none must not carry a scope comment.
     static func targetScopeProblems(_ manifest: TestKindManifest) -> [TestMatrixProblem] {

@@ -5,8 +5,9 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-/// A kind of test target: one source directory and one target-name suffix each, as
-/// `Module+Target.swift`'s `rootFolder(_:)` maps them.
+/// A kind of test target: one source directory beside a module's `Sources/`, whose name is also the
+/// target-name suffix (`<Module>/SnapshotTests/` → `<Module>SnapshotTests`), the convention
+/// `documentation/reference/app-conventions.md` states for an app.
 public enum TestKind: String, CaseIterable, Sendable {
     case unit
     case snapshot

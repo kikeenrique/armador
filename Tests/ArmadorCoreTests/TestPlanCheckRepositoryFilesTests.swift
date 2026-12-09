@@ -57,4 +57,26 @@ struct TestPlanCheckRepositoryFilesTests {
         ])
         #expect(TestPlanCheck.manifestProblems(["Project.swift": files["Project.swift"] ?? ""]).isEmpty)
     }
+
+    @Test("a comment that names either spelling is no problem; a string literal holding the flag still is")
+    func manifestCommentsAreNotRead() {
+        // Given: one manifest naming both spellings only in line and block comments, one passing the flag
+        // in a string literal that itself holds `//`.
+        let flag = "-" + "skip-testing:"
+        let files = [
+            "Project.swift": """
+            // No skippedTests here, and no \(flag) either.
+            /* A block comment: skippedTests, \(flag)Suite
+               /* nested */ still a comment: skippedTests */
+            let project = Project(name: "App")
+            """,
+            "Tuist.swift": "let arguments = [\"// \(flag)Suite\"]"
+        ]
+
+        // When: the manifest rule runs.
+        let problems = TestPlanCheck.manifestProblems(files)
+
+        // Then: only the string literal is reported.
+        #expect(problems == ["Tuist.swift builds a -skip-testing: argument"])
+    }
 }

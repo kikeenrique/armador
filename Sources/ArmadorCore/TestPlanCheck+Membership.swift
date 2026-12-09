@@ -27,11 +27,11 @@ public extension TestPlanCheck {
     /// Tuist helpers encode (`<modules folder>/<Module>/Tests/` → `<Module>Tests`, …), because a new folder is
     /// what a developer creates first.
     ///
-    /// A module is a directory that holds `Sources/`, which keeps a directory outside the Tuist graph
-    /// out of the derivation.
+    /// A module is a directory that holds `Sources/` (``TestTreeFiles/isModule(folders:)``, the rule
+    /// `test-matrix` shares), which keeps a directory outside the Tuist graph out of the derivation.
     static func expectedTargets(modules: [String: Set<String>]) -> [String: Set<String>] {
         var expected: [String: Set<String>] = Dictionary(uniqueKeysWithValues: structuralPlanNames.map { ($0, []) })
-        for (module, folders) in modules where folders.contains("Sources") {
+        for (module, folders) in modules where TestTreeFiles.isModule(folders: folders) {
             for kind in TestKind.allCases where folders.contains(kind.directory) {
                 expected[planName(for: kind), default: []].insert("\(module)\(kind.directory)")
             }

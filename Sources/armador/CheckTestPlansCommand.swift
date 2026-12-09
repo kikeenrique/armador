@@ -56,37 +56,14 @@ struct CheckTestPlansCommand: ParsableCommand {
     /// the directories it holds; none when the folder is missing, which the check then reports as a
     /// repository with no module.
     private func modules(root: URL) throws -> [String: Set<String>] {
-        let projects = root.appendingPathComponent(ModulesLocation.directory)
-        var modules: [String: Set<String>] = [:]
-        guard FileManager.default.fileExists(atPath: projects.path) else {
-            return modules
-        }
-        for name in try directories(in: projects) {
-            modules[name] = try Set(directories(in: projects.appendingPathComponent(name)))
-        }
-        return modules
-    }
-
-    /// The names of the directories directly in `directory`, hidden ones left out.
-    private func directories(in directory: URL) throws -> [String] {
-        try FileManager.default.contentsOfDirectory(atPath: directory.path).filter { name in
-            var isDirectory: ObjCBool = false
-            let exists = FileManager.default.fileExists(atPath: directory.appendingPathComponent(name).path,
-                                                        isDirectory: &isDirectory)
-            return !name.hasPrefix(".") && exists && isDirectory.boolValue
-        }
+        try TestTreeFiles.folders(in: root.appendingPathComponent(ModulesLocation.directory)) ?? [:]
     }
 
     /// `Project.swift`, `Tuist.swift` and every Swift file under `Tuist/ProjectDescriptionHelpers`
     /// that exists, by repository-relative path.
     private func manifests(root: URL) throws -> [String: String] {
-        let helpers = "Tuist/ProjectDescriptionHelpers"
-        let helperPaths = FileManager.default.enumerator(atPath: root.appendingPathComponent(helpers).path)?
-            .compactMap { $0 as? String }
-            .filter { $0.hasSuffix(".swift") }
-            .map { "\(helpers)/\($0)" } ?? []
-        var files: [String: String] = [:]
-        for path in ["Project.swift", "Tuist.swift"] + helperPaths {
+        var files = try TestTreeFiles.swiftFiles(under: TestTreeFiles.helpersFolder, of: root)
+        for path in ["Project.swift", "Tuist.swift"] {
             let url = root.appendingPathComponent(path)
             if FileManager.default.fileExists(atPath: url.path) {
                 files[path] = try String(contentsOf: url, encoding: .utf8)

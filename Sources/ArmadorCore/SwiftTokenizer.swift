@@ -5,8 +5,9 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-/// Tokenizes Swift source for the commands graph's armador scan: identifiers, string literals and
-/// punctuation, with whitespace and comments (nested block comments included) dropped.
+/// Tokenizes Swift source for the commands graph's armador scan and `check-test-plans`' manifest rule:
+/// identifiers, string literals and punctuation, with whitespace and comments (nested block comments
+/// included) dropped.
 ///
 /// String literals — plain, multi-line and raw — are read whole, so a `//` inside one is text, and an
 /// interpolation's tokens follow its string token.
