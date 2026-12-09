@@ -47,9 +47,23 @@ what is done, and what is open and on whom it waits. Item states are those of
   the behaviour so far as its default.
 - [x] **`armador check-test-plans`** replaces the test suites that read an app's files.
 - [x] **`commands-graph` works without armador's sources**, drawing tasks to subcommands only.
-- [ ] `owner` **Run the local binary inside a real app.** Everything in this section is tested on
-  fixtures only. Read-only commands first (`machine`, `check-test-plans`, `commands-graph --check`,
-  `support-check`), nothing committed in the app. Waits on the owner naming the checkout.
+- [x] **The read-only commands ran in a real app** on 2026-12-09: one that has never used armador's
+  build and test half, with its workspace in a subfolder and no test plans. `machine` verified the
+  toolchain pin, and `support-check` listed the generated files the app lacks, as it should before a
+  migration. The run found the four items below.
+- [ ] `ready` **`test-matrix` knows one app's manifest helpers.** It requires
+  `target(name: unitTestsTargetName, …)` and three sibling names in `Tuist/ProjectDescriptionHelpers`;
+  an app that declares its test targets another way gets four errors and no matrix.
+- [ ] `ready` **`check-test-plans` requires the plans of the folder convention.** An app with test
+  targets and no `.xctestplan` fails with "does not exist"; whether such an app must add plans or the
+  check must say "no plans, nothing to check" is to be decided.
+- [ ] `ready` **`commands-graph --check` fails with a raw file error** when the app has no
+  `reference/commands.md`; it should say what is missing and how to create it.
+- [ ] `ready` **A failed generated-files check prints "Usage: armador <subcommand>"** after its
+  message, in `machine` and `support-check`: the failure is reported as a usage error.
+- [ ] `owner` **One build and one test run in that app.** Not yet tried: `tuist` given the workspace
+  folder, and `BUILD_ENV` reaching `tuist` and `xcodebuild`. It writes build output in the checkout and
+  may create a simulator. Waits on the owner's word.
 - [ ] `blocked` **Which paths follow `WORKSPACE_DIR`.** The code-style default paths, the `--manifests`
   default of `test-matrix` and the plans and manifests `check-test-plans` reads are taken from the
   repository root. An app with its workspace in a subfolder can keep `Tuist.swift` and `Tuist/` at the
