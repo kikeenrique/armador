@@ -406,9 +406,11 @@ tvOS and watchOS simulators and their UI tests, and add what is missing.
     a phone, and it has no release of its own. None of that is modelled, and watchOS cannot simply
     join the enum, because every case is released by default.
   - **Observed on this Mac**: tvOS 27.2 and watchOS 27.2 runtimes and their device types are
-    installed; there is no tvOS device, and four default watchOS devices. There is an iOS 27.3
-    runtime with no 27.3 runtime of any other platform, so the single `SIM_OS_VERSION` pin cannot
-    follow an iOS point release; `armador machine` reports that gap today.
+    installed; there is no tvOS device, and four default watchOS devices. On 2026-12-08 the listing
+    showed an iOS 27.3 runtime and no 27.3 of another platform; on 2026-12-09 all four platforms have
+    27.2 and 27.3. Runtimes of the platforms do differ in version: Xcode 13.4 shipped iOS 15.5 with
+    tvOS 15.4 and watchOS 8.5. So a single `SIM_OS_VERSION` pin cannot always serve every platform;
+    `armador machine` reports such a gap today.
   - **Decisions to take before coding**:
     1. One platform enum, or a build-and-test set (with tvOS and watchOS) apart from a release set.
     2. Whether `release-all`, `upload-all` and the matrix columns default to every platform armador
@@ -419,10 +421,32 @@ tvOS and watchOS simulators and their UI tests, and add what is missing.
     4. Whether the whole workspace is tested on tvOS, or a `TEST_SCHEME_TVOS` as macOS has.
     5. For watchOS: embedded, standalone or both, and whether a paired phone per worktree is
        acceptable.
-  - **To check against Apple's documentation before coding** (none could be observed locally): the
-    tvOS destination and archive strings, whether `altool` infers tvOS without a type, ad-hoc
-    export on tvOS, XCUITest on watchOS simulators, and how `simctl` pairs a watch with a phone.
-    Tuist's destination names for the two platforms need the same check against Tuist.
+  - **Checked on 2026-12-09** against `man xcodebuild`, `simctl help` and `altool --help` of Xcode
+    27.2, Apple's documentation and release notes, and Tuist's source:
+    - **Destinations**: the platforms `tvOS Simulator` and `watchOS Simulator` take `id=`, so
+      `platform=tvOS Simulator,id=<UDID>`. The archive forms `generic/platform=tvOS` and
+      `generic/platform=watchOS` follow from the stated `generic/` prefix rule; only the iOS one is
+      printed as an example.
+    - **tvOS export** produces an `.ipa`, and ad hoc distribution exists for tvOS. No table says
+      which export `method` values a tvOS archive accepts.
+    - **`altool`**: this version's `--upload-package` and `--validate-app` show no platform option;
+      `appletvos` is a value only of the status and listing commands. An older man page reads as if
+      the platform were required on upload. Unsettled without a real upload.
+    - **UI tests on tvOS** are supported and driven by focus and `XCUIRemote`; `tap()` and the swipes
+      are not available there. An app's UI-test helpers written for touch do not carry over.
+    - **UI tests on watchOS** are supported (since Xcode 12.5, watchOS 7.4), with taps, swipes and
+      Digital Crown rotation, run from the watch app's scheme on a watch destination.
+    - **Pairing**: `simctl pair <watch> <phone>`, `unpair`, `pair_activate`, `list pairs`; `create`
+      takes no pairing argument, and unpaired watch simulators exist on this Mac.
+    - **A watch app's release** goes through an iOS app record, also for a watch-only app, whose
+      root target is an iOS stub. So watchOS is not a release platform of its own.
+    - **Parallel clones** are documented for tvOS simulators; nothing is said for watchOS.
+    - **Tuist**: `Destination` has `.appleTv` and `.appleWatch`; `DeploymentTargets` has `.tvOS(_:)`
+      and `.watchOS(_:)`.
+  - **Left for a real run**: whether a watch test needs its simulator paired and the phone booted,
+    whether an unpaired watch boots, parallel clones on watchOS, the exact generic destinations
+    (`xcodebuild -showdestinations`), `altool` on a tvOS package, and where a companion watch app
+    sits in the iOS archive.
   - **Order proposed**: the tvOS test slice; tvOS run, screenshots and snapshots; the tvOS release;
     per-platform runtime pins; watchOS build and unit tests; watchOS pairing and UI tests.
 

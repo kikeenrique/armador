@@ -122,7 +122,10 @@ what is done, and what is open and on whom it waits. Item states are those of
 - [ ] `owner` **The platform decisions** the plan lists under step 11: one platform set or two, the
   default platforms of a release, one runtime pin or one per platform, the tvOS test scheme, and how a
   watch app is modelled.
+- [x] **The tvOS and watchOS facts were checked** against Apple's tools and documentation and Tuist's
+  source; the plan, step 11, lists what is confirmed and what only a real run settles.
 - [ ] `blocked` **tvOS, first slice**: one UI-test run through `armador test`, about 15 sites. Waits on
-  the decisions above and on the checks against Apple's documentation the plan names.
+  the decisions above. The app's UI tests must be written for focus and the remote: `tap()` does not
+  exist on tvOS.
 - [ ] `blocked` **tvOS run, screenshots, snapshots and release**, then **watchOS**. Done when a
   UI-test run passes through armador on each of the five platforms.
