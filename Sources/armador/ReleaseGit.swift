@@ -62,7 +62,7 @@ enum ReleaseGit {
     static func requireReleasable(tag: String) async throws {
         let problems = try await ReleaseGate.problems(tag: tag, state: state(tag: tag))
         guard problems.isEmpty else {
-            throw ValidationError("Can't release \(tag):\n" + problems.map { "  • \($0)" }.joined(separator: "\n"))
+            try CheckFailure.stop(["Can't release \(tag):"] + problems.map { "  • \($0)" })
         }
         ArmadorLog.output.info("✓ \(tag) is pushed and HEAD is its commit")
     }

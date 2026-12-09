@@ -243,8 +243,10 @@ and on every entry `parallelizable`, stated: `true` in `Logic`, `false` in every
 
 ### 4.5 The parts file
 
-`armador test-parts <group> --file <path>` runs the groups of a parts file; `check-test-plans` checks the
-one named `TestParts.json` at the repository root when it exists. Its shape:
+`armador test-parts <group> --file <path>` runs the groups of a parts file, after checking that file, under
+any name, by the rules `check-test-plans` applies; a broken file stops it with exit 1 before any simulator
+starts. `check-test-plans` checks the one named `TestParts.json` at the repository root when it exists, so
+a parts file under another name is checked only when `test-parts` runs it. Its shape:
 `{ "scheme": …, "groups": [ { "name": …, "parts": [ { "name": …, "runs": [ { "label": …, "plan": …,
 "device": …, "erase": …, "recordSnapshots": … } ] } ] } ] }`, where `device` (default `iphone`), `erase`
 (default `false`) and `recordSnapshots` are optional. Every run is an iOS run. The rules are in
@@ -280,7 +282,7 @@ one named `TestParts.json` at the repository root when it exists. Its shape:
 | Helper call shapes and properties | `test-matrix` | — (`--manifests` moves the folder) |
 | Platform scope comments | `test-matrix` | — |
 | Plan names, place and contents | `check-test-plans`, `test-matrix`, `snapshot-record`, `showcase` | — |
-| `TestParts.json` | `check-test-plans` | — (`test-parts --file` names any file) |
+| `TestParts.json` | `check-test-plans` | — (`test-parts --file` names any file, and checks it) |
 | Workspace and project names | every build and test command | `APP_NAME`, `WORKSPACE_DIR` |
 | Default test scheme | `test` | `TEST_SCHEME_MACOS` (macOS only) |
 | Showcase target | `check-test-plans`, `showcase` | `APP_MODULE` |

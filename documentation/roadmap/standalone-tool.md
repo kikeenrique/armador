@@ -66,7 +66,7 @@ what is done, and what is open and on whom it waits. Item states are those of
   `Sources/`, and the helpers folder is read with its subfolders, in `check-test-plans` and
   `test-matrix` alike. `test-matrix` names a missing modules folder. A comment that mentions
   `skippedTests` no longer fails `check-test-plans`.
-- [ ] `ready` **Only `TestParts.json` is checked**, though `test-parts --file` takes any file.
+- [x] **`test-parts` checks the parts file it is given**, under any name, before a simulator starts.
 - [x] **`check-test-plans` fails in an app with test targets and no `.xctestplan`**, and stays so by
   the owner's decision: an app has at least a default plan. Adding the plans is part of an app's
   migration.
@@ -74,9 +74,9 @@ what is done, and what is open and on whom it waits. Item states are those of
   file error.
 - [x] **A failed generated-files check exits 1 without the usage text**, in `machine` and
   `support-check`.
-- [ ] `owner` **Other failures still end as usage errors** (exit 64, with the usage text): a failed
-  upload check, a refused release, a version outside its limits, a missing `APP_NAME`. Changing them
-  to exit 1 changes exit codes the specs document, so the owner decides.
+- [x] **A failed upload check, a refused release and a version outside its limits exit 1** without
+  the usage text, by the owner's decision. Missing configuration (`APP_NAME`, `BUILD_ENV`, the team)
+  and bad arguments stay usage errors, exit 64. None of the three was run: each needs a real release.
 - [x] **`commands-graph` names a missing `mise/tasks` folder**, where it gave a raw file error.
 - [ ] `owner` **One build and one test run in that app.** Not yet tried: `tuist` given the workspace
   folder, and `BUILD_ENV` reaching `tuist` and `xcodebuild`. It writes build output in the checkout and

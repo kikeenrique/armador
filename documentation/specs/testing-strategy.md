@@ -259,6 +259,9 @@ same wall time, not a faster iPhone run. `armador test-parts <group> --file <par
   Duo's cover and inner runs go in one part, one after the other); a part has a run and all its runs land
   on one simulator; a run names a plan and a known device, its label is a plain file-name word, its
   recording mode is a known one, and a run that compares references stays on the canonical iPhone.
+  `test-parts` checks them on the file it is given, whatever its name, before any simulator or build
+  starts, with the same check as `check-test-plans`; a file that breaks one stops it with one
+  `✗ <file>: <problem>` line per problem and exit 1, without the usage text.
 - Which plans run on which devices is the app's, never armador's (ADR-0072). `armador check-test-plans`
   checks only armador's rules above, when the app has a `TestParts.json`; an app that wants its file's
   shape pinned (which group runs which plan on which devices, the Duo's run order, which runs erase) pins it

@@ -86,7 +86,8 @@ halfway through.
 
 `release-all` takes the tag given, or else the one `armador tag` recorded, and then:
 
-1. **The release gate** (`ReleaseGate`) stops it, listing every problem, unless the local tag exists,
+1. **The release gate** (`ReleaseGate`) stops it (exit 1, `Can't release <tag>:` and every problem on
+   stderr, no usage text) unless the local tag exists,
    `HEAD` is the tag's commit, no tracked file has uncommitted changes, and GitHub has the tag with the
    same tag object as the local one. GitHub is asked through `gh api repos/{owner}/{repo}/git/ref/tags/<tag>`
    (HTTPS, `gh`'s own login), never over SSH, so no terminal is needed for a key's passphrase.
@@ -192,9 +193,10 @@ app without the step leaves the variable unset or blank (`ReleaseHook`).
   `upload`, in `upload-all` and so in `release-all`: for example a check that something the build
   needs on a server is in place.
 
-A failing hook stops the release. The upload check runs on every upload, since it holds no state and
-an upload cannot be taken back; `--skip-upload-check` skips it, with a warning, only when what it
-checks is known to hold. There is no flag to skip the archive audit.
+A failing hook stops the release. A failed upload check exits 1 with its message on stderr and no usage
+text, since the app's check failed, not the command line. The upload check runs on every upload, since
+it holds no state and an upload cannot be taken back; `--skip-upload-check` skips it, with a warning,
+only when what it checks is known to hold. There is no flag to skip the archive audit.
 
 ## macOS App Store specifics
 

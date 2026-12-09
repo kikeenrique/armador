@@ -470,12 +470,16 @@ Behaviour worth knowing before running them:
   once have lost tests to host load, so a CI group keeps to two
   ([`testing-strategy.md`](testing-strategy.md) § UI-test lane, *The UI plan on several devices at
   once*). What it does, in order:
-  - reads the file and refuses it (exit 64, every problem listed) when it breaks a rule
-    (`TestPartsFile.problems`, ArmadorCore): a duplicated group or part name, a run label
-    (`TestPartRun.runLabel`, the label with `--device`'s suffix) used twice in a group, two parts of
-    one group on one simulator, a part whose runs land on two simulators, a label that is not a plain
-    file-name word, no plan, an unknown device or recording mode, or a run with a recording mode off
-    the canonical iPhone (the reference lanes refuse `--device`);
+  - reads the file and runs on it the parts-file check of `check-test-plans`
+    (`TestPlanCheck.partsFileProblems`, ArmadorCore), whatever the file's name, before any simulator or
+    build starts; when the file does not decode or breaks a rule (`TestPartsFile.problems`): a
+    duplicated group or part name, a run label (`TestPartRun.runLabel`, the label with `--device`'s
+    suffix) used twice in a group, two parts of one group on one simulator, a part whose runs land on
+    two simulators, a label that is not a plain file-name word, no plan, an unknown device or recording
+    mode, or a run with a recording mode off the canonical iPhone (the reference lanes refuse
+    `--device`), it prints one `✗ <file>: <problem>` line per problem on stderr and exits 1, with no
+    usage text: the file is at fault, not the command line. A group the file does not have is a usage
+    error (exit 64);
   - refuses a missing `--test-products` bundle: **runs never compile**, since runs at once would
     build into one DerivedData, so the bundle is built first (`--build-for-testing`, § Build once,
     test elsewhere);
@@ -498,7 +502,8 @@ Behaviour worth knowing before running them:
   It forwards `--archive-results`, `--xcodebuild` and `--slow-threshold` to every run and takes no
   tuning flag: each run's tuning is its plan's. `test-cleanup` needs nothing new for it: every run's
   `xcodebuild` and `tuist` name paths in `build/`, and its runner runs from the bundle there.
-  `armador check-test-plans` (next bullet) applies the same rules to the file without running anything.
+  `armador check-test-plans` (next bullet) applies the same rules to `TestParts.json` without running
+  anything; a parts file under another name is checked only when `test-parts` is given it.
   Which group runs which plan on which devices is the app's to pin, with a test of its own. The local
   default stays `mise run test-uitests [--device <device>]`: the whole plan, one device.
 - **`check-test-plans` guards the plans themselves** (`armador check-test-plans`; the app runs it in its

@@ -38,6 +38,23 @@ struct TestPlanCheckRepositoryFilesTests {
         #expect(problems == ["TestParts.json: the file names no scheme", "TestParts.json: the file has no group"])
     }
 
+    @Test("a parts file under another name is checked by the same rules and named by its own path")
+    func partsFileUnderAnotherName() {
+        // Given: the path `test-parts --file` was given, and a file that breaks a rule and one that does
+        // not decode.
+        let path = "Config/DeviceParts.json"
+
+        // When: the parts-file rule runs on each under that path.
+        let broken = TestPlanCheck.partsFileProblems(#"{ "scheme": "", "groups": [] }"#, path: path)
+        let unreadable = TestPlanCheck.partsFileProblems("not json", path: path)
+
+        // Then: every problem names that path, never TestParts.json, and the passing file still passes.
+        #expect(broken == ["\(path): the file names no scheme", "\(path): the file has no group"])
+        #expect(unreadable.count == 1)
+        #expect(unreadable.first?.hasPrefix("\(path): not a test-parts file") == true, "\(unreadable)")
+        #expect(TestPlanCheck.partsFileProblems(TestPlanFixtures.partsFile, path: path).isEmpty)
+    }
+
     @Test("manifests that generate no skip list pass; each that does is reported, per spelling")
     func manifests() {
         // Given: one clean manifest, one with a scheme skip list, one building the flag.

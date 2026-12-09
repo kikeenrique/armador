@@ -149,6 +149,9 @@ armador snapshot-record <Module> [--suite <Suite>[/<case>]] [--visionos | --maco
   `armador test ios <scheme> --label <label> --device <device> --without-building --test-products
   <path> -testPlan <plan>`, so it never compiles; build the bundle first with `--build-for-testing`.
   Each line of a run is prefixed with `[<label>]`; the exit is the first red run's code, in file order.
+  Before any simulator or build starts it checks the `--file` it is given with `check-test-plans`' rules
+  for a parts file, whatever the file's name, and on a broken file prints one `✗` line per problem and
+  exits 1.
 - `test-cleanup` sends SIGTERM, waits up to 5 s, then SIGKILLs what is left, touching nothing outside
   this checkout. It exits 0 once it has run and 1 only when the process list cannot be read.
 - `check-test-plans` reads the repository root's test plans, `Projects/`, `TestParts.json` and Tuist

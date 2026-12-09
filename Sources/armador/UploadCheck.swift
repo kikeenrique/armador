@@ -34,10 +34,10 @@ enum UploadCheck {
         do {
             try await Shell.run("mise", hook.miseArguments())
         } catch {
-            throw ValidationError(
+            try CheckFailure.stop([
                 "The upload check `\(name)` failed (output above). Fix what it reports, or pass "
                     + "--skip-upload-check only when what it checks is known to hold."
-            )
+            ])
         }
     }
 }

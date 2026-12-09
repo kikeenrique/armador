@@ -58,11 +58,18 @@ struct TestPartsCommand: AsyncParsableCommand {
         let layout = ReleaseLayout.fromEnvironment()
         let fileURL = URL(fileURLWithPath: file, relativeTo: layout.root).standardizedFileURL
         let products = URL(fileURLWithPath: testProducts, relativeTo: layout.root).standardizedFileURL
-        let data = try Data(contentsOf: fileURL)
+        let text = try String(contentsOf: fileURL, encoding: .utf8)
+        // `check-test-plans` checks only `TestParts.json`, so a file under another name gets the same
+        // check here, before any simulator or build starts; a broken file is the file's fault, not the
+        // command line's.
+        let problems = TestPlanCheck.partsFileProblems(text, path: file)
+        guard problems.isEmpty else {
+            try CheckFailure.stop(problems.map { "✗ \($0)" })
+        }
         let partsFile: TestPartsFile
         let selected: TestPartsGroup
         do {
-            partsFile = try TestPartsFile.decode(data, path: file)
+            partsFile = try TestPartsFile.decode(Data(text.utf8), path: file)
             selected = try partsFile.group(named: group)
         } catch {
             throw ValidationError(error.message)

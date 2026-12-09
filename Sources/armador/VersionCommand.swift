@@ -35,7 +35,7 @@ struct VersionCommand: ParsableCommand {
               VersionComputer.isValidVersionField(version.build),
               VersionComputer.fitsBuildCeiling(version.build)
         else {
-            throw ValidationError("Computed version failed format/ceiling checks: \(version.marketing) (\(version.build))")
+            try CheckFailure.stop(["Computed version failed format/ceiling checks: \(version.marketing) (\(version.build))"])
         }
 
         // The version is the command's value, so raw `print`s: a timestamp would join the captured number.

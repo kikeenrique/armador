@@ -14,12 +14,15 @@ public extension TestPlanCheck {
 
     /// The parts file, when there is one, decodes and breaks none of ``TestPartsFile/problems``; a
     /// repository without one has nothing to check.
-    static func partsFileProblems(_ text: String?) -> [String] {
+    ///
+    /// `path` names the file in each problem: ``partsFileName`` for `check-test-plans`, and the `--file`
+    /// given for `armador test-parts`, which runs this same check on whichever file it is about to use.
+    static func partsFileProblems(_ text: String?, path: String = partsFileName) -> [String] {
         guard let text else {
             return []
         }
         do {
-            return try TestPartsFile.decode(Data(text.utf8), path: partsFileName).problems.map { "\(partsFileName): \($0)" }
+            return try TestPartsFile.decode(Data(text.utf8), path: path).problems.map { "\(path): \($0)" }
         } catch {
             return [error.message]
         }
