@@ -62,6 +62,10 @@ struct ShowcaseCommand: AsyncParsableCommand {
             let names = ShowcaseCanvas.allCases.map(\.rawValue).joined(separator: ", ")
             throw ValidationError("unknown canvas '\(canvas)' — use one of \(names), or all")
         }
+        // One named canvas only: `all` keeps running every canvas and reports the ones that fail.
+        if canvas != "all", let named = ShowcaseCanvas.selection(canvas).first {
+            try named.platform.requireDeclared()
+        }
         if let date, !ShowcaseCapture.isDateStamp(date) {
             throw ValidationError("--date '\(date)' is not YYYY-MM-DD")
         }

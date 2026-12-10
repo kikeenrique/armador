@@ -63,10 +63,13 @@ struct SnapshotRecordCommand: AsyncParsableCommand {
         }
     }
 
+    /// The slice is checked after the flags agree, the default iOS slice included: the shared test scheme
+    /// of an app without that platform has no such slice to record.
     func validate() throws {
         if visionOSSlice, macOSSlice {
             throw ValidationError("pass at most one of --visionos / --macos.")
         }
+        try platform.requireDeclared()
     }
 
     func run() async throws {

@@ -51,6 +51,10 @@ struct ShotCommand: AsyncParsableCommand {
     @Argument(parsing: .allUnrecognized, help: "Extra `simctl launch` arguments (e.g. -uitest3DItem <rc>).")
     var launchArguments: [String] = []
 
+    func validate() throws {
+        try platform.requireDeclared()
+    }
+
     func run() async throws {
         // One Xcode for the build, the boot, the install and the `simctl io` capture.
         let (developerDirectory, environment) = try ToolchainEnvironment.resolve()

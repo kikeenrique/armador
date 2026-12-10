@@ -1933,6 +1933,12 @@ mise run status [platform] [--build N --limit K]            # App Store Connect 
   § Authentication.
 - Platform is an argument everywhere. iOS is universal (iPhone+iPad); macOS exports a `.pkg`; visionOS
   is the native slice. `status` reads App Store Connect through Bagbutik.
+- A platform outside the app's `APP_PLATFORMS` is refused in the command's `validate()`, before it
+  generates, builds, touches a simulator or the network, with the same usage error (exit 64) as
+  `release-all --platforms`: every command that takes one platform, `status` only when given one, the
+  default platform of `sim-logs` and `snapshot-record` included. `test-parts` is refused for an app
+  without iOS, its only platform; `showcase` refuses one named canvas on such a platform, and `all`
+  still runs every canvas. A malformed `APP_PLATFORMS` stops the command with its own message.
 
 ## Configuration
 

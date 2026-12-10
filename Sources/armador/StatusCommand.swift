@@ -86,6 +86,12 @@ struct StatusCommand: AsyncParsableCommand {
         }
     }
 
+    /// Only a platform filter given is checked: without one, `status` lists every build the app record
+    /// has, whatever `APP_PLATFORMS` says.
+    func validate() throws {
+        try platform?.requireDeclared()
+    }
+
     func run() async throws {
         let credentials = try ASCCredentials.load()
         let service = try Self.makeService(credentials: credentials)

@@ -55,6 +55,12 @@ struct TestPartsCommand: AsyncParsableCommand {
     @Option(name: .customLong("slow-threshold"), help: "Forwarded to every run's armador test.")
     var slowThreshold: Double?
 
+    /// Every run is an `armador test ios` child, which would refuse an app without iOS only after the
+    /// devices were erased and booted; refused here first instead.
+    func validate() throws {
+        try Platform.iOS.requireDeclared()
+    }
+
     func run() async throws {
         let layout = ReleaseLayout.fromEnvironment()
         let fileURL = URL(fileURLWithPath: file, relativeTo: layout.root).standardizedFileURL

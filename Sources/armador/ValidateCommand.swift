@@ -27,6 +27,10 @@ struct ValidateCommand: AsyncParsableCommand {
     @Option(name: .long, help: "Artifact path (default: the platform's app-store export).")
     var artifact: String?
 
+    func validate() throws {
+        try platform.requireDeclared()
+    }
+
     func run() async throws {
         let layout = ReleaseLayout.fromEnvironment()
         let path = artifact ?? layout.artifactURL(platform, .appStore).path

@@ -150,12 +150,15 @@ struct TestCommand: AsyncParsableCommand {
               help: "Extra xcodebuild arguments, forwarded verbatim (e.g. -testPlan <Plan>, -only-testing:…).")
     var xcodebuildArguments: [String] = []
 
+    /// Refuses a platform outside `APP_PLATFORMS` first, before any build or simulator work.
+    ///
     /// Rejects a negative value on every numeric option before the run starts: a negative is a typo,
     /// and a typo must fail the run rather than disarm a bound. `0` keeps its documented meaning.
     ///
     /// Only the `--flag=-1` spelling reaches here; `--flag -1` fails inside ArgumentParser as a
     /// missing value.
     func validate() throws {
+        try platform.requireDeclared()
         let message = NumericOptionValidation.firstNegativeValueMessage([
             (flag: "--slow-threshold", value: slowThreshold),
             (flag: "--max-workers", value: maxWorkers.map(Double.init)),

@@ -71,8 +71,10 @@ what is done, and what is open and on whom it waits. Item states are those of
   sets the baseline of `test-matrix` and its columns, the simulator pins `mise.toml` must carry, the
   runtimes `machine` requires, and the default of `--platforms` in `release-all` and `upload-all`,
   which refuse a platform outside the set. This also settles the release default of step 11.
-- [ ] `ready` **`armador build visionos` still runs in an app without visionOS.** The single-platform
-  commands accept every platform armador knows; each needs the same refusal as `release-all`.
+- [x] **Every command that takes one platform refuses a platform outside `APP_PLATFORMS`**, before it
+  does any work. `test-parts` refuses when the app has no iOS.
+- [ ] `owner` **`showcase all` still runs every canvas**, also those of a platform the app does not
+  have, and reports them as failed. Whether `all` means the app's platforms only is the owner's call.
 - [x] **The two test checks read the app's tree one way.** A folder is a module only when it holds
   `Sources/`, and the helpers folder is read with its subfolders, in `check-test-plans` and
   `test-matrix` alike. `test-matrix` names a missing modules folder. A comment that mentions

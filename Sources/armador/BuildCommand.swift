@@ -36,6 +36,10 @@ struct BuildCommand: AsyncParsableCommand {
           help: "Clean the workspace's targets for the destination first, so every warning is printed again.")
     var clean: Bool = false
 
+    func validate() throws {
+        try platform.requireDeclared()
+    }
+
     func run() async throws {
         let layout = ReleaseLayout.fromEnvironment()
         // The build and the `simctl` behind the destination run under the one pinned Xcode.

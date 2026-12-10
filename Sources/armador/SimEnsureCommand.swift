@@ -25,6 +25,10 @@ struct SimEnsureCommand: AsyncParsableCommand {
     @Argument(help: "Platform whose canonical simulator to ensure: ios | visionos (macos is a no-op).")
     var platform: Platform
 
+    func validate() throws {
+        try platform.requireDeclared()
+    }
+
     func run() async throws {
         // Devices and runtimes are per Xcode, so the pinned one lists and creates them; otherwise the
         // device is provisioned under one Xcode and looked for under another.

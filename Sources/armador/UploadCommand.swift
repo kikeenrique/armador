@@ -30,6 +30,10 @@ struct UploadCommand: AsyncParsableCommand {
     @Flag(name: .long, help: UploadCheck.skipHelp)
     var skipUploadCheck = false
 
+    func validate() throws {
+        try platform.requireDeclared()
+    }
+
     func run() async throws {
         try await UploadCheck.run(skip: skipUploadCheck)
         try await upload()

@@ -26,6 +26,10 @@ struct ExportCommand: AsyncParsableCommand {
     @Argument(help: "Distribution type: app-store | ad-hoc | development | developer-id.")
     var type: DistributionType
 
+    func validate() throws {
+        try platform.requireDeclared()
+    }
+
     func run() async throws {
         guard type.supports(platform) else {
             throw ValidationError(

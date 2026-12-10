@@ -13,6 +13,14 @@ With `APP_NAME` unset the name is the placeholder `ExampleApp`, and `armador mac
 line spells out a destination, a scheme of the app or a bundle id. Every variable, with its default, is
 in [`environment.md`](environment.md).
 
+A platform outside the app's `APP_PLATFORMS` is refused before any other work, with the usage error and
+exit code `release-all --platforms` gives: by `build`, `test`, `run`, `shot`, `archive`, `export`,
+`validate`, `upload`, `status` (when given one), `sim-ensure`, `sim-prep`, `sim-erase`, `sim-logs` (its
+default `ios` included) and `snapshot-record` (the iOS slice by default, `--visionos`, `--macos`).
+`test-parts` runs on iOS only, so an app without iOS has it refused; `showcase` refuses a named canvas
+on such a platform, while `all` still runs every canvas. A malformed `APP_PLATFORMS` stops each of
+them with its own message.
+
 An app runs armador through mise tasks, never by calling the binary from a shell. Ten of those tasks are
 shared: they are armador's support files (`Support/tasks/`), written into the app's `mise/tasks` by
 `armador support-write` from the app's `postinstall` hook, and never edited there. The rules for

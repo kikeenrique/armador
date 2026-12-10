@@ -192,7 +192,7 @@ struct SimulatorListTests {
         #expect(SimulatorList.listHeading(for: .macOS) == nil)
     }
 
-    /// The per-worktree device NAME (TASK-0025) is just another name to the parse — it carries
+    /// The per-worktree device NAME is just another name to the parse — it carries
     /// parentheses, which must not confuse the UDID scan.
     @Test("a worktree-suffixed device name resolves like any other")
     func worktreeSuffixedName() {

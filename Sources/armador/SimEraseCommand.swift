@@ -29,6 +29,7 @@ struct SimEraseCommand: AsyncParsableCommand {
     var device: TestDevice?
 
     func validate() throws {
+        try platform.requireDeclared()
         if let refusal = device?.refusal(platform: platform) {
             throw ValidationError(refusal)
         }

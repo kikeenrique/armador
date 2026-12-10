@@ -42,6 +42,10 @@ struct ArchiveCommand: AsyncParsableCommand {
     @Option(name: .customLong("xcodebuild"), help: XcodebuildRoute.archiveHelp)
     var route: XcodebuildRoute = .archiveDefault
 
+    func validate() throws {
+        try platform.requireDeclared()
+    }
+
     func run() async throws {
         let teamID = try ReleaseConfig.teamID()
         let layout = ReleaseLayout.fromEnvironment()

@@ -54,6 +54,11 @@ struct SimLogsCommand: AsyncParsableCommand {
     @Option(name: .long, help: "Entry rendering: ndjson (full metadata, archivable) | syslog (readable, lossy).")
     var style: String = SimulatorLogPlan.Style.ndjson.rawValue
 
+    /// The default `ios` is checked as well: an app without iOS has no iOS simulator log to read.
+    func validate() throws {
+        try platform.requireDeclared()
+    }
+
     func run() async throws {
         guard let style = SimulatorLogPlan.Style(rawValue: style) else {
             throw ValidationError(

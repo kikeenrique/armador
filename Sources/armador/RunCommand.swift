@@ -37,6 +37,10 @@ struct RunCommand: AsyncParsableCommand {
     @Argument(parsing: .allUnrecognized, help: "Extra `simctl launch` arguments (e.g. -uitestItem <rc>).")
     var launchArguments: [String] = []
 
+    func validate() throws {
+        try platform.requireDeclared()
+    }
+
     func run() async throws {
         // One Xcode, the pinned one, for the build, the boot and the install.
         let (developerDirectory, environment) = try ToolchainEnvironment.resolve()

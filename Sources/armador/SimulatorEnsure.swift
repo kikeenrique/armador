@@ -11,8 +11,7 @@ import Foundation
 import Logging
 import ReleaseCore
 
-/// Makes this worktree's simulator exist (TASK-0025), and is where every simulator `-destination`
-/// comes from.
+/// Makes this worktree's simulator exist, and is where every simulator `-destination` comes from.
 ///
 /// Device names derive from the checkout, so the device may not be there yet: every arm that targets a
 /// simulator calls this first, which creates it from `SIM_DEVICE_TYPE_*` on the pinned runtime or is a
