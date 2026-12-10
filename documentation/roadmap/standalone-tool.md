@@ -85,11 +85,16 @@ what is done, and what is open and on whom it waits. Item states are those of
   with its product type, bundle id, destinations and deployment targets. `mise tasks ls --json` gives
   every task. That app declares no scheme (Tuist generates them), carries four targets of product
   `app`, and holds a second project the workspace lists, which needs its own dump.
-- [ ] `owner` **The rules that turn the dump into armador's values**, before building it: which
-  target is the app (proposed: the `app` target named as the workspace), the platforms (proposed: the
-  destinations of that target and of the targets it embeds), the scheme names when the app declares
-  none (Tuist's generated names), and the copyright owner (`organizationName`, or the header template
-  when the app sets one).
+- [x] **The mechanism was tried on the app armador came from**, reading only: one project with no
+  `Workspace.swift`, 76 targets of which 14 build an app (the app, the examples, the test hosts), 30
+  declared schemes, no organisation name. Its app target is not named after the project, so "the `app`
+  target named as the workspace" does not identify the app; the scheme named after the project does.
+- [ ] `owner` **The rules that turn the dump into armador's values**, before building it. Agreed: the
+  platforms are the destinations of the targets a scheme builds, and Tuist's generated scheme names
+  serve when the app declares none. Open: whether armador has "the app" at all, or works on schemes
+  with the one named after the project as the default; and where the developer's own facts live (the
+  team, the store credentials, the organisation and copyright owner), for which the owner proposes
+  one configuration per developer, outside every repository.
 - [ ] `blocked` **`armador generate` and the generated file**, replacing the app's variables: about 25
   reading sites, the checks that read the file after generation, and the environment reference.
   Waits on the rules above.
