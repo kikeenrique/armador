@@ -73,6 +73,26 @@ what is done, and what is open and on whom it waits. Item states are those of
   which refuse a platform outside the set. This also settles the release default of step 11.
 - [x] **Every command that takes one platform refuses a platform outside `APP_PLATFORMS`**, before it
   does any work. `test-parts` refuses when the app has no iOS.
+- [x] **The owner decided armador declares no configuration of its own.** `armador generate` runs
+  `tuist generate` and gathers what armador needs into one generated, untracked file: the app's
+  facts from the Tuist manifests (`tuist dump project|workspace|config`), its tasks and its few
+  `[env]` values from mise. Secrets stay in the environment and never enter the file. A Tuist plugin
+  was considered and set aside: one armador command fits better.
+- [x] **The mechanism was tried on a second app**, reading only. `tuist dump` of its project,
+  workspace and config needs no installed dependencies, takes about half a second, and changes nothing
+  in the checkout; `tuist graph` fails until the dependencies are installed. The dump gives the
+  project and workspace names, the organisation name, the workspace's project paths, and every target
+  with its product type, bundle id, destinations and deployment targets. `mise tasks ls --json` gives
+  every task. That app declares no scheme (Tuist generates them), carries four targets of product
+  `app`, and holds a second project the workspace lists, which needs its own dump.
+- [ ] `owner` **The rules that turn the dump into armador's values**, before building it: which
+  target is the app (proposed: the `app` target named as the workspace), the platforms (proposed: the
+  destinations of that target and of the targets it embeds), the scheme names when the app declares
+  none (Tuist's generated names), and the copyright owner (`organizationName`, or the header template
+  when the app sets one).
+- [ ] `blocked` **`armador generate` and the generated file**, replacing the app's variables: about 25
+  reading sites, the checks that read the file after generation, and the environment reference.
+  Waits on the rules above.
 - [ ] `owner` **`showcase all` still runs every canvas**, also those of a platform the app does not
   have, and reports them as failed. Whether `all` means the app's platforms only is the owner's call.
 - [x] **The two test checks read the app's tree one way.** A folder is a module only when it holds
