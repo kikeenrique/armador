@@ -27,7 +27,8 @@ import Foundation
 /// notice = "All rights reserved."
 /// ```
 ///
-/// A variable of the environment wins over the file, so CI, which has no such file, keeps its secrets.
+/// `DEVELOPMENT_TEAM` and the `ASC_*` variables win over the file, so CI, which has no such file, keeps
+/// its secrets.
 public enum DeveloperConfig {
     /// The variable that moves the configuration folder.
     public static let configHomeVariable = "XDG_CONFIG_HOME"
@@ -53,8 +54,8 @@ public enum DeveloperConfig {
     /// The developer's settings: each from `environment` when set and not blank, else from `fileText`
     /// (nil when there is no file). The API key id and issuer id travel together: when `ASC_KEY_ID` is
     /// set both come from the environment, so a file's issuer never pairs with another key. The copyright
-    /// owner is `COPYRIGHT_OWNER`, else the app's Tuist `organizationName`, else the file's owner, else
-    /// the file's organisation.
+    /// has no variable: its owner is the app's Tuist `organizationName`, else the file's owner, else the
+    /// file's organisation; its notice is the file's.
     public static func resolve(environment: [String: String],
                                fileText: String?,
                                organizationName: String? = nil) throws(DeveloperConfigError) -> DeveloperSettings {
@@ -75,11 +76,10 @@ public enum DeveloperConfig {
         settings.ascKeyPath = nonBlank(environment["ASC_P8_PATH"])
             ?? fromFile("app_store_connect", "key_path").map { expandingHome($0, home: home) }
         settings.organization = fromFile("organization", "name")
-        settings.copyrightOwner = nonBlank(environment["COPYRIGHT_OWNER"])
-            ?? nonBlank(organizationName)
+        settings.copyrightOwner = nonBlank(organizationName)
             ?? fromFile("copyright", "owner")
             ?? settings.organization
-        settings.copyrightNotice = nonBlank(environment["COPYRIGHT_NOTICE"]) ?? fromFile("copyright", "notice")
+        settings.copyrightNotice = fromFile("copyright", "notice")
         return settings
     }
 

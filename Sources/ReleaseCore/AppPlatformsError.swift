@@ -7,35 +7,28 @@
 
 import Foundation
 
-/// An `APP_PLATFORMS` value armador cannot read, or a platform asked for that the app does not ship on.
+/// A platform asked for that the scheme a command works on does not build for, or a scheme the gathered
+/// facts do not know.
 public enum AppPlatformsError: Error, Equatable, CustomStringConvertible {
-    /// Separators with no platform name between them.
-    case empty
-    /// Names that are no platform armador knows, in the order they appear.
-    case unknown([String])
-    /// Platforms asked for that `APP_PLATFORMS` leaves out, with the ones it lists.
-    case undeclared([Platform], declared: [Platform])
+    /// Platforms asked for that the scheme's targets do not build for, with the scheme and its platforms.
+    case undeclared([Platform], scheme: String, declared: [Platform])
+    /// A scheme `build/armador.json` does not list.
+    case unknownScheme(String)
 
     public var description: String {
-        let accepted = Platform.allCases.map(\.rawValue).joined(separator: " ")
         switch self {
-        case .empty:
-            return """
-            \(AppPlatforms.variable) lists no platform; give one or more of: \(accepted), separated by spaces or \
-            commas (unset means all of them). Fix it in mise.toml [env].
-            """
-        case let .unknown(names):
-            let listed = names.map { "'\($0)'" }.joined(separator: ", ")
-            return """
-            \(AppPlatforms.variable) names an unknown platform: \(listed); accepted: \(accepted). \
-            Fix it in mise.toml [env].
-            """
-        case let .undeclared(platforms, declared):
+        case let .undeclared(platforms, scheme, declared):
             let asked = platforms.map(\.rawValue).joined(separator: ", ")
-            let listed = declared.map(\.rawValue).joined(separator: " ")
+            let listed = declared.isEmpty ? "none armador builds" : declared.map(\.rawValue).joined(separator: " ")
             return """
-            Not a platform of the app: \(asked) (\(AppPlatforms.variable) = "\(listed)"). Add it to \
-            \(AppPlatforms.variable) in mise.toml [env], or leave it out.
+            The scheme \(scheme) does not build for \(asked): its platforms are \(listed). Pass another \
+            scheme that does, or add the destination to its targets in the Tuist manifest and run \
+            `mise run generate`.
+            """
+        case let .unknownScheme(scheme):
+            return """
+            No scheme is named \(scheme) in build/armador.json. Check the name, or run `mise run generate` \
+            after a manifest change.
             """
         }
     }

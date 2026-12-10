@@ -9,25 +9,15 @@ import Foundation
 import Testing
 @testable import ReleaseCore
 
-/// `WORKSPACE_DIR` moves the generated workspace and the Tuist project's folder; unset keeps both at the
-/// repository root, with today's paths.
+/// The gathered facts' Tuist folder moves the generated workspace and the Tuist project's folder; at the
+/// root both keep today's paths.
 @Suite("WorkspaceLocation")
 struct WorkspaceLocationTests {
-    @Test("an unset, blank or dot WORKSPACE_DIR means the repository root")
+    @Test("without gathered facts the workspace folder is the repository root")
     func defaultDirectory() {
-        // Given/When/Then: no usable value gives the root, written as an empty folder.
-        #expect(WorkspaceLocation.directory(environment: [:]).isEmpty)
-        #expect(WorkspaceLocation.directory(environment: ["WORKSPACE_DIR": "  "]).isEmpty)
-        #expect(WorkspaceLocation.directory(environment: ["WORKSPACE_DIR": "."]).isEmpty)
-        #expect(WorkspaceLocation.directory(environment: ["WORKSPACE_DIR": "./"]).isEmpty)
-    }
-
-    @Test("WORKSPACE_DIR is normalised to a relative folder without empty or dot components")
-    func normalisedDirectory() {
-        // Given/When/Then: slashes and dots around the folder are dropped; nested folders are kept.
-        #expect(WorkspaceLocation.directory(environment: ["WORKSPACE_DIR": "Apps"]) == "Apps")
-        #expect(WorkspaceLocation.directory(environment: ["WORKSPACE_DIR": " ./Apps/ "]) == "Apps")
-        #expect(WorkspaceLocation.directory(environment: ["WORKSPACE_DIR": "Apps//Example/"]) == "Apps/Example")
+        // Given: a test process, which installs no facts loader.
+        // When / Then: the placeholder context puts the workspace at the root.
+        #expect(AppContext.placeholder.tuistDirectory.isEmpty)
     }
 
     @Test("at the root the workspace path is the bare workspace name, as before")

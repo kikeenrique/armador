@@ -139,8 +139,8 @@ struct AppRunFlow {
                             environment: toolchain)
     }
 
-    /// The launch bundle id: explicit wins, else the scheme's mise `[env]` variable.
+    /// The launch bundle id: explicit wins, else that of the app the scheme builds (the gathered facts).
     func bundleID(explicit: String?) throws -> String {
-        try AppLocator.bundleIdentifier(forScheme: scheme, explicit: explicit, environment: environment)
+        try AppLocator.bundleIdentifier(forScheme: scheme, explicit: explicit)
     }
 }

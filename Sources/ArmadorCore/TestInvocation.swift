@@ -282,18 +282,11 @@ public struct TestInvocation: Sendable {
         String(Int(seconds.rounded(.up)))
     }
 
-    /// Default scheme per platform: iOS and visionOS run the full workspace; native macOS runs the
-    /// scheme `TEST_SCHEME_MACOS` names (one module, where the whole workspace does not build for the
-    /// Mac) and the workspace when it is unset. Its other lanes name the test scheme and a plan, as
-    /// `test-snapshot --macos` does.
-    public static func defaultScheme(for platform: Platform) -> String {
-        switch platform {
-        case .iOS,
-             .visionOS:
-            AppIdentity.workspaceScheme
-        case .macOS:
-            AppIdentity.macOSTestScheme
-        }
+    /// Default scheme: the full workspace on every platform; a run that needs another (one module where
+    /// the whole workspace does not build for the Mac, say) passes it by name. Its other lanes name the
+    /// test scheme and a plan, as `test-snapshot --macos` does.
+    public static func defaultScheme(for _: Platform) -> String {
+        AppIdentity.workspaceScheme
     }
 
     /// `build/TestResults.xcresult` for the full run (empty label), else `build/TestResults-<label>.xcresult`.

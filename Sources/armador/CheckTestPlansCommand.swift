@@ -52,7 +52,7 @@ struct CheckTestPlansCommand: ParsableCommand {
         return plans
     }
 
-    /// Each directory under the modules folder (`MODULES_DIR`, `Projects` by default), with the names of
+    /// Each directory under the modules folder (from the gathered facts, `Projects` by default), with the names of
     /// the directories it holds; none when the folder is missing, which the check then reports as a
     /// repository with no module.
     private func modules(root: URL) throws -> [String: Set<String>] {

@@ -17,27 +17,25 @@ the decisions behind it:
 ## How an app uses it
 
 armador is a **command on PATH**, installed by `mise install` from the release the app pins in its
-`mise.toml`. The app tells armador about itself in the `[env]` table of the same file:
+`mise.toml`. armador declares no configuration of its own for the app: `mise run generate` comes
+first, after a checkout and after every manifest or task change. It runs `tuist generate` and gathers
+the app's facts from its Tuist manifests and mise tasks into the untracked `build/armador.json`: the
+default scheme (the workspace's name, else the project's), each scheme's targets, platforms and bundle
+id, the modules folder, the task names and the organisation name. Every other command reads that file.
+
+What the manifests do not say stays in the `[env]` table of `mise.toml`:
 
 | Variable | Meaning |
 |---|---|
-| `APP_NAME` | The Tuist project's name, as in `<name>.xcworkspace`; every other name derives from it |
-| `APP_BUNDLE_ID` | The app's bundle id |
-| `BUNDLE_ID_<scheme>` | The bundle id of a scheme other than the app's |
-| `TEST_SCHEME_MACOS` | The default scheme of a native macOS test run |
-| `COPYRIGHT_OWNER` | The name in the Swift file header's copyright line; no default |
-| `COPYRIGHT_NOTICE` | The sentence after that name; default `All rights reserved.` |
-| `DOCC_SKIP_TARGETS` | Third-party targets (comma-separated) exempt from DocC warnings-as-errors |
-| `WORKSPACE_DIR` | The generated workspace's folder, relative to the repository root; default the root |
-| `MODULES_DIR` | The folder holding the modules, relative to the repository root; default `Projects` |
-| `APP_MODULE` | The app's own module, whose scheme and product carry `APP_NAME`; default `Application` |
-| `APP_PLATFORMS` | The platforms the app ships on (`ios macos visionos`, any subset); default all of them |
-| `BUILD_ENV` | `NAME=value` pairs (space-separated) added to every `tuist` and `xcodebuild` launch only |
 | `XCODE_VERSION` | The one toolchain pin; `DEVELOPER_DIR` derives from it |
-| `DEVELOPMENT_TEAM` | The signing team, from the untracked `.env.local`, never a literal; unset, `archive`, `export` and `release-all` stop |
 | `SIM_OS_VERSION`, `SIM_DEVICE_TYPE_*`, `SIM_DEVICE_*`, `DEST_MACOS` | The simulator matrix and the macOS destination |
-| `RELEASE_SCHEME` | The scheme a release archives; default `APP_NAME` |
-| `RELEASE_ARCHIVE_AUDIT_TASK`, `RELEASE_UPLOAD_CHECK_TASK` | The app's own mise tasks a release runs on each archive and before an upload |
+| `BUILD_ENV` | `NAME=value` pairs (space-separated) added to every `tuist` and `xcodebuild` launch only |
+| `DOCC_SKIP_TARGETS` | Third-party targets (comma-separated) exempt from DocC warnings-as-errors |
+
+The developer's own facts (signing team, App Store Connect key, organisation, copyright owner and
+notice) live outside every repository in `~/.config/armador/config.toml`; `armador developer-config`
+shows them and `--init` writes the file. `DEVELOPMENT_TEAM` and the `ASC_*` variables win over it, so
+CI, which has no such file, keeps its secrets.
 
 Every variable armador reads or sets, with its default and where it is read:
 [`documentation/reference/environment.md`](documentation/reference/environment.md).
@@ -88,17 +86,16 @@ then builds exactly that pushed tag and does everything else.
 `release-all` chains the single steps — per platform `archive`, `export`, `validate`; then `retain`
 (the GitHub Release, before the upload, so the bytes are kept even if the upload fails) and
 `upload-all` — and each can be run by itself to redo one step. Every task takes the platform
-(`ios`/`macos`/`visionos`) as an argument; `release-all` and `upload-all` default to the app's
-`APP_PLATFORMS` and refuse a platform outside it.
+(`ios`/`macos`/`visionos`) as an argument; `release-all` and `upload-all` default to the default
+scheme's platforms and refuse a platform outside them.
 
 Every subcommand, with its form and flags:
 [`documentation/reference/commands.md`](documentation/reference/commands.md).
 
-Two steps only some apps have are named in the app's `mise.toml` `[env]` and run as mise tasks; unset,
-they do not run:
+Two steps only some apps have are mise tasks of a fixed name; an app without the task skips the step:
 
-- `RELEASE_ARCHIVE_AUDIT_TASK` — after each archive, with the platform appended.
-- `RELEASE_UPLOAD_CHECK_TASK` — once before any upload (`--skip-upload-check` skips it).
+- `release-archive-audit` — after each archive, with the platform appended.
+- `release-upload-check` — once before any upload (`--skip-upload-check` skips it).
 
 ## Support files: the way of working and the shared tasks
 

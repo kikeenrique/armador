@@ -26,7 +26,7 @@ struct ReleaseAllCommand: AsyncParsableCommand {
     @Argument(help: "Release tag (default: the one `armador tag` recorded).")
     var tagOverride: String?
 
-    @Option(name: .long, help: "Comma-separated platforms (default: the app's, from APP_PLATFORMS).")
+    @Option(name: .long, help: "Comma-separated platforms (default: the default scheme's).")
     var platforms: String?
 
     /// How every platform's archive reaches xcodebuild — forwarded to each `armador archive` run.
@@ -46,7 +46,8 @@ struct ReleaseAllCommand: AsyncParsableCommand {
     /// app does not ship on, its error as a `ValidationError`. Shared with `upload-all`.
     static func parsePlatforms(_ raw: String?) throws -> [Platform] {
         do {
-            return try AppPlatforms.requested(raw, declared: AppPlatforms.resolved())
+            let context = try FactsAccess.require()
+            return try AppPlatforms.requested(raw, scheme: context.name, declared: context.platforms)
         } catch let error as PlatformListError {
             throw ValidationError(error.description)
         } catch let error as AppPlatformsError {
@@ -73,7 +74,7 @@ struct ReleaseAllCommand: AsyncParsableCommand {
             StagedArtifact.remove(platform, type, layout: layout)
         }
 
-        let audit = ReleaseHook(variable: ReleaseHook.archiveAuditVariable)
+        let audit = try ReleaseHook(task: ReleaseHook.archiveAuditTask, tasks: FactsAccess.require().tasks)
         for platform in targets {
             ArmadorLog.output.info("\n── \(platform.rawValue) ──")
             let archiveArguments = [
@@ -86,7 +87,7 @@ struct ReleaseAllCommand: AsyncParsableCommand {
             // Straight after the archive: an audit may read intermediates the next archive replaces.
             if let audit {
                 try await Shell.run("mise", audit.miseArguments(appending: [platform.rawValue]))
-                ArmadorLog.output.info("✓ audited \(platform.rawValue) (\(audit.words.joined(separator: " ")))")
+                ArmadorLog.output.info("✓ audited \(platform.rawValue) (\(audit.task))")
             }
             // App Store only: ad-hoc and development are single-platform exports, not a release.
             try await ExportCommand.parse([platform.rawValue, DistributionType.appStore.rawValue]).run()

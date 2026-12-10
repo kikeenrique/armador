@@ -6,7 +6,7 @@
 //
 
 //  `armador modules-graph` — the Tuist product graph as `modules-graph.png` in the DocC catalog of the
-//  app's own module (`APP_MODULE`); the argv is ArmadorCore's `ModulesGraphInvocation`
+//  app's own module (the default scheme's app target); the argv is ArmadorCore's `ModulesGraphInvocation`
 //  (specs/build-and-commands.md § Style, docs, housekeeping).
 //
 

@@ -179,5 +179,10 @@ struct TuistDumpDecodingTests {
             .repositoryRelative(manifestDirectory: "Apps/Example", tuistRootDirectory: "Apps") == "Apps/Unit.xctestplan")
         #expect(TuistPathDump(pathString: "../../Outside", type: "relativeToManifest")
             .repositoryRelative(manifestDirectory: "Example", tuistRootDirectory: "") == nil)
+        // A glob naming single files gives their folder, once.
+        let target = TuistTargetDump(name: "ExampleWatch", product: "app",
+                                     sourceGlobs: [TuistPathDump(pathString: "Sources/App.swift"),
+                                                   TuistPathDump(pathString: "Sources/Intents.swift")])
+        #expect(target.sourceFolders(manifestDirectory: "Watch", tuistRootDirectory: "") == ["Watch/Sources"])
     }
 }

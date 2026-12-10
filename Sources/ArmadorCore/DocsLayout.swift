@@ -21,12 +21,12 @@ public enum DocsLayout {
     public static let cleanedPaths = [mergedArchive, site, fullBuildDirectory]
     /// The workspace every docbuild names explicitly, because auto-detection aborts as ambiguous when a
     /// stray `Manifests.xcworkspace` from `tuist edit` is present. Relative to the repository root,
-    /// inside `WORKSPACE_DIR` when set (``WorkspaceLocation``).
+    /// inside the Tuist folder (``WorkspaceLocation``).
     public static let workspace = WorkspaceLocation.workspacePath()
     /// The one destination every docbuild uses, so a symbol compiled only for another platform is
     /// absent from the graph a link resolves against.
     public static let destination = "generic/platform=iOS Simulator"
-    /// The directory the catalogs are found under: the modules folder, `MODULES_DIR` (``ModulesLocation``).
+    /// The directory the catalogs are found under: the modules folder (``ModulesLocation``).
     public static let projectsDirectory = ModulesLocation.directory
 
     /// `xcodebuild docbuild` of `scheme` into `derivedDataPath`, before any build setting.

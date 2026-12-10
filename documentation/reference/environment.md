@@ -16,23 +16,16 @@ empty; another command may not read it at all. `B&C` is
 
 ## Set by the app, in its `mise.toml` `[env]`
 
-The app describes itself here and nowhere else; armador carries no app's name.
+armador carries no app's name and reads none from `[env]`: the app's name, schemes, bundle ids,
+platforms, folders, tasks and organisation come from its Tuist manifests and mise tasks, gathered by
+`armador generate` into the untracked `build/armador.json` (`commands.md` § Setup & support files). What
+stays here is what the manifests do not say: the toolchain, the simulators and the build environment.
 
-### Identity and layout
+### Build
 
 | Variable | Meaning | Default | Read by | In depth |
 |---|---|---|---|---|
-| `APP_NAME` | The Tuist project's name; the workspace, schemes, artifacts, results-archive folder and DocC setting prefix derive from it | `ExampleApp` (placeholder; `machine` fails on it unset) | `AppIdentity` (ReleaseCore), every command | B&C § Hard rules |
-| `APP_BUNDLE_ID` | The app's bundle id: the launch id of the app's own scheme, and how `status` finds the app | none: `run`/`shot` need it or `--bundle-id`; the bundle-id prefix falls back to `com.example.` | `AppLocator`, `AppIdentity.bundleIdentifierPrefix`, `ReleaseConfig` (`status`) | B&C § Hard rules; TF § The pipeline |
-| `BUNDLE_ID_<scheme>` | The launch bundle id of a scheme other than the app's (an example app, say) | none: the scheme needs `--bundle-id` | `AppLocator` (`run`, `shot`, showcase) | B&C § Hard rules |
-| `APP_MODULE` | The app's own module, whose scheme and product carry `APP_NAME`: UI-test target, DocC check, `modules-graph` catalog | `Application` (also when blank) | `AppIdentity.moduleName` | B&C § Hard rules |
-| `TEST_SCHEME_MACOS` | The scheme a native macOS test run uses when none is typed | `<APP_NAME>-Workspace` | `AppIdentity.macOSTestScheme` (`test macos`) | B&C § Hard rules |
-| `WORKSPACE_DIR` | The generated workspace's folder, relative to the repository root | the root (also when blank or `.`) | `WorkspaceLocation` (every `-workspace` and `tuist --path`) | B&C § Hard rules |
-| `MODULES_DIR` | The folder holding the modules, relative to the repository root | `Projects` (also when blank or `.`) | `ModulesLocation` | B&C § Hard rules |
-| `APP_PLATFORMS` | The platforms the app ships on, space- or comma-separated (`ios macos visionos`): the test-matrix baseline and columns, the simulator pins and runtimes required, the default of `--platforms`; a platform given to a command outside the list is refused before any other work; an unknown name or an empty list is an error naming the accepted values | every platform armador knows (also when blank) | `AppPlatforms` (ReleaseCore); `test-matrix`, `machine`, `release-all`, `upload-all`, every command that takes one platform | B&C § Hard rules; TS § Platform scope comments; TF § The pipeline |
 | `BUILD_ENV` | Space-separated `NAME=value` pairs added to every `tuist` and `xcodebuild` launch only; a malformed entry stops the launch | none | `BuildEnvironment`, `Shell` (ReleaseCore); `machine` reports a malformed value | B&C § Hard rules |
-| `COPYRIGHT_OWNER` | The name in the Swift file header's copyright line | required by `code-style-headers` and `code-style-fix` (also when blank) | `CodeStyleCopyright` (`code-style-headers`, `code-style-fix`) | B&C § Style, docs, housekeeping |
-| `COPYRIGHT_NOTICE` | The sentence after the owner in that line | `All rights reserved.` (also when blank) | `CodeStyleCopyright` (`code-style-headers`, `code-style-fix`) | B&C § Style, docs, housekeeping |
 | `DOCC_SKIP_TARGETS` | Third-party targets, comma-separated, exempt from DocC warnings-as-errors | none (no target exempt) | `DocsCheckInvocation` (`docs --check`) | DocC § Third-party catalogs are not held to warnings-as-errors |
 
 ### Toolchain and simulators
@@ -40,11 +33,11 @@ The app describes itself here and nowhere else; armador carries no app's name.
 | Variable | Meaning | Default | Read by | In depth |
 |---|---|---|---|---|
 | `XCODE_VERSION` | The one Xcode pin; `DEVELOPER_DIR` is derived from it | required by `xcode-pin` and `machine`; elsewhere only names the pin in the `▶ xcode:` line | `DeveloperDirectory`, `xcode-pin`, `machine`; `deps-outdated` reads it from `mise.toml` text | B&C § The Xcode pin |
-| `SIM_OS_VERSION` | The iOS and visionOS simulator runtime version | required for a simulator platform; `test-matrix` requires it only when `APP_PLATFORMS` has one | `SimulatorList.target`, `machine`; `test-matrix` and `deps-outdated` read it from `mise.toml` text | B&C § Hard rules; TS § Simulator identity |
+| `SIM_OS_VERSION` | The iOS and visionOS simulator runtime version | required for a simulator platform; `test-matrix` requires it only when the default scheme's platforms have one | `SimulatorList.target`, `machine`; `test-matrix` and `deps-outdated` read it from `mise.toml` text | B&C § Hard rules; TS § Simulator identity |
 | `SIM_DEVICE_IOS` | This checkout's iOS simulator name, `<model> (<WORKTREE_TAG>)` in `mise.toml` | required for iOS | `SimulatorList.target` (`SimulatorEnsure`: build, run, shot, test, `sim-*`) | B&C § Hard rules; TS § Simulator identity |
 | `SIM_DEVICE_VISIONOS` | This checkout's visionOS simulator name | required for visionOS | `SimulatorList.target` | B&C § Hard rules; TS § Simulator identity |
-| `SIM_DEVICE_TYPE_IOS` | The model the iOS device is created from | required for iOS (by `test-matrix` when `APP_PLATFORMS` has iOS) | `SimulatorList.target`, `ShowcaseDisplay`; `test-matrix` reads it from `mise.toml` text | B&C § Hard rules; TS § Simulator identity |
-| `SIM_DEVICE_TYPE_VISIONOS` | The model the visionOS device is created from | required for visionOS (by `test-matrix` when `APP_PLATFORMS` has visionOS) | `SimulatorList.target`; `test-matrix` reads it from `mise.toml` text | B&C § Hard rules; TS § Simulator identity |
+| `SIM_DEVICE_TYPE_IOS` | The model the iOS device is created from | required for iOS (by `test-matrix` when the default scheme builds for iOS) | `SimulatorList.target`, `ShowcaseDisplay`; `test-matrix` reads it from `mise.toml` text | B&C § Hard rules; TS § Simulator identity |
+| `SIM_DEVICE_TYPE_VISIONOS` | The model the visionOS device is created from | required for visionOS (by `test-matrix` when the default scheme builds for visionOS) | `SimulatorList.target`; `test-matrix` reads it from `mise.toml` text | B&C § Hard rules; TS § Simulator identity |
 | `SIM_DEVICE_TYPE_IPAD` | The iPad model for `test --device ipad` and the iPad showcase canvases | required for that device | `ShowcaseDisplay`, `ShowcaseSimulatorEnvironment` | B&C § `armador test` — options, banner, exit codes |
 | `SIM_DEVICE_TYPE_DUO` | The iPhone Duo model for `test --device duo-cover/duo-inner` and the Duo canvases | required for that device | `ShowcaseDisplay`, `ShowcaseSimulatorEnvironment` | B&C § `armador test` — options, banner, exit codes |
 | `DEST_MACOS` | The macOS `-destination`; iOS and visionOS destinations are composed from the resolved UDID instead | required for macOS | `BuildDestination` | B&C § Hard rules |
@@ -59,10 +52,7 @@ it. A one-off `SIM_*` override is `SIM_OS_VERSION=<version> mise run …`; a las
 
 | Variable | Meaning | Default | Read by | In depth |
 |---|---|---|---|---|
-| `RELEASE_SCHEME` | The scheme a release archives | `APP_NAME` | `ReleaseConfig` (`archive`, `release-all`) | TF § Delivery model |
-| `DEVELOPMENT_TEAM` | The signing team, passed to every archive and into `ExportOptions.plist`; account-specific, so it lives in the untracked `.env.local` that `[env]` loads | required by `archive`, `export` and `release-all` (also when blank) | `SigningTeam` (ReleaseCore), `ReleaseConfig` (`archive`, `export`, `release-all`) | TF § Signing team |
-| `RELEASE_ARCHIVE_AUDIT_TASK` | The app's mise task (with fixed arguments) run after each platform's archive, platform appended | none (no audit) | `ReleaseHook` (`release-all`) | TF § App hooks |
-| `RELEASE_UPLOAD_CHECK_TASK` | The app's mise task run once before anything is uploaded | none (no check) | `ReleaseHook` (`upload`, `upload-all`, `release-all`) | TF § App hooks |
+| `DEVELOPMENT_TEAM` | The signing team, passed to every archive and into `ExportOptions.plist`; account-specific, so it lives in the untracked `.env.local`, the CI service's variables or the developer's `config.toml` (`[signing] team`), which it wins over | required by `archive`, `export` and `release-all` (from the variable or the file) | `SigningTeam` (ReleaseCore), `ReleaseConfig` (`archive`, `export`, `release-all`) | TF § Signing team |
 
 ## Set by the owner or the CI service, outside the repository
 
@@ -74,8 +64,9 @@ Account-specific values: the untracked `.env.local` or the CI service's variable
 | `ASC_ISSUER_ID` | App Store Connect issuer id, read only together with `ASC_KEY_ID` | the key file's `issuer_id` | `ASCCredentials` | TF § Authentication |
 | `ASC_P8_PATH` | The `.p8` key for the environment route; without it altool searches its default folders and `status` cannot sign | none | `ASCCredentials` | TF § Authentication |
 | `ASC_API_KEY_PATH` | The Fastlane-shaped key JSON, when the environment route is not used | the first `*.json` in `~/.appstoreconnect/private_keys/` | `ASCCredentials` | TF § Authentication |
-| `XDG_CONFIG_HOME` | The folder holding the developer's own `armador/config.toml` (signing team, App Store Connect key, organisation, copyright); a variable above wins over the file | `~/.config` | `DeveloperConfig` (not yet read by any command) | `commands.md` § Setup & support files |
-| `ASC_APP_ID` | The app's App Store Connect id; skips the lookup by `APP_BUNDLE_ID` | none (look the app up by bundle id) | `ReleaseConfig`, `ASCAppResolution` (`status`) | TF § Authentication; TF § The pipeline |
+| `XDG_CONFIG_HOME` | The folder holding the developer's own `armador/config.toml` (signing team, App Store Connect key, organisation, copyright); `DEVELOPMENT_TEAM` and the `ASC_*` variables win over the file | `~/.config` | `DeveloperConfig` (`developer-config`, `archive`, `export`, `release-all`, `code-style-headers`, `code-style-fix`) | `commands.md` § Setup & support files |
+| `ASC_APP_ID` | The app's App Store Connect id; skips the lookup by the default scheme's bundle id | none (look the app up by bundle id) | `ReleaseConfig`, `ASCAppResolution` (`status`) | TF § Authentication; TF § The pipeline |
+| `ARMADOR_FACTS` | A gathered file to read instead of `build/armador.json`, its inputs still checked under the project root; for trying a checkout without writing into it | `build/armador.json` | `FactsAccess` (every command that needs the facts) | `commands.md` § Setup & support files |
 
 ## Set by GitHub Actions, only read
 

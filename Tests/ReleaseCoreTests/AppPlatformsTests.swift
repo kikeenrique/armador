@@ -10,69 +10,27 @@ import Testing
 
 @Suite("AppPlatforms")
 struct AppPlatformsTests {
-    @Test("unset or blank means every platform armador knows")
-    func unsetOrBlank() throws {
-        // Given: no value, an empty one and a blank one
-        // When: each is parsed
-        // Then: each gives every known platform, so an app that sets nothing keeps today's set
-        #expect(try AppPlatforms.parse(nil) == Platform.allCases)
-        #expect(try AppPlatforms.parse("") == Platform.allCases)
-        #expect(try AppPlatforms.parse("  \t ") == Platform.allCases)
-        #expect(try AppPlatforms.platforms(environment: [:]) == Platform.allCases)
+    private let context = AppContext(name: "Sample",
+                                     schemePlatforms: ["Sample": [.iOS, .macOS], "SampleWatch": []])
+
+    @Test("without gathered facts the default scheme builds for every platform armador knows")
+    func placeholder() {
+        // Given: a test process, which installs no facts loader.
+        // When / Then: the placeholder's scheme covers every platform.
+        #expect(AppPlatforms.declared == Platform.allCases)
+        #expect(AppContext.placeholder.platforms == Platform.allCases)
     }
 
-    @Test("the result follows Platform order whatever order the variable gives")
-    func order() throws {
-        // Given: platforms listed out of order
-        // When: parsed
-        // Then: they come back in Platform order
-        #expect(try AppPlatforms.parse("visionos ios") == [.iOS, .visionOS])
-        #expect(try AppPlatforms.parse("macos ios") == [.iOS, .macOS])
-    }
-
-    @Test("spaces, commas and both separate names")
-    func separators() throws {
-        // Given: the same two platforms separated by spaces, commas, and a mix
-        // When/Then: each parses to the same list
-        #expect(try AppPlatforms.parse("ios macos") == [.iOS, .macOS])
-        #expect(try AppPlatforms.parse("ios,macos") == [.iOS, .macOS])
-        #expect(try AppPlatforms.parse(" ios , macos ") == [.iOS, .macOS])
-        #expect(try AppPlatforms.platforms(environment: ["APP_PLATFORMS": "macos"]) == [.macOS])
-    }
-
-    @Test("a platform named twice is listed once")
-    func duplicates() throws {
-        // Given/When/Then: duplicates collapse
-        #expect(try AppPlatforms.parse("ios ios,ios macos") == [.iOS, .macOS])
-    }
-
-    @Test("an unknown name is an error naming the variable, the name and the accepted values")
-    func unknown() {
-        // Given: a list with a platform armador does not know
-        // When: parsed
-        // Then: it throws naming every unknown entry
-        #expect(throws: AppPlatformsError.unknown(["tvos", "watchos"])) {
-            try AppPlatforms.parse("ios tvos watchos")
+    @Test("a scheme's platforms come from the facts; an unknown scheme is an error naming it")
+    func schemePlatforms() throws {
+        // Given: facts with an app scheme and a scheme armador builds for no platform of.
+        // When / Then: each scheme's list, and the error for a name the facts lack.
+        #expect(try AppPlatforms.platforms(ofScheme: "Sample", in: context) == [.iOS, .macOS])
+        #expect(try AppPlatforms.platforms(ofScheme: "SampleWatch", in: context).isEmpty)
+        #expect(throws: AppPlatformsError.unknownScheme("Missing")) {
+            try AppPlatforms.platforms(ofScheme: "Missing", in: context)
         }
-        let text = AppPlatformsError.unknown(["tvos"]).description
-        #expect(text.contains("APP_PLATFORMS"))
-        #expect(text.contains("'tvos'"))
-        #expect(text.contains("ios macos visionos"))
-        #expect(text.contains("mise.toml [env]"))
-    }
-
-    @Test("separators with no name are an error, not every platform")
-    func emptyAfterParsing() {
-        // Given: only separators
-        // When: parsed
-        // Then: it throws the empty error, which names the variable and the accepted values
-        #expect(throws: AppPlatformsError.empty) {
-            try AppPlatforms.parse(" , ,")
-        }
-        #expect(AppPlatforms.problem(environment: ["APP_PLATFORMS": ","]) == .empty)
-        #expect(AppPlatforms.problem(environment: ["APP_PLATFORMS": "ios"]) == nil)
-        #expect(AppPlatformsError.empty.description.contains("APP_PLATFORMS"))
-        #expect(AppPlatformsError.empty.description.contains("ios macos visionos"))
+        #expect(AppPlatformsError.unknownScheme("Missing").description.contains("mise run generate"))
     }
 
     @Test("the simulator platforms leave out macOS")
@@ -83,28 +41,33 @@ struct AppPlatformsTests {
         #expect(AppPlatforms.simulatorPlatforms(Platform.allCases) == [.iOS, .visionOS])
     }
 
-    @Test("the release default is the app's platforms")
+    @Test("the release default is the scheme's platforms")
     func releaseDefault() throws {
-        // Given: an app on iOS and macOS
+        // Given: a scheme on iOS and macOS
         // When: --platforms is absent
-        // Then: the targets are the app's platforms
-        #expect(try AppPlatforms.requested(nil, declared: [.iOS, .macOS]) == [.iOS, .macOS])
+        // Then: the targets are the scheme's platforms
+        #expect(try AppPlatforms.requested(nil, scheme: "Sample", declared: [.iOS, .macOS]) == [.iOS, .macOS])
         #expect(try AppPlatforms.requested(nil, declared: Platform.allCases) == Platform.allCases)
-        #expect(try AppPlatforms.requested("macos", declared: [.iOS, .macOS]) == [.macOS])
+        #expect(try AppPlatforms.requested("macos", scheme: "Sample", declared: [.iOS, .macOS]) == [.macOS])
     }
 
-    @Test("an explicit platform outside the app's set is refused naming APP_PLATFORMS")
+    @Test("a platform outside the scheme's is refused naming the scheme, its platforms and the way out")
     func refusesUndeclared() {
-        // Given: an app on iOS and macOS
-        // When: --platforms names visionOS
-        // Then: it is refused with the platform and the variable named
-        #expect(throws: AppPlatformsError.undeclared([.visionOS], declared: [.iOS, .macOS])) {
-            try AppPlatforms.requested("ios,visionos", declared: [.iOS, .macOS])
+        // Given: a scheme on iOS and macOS
+        // When: visionOS is asked for
+        // Then: it is refused with the platform, the scheme and its platforms named
+        let expected = AppPlatformsError.undeclared([.visionOS], scheme: "Sample", declared: [.iOS, .macOS])
+        #expect(throws: expected) {
+            try AppPlatforms.requested("ios,visionos", scheme: "Sample", declared: [.iOS, .macOS])
         }
-        let text = AppPlatformsError.undeclared([.visionOS], declared: [.iOS, .macOS]).description
-        #expect(text.contains("visionos"))
-        #expect(text.contains("APP_PLATFORMS = \"ios macos\""))
-        // An unknown name still fails as before, before the app's set is consulted.
+        #expect(throws: expected) {
+            try AppPlatforms.require([.visionOS], scheme: "Sample", declared: [.iOS, .macOS])
+        }
+        let text = expected.description
+        #expect(text.contains("The scheme Sample does not build for visionos"))
+        #expect(text.contains("its platforms are ios macos"))
+        #expect(text.contains("Pass another scheme"))
+        // An unknown name still fails as before, before the scheme's set is consulted.
         #expect(throws: PlatformListError.self) {
             try AppPlatforms.requested("tvos", declared: [.iOS])
         }

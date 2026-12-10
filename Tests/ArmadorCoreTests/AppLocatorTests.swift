@@ -7,6 +7,7 @@
 
 import ArmadorCore
 import Foundation
+import ReleaseCore
 import Testing
 
 @Suite("AppLocator")
@@ -72,42 +73,30 @@ struct AppLocatorTests {
         #expect(AppLocator.builtProductsDir(fromBuildSettings: "no settings here") == nil)
     }
 
-    @Test("bundle ids resolve from the scheme's mise [env] variable")
+    private let context = AppContext(name: "Sample",
+                                     schemeBundleIdentifiers: ["Sample": "com.example.sample",
+                                                               "FeatureSample3DExample": "com.example.3d"])
+
+    @Test("bundle ids resolve from the app each scheme builds, as the gathered facts record it")
     func bundleResolution() throws {
-        // Given: the app's bundle-id variable and one for another scheme, with no APP_NAME.
-        let environment = ["APP_BUNDLE_ID": "com.example.app", "BUNDLE_ID_FeatureSample3DExample": "com.example.3d"]
-        // When/Then: the placeholder app scheme and the other scheme each resolve to their own variable.
-        #expect(try AppLocator.bundleIdentifier(forScheme: "ExampleApp",
-                                                explicit: nil,
-                                                environment: environment) == "com.example.app")
-        #expect(try AppLocator.bundleIdentifier(forScheme: "FeatureSample3DExample",
-                                                explicit: nil,
-                                                environment: environment) == "com.example.3d")
+        // Given: facts with the app's scheme and an example app's scheme.
+        // When/Then: each scheme resolves to its own app's id.
+        #expect(try AppLocator.bundleIdentifier(forScheme: "Sample", explicit: nil,
+                                                context: context) == "com.example.sample")
+        #expect(try AppLocator.bundleIdentifier(forScheme: "FeatureSample3DExample", explicit: nil,
+                                                context: context) == "com.example.3d")
     }
 
-    @Test("the scheme named by APP_NAME is the one APP_BUNDLE_ID covers")
-    func appSchemeFollowsAppName() throws {
-        // Given: an environment that names the app.
-        let environment = ["APP_NAME": "Sample", "APP_BUNDLE_ID": "com.example.sample"]
-        // When/Then: the app's scheme resolves; the placeholder scheme is now just another scheme.
-        #expect(try AppLocator.bundleIdentifier(forScheme: "Sample",
-                                                explicit: nil,
-                                                environment: environment) == "com.example.sample")
-        #expect(throws: AppLocatorError.noBundleIdentifier(scheme: "ExampleApp")) {
-            try AppLocator.bundleIdentifier(forScheme: "ExampleApp", explicit: nil, environment: environment)
-        }
-    }
-
-    @Test("an explicit bundle id wins; an unknown scheme without one throws")
+    @Test("an explicit bundle id wins; a scheme that builds no app without one throws")
     func explicitAndUnknown() throws {
-        // Given: an empty environment.
-        // When/Then: an explicit id is returned as is; an unknown scheme with none throws.
-        #expect(try AppLocator.bundleIdentifier(forScheme: "Whatever",
-                                                explicit: "com.explicit",
-                                                environment: [:]) == "com.explicit")
+        // Given: the facts.
+        // When/Then: an explicit id is returned as is; a scheme with no app id and no explicit one throws.
+        #expect(try AppLocator.bundleIdentifier(forScheme: "Whatever", explicit: "com.explicit",
+                                                context: context) == "com.explicit")
         #expect(throws: AppLocatorError.noBundleIdentifier(scheme: "Whatever")) {
-            try AppLocator.bundleIdentifier(forScheme: "Whatever", explicit: nil, environment: [:])
+            try AppLocator.bundleIdentifier(forScheme: "Whatever", explicit: nil, context: context)
         }
+        #expect(AppLocatorError.noBundleIdentifier(scheme: "Whatever").description.contains("--bundle-id"))
     }
 
     /// The argument following `flag`, or nil when the flag is absent or trailing.

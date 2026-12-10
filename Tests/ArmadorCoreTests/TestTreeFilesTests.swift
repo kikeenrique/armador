@@ -47,7 +47,7 @@ struct TestTreeFilesTests {
         #expect(modules == ["Feature": ["Sources", "Tests"]])
     }
 
-    @Test("a missing modules folder reads as nil, and test-matrix names it with MODULES_DIR")
+    @Test("a missing modules folder reads as nil, and test-matrix names it with the gathered file")
     func missingModulesFolder() throws {
         // Given: a root with no modules folder.
         let root = try Self.makeRoot()
@@ -62,7 +62,7 @@ struct TestTreeFilesTests {
         // folder goes on to the measurement.
         #expect(modules == nil)
         #expect(missing.first?.hasPrefix("✗ Projects is missing") == true)
-        #expect(missing.joined().contains("MODULES_DIR"))
+        #expect(missing.joined().contains("build/armador.json"))
         #expect(missing.joined().contains("`--projects`"))
         #expect(present == nil)
     }

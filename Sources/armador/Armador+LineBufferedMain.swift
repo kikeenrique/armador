@@ -16,13 +16,21 @@ import Foundation
 import ReleaseCore
 
 extension Armador {
-    /// Replaces ArgumentParser's `main()` only to line-buffer stdout and bootstrap logging first;
-    /// parsing, dispatch and error exits are ArgumentParser's `main(_:)` unchanged.
+    /// Replaces ArgumentParser's `main()` only to line-buffer stdout, bootstrap logging and check the
+    /// gathered facts first; parsing, dispatch and error exits are ArgumentParser's `main(_:)` unchanged.
     static func main() async {
         #if canImport(Darwin)
             setvbuf(stdout, nil, _IOLBF, 0)
         #endif
         ArmadorLog.bootstrap()
+        FactsAccess.install()
+        if FactsAccess.needsFacts(arguments: Array(CommandLine.arguments.dropFirst())) {
+            do {
+                try FactsAccess.require()
+            } catch {
+                exit(withError: error)
+            }
+        }
         await main(nil)
     }
 }

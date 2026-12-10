@@ -51,14 +51,14 @@ struct ASCAppResolutionTests {
         }
     }
 
-    @Test("the missing message names both variables and where they come from")
+    @Test("the missing message names the variable, the gathered bundle id and where each comes from")
     func missingMessageNamesBothVariables() {
         // Given: the missing-id error.
         let message = ASCAppIDError.missing.description
-        // Then: it names both variables and their sources.
+        // Then: it names both sources.
         #expect(message.contains("ASC_APP_ID"))
-        #expect(message.contains("APP_BUNDLE_ID"))
-        #expect(message.contains("mise.toml"))
+        #expect(message.contains("build/armador.json"))
+        #expect(message.contains("mise run generate"))
         #expect(message.contains(".env.local"))
     }
 

@@ -11,7 +11,7 @@ public enum CodeStyleHeaderError: Error, Equatable {
     case missingPath(String)
     /// Neither `--check` nor `--fix` was given.
     case missingMode
-    /// `COPYRIGHT_OWNER` is unset or blank, so no copyright line can be written or checked.
+    /// Neither the app's `organizationName` nor the developer's file names an owner, so no copyright line can be written or checked.
     case missingOwner
 
     /// The line printed on stderr.
@@ -23,8 +23,9 @@ public enum CodeStyleHeaderError: Error, Equatable {
             "Usage: armador code-style-headers --fix|--check [paths...]"
         case .missingOwner:
             """
-            \(CodeStyleCopyright.ownerVariable) is not set: the header's copyright line needs the owner's \
-            name. Set it in the app's mise.toml [env].
+            No copyright owner: the header's copyright line needs the owner's name. Set `organizationName` \
+            in the app's Project.swift, or `[copyright] owner` in the developer's config.toml \
+            (`armador developer-config`).
             """
         }
     }

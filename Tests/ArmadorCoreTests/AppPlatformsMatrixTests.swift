@@ -101,7 +101,7 @@ struct AppPlatformsMatrixTests {
         #expect(matrix.problems.count { if case .missingTargetScope = $0 { true } else { false } } == 4)
     }
 
-    @Test("a destination outside APP_PLATFORMS is a problem that names the variable")
+    @Test("a destination outside the default scheme's platforms is a problem that names the scheme's targets")
     func undeclaredDestination() {
         // Given/When: unit destinations that include visionOS, in an app on iOS and macOS
         let matrix = Self.matrix(platforms: Self.twoPlatforms, unit: "[.iPhone, .iPad, .mac, .appleVision]")
@@ -112,7 +112,7 @@ struct AppPlatformsMatrixTests {
                                                                kind: "Unit",
                                                                platforms: ["visionos"])
         #expect(matrix.problems.contains(expected), "\(matrix.problems)")
-        #expect(expected.description.contains("APP_PLATFORMS"))
+        #expect(expected.description.contains("the default scheme's targets leave out"))
     }
 
     @Test("the page's platform columns list the app's platforms only")

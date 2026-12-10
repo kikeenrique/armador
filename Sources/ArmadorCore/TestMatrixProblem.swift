@@ -22,7 +22,7 @@ public enum TestMatrixProblem: Error, Equatable, CustomStringConvertible {
     case strayScope(path: String, line: Int)
     /// A test kind's destinations exclude a platform and their declaration states no platform scope.
     case missingTargetScope(path: String, line: Int, kind: String)
-    /// A test kind's destinations name platforms the app does not declare in `APP_PLATFORMS`.
+    /// A test kind's destinations name platforms the default scheme's targets do not build for.
     case undeclaredDestination(path: String, line: Int, kind: String, platforms: [String])
     /// A manifest, test plan or pin file could not be read as expected.
     case unreadable(path: String, reason: String)
@@ -47,7 +47,7 @@ public enum TestMatrixProblem: Error, Equatable, CustomStringConvertible {
                 + "`// \(PlatformScope.marker) (<R1|R2|R3|Variant>): <why>` comment directly above it"
         case let .undeclaredDestination(path, line, kind, platforms):
             "\(path):\(line): the \(kind) targets' destinations name \(platforms.joined(separator: ", ")), which "
-                + "\(AppPlatforms.variable) in mise.toml [env] leaves out — add it there or drop the destination"
+                + "the default scheme's targets leave out — add it to the app's targets or drop the destination"
         case let .unreadable(path, reason):
             "\(path): \(reason)"
         }

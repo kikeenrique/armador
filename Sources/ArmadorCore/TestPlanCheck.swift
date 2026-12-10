@@ -40,7 +40,7 @@ public struct TestPlanCheck: Sendable {
     /// The Tuist manifests that could generate a scheme (`Project.swift`, `Tuist.swift`, the helpers),
     /// by repository-relative path.
     public let manifests: [String: String]
-    /// The generated project's file name, `<APP_NAME>.xcodeproj`, which every plan's container names.
+    /// The generated project's file name, `<app>.xcodeproj`, which every plan's container names.
     public let projectName: String
     /// The modules folder, relative to the repository root, the problems name.
     public let modulesDirectory: String

@@ -55,18 +55,17 @@ struct DeveloperConfigTests {
     @Test("The environment wins over the file, and the key id brings its own issuer")
     func environmentWins() throws {
         // Given: CI-style variables beside the file; ASC_ISSUER_ID unset.
-        let environment = ["DEVELOPMENT_TEAM": "ENVTEAM001", "ASC_KEY_ID": "ENVKEY0001", "ASC_P8_PATH": "/ci/key.p8",
-                           "COPYRIGHT_OWNER": "Env Owner", "COPYRIGHT_NOTICE": " "]
+        let environment = ["DEVELOPMENT_TEAM": "ENVTEAM001", "ASC_KEY_ID": "ENVKEY0001", "ASC_P8_PATH": "/ci/key.p8"]
 
         // When: the settings are resolved.
         let settings = try DeveloperConfig.resolve(environment: environment, fileText: file)
 
-        // Then: each variable wins; the file's issuer never pairs with the environment's key; a blank
-        // variable falls through to the file.
+        // Then: each variable wins; the file's issuer never pairs with the environment's key; the
+        // copyright, which no variable overrides, is the file's.
         #expect(settings.team == "ENVTEAM001")
         #expect(settings.ascKeyID == "ENVKEY0001" && settings.ascIssuerID == nil)
         #expect(settings.ascKeyPath == "/ci/key.p8")
-        #expect(settings.copyrightOwner == "Env Owner")
+        #expect(settings.copyrightOwner == "Example Ltd")
         #expect(settings.copyrightNotice == "All rights \"reserved\".")
     }
 
@@ -84,14 +83,11 @@ struct DeveloperConfigTests {
         // Given: a file with an owner, and an app whose manifest names its organisation.
         let text = "[copyright]\nowner = \"File Owner\"\n"
 
-        // When: resolved with and without the variable.
+        // When: resolved with and without the app's name.
         let fromApp = try DeveloperConfig.resolve(environment: [:], fileText: text, organizationName: "App Org")
-        let fromVariable = try DeveloperConfig.resolve(environment: ["COPYRIGHT_OWNER": "Env Owner"], fileText: text,
-                                                       organizationName: "App Org")
         let fromFile = try DeveloperConfig.resolve(environment: [:], fileText: text, organizationName: nil)
 
-        // Then: variable, then app, then file.
-        #expect(fromVariable.copyrightOwner == "Env Owner")
+        // Then: the app, then the file.
         #expect(fromApp.copyrightOwner == "App Org")
         #expect(fromFile.copyrightOwner == "File Owner")
     }

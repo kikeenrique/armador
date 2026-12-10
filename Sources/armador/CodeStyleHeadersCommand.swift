@@ -37,7 +37,7 @@ struct CodeStyleHeadersCommand: ParsableCommand {
         do {
             let (mode, paths) = try CodeStyleHeaders.parse(arguments)
             let formatter = try CodeStyleHeaderFormatter(currentYear: CodeStyleHeaders.currentYear(),
-                                                         copyright: CodeStyleCopyright.fromEnvironment())
+                                                         copyright: ReleaseConfig.copyright())
             mismatches = try CodeStyleHeaders.run(mode: mode, paths: paths, root: root, formatter: formatter)
         } catch let error as CodeStyleHeaderError {
             Self.writeStandardError([error.message])

@@ -27,27 +27,27 @@ struct TestMatrixCommand: ParsableCommand {
     @Option(name: .long, help: "The page whose generated sections are written, relative to the repo root.")
     var document: String = "documentation/reference/test-matrix.md"
 
-    @Option(name: .long, help: "The directory holding one directory per module, relative to the repo root.")
-    var projects: String = ModulesLocation.directory
+    @Option(name: .long, help: """
+    The directory holding one directory per module, relative to the repo root (default: the one the \
+    gathered facts give).
+    """)
+    var projects: String?
 
     @Option(name: .long, help: "The Tuist helpers that declare the test targets, relative to the repo root.")
     var manifests: String = "Tuist/ProjectDescriptionHelpers"
 
     func run() throws {
         let root = ReleaseLayout.fromEnvironment().root
+        let context = try FactsAccess.require()
+        let projects = projects ?? context.modulesDirectory
         guard let modules = try TestTreeFiles.modules(in: root.appendingPathComponent(projects)) else {
             for line in TestMatrix.missingModulesDirectoryLines(modulesDirectory: projects, isDirectory: false) ?? [] {
                 ArmadorLog.diagnostics.error("\(line)")
             }
             throw ExitCode(1)
         }
-        let platforms: [Platform]
-        do {
-            platforms = try AppPlatforms.resolved()
-        } catch {
-            throw ValidationError(error.description)
-        }
-        let sources = try testSources(root: root, modules: modules.keys.sorted())
+        let platforms = context.platforms
+        let sources = try testSources(root: root, projects: projects, modules: modules.keys.sorted())
         let matrix = try TestMatrix(sources: sources.texts,
                                     manifests: TestTreeFiles.swiftFiles(under: manifests, of: root),
                                     plans: plans(root: root),
@@ -99,7 +99,8 @@ struct TestMatrixCommand: ParsableCommand {
 
     /// Every Swift file under each of `modules`' test directories, and every `.png` under their
     /// `__Snapshots__` directories, by repo-relative path.
-    private func testSources(root: URL, modules: [String]) throws -> (texts: [String: String], images: [String]) {
+    private func testSources(root: URL, projects: String, modules: [String]) throws
+        -> (texts: [String: String], images: [String]) {
         var texts: [String: String] = [:]
         var images: [String] = []
         for module in modules {

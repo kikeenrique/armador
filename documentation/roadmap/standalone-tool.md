@@ -102,12 +102,20 @@ what is done, and what is open and on whom it waits. Item states are those of
   name. The per-developer file `~/.config/armador/config.toml` is parsed, with the environment taking
   precedence. Gathering was tried on both apps with `--gather-only`; `tuist generate` itself was not
   run, and no command reads the facts yet.
-- [ ] `owner` **Switch every command to the gathered facts and remove the app's variables.** To settle
-  first: how `generate` finds manifests kept in a subfolder without `WORKSPACE_DIR` (proposed: look for
-  `Workspace.swift` or `Project.swift` at the root, then one level down); the scheme for macOS tests;
-  the two release hooks as tasks of a fixed name; and whether the Xcode version moves to Tuist's
-  `compatibleXcodeVersions`. A test plan's targets are in the `.xctestplan`, not in the dump. The
-  simulator models, `BUILD_ENV` and `DOCC_SKIP_TARGETS` have no gathered source.
+- [x] **Every command reads the gathered facts; thirteen app variables are gone**: the app's name,
+  bundle ids, module, platforms, the Tuist and modules folders, the macOS test scheme, the release
+  scheme, the two hook variables and the two copyright ones. The Tuist folder is found at the root or
+  one level down. A command checks that its scheme builds for the platform asked. The release hooks
+  are the tasks `release-archive-audit` and `release-upload-check`, run when the app defines them.
+  `armador developer-config` shows where each developer setting comes from and `--init` writes the
+  template. The Xcode version stays in `mise.toml`, by the owner's decision.
+- [ ] `ready` **What the switch left**: the conventions page and four specs still describe the removed
+  variables; the store key is read only from the environment, not yet from the developer file; `test`
+  given a scheme still checks the default scheme's platforms; the header template is not used for
+  the copyright. The simulator models, `BUILD_ENV` and `DOCC_SKIP_TARGETS` have no gathered source.
+- [ ] `owner` **First real run of the gathered configuration**: `mise run generate` and one build in an
+  app. So far only the gathering and two read-only checks ran on real apps; the platform refusal is
+  covered by tests alone.
 - [ ] `owner` **`showcase all` still runs every canvas**, also those of a platform the app does not
   have, and reports them as failed. Whether `all` means the app's platforms only is the owner's call.
 - [x] **The two test checks read the app's tree one way.** A folder is a module only when it holds

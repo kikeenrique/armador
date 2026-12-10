@@ -17,15 +17,15 @@ import ReleaseCore
 
 enum UploadCheck {
     static let skipHelp: ArgumentHelp = """
-    Upload without running the app's upload check (RELEASE_UPLOAD_CHECK_TASK), when the check cannot \
+    Upload without running the app's upload check (its `release-upload-check` task), when the check cannot \
     run. Only when what it checks is known to hold.
     """
 
     static func run(skip: Bool) async throws {
-        guard let hook = ReleaseHook(variable: ReleaseHook.uploadCheckVariable) else {
+        guard let hook = try ReleaseHook(task: ReleaseHook.uploadCheckTask, tasks: FactsAccess.require().tasks) else {
             return
         }
-        let name = hook.words.joined(separator: " ")
+        let name = hook.task
         if skip {
             ArmadorLog.output.info("⚠︎ upload check SKIPPED (--skip-upload-check): \(name)")
             return

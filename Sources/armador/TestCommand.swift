@@ -33,7 +33,7 @@ struct TestCommand: AsyncParsableCommand {
     @Argument(help: "Platform to test on: ios | macos | visionos.")
     var platform: Platform
 
-    @Argument(help: "Scheme to test (default: the <APP_NAME>-Workspace scheme; macos: TEST_SCHEME_MACOS when set).")
+    @Argument(help: "Scheme to test (default: the <app>-Workspace scheme, on every platform).")
     var scheme: String?
 
     @Option(name: .long, help: "Result-bundle label: build/TestResults-<label>.xcresult (empty → TestResults.xcresult).")
@@ -150,7 +150,7 @@ struct TestCommand: AsyncParsableCommand {
               help: "Extra xcodebuild arguments, forwarded verbatim (e.g. -testPlan <Plan>, -only-testing:…).")
     var xcodebuildArguments: [String] = []
 
-    /// Refuses a platform outside `APP_PLATFORMS` first, before any build or simulator work.
+    /// Refuses a platform outside the default scheme's first, before any build or simulator work.
     ///
     /// Rejects a negative value on every numeric option before the run starts: a negative is a typo,
     /// and a typo must fail the run rather than disarm a bound. `0` keeps its documented meaning.

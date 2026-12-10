@@ -22,7 +22,7 @@ public struct ShowcaseReadme: Equatable, Sendable {
     public let screenshots: [ShowcaseScreenshot]
     /// The modules folder, relative to the repository root, the flow's path is named under.
     public let modulesDirectory: String
-    /// The app's module (`APP_MODULE`), whose UI tests hold the flow.
+    /// The app's module (the default scheme's app target), whose UI tests hold the flow.
     public let appModule: String
 
     /// The README's resolution line: where the other resolution is, and how to get it.

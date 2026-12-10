@@ -37,30 +37,15 @@ public enum AppLocator {
         return nil
     }
 
-    /// The prefix of the mise `[env]` variable that holds the launch bundle id of a scheme other than
-    /// the app's: `BUNDLE_ID_<scheme>`.
-    public static let schemeBundleIdentifierVariablePrefix = "BUNDLE_ID_"
-
-    /// The mise `[env]` variable holding a scheme's launch bundle id: `APP_BUNDLE_ID` for the app's
-    /// own scheme, `BUNDLE_ID_<scheme>` for any other (an example app, say). A scheme whose variable
-    /// is unset needs an explicit bundle id.
-    public static func bundleIdentifierVariable(forScheme scheme: String,
-                                                appName: String = AppIdentity.name) -> String {
-        scheme == appName
-            ? AppIdentity.bundleIdentifierVariable
-            : schemeBundleIdentifierVariablePrefix + scheme
-    }
-
-    /// Resolve the bundle id to launch: an explicit value wins, else the scheme's mise `[env]` variable.
+    /// Resolve the bundle id to launch: an explicit value wins, else the bundle id of the app `scheme`
+    /// builds, from the gathered facts. A scheme that builds no app needs an explicit bundle id.
     public static func bundleIdentifier(forScheme scheme: String,
                                         explicit: String?,
-                                        environment: [String: String]) throws -> String {
+                                        context: AppContext = AppContextStore.current) throws -> String {
         if let explicit, !explicit.isEmpty {
             return explicit
         }
-        let variable = bundleIdentifierVariable(forScheme: scheme,
-                                                appName: AppIdentity.name(environment: environment))
-        if let value = environment[variable], !value.isEmpty {
+        if let value = context.schemeBundleIdentifiers[scheme], !value.isEmpty {
             return value
         }
         throw AppLocatorError.noBundleIdentifier(scheme: scheme)

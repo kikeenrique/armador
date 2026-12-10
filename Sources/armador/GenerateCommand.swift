@@ -29,13 +29,24 @@ struct GenerateCommand: AsyncParsableCommand {
     @Option(name: .long, help: "The repository to gather from (default: the project root).")
     var root: String?
 
-    @Option(name: .long, help: "The folder holding the Tuist manifests, relative to the root (default: WORKSPACE_DIR).")
+    @Option(name: .long, help: """
+    The folder holding the Tuist manifests, relative to the root (default: the root, else the one folder \
+    one level down holding a Workspace.swift or Project.swift).
+    """)
     var workspaceDir: String?
 
     func run() async throws {
         let root = root.map { URL(fileURLWithPath: $0).standardizedFileURL } ?? ReleaseLayout.fromEnvironment().root
-        let tuistDirectory = workspaceDir.map { WorkspaceLocation.directory(environment: [WorkspaceLocation.directoryVariable: $0]) }
-            ?? WorkspaceLocation.directory
+        let tuistDirectory: String
+        if let workspaceDir {
+            tuistDirectory = TuistPathDump.normalised(workspaceDir) ?? ""
+        } else {
+            do {
+                tuistDirectory = try TuistFolder.locate(root: root)
+            } catch {
+                try CheckFailure.stop([error.message])
+            }
+        }
         let tuistURL = WorkspaceLocation.directoryURL(in: root, directory: tuistDirectory)
         do {
             if !gatherOnly {

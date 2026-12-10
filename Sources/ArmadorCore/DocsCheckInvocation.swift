@@ -52,7 +52,7 @@ public enum DocsCheckInvocation {
     }
 
     /// The scheme that doc-builds `module`: its own name, except the app's module `appModule`
-    /// (`APP_MODULE`), whose scheme carries the app's name (without this the docbuild fails with
+    /// (the default scheme's app target), whose scheme carries the app's name (without this the docbuild fails with
     /// "does not contain a scheme named <module>").
     public static func scheme(for module: String, appModule: String = AppIdentity.moduleName) -> String {
         module == appModule ? AppIdentity.name : module

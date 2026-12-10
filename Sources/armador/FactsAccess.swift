@@ -1,0 +1,75 @@
+//
+//  FactsAccess.swift
+//  Tools
+//
+//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//
+
+//  The one place the executable reads `build/armador.json`: the loader `AppContextStore` runs on first
+//  use, and the check a command that needs the app's facts makes before any work.
+//
+
+import ArmadorCore
+import Foundation
+import ReleaseCore
+
+enum FactsAccess {
+    /// The variable that points armador at a gathered file elsewhere than `build/armador.json`, its
+    /// inputs still read under the project root; for trying a checkout without writing into it.
+    static let fileVariable = "ARMADOR_FACTS"
+
+    /// The store for this process: the project root, and the file `ARMADOR_FACTS` names when set.
+    static func store(environment: [String: String] = ProcessInfo.processInfo.environment) -> GeneratedFactsStore {
+        let file = environment[fileVariable].flatMap { $0.isEmpty ? nil : URL(fileURLWithPath: $0) }
+        return GeneratedFactsStore(root: ReleaseLayout.fromEnvironment().root, file: file)
+    }
+
+    /// The commands that read no app fact, so run without `build/armador.json`: `generate` writes it,
+    /// `machine` reports it as one of its checks, and the rest work on the toolchain, the support files,
+    /// the documents or a test record alone.
+    static let commandsWithoutFacts: Set<String> = [
+        "generate", "developer-config", "machine", "support-write", "support-check", "xcode-locate",
+        "xcode-pin", "roadmap", "clean-scratch", "markdown-check", "deps-outdated", "commands-graph",
+        "axquery", "manifest-check", "measures", "sim-grant-microphone", "sim-restart-core",
+        "swiftlint-config-check", "test-report", "test-session", "help"
+    ]
+
+    /// Whether the command line (without the program name) runs a command that needs the gathered facts:
+    /// any command but ``commandsWithoutFacts``; never a help or version request, which must work in any
+    /// checkout.
+    static func needsFacts(arguments: [String]) -> Bool {
+        guard let command = arguments.first, !command.hasPrefix("-") else {
+            return false
+        }
+        let helpFlags: Set<String> = ["-h", "--help", "--version", "--experimental-dump-help"]
+        return !commandsWithoutFacts.contains(command) && !arguments.contains { helpFlags.contains($0) }
+    }
+
+    /// Installs the loader; nothing is read until a command asks for a fact.
+    static func install() {
+        AppContextStore.install {
+            try store().load().appContext
+        }
+    }
+
+    /// The gathered facts loaded, else the failure: the lines saying to run `mise run generate` on
+    /// stderr, exit 1, no usage text.
+    @discardableResult
+    static func require() throws -> AppContext {
+        do {
+            return try AppContextStore.require()
+        } catch let error as GeneratedFactsError {
+            try CheckFailure.stop(error.lines)
+        }
+    }
+
+    /// The gathered facts themselves (schemes, targets), for a command that needs more than the context.
+    static func facts() throws -> GatheredFacts {
+        try require()
+        do {
+            return try store().load()
+        } catch {
+            try CheckFailure.stop(error.lines)
+        }
+    }
+}

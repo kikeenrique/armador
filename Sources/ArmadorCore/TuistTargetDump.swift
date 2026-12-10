@@ -66,7 +66,11 @@ public struct TuistTargetDump: Decodable, Equatable, Sendable {
     public func sourceFolders(manifestDirectory: String, tuistRootDirectory: String) -> [String] {
         let globFolders = sourceGlobs.map { glob in
             let parts = glob.pathString.split(separator: "/", omittingEmptySubsequences: false)
-            let fixed = parts.prefix { !$0.contains("*") && !$0.contains("{") && !$0.contains("?") }
+            var fixed = Array(parts.prefix { !$0.contains("*") && !$0.contains("{") && !$0.contains("?") })
+            // A glob naming one file (`Sources/App.swift`) gives that file's folder, not the file.
+            if fixed.count == parts.count, fixed.last?.contains(".") == true {
+                fixed.removeLast()
+            }
             return TuistPathDump(pathString: fixed.joined(separator: "/"), type: glob.type)
         }
         var seen: Set<String> = []

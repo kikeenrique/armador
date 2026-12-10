@@ -64,7 +64,7 @@ public struct TestMatrix: Sendable {
     public let problems: [TestMatrixProblem]
     /// The folder, relative to the repository root, the source paths sit under.
     public let modulesDirectory: String
-    /// The app's platforms (`APP_PLATFORMS`), in ``Platform`` order: the baseline a kind's destinations
+    /// The app's platforms (the default scheme's), in ``Platform`` order: the baseline a kind's destinations
     /// and a guard must cover or explain, and the page's platform columns.
     public let platforms: [Platform]
 
@@ -147,14 +147,14 @@ public struct TestMatrix: Sendable {
         return [
             "✗ \(modulesDirectory) is missing: test-matrix reads each module's test folders from it, and never "
                 + "creates it.",
-            "  Set \(ModulesLocation.directoryVariable) in mise.toml's [env] to the folder that holds the modules "
-                + "(`--projects` names another folder)."
+            "  armador takes the folder from the targets' source folders in build/armador.json "
+                + "(`mise run generate` gathers it again; `--projects` names another folder)."
         ]
     }
 
     /// A kind whose destinations leave out one of the app's `platforms` must say why above their
     /// declaration; one that leaves out none must not carry a scope comment. A destination outside the
-    /// app's platforms is a problem of its own: the manifest and `APP_PLATFORMS` disagree, and
+    /// app's platforms is a problem of its own: the test helpers and the default scheme's targets disagree, and
     /// silently dropping the platform would hide which one is wrong.
     static func targetScopeProblems(_ manifest: TestKindManifest,
                                     platforms: [Platform] = Platform.allCases)

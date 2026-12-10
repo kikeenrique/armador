@@ -17,8 +17,8 @@ public enum AppLocatorError: Error, CustomStringConvertible, Equatable {
             "xcodebuild -showBuildSettings returned no BUILT_PRODUCTS_DIR"
         case let .noBundleIdentifier(scheme):
             """
-            no bundle id known for scheme '\(scheme)' — pass --bundle-id, or set \
-            \(AppLocator.bundleIdentifierVariable(forScheme: scheme)) in mise.toml [env]
+            no bundle id known for scheme '\(scheme)': it builds no app with a bundle id in \
+            build/armador.json — pass --bundle-id, or run `mise run generate` after a manifest change
             """
         }
     }

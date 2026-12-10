@@ -11,7 +11,7 @@ import Foundation
 ///
 /// The app id is account-specific, so the repo carries none. `ASC_APP_ID`, when set in the untracked
 /// `.env.local` or the CI service's variables, is an override taken as-is; otherwise the app is looked up
-/// by the bundle id the repo does carry (`mise.toml` `[env] APP_BUNDLE_ID`), which the API key's team
+/// by the bundle id the repo does carry (the default scheme's, in `build/armador.json`), which the API key's team
 /// can see without any further configuration.
 public enum ASCAppResolution: Equatable, Sendable {
     /// `ASC_APP_ID` names the app directly; no lookup is made.

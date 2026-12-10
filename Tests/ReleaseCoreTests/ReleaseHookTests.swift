@@ -10,22 +10,24 @@ import Testing
 
 @Suite("ReleaseHook")
 struct ReleaseHookTests {
-    @Test("an unset or blank variable means the app has no such step")
-    func unsetIsNoHook() {
-        #expect(ReleaseHook(environmentValue: nil) == nil)
-        #expect(ReleaseHook(environmentValue: "") == nil)
-        #expect(ReleaseHook(environmentValue: "  ") == nil)
-        #expect(ReleaseHook(variable: ReleaseHook.archiveAuditVariable, environment: [:]) == nil)
+    @Test("an app without the task has no such step")
+    func absentTaskIsNoHook() {
+        // Given / When / Then: task lists without the hook's name.
+        #expect(ReleaseHook(task: ReleaseHook.archiveAuditTask, tasks: []) == nil)
+        #expect(ReleaseHook(task: ReleaseHook.uploadCheckTask, tasks: ["build", "release-archive-audit"]) == nil)
     }
 
-    @Test("the value is a mise task and its fixed arguments; the caller's come last")
+    @Test("the hooks are tasks of a fixed name; mise runs them with the caller's arguments last")
     func taskAndArguments() throws {
-        // Given: a task with one fixed argument, read from the environment.
-        let environment = [ReleaseHook.uploadCheckVariable: "schema-check  production"]
-        let hook = try #require(ReleaseHook(variable: ReleaseHook.uploadCheckVariable, environment: environment))
-        // Then: mise runs the task with it, and with what the caller appends.
-        #expect(hook.words == ["schema-check", "production"])
-        #expect(hook.miseArguments() == ["run", "schema-check", "production"])
-        #expect(hook.miseArguments(appending: ["ios"]) == ["run", "schema-check", "production", "ios"])
+        // Given: an app that defines both tasks.
+        let tasks = ["build", "release-archive-audit", "release-upload-check"]
+
+        // When: each hook is looked up.
+        let audit = try #require(ReleaseHook(task: ReleaseHook.archiveAuditTask, tasks: tasks))
+        let check = try #require(ReleaseHook(task: ReleaseHook.uploadCheckTask, tasks: tasks))
+
+        // Then: mise runs the task, with what the caller appends.
+        #expect(check.miseArguments() == ["run", "release-upload-check"])
+        #expect(audit.miseArguments(appending: ["ios"]) == ["run", "release-archive-audit", "ios"])
     }
 }

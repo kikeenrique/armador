@@ -6,27 +6,59 @@
 //
 
 import ArgumentParser
+import ArmadorCore
 import Foundation
 import ReleaseCore
 
-/// The app and signing facts the release commands need, each overridable from the environment so a
-/// one-off run or a fork can retarget without editing code.
+/// The app and signing facts the release commands need: the app's from the gathered facts, the
+/// developer's from the environment or the developer's own `config.toml` (``DeveloperConfig``).
 enum ReleaseConfig {
-    static let scheme = env("RELEASE_SCHEME", default: AppIdentity.name)
-    /// Signing team, from the environment, with no default: a team identifier is account-specific and
-    /// never lives in the repo (the shared way of working, § Working agreements). It comes from the untracked
-    /// `.env.local` or the CI service's variables; unset or blank, the command stops here, before
-    /// anything is archived or exported (``SigningTeam``).
+    /// The scheme a release archives: the default scheme.
+    static var scheme: String {
+        AppIdentity.name
+    }
+
+    /// Signing team, with no default: a team identifier is account-specific and never lives in the repo
+    /// (the shared way of working, § Working agreements). `DEVELOPMENT_TEAM` (CI's variables, or the
+    /// untracked `.env.local`) wins over the developer's `config.toml`; with neither, the command stops
+    /// here, before anything is archived or exported (``SigningTeam``).
     static func teamID() throws -> String {
+        let environment = ProcessInfo.processInfo.environment
         do {
-            return try SigningTeam.resolve(environment: ProcessInfo.processInfo.environment)
+            return try SigningTeam.resolve(environment: environment)
         } catch {
-            throw ValidationError(error.description)
+            guard let team = try developerSettings(environment: environment).team else {
+                throw ValidationError(error.description)
+            }
+            return team
+        }
+    }
+
+    /// The Swift header's copyright: the app's Tuist `organizationName` (the gathered facts, so a missing
+    /// or stale `build/armador.json` stops here), else the developer's `config.toml`.
+    static func copyright() throws -> CodeStyleCopyright {
+        let context = try FactsAccess.require()
+        return try CodeStyleCopyright.from(developerSettings(organizationName: context.organizationName))
+    }
+
+    /// The developer's settings: the environment over `$XDG_CONFIG_HOME/armador/config.toml` (no file
+    /// is no error: CI has none), and the app's Tuist `organizationName` for the copyright owner.
+    static func developerSettings(environment: [String: String] = ProcessInfo.processInfo.environment,
+                                  organizationName: String? = nil) throws -> DeveloperSettings {
+        let path = DeveloperConfig.path(environment: environment)
+        let text = path.flatMap { try? String(contentsOfFile: $0, encoding: .utf8) }
+        do {
+            return try DeveloperConfig.resolve(environment: environment, fileText: text,
+                                               organizationName: organizationName)
+        } catch {
+            throw ValidationError(error.message(file: path ?? "config.toml"))
         }
     }
     /// The generated project. Not used to locate a built product: that query names the workspace the
     /// build named (`AppRunFlow`).
-    static let projectName = AppIdentity.projectName
+    static var projectName: String {
+        AppIdentity.projectName
+    }
 
     /// App Store Connect app id override for `status` queries — one record, Universal Purchase across
     /// iOS/macOS/visionOS (ADR-0020). From the environment, with no default: the id is account-specific
@@ -34,9 +66,11 @@ enum ReleaseConfig {
     /// service's variables. Empty means "look the app up by ``bundleID``" (`ASCAppResolution`).
     static let appID = env("ASC_APP_ID", default: "")
 
-    /// The app's bundle id, from `mise.toml` `[env] APP_BUNDLE_ID`; `status` finds the app by it when
-    /// ``appID`` is unset.
-    static let bundleID = env("APP_BUNDLE_ID", default: "")
+    /// The bundle id of the app the default scheme builds, from the gathered facts; `status` finds the
+    /// app by it when ``appID`` is unset.
+    static var bundleID: String {
+        AppIdentity.bundleIdentifier ?? ""
+    }
 
     /// Marketing MICRO counter default (ADR-0020).
     static let defaultMicro = 100

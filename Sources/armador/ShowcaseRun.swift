@@ -58,8 +58,7 @@ struct ShowcaseRun {
             let target = try SimulatorList.target(for: canvas.platform, environment: environment)
             device = "\(target.deviceType), \(target.heading) \(target.osVersion)"
             let bundleID = try AppLocator.bundleIdentifier(forScheme: ReleaseConfig.scheme,
-                                                           explicit: nil,
-                                                           environment: environment)
+                                                           explicit: nil)
             // The device is not erased (it is the owner's, not a lane's), so an instance left running by
             // `run-ios` is ended first: XCUITest fails a launch whose predecessor it cannot terminate.
             _ = try? await Shell.run("xcrun",

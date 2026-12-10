@@ -66,7 +66,7 @@ struct StatusCommand: AsyncParsableCommand {
     }
 
     /// The app id to query: the `ASC_APP_ID` override as-is, else the one app the key's team lists under
-    /// `APP_BUNDLE_ID`.
+    /// default scheme's bundle id from the gathered facts.
     private static func resolveAppID(service: BagbutikService, keyID: String) async throws -> String {
         switch try ASCAppResolution.resolve(appID: ReleaseConfig.appID, bundleID: ReleaseConfig.bundleID) {
         case let .explicit(appID):
@@ -87,7 +87,7 @@ struct StatusCommand: AsyncParsableCommand {
     }
 
     /// Only a platform filter given is checked: without one, `status` lists every build the app record
-    /// has, whatever `APP_PLATFORMS` says.
+    /// has, whatever the default scheme's platforms are.
     func validate() throws {
         try platform?.requireDeclared()
     }

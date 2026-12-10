@@ -37,7 +37,7 @@ struct BuildCommand: AsyncParsableCommand {
     var clean: Bool = false
 
     func validate() throws {
-        try platform.requireDeclared()
+        try platform.requireDeclared(scheme: scheme)
     }
 
     func run() async throws {

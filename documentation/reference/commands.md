@@ -6,22 +6,30 @@
 > `armador <subcommand> --help` is the authoritative list of a subcommand's flags; when one is added or
 > changed, its line here changes in the same commit.
 
-Command text is copy-paste exact. Everything that names the app comes from the `[env]` table of the
-app's `mise.toml`: `APP_NAME` (the workspace, project, schemes, artifacts and folders derive from it),
-`APP_BUNDLE_ID`, `BUNDLE_ID_<scheme>`, `TEST_SCHEME_MACOS`, the simulator models and `XCODE_VERSION`.
-With `APP_NAME` unset the name is the placeholder `ExampleApp`, and `armador machine` fails. No command
-line spells out a destination, a scheme of the app or a bundle id. Every variable, with its default, is
-in [`environment.md`](environment.md).
+Command text is copy-paste exact. Everything that names the app comes from `build/armador.json`, which
+`mise run generate` gathers from the app's Tuist manifests and mise tasks: the default scheme (the
+workspace's name, else the project's; the workspace, project, schemes, artifacts and folders derive
+from it), each scheme's targets, platforms and bundle id, the modules folder and the task names. Every
+command that reads an app fact stops with exit 1, no usage text and the remedy `mise run generate`
+when the file is missing, was gathered by another armador, or a manifest, `mise.toml` or task file
+changed since. Commands that read no app fact run without it: `generate`, `developer-config`,
+`machine` (it reports the file as one of its checks), `support-write`, `support-check`, `xcode-locate`,
+`xcode-pin`, `roadmap`, `clean-scratch`, `markdown-check`, `deps-outdated`, `commands-graph`,
+`axquery`, `manifest-check`, `measures`, `sim-grant-microphone`, `sim-restart-core`,
+`swiftlint-config-check`, `test-report` and `test-session`. The simulator models and `XCODE_VERSION`
+stay in `mise.toml` `[env]`; every variable, with its default, is in [`environment.md`](environment.md).
 
-A platform outside the app's `APP_PLATFORMS` is refused before any other work, with the usage error and
-exit code `release-all --platforms` gives: by `build`, `test`, `run`, `shot`, `archive`, `export`,
-`validate`, `upload`, `status` (when given one), `sim-ensure`, `sim-prep`, `sim-erase`, `sim-logs` (its
-default `ios` included) and `snapshot-record` (the iOS slice by default, `--visionos`, `--macos`).
-`test-parts` runs on iOS only, so an app without iOS has it refused; `showcase` refuses a named canvas
-on such a platform, while `all` still runs every canvas. A malformed `APP_PLATFORMS` stops each of
-them with its own message.
+The app's platforms are those of the scheme a command works on, the default scheme when none is given:
+the destinations of the targets that scheme builds. A platform the scheme does not build for is refused
+before any other work, naming the scheme, its platforms and that another scheme can be passed, with the
+usage error and exit code `release-all --platforms` gives: by `build`, `run` and `shot` (for the scheme
+they are given), and `test`, `archive`, `export`, `validate`, `upload`, `status` (when given one),
+`sim-ensure`, `sim-prep`, `sim-erase`, `sim-logs` (its default `ios` included) and `snapshot-record` (the
+iOS slice by default, `--visionos`, `--macos`) for the default scheme. `test-parts` runs on iOS only, so
+an app without iOS has it refused; `showcase` refuses a named canvas on such a platform, while `all`
+still runs every canvas.
 
-An app runs armador through mise tasks, never by calling the binary from a shell. Ten of those tasks are
+An app runs armador through mise tasks, never by calling the binary from a shell. Eleven of those tasks are
 shared: they are armador's support files (`Support/tasks/`), written into the app's `mise/tasks` by
 `armador support-write` from the app's `postinstall` hook, and never edited there. The rules for
 running commands are in the shared way of working (`Support/wow.md`); the behaviour behind them is in
@@ -88,7 +96,9 @@ mise run release:notarize <tag> [--local] [--no-publish] [--restart]   # Develop
 ```bash
 mise run machine [--json]          # shared task: armador machine
 armador machine [--json] [--max-workers <n>] [--service-xcode <version>] [--no-pin-check]
+mise run generate [--gather-only] # shared task: armador generate
 armador generate [--gather-only] [--output <path>] [--root <path>] [--workspace-dir <dir>]
+armador developer-config [--init]  # the developer's own settings and their sources; --init writes the file
 armador support-write              # write, update and remove .armador/wow.md and the shared tasks
 armador support-check              # fail when one of them is missing, edited, not executable or left over
 armador xcode-pin                  # resolve XCODE_VERSION, write DEVELOPER_DIR into .env.local
@@ -98,7 +108,9 @@ armador xcode-locate <version>     # print the developer directory of that exact
 - `machine` prints the host's shape, verifies the toolchain pin (Xcode and simulator runtimes) and runs
   `support-check`. It is the first step of every test run and every release. A pin that drifted exits
   5; a generated file that differs exits 1, here and in `support-check`, without the usage text. The
-  simulator runtimes it requires are those of `APP_PLATFORMS`. `--max-workers <n>` reports the test
+  simulator runtimes it requires are those of the default scheme's platforms (every platform armador
+  knows when `build/armador.json` is missing or stale, which it reports as a warning, not a failure).
+  `--max-workers <n>` reports the test
   parallelism cap as if `armador test --max-workers <n>` had been passed; `--service-xcode` checks a CI service's own Xcode selection against `XCODE_VERSION`;
   `--no-pin-check` prints the shape only.
 - `generate` runs `tuist generate --no-open`, then gathers what armador needs about the app into the
@@ -109,9 +121,21 @@ armador xcode-locate <version>     # print the developer directory of that exact
   the project's), the task names, armador's version and a stamp: one SHA-256 over every manifest,
   `Tuist/ProjectDescriptionHelpers` file, `mise.toml` and task file. It holds no team, key or path
   outside the repository. A reader refuses a missing file, one another armador gathered, and one whose
-  inputs changed since, and says to run `mise run generate`. `--gather-only` skips `tuist generate`;
-  `--output` writes elsewhere; `--root` and `--workspace-dir` (default `WORKSPACE_DIR`) gather another
-  checkout. No other command reads the file yet.
+  inputs changed since, and says to run `mise run generate`. The Tuist folder is the repository root
+  when it holds a `Workspace.swift` or `Project.swift`, else the one folder one level down that does
+  (hidden folders, `build`, `tmp`, `Derived` and `Tuist` are not searched); none or several stop the
+  command naming what was found. `--gather-only` skips `tuist generate`; `--output` writes elsewhere;
+  `--root` gathers another checkout and `--workspace-dir` names the Tuist folder when several qualify.
+  `ARMADOR_FACTS` points the other commands at a file written with `--output`.
+- `developer-config` prints the path of the developer's own `config.toml`
+  (`$XDG_CONFIG_HOME/armador/config.toml`, default `~/.config/armador/config.toml`), whether it exists,
+  and each setting with its source: the environment, the file, the app's `organizationName`, or unset.
+  The team, key id and issuer id print as `set`, never their value. `--init` writes a commented template
+  with every key empty when the file is missing, and refuses to overwrite one. The file holds
+  `[signing] team`, `[app_store_connect] key_id`, `issuer_id`, `key_path`, `[organization] name` and
+  `[copyright] owner`, `notice`, in a TOML subset (headers, `key = "string"`, comments); anything else
+  is refused naming the line. `DEVELOPMENT_TEAM` wins over the team, and the copyright owner is the
+  app's Tuist `organizationName` when set.
 - `support-write` runs from the app's `postinstall` hook and reports only what changed. A tracked
   `.armador/files` lists every generated file, so a file an earlier armador wrote and this one no
   longer ships is removed; only listed paths are ever removed.
@@ -136,7 +160,7 @@ armador build <platform> [scheme] [--xcodebuild via-tuist|direct] [--clean]
 ```
 
 Compile only, for the platform's canonical destination; a warning fails it as an error does. The
-platform (`ios`, `macos`, `visionos`) is required; the scheme defaults to `APP_NAME`.
+platform (`ios`, `macos`, `visionos`) is required; the scheme defaults to the default scheme.
 
 - `--xcodebuild via-tuist` (the default for `build`, `run` and `shot`) runs `tuist xcodebuild build
   --verbose`; `direct` runs `xcodebuild build` on the same workspace and DerivedData. xcsift reads
@@ -160,8 +184,8 @@ armador snapshot-record <Module> [--suite <Suite>[/<case>]] [--visionos | --maco
   [--xcodebuild direct|via-tuist]               # record MISSING references only, then verify
 ```
 
-- `test`'s scheme defaults to the `<APP_NAME>-Workspace` scheme, on macOS to `TEST_SCHEME_MACOS` when
-  set. Any argument it does not recognise (`-testPlan <Plan>`, `-only-testing:…`, `-skip-testing:…`)
+- `test`'s scheme defaults to the `<app>-Workspace` scheme on every platform; a run that needs another
+  passes it by name. Any argument it does not recognise (`-testPlan <Plan>`, `-only-testing:…`, `-skip-testing:…`)
   goes to xcodebuild verbatim.
 - `test-report` reads `build/TestRun-<label>.json` and writes `build/TestReport.md`; it exits 0 whatever
   the tests did. `--post` writes this job's section of the commit's pull-request comment through `gh`
@@ -177,8 +201,8 @@ armador snapshot-record <Module> [--suite <Suite>[/<case>]] [--visionos | --maco
   exits 1.
 - `test-cleanup` sends SIGTERM, waits up to 5 s, then SIGKILLs what is left, touching nothing outside
   this checkout. It exits 0 once it has run and 1 only when the process list cannot be read.
-- `check-test-plans` reads the repository root's test plans, the modules folder (`MODULES_DIR`,
-  default `Projects`; a folder in it is a module only when it holds `Sources/`), `TestParts.json` and
+- `check-test-plans` reads the repository root's test plans, the modules folder (the common parent
+  of the gathered targets' module folders, default `Projects`; a folder in it is a module only when it holds `Sources/`), `TestParts.json` and
   the Tuist manifests with the helpers' subfolders, and needs no generated project. It prints one `✗`
   line per broken rule and exits 1, or one `✓` line and exits 0.
 - `snapshot-record` never overwrites a reference that was not deleted; to update one, delete the image
@@ -241,8 +265,8 @@ armador axquery <udid> [label]                    # "<centreX>\t<centreY>\t<labe
 ```
 
 - `run` builds the scheme and launches it fresh: on a headless simulator found by the pinned runtime's
-  UDID, or by opening the `.app` on macOS. The bundle id defaults to the scheme's `mise.toml` `[env]`
-  variable (`APP_BUNDLE_ID` for the app, `BUNDLE_ID_<scheme>` for another scheme).
+  UDID, or by opening the `.app` on macOS. The bundle id defaults to that of the app the scheme
+  builds, from `build/armador.json`; a scheme that builds no app needs `--bundle-id`.
 - `shot` builds, launches, waits `--settle` seconds (default 12) and saves the simulator's composited
   scene as a PNG, with no GUI. iOS and visionOS only.
 - `showcase` runs the app's Showcase UI flow on one canvas (`iphone-portrait`, `iphone-landscape`,
@@ -272,8 +296,9 @@ armador roadmap rotate <board> <id> [--dry-run] [--directory <path>]   # move do
 armador clean-scratch [--build|--tmp|--all] [--dry-run] [--keep <NAME>]… [--root <path>]
 ```
 
-- `code-style-headers` and `code-style-fix` stop before reading a file when `COPYRIGHT_OWNER` is unset;
-  the header's copyright line ends in `COPYRIGHT_NOTICE` (default `All rights reserved.`).
+- `code-style-headers` and `code-style-fix` stop before reading a file when no copyright owner is known:
+  the app's Tuist `organizationName`, else `[copyright] owner` (then `[organization] name`) in the
+  developer's `config.toml`. The line ends in `[copyright] notice` (default `All rights reserved.`).
 - `code-style-fix` defaults to `Projects Tuist Project.swift Tuist.swift scripts`; `markdown-check` to
   every tracked `*.md` file, and it exits 1 on a finding. `swiftlint-config-check` defaults to
   `.swiftlint.yml`.
@@ -291,7 +316,7 @@ armador clean-scratch [--build|--tmp|--all] [--dry-run] [--keep <NAME>]… [--ro
 
 ```bash
 armador diagrams [Module | --list]       # mmdr per .mmd → <Module>.docc/Resources/<name>.png
-armador modules-graph                    # tuist graph → <APP_MODULE>.docc/Resources/modules-graph.png
+armador modules-graph                    # tuist graph → <app module>.docc/Resources/modules-graph.png
 armador docs [--articles-only] [--clean] [--check [Module]]   # the merged DocC archive, or the check
 armador docs-export [/base-path]         # static site → documentation/docc/site/
 armador docs-serve                       # preview the merged archive on localhost:$PORT (default 8000)
@@ -310,10 +335,10 @@ armador test-matrix [--check] [--document <page>] [--projects <dir>] [--manifest
   the binary and draws tasks to subcommands only, without the tools, and says so. A missing commands
   page is named, never created.
 - `test-matrix` writes the generated sections of `documentation/reference/test-matrix.md`, measured from
-  the test targets of the modules folder (`MODULES_DIR`, the same module rule as `check-test-plans`)
-  and the Tuist helpers with their subfolders, over the platforms of `APP_PLATFORMS`; `--check` fails
-  when one drifts. A missing modules folder is named with `MODULES_DIR`. The rest of that page is
-  hand-written.
+  the test targets of the modules folder (the gathered one, the same module rule as
+  `check-test-plans`; `--projects` names another) and the Tuist helpers with their subfolders, over the
+  default scheme's platforms; `--check` fails when one drifts. A missing modules folder is named, with
+  the remedy. The rest of that page is hand-written.
 - mmdr, behind `diagrams` and `commands-graph`, panics on `rect rgb()` blocks and deeply nested
   `alt`/`else`.
 
@@ -354,10 +379,9 @@ armador status [platform] [--build <N>] [--limit <K>]   # App Store Connect proc
 - The order: `release-tag`, then the owner runs `git push origin <tag>`, then `release-all`, which
   checks the tag, archives, exports and validates each platform, creates the GitHub Release through
   `retain` and uploads through `upload-all`. Each step also runs by itself to redo it.
-- `--platforms` defaults to the app's platforms, `APP_PLATFORMS` (every platform armador knows when
-  unset), and a platform outside that list is refused. `--no-upload` stops after the GitHub Release;
-  `--skip-validate` skips altool validation; `--skip-upload-check` skips the app's
-  `RELEASE_UPLOAD_CHECK_TASK`.
+- `--platforms` defaults to the default scheme's platforms, and a platform outside them is refused.
+  `--no-upload` stops after the GitHub Release; `--skip-validate` skips altool validation;
+  `--skip-upload-check` skips the app's `release-upload-check` task.
 - `archive` and `release-all` take `--xcodebuild`: `via-tuist` (the default) runs `tuist xcodebuild
   archive`, `direct` runs `xcodebuild archive` with the same arguments.
 - `archive`, `export` and `release-all` stop first when `DEVELOPMENT_TEAM` is unset or blank;

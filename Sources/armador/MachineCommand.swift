@@ -56,23 +56,22 @@ struct MachineCommand: AsyncParsableCommand {
         guard !noPinCheck else {
             return
         }
-        // Every name armador derives (workspace, schemes, artifacts) comes from this one variable; a
-        // lane that ran without it would build a placeholder app's names and fail far from the cause.
-        guard AppIdentity.isConfigured(environment: environment) else {
-            throw ValidationError("""
-            \(AppIdentity.nameVariable) is not set, so armador does not know which app it works for — \
-            set it in mise.toml [env] to the Tuist project's name, as in <name>.xcworkspace.
-            """)
+        // Every name armador derives (workspace, schemes, artifacts) comes from the gathered facts. A
+        // missing or stale file is reported, not fatal: `machine` runs before `generate` on a fresh
+        // checkout, and the runtimes below then fall back to every platform armador knows.
+        do {
+            let context = try AppContextStore.require()
+            let platforms = context.platforms.map(\.rawValue).joined(separator: " ")
+            ArmadorLog.output.info("✓ gathered facts: default scheme \(context.name) (\(platforms))")
+        } catch let error as GeneratedFactsError {
+            for line in error.lines {
+                ArmadorLog.diagnostics.warning("\(line)")
+            }
         }
         // A malformed `BUILD_ENV` would otherwise throw only at the first `tuist` or `xcodebuild`
-        // launch, minutes into a lane; like `APP_NAME`, it is read from `[env]` alone, so it is
-        // checked before the toolchain is asked anything.
+        // launch, minutes into a lane; it is read from `[env]` alone, so it is checked before the
+        // toolchain is asked anything.
         if let problem = BuildEnvironment.problem(environment: environment) {
-            throw ValidationError(problem.description)
-        }
-        // The runtimes required below follow `APP_PLATFORMS`; a malformed list would otherwise surface
-        // only in the command that reads it.
-        if let problem = AppPlatforms.problem(environment: environment) {
             throw ValidationError(problem.description)
         }
         try await verifyToolchainPin(environment: environment)
@@ -126,11 +125,11 @@ struct MachineCommand: AsyncParsableCommand {
 
     /// The `simctl list runtimes` headings with no runtime at the pinned version under this Xcode.
     ///
-    /// Every simulator platform of the app (`APP_PLATFORMS`) is required: each runtime is fatal to its own
+    /// Every simulator platform of the default scheme is required: each runtime is fatal to its own
     /// lanes, and finding it missing here costs one `simctl list` instead of a build.
     private func missingRuntimeHeadings(pinnedRuntimeVersion: String,
                                         developerDirectory: DeveloperDirectory) async throws -> [String] {
-        let headings = try ToolchainPinCheck.runtimeHeadings(for: AppPlatforms.resolved())
+        let headings = ToolchainPinCheck.runtimeHeadings(for: AppPlatforms.declared)
         guard !pinnedRuntimeVersion.isEmpty, !headings.isEmpty else {
             return []
         }

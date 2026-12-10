@@ -7,29 +7,19 @@
 
 import Foundation
 
-/// Where the generated workspace sits in the app's repository: the folder `WORKSPACE_DIR` names,
-/// relative to the repository root, else the root itself.
+/// Where the generated workspace sits in the app's repository: the folder holding the Tuist manifests,
+/// relative to the repository root, as the gathered facts record it (``AppContext/tuistDirectory``);
+/// empty for the root itself.
 ///
 /// Every `-workspace` argument and every `tuist` command that needs the Tuist project's folder goes
-/// through this type, so an app that keeps its Tuist project in a subfolder (`Apps/`) sets one variable.
+/// through this type, so an app that keeps its Tuist project in a subfolder (`Apps/`) needs nothing more.
 public enum WorkspaceLocation {
-    /// The variable that names the folder holding the generated workspace.
-    public static let directoryVariable = "WORKSPACE_DIR"
-
     /// The workspace folder in this process, relative to the repository root; empty for the root.
-    public static let directory = directory(environment: ProcessInfo.processInfo.environment)
-
-    /// The workspace folder `WORKSPACE_DIR` names in `environment`, normalised (no empty or `.`
-    /// component, no leading or trailing `/`); empty when unset, blank or `.`, which means the root.
-    public static func directory(environment: [String: String]) -> String {
-        let value = environment[directoryVariable]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        return value
-            .split(separator: "/", omittingEmptySubsequences: true)
-            .filter { $0 != "." }
-            .joined(separator: "/")
+    public static var directory: String {
+        AppContextStore.current.tuistDirectory
     }
 
-    /// The generated workspace, relative to the repository root: `<APP_NAME>.xcworkspace` inside
+    /// The generated workspace, relative to the repository root: `<app>.xcworkspace` inside
     /// `directory`.
     public static func workspacePath(directory: String = directory,
                                      workspaceName: String = AppIdentity.workspaceName) -> String {

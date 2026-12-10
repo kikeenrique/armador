@@ -8,24 +8,16 @@
 import Testing
 @testable import ReleaseCore
 
-/// `MODULES_DIR` names the folder holding the modules; unset keeps `Projects`, with today's paths.
+/// The gathered facts name the folder holding the modules; without them it is `Projects`, with today's
+/// paths.
 @Suite("ModulesLocation")
 struct ModulesLocationTests {
-    @Test("an unset, blank or dot MODULES_DIR means Projects")
+    @Test("without gathered facts the modules folder is Projects")
     func defaultDirectory() {
-        // Given/When/Then: no usable value gives the default folder.
-        #expect(ModulesLocation.directory(environment: [:]) == "Projects")
-        #expect(ModulesLocation.directory(environment: ["MODULES_DIR": "  "]) == "Projects")
-        #expect(ModulesLocation.directory(environment: ["MODULES_DIR": "."]) == "Projects")
-        #expect(ModulesLocation.directory(environment: ["MODULES_DIR": "./"]) == "Projects")
-    }
-
-    @Test("MODULES_DIR is normalised to a relative folder without empty or dot components")
-    func normalisedDirectory() {
-        // Given/When/Then: slashes and dots around the folder are dropped; nested folders are kept.
-        #expect(ModulesLocation.directory(environment: ["MODULES_DIR": "Modules"]) == "Modules")
-        #expect(ModulesLocation.directory(environment: ["MODULES_DIR": " ./Modules/ "]) == "Modules")
-        #expect(ModulesLocation.directory(environment: ["MODULES_DIR": "Sources//./Modules/"]) == "Sources/Modules")
+        // Given: a test process, which installs no facts loader.
+        // When / Then: the placeholder folder is used.
+        #expect(ModulesLocation.directory == "Projects")
+        #expect(ModulesLocation.defaultDirectory == "Projects")
     }
 
     @Test("a multi-component folder splits into its components")

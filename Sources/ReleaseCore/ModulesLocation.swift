@@ -7,31 +7,19 @@
 
 import Foundation
 
-/// Where the modules sit in the app's repository: the folder `MODULES_DIR` names, relative to the
-/// repository root, else `Projects`. Each module lives at `<folder>/<Module>/` with its `Sources/`,
-/// `Tests/`, `SnapshotTests/` and other kind folders.
+/// Where the modules sit in the app's repository, relative to the repository root: the common parent
+/// of the module folders the gathered targets' sources sit in (``AppContext/modulesDirectory``), else
+/// `Projects`. Each module lives at `<folder>/<Module>/` with its `Sources/`, `Tests/`, `SnapshotTests/`
+/// and other kind folders.
 ///
-/// Every path armador builds or matches under the modules folder goes through this type, so an app that
-/// keeps its modules elsewhere (`Sources/Modules`) sets one variable.
+/// Every path armador builds or matches under the modules folder goes through this type.
 public enum ModulesLocation {
-    /// The variable that names the folder holding the modules.
-    public static let directoryVariable = "MODULES_DIR"
-
-    /// The modules folder used when `MODULES_DIR` is unset or blank.
-    public static let defaultDirectory = "Projects"
+    /// The modules folder when the facts name none.
+    public static let defaultDirectory = AppContext.placeholder.modulesDirectory
 
     /// The modules folder in this process, relative to the repository root.
-    public static let directory = directory(environment: ProcessInfo.processInfo.environment)
-
-    /// The modules folder `MODULES_DIR` names in `environment`, normalised (no empty or `.` component,
-    /// no leading or trailing `/`); `Projects` when unset, blank or `.`.
-    public static func directory(environment: [String: String]) -> String {
-        let value = environment[directoryVariable]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        let normalised = value
-            .split(separator: "/", omittingEmptySubsequences: true)
-            .filter { $0 != "." }
-            .joined(separator: "/")
-        return normalised.isEmpty ? defaultDirectory : normalised
+    public static var directory: String {
+        AppContextStore.current.modulesDirectory
     }
 
     /// The path components of `modulesDirectory`, for comparing against a split path.
