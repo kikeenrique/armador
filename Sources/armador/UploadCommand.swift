@@ -50,7 +50,7 @@ struct UploadCommand: AsyncParsableCommand {
             )
         }
 
-        let credentials = try ASCCredentials.load()
+        let credentials = try ReleaseConfig.ascCredentials()
         try await Shell.run("xcrun", [
             "altool", "--upload-package", path,
             "--api-key", credentials.keyID,

@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import ReleaseCore
 
 /// The developer's own configuration, outside every repository: `$XDG_CONFIG_HOME/armador/config.toml`,
 /// by default `~/.config/armador/config.toml`. It holds what belongs to the developer, not to an app:
@@ -81,6 +82,24 @@ public enum DeveloperConfig {
             ?? settings.organization
         settings.copyrightNotice = fromFile("copyright", "notice")
         return settings
+    }
+
+    /// The App Store Connect key the file at `path` names, the file's values alone (no `ASC_*` variable
+    /// mixed in), for ``ASCCredentials`` to rank against the environment; nil when the file names no key
+    /// id. `HOME` in `environment` expands a `~/` in `key_path`.
+    public static func ascKey(environment: [String: String],
+                              fileText: String,
+                              path: String) throws(DeveloperConfigError) -> ASCDeveloperKey? {
+        let file = try validated(fileText)
+        guard let keyID = nonBlank(file.value("app_store_connect", "key_id")) else {
+            return nil
+        }
+        let home = nonBlank(environment[homeVariable])
+        return ASCDeveloperKey(keyID: keyID,
+                               issuerID: nonBlank(file.value("app_store_connect", "issuer_id")),
+                               keyPath: nonBlank(file.value("app_store_connect", "key_path"))
+                                   .map { expandingHome($0, home: home) },
+                               file: path)
     }
 
     /// The file `text` holds, refused when it names a table or key armador does not read.

@@ -8,7 +8,8 @@
 import ArmadorCore
 import Testing
 
-/// Every name armador derives from the app's own module follows a non-default `APP_MODULE`.
+/// Every name armador derives from the app's own module follows a gathered app module other than
+/// `Application`.
 @Suite("App module other than Application")
 struct AppModuleTests {
     private static let module = "AppMain"

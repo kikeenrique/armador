@@ -369,7 +369,7 @@ enum DocsTasksTests {
             #expect(DocsSetupInvocation.generateArguments() == ["generate", "--no-open"])
         }
 
-        @Test("docs-setup points both tuist steps at a workspace folder when WORKSPACE_DIR names one")
+        @Test("docs-setup points both tuist steps at the Tuist folder when it is not the root")
         func setupArgumentsInWorkspaceFolder() {
             // Given: the Tuist project kept in `Apps/`.
             let folder = "Apps"
@@ -384,7 +384,7 @@ enum DocsTasksTests {
 
         @Test("a docbuild names the workspace inside the workspace folder")
         func docbuildWorkspaceInFolder() {
-            // Given: the workspace path WORKSPACE_DIR=Apps gives.
+            // Given: the workspace path a Tuist folder `Apps` gives.
             let workspace = "Apps/ExampleApp.xcworkspace"
 
             // When: a docbuild's arguments are built with it.

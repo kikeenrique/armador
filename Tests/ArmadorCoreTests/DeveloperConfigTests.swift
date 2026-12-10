@@ -6,6 +6,7 @@
 //
 
 import ArmadorCore
+import ReleaseCore
 import Testing
 
 @Suite("DeveloperConfig")
@@ -90,6 +91,30 @@ struct DeveloperConfigTests {
         // Then: the app, then the file.
         #expect(fromApp.copyrightOwner == "App Org")
         #expect(fromFile.copyrightOwner == "File Owner")
+    }
+
+    @Test("The App Store Connect key is the file's alone, whatever the environment holds")
+    func ascKeyFromFileOnly() throws {
+        // Given: the file, and ASC variables that the credentials resolver ranks later.
+        let environment = ["HOME": "/home/dev", "ASC_KEY_ID": "ENVKEY0001", "ASC_P8_PATH": "/ci/key.p8"]
+
+        // When: the file's key is read.
+        let key = try DeveloperConfig.ascKey(environment: environment, fileText: file, path: "/cfg/config.toml")
+
+        // Then: the file's three values, `~/` expanded, and the file's path for messages.
+        #expect(key == ASCDeveloperKey(keyID: "FILEKEY001",
+                                       issuerID: "file-issuer",
+                                       keyPath: "/home/dev/keys/AuthKey.p8",
+                                       file: "/cfg/config.toml"))
+    }
+
+    @Test("A file without a key id names no App Store Connect key")
+    func ascKeyAbsent() throws {
+        // Given / When: a file holding only the team.
+        let key = try DeveloperConfig.ascKey(environment: [:], fileText: "[signing]\nteam = \"T\"\n", path: "c")
+
+        // Then: no key.
+        #expect(key == nil)
     }
 
     @Test("Anything outside the subset is refused with its line", arguments: [

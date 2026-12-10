@@ -313,9 +313,9 @@ struct TestInvocationTests {
             == "off (--default-allowance 0 --max-allowance 0)")
     }
 
-    @Test("default scheme: the full workspace on every platform when TEST_SCHEME_MACOS is unset")
+    @Test("default scheme: the full workspace on every platform")
     func defaultSchemes() {
-        // Given/When/Then: each platform's default scheme, in a process that sets neither variable.
+        // Given/When/Then: each platform's default scheme, from the placeholder facts a test run holds.
         #expect(TestInvocation.defaultScheme(for: .iOS) == "ExampleApp-Workspace")
         #expect(TestInvocation.defaultScheme(for: .visionOS) == "ExampleApp-Workspace")
         #expect(TestInvocation.defaultScheme(for: .macOS) == "ExampleApp-Workspace")

@@ -54,6 +54,26 @@ enum ReleaseConfig {
             throw ValidationError(error.message(file: path ?? "config.toml"))
         }
     }
+
+    /// The App Store Connect credentials: the `ASC_*` variables, else the developer's `config.toml`, else
+    /// the Fastlane-shaped JSON (`ASCCredentials`). A broken developer file stops the command with its
+    /// message; no file is no key.
+    static func ascCredentials(environment: [String: String] = ProcessInfo.processInfo.environment) throws
+        -> ASCCredentials {
+        let path = DeveloperConfig.path(environment: environment)
+        let key: ASCDeveloperKey?
+        if let path, let text = try? String(contentsOfFile: path, encoding: .utf8) {
+            do {
+                key = try DeveloperConfig.ascKey(environment: environment, fileText: text, path: path)
+            } catch {
+                throw ValidationError(error.message(file: path))
+            }
+        } else {
+            key = nil
+        }
+        return try ASCCredentials.load(developerKey: key)
+    }
+
     /// The generated project. Not used to locate a built product: that query names the workspace the
     /// build named (`AppRunFlow`).
     static var projectName: String {

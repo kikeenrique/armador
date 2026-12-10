@@ -7,8 +7,9 @@
 > described in that app's docs. The mechanics of each command — options, banner, exit codes, the run
 > summary, the session report, the simulator boot — are [`build-and-commands.md`](build-and-commands.md).
 
-Names below follow the app's `mise.toml` `[env]`: `<APP_NAME>` is `APP_NAME`, the test plans hang off the
-`<APP_NAME>-Tests` scheme, and `<APP_NAME>-Workspace` is the scheme that holds every target.
+Names below follow the facts `mise run generate` gathers from the app's Tuist manifests into
+`build/armador.json`: `<app>` is the default scheme (the workspace's name, else the project's), the test
+plans hang off the `<app>-Tests` scheme, and `<app>-Workspace` is the scheme that holds every target.
 
 ## The lanes
 
@@ -19,8 +20,8 @@ new test target joins its plan in the same change, are the shared way of working
 
 ### The lanes are five test plans on ONE scheme
 
-**A lane is an Xcode test plan, not a scheme name.** One scheme, `<APP_NAME>-Tests`, carries five
-checked-in plans at the repository root, beside `Project.swift` and the generated `<APP_NAME>.xcodeproj`
+**A lane is an Xcode test plan, not a scheme name.** One scheme, `<app>-Tests`, carries five
+checked-in plans at the repository root, beside `Project.swift` and the generated `<app>.xcodeproj`
 (see the `containerPath` behaviour below); every task and every CI step picks its lane with
 `xcodebuild -testPlan <Name>`. Xcode's own primitives carry the test strategy; Tuist and armador are
 enablers, not the place the strategy lives
@@ -40,18 +41,18 @@ scope says why it leaves one out (§ *Platform scope comments*).
 A sixth plan, **Showcase**, is no lane: it lists the app's UI-test target, passes the launch argument the
 showcase flow needs, and is run by `armador showcase` only; it **never gates** (§ *UI-test lane*).
 
-`Logic` is listed first and is therefore the plan a bare `-scheme <APP_NAME>-Tests` runs.
-`<APP_NAME>-Workspace` still runs everything in one action — a developer convenience, never a gate,
+`Logic` is listed first and is therefore the plan a bare `-scheme <app>-Tests` runs.
+`<app>-Workspace` still runs everything in one action — a developer convenience, never a gate,
 since it puts several app-hosted bundles in one run.
 
 **How a task picks a lane.** Each lane task calls
-`armador test <platform> <APP_NAME>-Tests -testPlan <Plan>`, with `-testPlan` placed **before** any
+`armador test <platform> <app>-Tests -testPlan <Plan>`, with `-testPlan` placed **before** any
 selector the caller forwards, so `-only-testing:` / `-skip-testing:` keep working *inside* a plan.
 armador forwards every argument it does not know to `xcodebuild` verbatim. With `-testPlan` it leaves
 the run's tuning to the plan (§ *The plans carry the lane's tuning*); the only command that reads a plan
 file is `armador test-matrix`, which reads each plan's targets and tag filters (§ *Platform scope
 comments*). Both CI services call the same tasks, so a lane cannot drift between them. A plan belongs to
-`<APP_NAME>-Tests`: naming one against another scheme is an xcodebuild error.
+`<app>-Tests`: naming one against another scheme is an xcodebuild error.
 
 **Membership semantics — what a plan selects, and what rots.** A plan lists **targets**; every test in a
 listed target runs by default. Three key pairs narrow that, and they behave very differently under
@@ -78,11 +79,11 @@ checks, not a test in a module's target, because it must run without a generated
 has no `project.pbxproj`). It reads the repository at the root armador works in, prints one `✗` line per
 broken rule and exits 1, or one `✓` line and exits 0. Its source of truth is the **folder convention** the
 app's Tuist helpers encode: a `Tests/`, `SnapshotTests/`, `AccessibilityTests/` or `UITests/` directory
-under a `Projects/<Module>/` that holds `Sources/` (the modules folder, `MODULES_DIR`, `Projects` by
-default). It asserts that each such target appears in **exactly
+under a `Projects/<Module>/` that holds `Sources/` (the modules folder: the common parent of the
+module folders, `Projects` by default). It asserts that each such target appears in **exactly
 one** structural plan, that the four structural plans are disjoint (a structural plan file may be absent
 only when the convention implies no target for it), that no plan carries a by-name test list, and that
-every plan enables coverage and names every entry's container `container:<APP_NAME>.xcodeproj`. When a
+every plan enables coverage and names every entry's container `container:<app>.xcodeproj`. When a
 `Contract` plan exists, every entry selects exactly one tag, the same tag throughout, and nothing else, and
 the `Logic` plan skips that tag on every entry; the tag is read from the `Contract` plan itself. When a
 `Showcase` plan exists, it lists only the showcase flow's UI-test target and is the only plan that passes
@@ -102,12 +103,12 @@ their names and scheme references.
 
 **Two Tuist behaviours that shape the files:**
 
-1. **A plan-list scheme needs no build action — it needs plans that resolve.** `<APP_NAME>-Tests` declares
+1. **A plan-list scheme needs no build action — it needs plans that resolve.** `<app>-Tests` declares
    only its `.testPlans` test action; the targets each lane builds come from its plan. Tuist drops a scheme
    only when it has no build target, no test target, no surviving test plan and no file-path executable,
-   so a vanished `<APP_NAME>-Tests` points at behaviour 2 — every plan filtered out — not at the scheme.
+   so a vanished `<app>-Tests` points at behaviour 2 — every plan filtered out — not at the scheme.
 2. **A plan entry's `containerPath` is read from two different directories, which is why the plan files
-   live at the repository root.** Tuist resolves `container:<APP_NAME>.xcodeproj` relative to the
+   live at the repository root.** Tuist resolves `container:<app>.xcodeproj` relative to the
    MANIFEST directory; a spelling that lands anywhere else matches no graph target, Tuist drops the whole
    plan and the generated scheme carries no `<TestPlans>` element — with no warning at any step. Xcode's
    test-plan editor resolves the same string relative to the PLAN FILE's own folder, and shows every
@@ -166,7 +167,7 @@ way from Xcode's test navigator and from the command line, and the tuning is rea
 
 **The live tests are a tag, not a lane of their own.** They are integration tests that happen to reach a
 third party, not a further kind of test deserving a target per module and a scheme of its own. What runs
-is the **Contract plan** of `<APP_NAME>-Tests` (§ *The lanes are five test plans on ONE scheme*), and the
+is the **Contract plan** of `<app>-Tests` (§ *The lanes are five test plans on ONE scheme*), and the
 suites live beside their modules' other tests.
 
 - **What the tag means.** `.integrationContract` marks a test whose subject is a third-party **wire
@@ -195,7 +196,7 @@ only when a run scoped with `-only-testing` executes *zero* tests — what a mis
 
 **ONE run of the `UITests` plan, serial, no retry, on every platform.** The UI lane task opens a test
 session, prepares the platform, then runs **one**
-`armador test <platform> <APP_NAME>-Tests --label UITests-<Platform> -testPlan UITests` — `UITests-iOS`,
+`armador test <platform> <app>-Tests --label UITests-<Platform> -testPlan UITests` — `UITests-iOS`,
 `UITests-visionOS` or `UITests-macOS` — plus `--archive-results` / `--slow-threshold` and the build-once
 flags when the caller passes them, and nothing else: no `-only-testing` / `-skip-testing` selectors, and no
 worker, retry or iteration flags. **Each simulator is prepared the same way**: `armador sim-erase
@@ -242,7 +243,7 @@ launch re-poses the hinge. On a physical Duo, opening a closed hinge from a test
 `XCUIHinge.h`), so tests that fold are written for the simulator. The reference lanes (Snapshot,
 Accessibility) stay on the canonical iPhone, since an iPad or Duo layout is a snapshot canvas rendered
 there. A scoped loop on a device is the direct form
-`armador test ios <APP_NAME>-Tests --label UITests-iOS --device <device> -testPlan UITests
+`armador test ios <app>-Tests --label UITests-iOS --device <device> -testPlan UITests
 -only-testing:<Target>/<Class>`, which does not erase the device.
 
 **The UI plan on several devices at once — `armador test-parts`.** The goal is more device coverage in the
@@ -298,7 +299,7 @@ erasing simulators and restarting CoreSimulator to the owner.
 
 **Run UI tests through the lane, not a hand-rolled `xcodebuild` line.** For a scoped debug loop use the
 lane's own commands — `armador sim-erase ios` + `armador sim-prep ios`, then `armador test ios
-<APP_NAME>-Tests -testPlan UITests -only-testing:<class>` — so the plan brings its serial shape and
+<app>-Tests -testPlan UITests -only-testing:<class>` — so the plan brings its serial shape and
 timeouts. Going around them costs the prepared device, the plan's tuning and the canonical result bundle,
 and a green from an unprepared simulator may only mean the run inherited state another session left.
 
@@ -322,8 +323,8 @@ counterpart). Longer history may sit above that paragraph; only the paragraph is
 verbatim as the *Why* of the test matrix's table of tests that don't run on every platform, so it is
 written to stand alone — no "above" or "below".
 
-- **The baseline is the app's platforms** (`APP_PLATFORMS` in `mise.toml` `[env]`; unset, every platform
-  armador knows). Code outside every guard compiles for those, so a platform the app does not ship on
+- **The baseline is the app's platforms** (the default scheme's, from the destinations of the
+  targets it builds). Code outside every guard compiles for those, so a platform the app does not ship on
   needs no scope, and `#if os(visionOS)` in an app without visionOS admits no platform.
 - **Which guards need one:** a group (`#if` with its `#elseif` / `#else` branches) any branch of which keeps
   a declared test off a platform its parent admits. One comment covers the whole group, so a Variant fork
@@ -332,7 +333,7 @@ written to stand alone — no "above" or "below".
   all-platform guard need none — and must not carry one.
 - **A target-level scope** — a test kind whose destinations leave one of the app's platforms out —
   carries the comment above the manifest property that declares those destinations. A destination on a
-  platform `APP_PLATFORMS` leaves out is itself a failure naming the variable.
+  platform the default scheme leaves out is itself a failure naming the scheme.
 - **Enforced:** `armador test-matrix` and its `--check` fail, naming file:line, on a scoping guard without
   a well-formed comment, a malformed one, or one above a guard that scopes nothing, before anything is
   written.
@@ -756,7 +757,7 @@ every machine. The hook, the locator, its ambiguity rule and armador's refusal t
 **The tripwire: `armador machine`**, the first step of every test run and every release (`Support/wow.md`
 § Commands). It puts `XCODE_VERSION` and `SIM_OS_VERSION` against what the host answers — `xcodebuild
 -version` under `DEVELOPER_DIR`, the runtime of every simulator platform of the app (iOS, visionOS, as
-`APP_PLATFORMS` lists them) installed for that Xcode, and a service's
+the default scheme's platforms list them) installed for that Xcode, and a service's
 own selector when given — and exits **5** naming both values on any drift; a green lane prints the pinned
 Xcode and its path. It also stops a run whose generated way-of-working file or shared tasks differ from
 what the pinned armador writes.

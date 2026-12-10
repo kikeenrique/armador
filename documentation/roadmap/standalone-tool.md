@@ -109,10 +109,16 @@ what is done, and what is open and on whom it waits. Item states are those of
   are the tasks `release-archive-audit` and `release-upload-check`, run when the app defines them.
   `armador developer-config` shows where each developer setting comes from and `--init` writes the
   template. The Xcode version stays in `mise.toml`, by the owner's decision.
-- [ ] `ready` **What the switch left**: the conventions page and four specs still describe the removed
-  variables; the store key is read only from the environment, not yet from the developer file; `test`
-  given a scheme still checks the default scheme's platforms; the header template is not used for
-  the copyright. The simulator models, `BUILD_ENV` and `DOCC_SKIP_TARGETS` have no gathered source.
+- [x] **What the switch left is closed**: the conventions page, four specs and the shared ways of
+  working describe the gathered facts; the store key is read from the developer file after the
+  environment, never pairing the file's issuer with the environment's key; `test` given a scheme
+  checks that scheme.
+- [ ] `owner` **An app's own header template.** The header check finds and replaces only a header of
+  the fixed shape and takes the year from it, so a free Tuist template would be stacked on every run.
+  It needs the template matched as a pattern, its macros as wildcards and the year captured: a design
+  to decide, and no app sets a template today.
+- [ ] `owner` **The variables with no gathered source**: the simulator models, `BUILD_ENV` and
+  `DOCC_SKIP_TARGETS` stay in the app's `mise.toml` until decided.
 - [ ] `owner` **First real run of the gathered configuration**: `mise run generate` and one build in an
   app. So far only the gathering and two read-only checks ran on real apps; the platform refusal is
   covered by tests alone.

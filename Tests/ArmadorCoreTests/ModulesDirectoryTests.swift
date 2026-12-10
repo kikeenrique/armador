@@ -9,8 +9,8 @@ import ArmadorCore
 import Foundation
 import Testing
 
-/// Every path armador builds or matches under the modules folder follows a non-default `MODULES_DIR`,
-/// including a folder of several components.
+/// Every path armador builds or matches under the modules folder follows a gathered modules folder other
+/// than `Projects`, including a folder of several components.
 @Suite("Modules folder other than Projects")
 struct ModulesDirectoryTests {
     private static let modules = "Sources/Modules"

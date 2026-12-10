@@ -7,8 +7,8 @@ subcommands that render and validate it. Every command and flag is listed in
 
 ## Layout
 
-armador expects a Tuist project whose modules sit under the modules folder, `MODULES_DIR` (`Projects`
-by default). Each module carries a `.docc`
+armador expects a Tuist project whose modules sit under the modules folder (the common parent of the
+module folders in `build/armador.json`, `Projects` by default). Each module carries a `.docc`
 catalog **inside its `Sources/`** (Tuist discovers it there), and its Mermaid sources in a sibling
 `Sources/Diagrams/` folder:
 
@@ -39,7 +39,7 @@ The subcommands, as an app's mise tasks usually wrap them:
 armador diagrams                 # render every module's .mmd → the sibling .docc/Resources/*.png
 armador diagrams <Module>        # one module
 armador diagrams --list          # the modules that have diagram sources
-armador modules-graph            # Tuist's module graph → <APP_MODULE>.docc/Resources/modules-graph.png
+armador modules-graph            # Tuist's module graph → <app module>.docc/Resources/modules-graph.png
 
 armador docs                     # build the merged archive of every module with a catalog
 armador docs --articles-only     # skip symbol-graph compilation (fast)
@@ -68,14 +68,14 @@ behave:
   `documentation/docc/site` and `build/docc`.
 - **Every docbuild** names the workspace explicitly (auto-detection breaks when a stray
   `Manifests.xcworkspace` from `tuist edit` is present) and builds for `generic/platform=iOS Simulator`.
-- **The full build** doc-builds the workspace scheme (`<APP_NAME>-Workspace (<APP_NAME> Workspace)`) into
-  `build/docc` with xcodebuild directly, its output captured; a failure prints xcsift's TOON summary of
+- **The full build** doc-builds the workspace scheme (`<app>-Workspace (<app> Workspace)`, `<app>`
+  being the default scheme) into `build/docc` with xcodebuild directly, its output captured; a failure prints xcsift's TOON summary of
   that output and exits 1. The archives of the modules with a catalog are merged.
   `build/docc` is a DerivedData of its own because the archives are read back from its
   `Build/Products` without asking xcodebuild where they went, and `--clean` deletes it as a whole.
   **`--articles-only`** runs `xcrun docc convert` on every catalog at once, each one's output in
   `documentation/docc/logs/<Module>.log` (a `Converted:` line per success, a `Note:` line counting the
-  non-empty logs). Both end in `xcrun docc merge … --synthesized-landing-page-name <APP_NAME>` into
+  non-empty logs). Both end in `xcrun docc merge … --synthesized-landing-page-name <app>` into
   `documentation/docc/merged.doccarchive` (`Merged <n> modules → …`; a failed merge exits with docc's
   code).
 - **Output.** Status lines carry armador's UTC stamp; the indented diagnostics, error lines and log
@@ -90,8 +90,8 @@ behave:
 - **`diagrams`** needs `mmdr` on PATH (exit 1 without it). It renders each `.mmd` under a module's
   `Sources/` to `<name>.png` in the `Resources/` of the `.docc` catalog of the nearest enclosing
   `Sources/`. **`modules-graph`** runs `tuist graph` without test targets or external dependencies and
-  keeps the picture as `modules-graph.png` in the app module's catalog (`APP_MODULE`, default
-  `Application`).
+  keeps the picture as `modules-graph.png` in the app module's catalog (the app target the
+  default scheme builds, default `Application`).
 
 **Run `armador docs --check` before pushing a rename or a doc change**: it fails on orphaned
 references, ambiguous links and missing diagrams, which is exactly what a rename breaks.
@@ -100,8 +100,8 @@ references, ambiguous links and missing diagrams, which is exactly what a rename
 
 Each module's scheme is doc-built into a clean `build/docc-check`, deleted before the first module,
 because an incremental docbuild caches warnings and would pass falsely. The scheme is the module's own
-name, except the app's module (`APP_MODULE`, default `Application`), whose scheme carries the app's
-name. A module fails on either
+name, except the app's module (the default scheme's app target, default `Application`), whose scheme
+carries the app's name. A module fails on either
 of two things:
 
 - a DocC diagnostic under `Projects/<Module>/`: its catalog or its own `///` comments. A scheme build
@@ -119,8 +119,8 @@ modules' names (exit 1), or with the count of warnings-clean modules.
 command-line build setting reaches every target in the build, and a dependency whose catalog is not
 warnings-clean would fail the whole docbuild before the module under check is judged. The check
 resolves `OTHER_DOCC_FLAGS` per target through a `<NAME>_DOCC_MODE_<TARGET_NAME>` build setting, where
-`<NAME>` is `APP_NAME` in capitals so the setting cannot collide with one of a dependency's. A target
-without a mode is `STRICT` (`--warnings-as-errors`); the named third-party targets are `LENIENT`, so
+`<NAME>` is the default scheme's name in capitals so the setting cannot collide with one of a
+dependency's. A target without a mode is `STRICT` (`--warnings-as-errors`); the named third-party targets are `LENIENT`, so
 they still compile their documentation and only their warnings stop being fatal.
 
 The list is the app's configuration, not armador's: the app's `mise.toml` `[env]` sets

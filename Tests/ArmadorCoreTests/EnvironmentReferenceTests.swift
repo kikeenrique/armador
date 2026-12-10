@@ -17,7 +17,7 @@ import Testing
 ///
 /// **How a name is recognised in a source.** Either shape counts:
 /// 1. a string literal that is all capitals, digits and underscores, starts with a letter and holds at
-///    least one underscore (`"APP_NAME"`, `"BUNDLE_ID_"`); a trailing underscore makes it a prefix;
+///    least one underscore (`"ASC_KEY_ID"`); a trailing underscore makes it a prefix (`"SIM_DEVICE_"`);
 /// 2. any literal subscripted straight from an environment dictionary (`environment["PATH"]`), which
 ///    catches a name without an underscore.
 ///
@@ -27,7 +27,7 @@ import Testing
 /// shape it misses.
 ///
 /// **How the page is read.** Every table row before the heading *Outside armador's Swift sources* names
-/// one variable in its first backtick span. A span holding `<` is a family (`BUNDLE_ID_<scheme>`): the
+/// one variable in its first backtick span. A span holding `<` is a family (`SIM_DEVICE_<platform>`): the
 /// text before `<` is its prefix. Rows after that heading are variables no Swift source names, so this
 /// suite ignores them.
 @Suite("The environment reference lists every variable armador names")

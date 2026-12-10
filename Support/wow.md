@@ -50,8 +50,9 @@ mise owns every task and every tool pin (`mise.toml`); armador implements the ta
   this file and the shared tasks.
 - **Run tasks, not tools.** Never run `xcodebuild`, `tuist build` or `tuist test` directly, and never
   put an `xcodebuild` line or a fixed `-destination` in a task: `armador test` and `armador build`
-  are the only entry points, and `mise.toml` `[env]` is the only source for the app's name, schemes,
-  simulators and bundle ids.
+  are the only entry points. The app's name, schemes, platforms and bundle ids come from its Tuist
+  manifests, gathered by `mise run generate` into `build/armador.json` (run it first in a fresh
+  checkout and after a manifest change); the simulators come from `mise.toml` `[env]`.
 - **Never re-wrap a task**: no piping its output through a formatter and no redirecting it to a log
   file. The task already formats and saves its output.
 - **Adapt the tooling instead of contorting a command.** A wrapper or a redirect needed twice becomes

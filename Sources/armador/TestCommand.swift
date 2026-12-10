@@ -158,7 +158,7 @@ struct TestCommand: AsyncParsableCommand {
     /// Only the `--flag=-1` spelling reaches here; `--flag -1` fails inside ArgumentParser as a
     /// missing value.
     func validate() throws {
-        try platform.requireDeclared()
+        try platform.requireDeclared(scheme: scheme)
         let message = NumericOptionValidation.firstNegativeValueMessage([
             (flag: "--slow-threshold", value: slowThreshold),
             (flag: "--max-workers", value: maxWorkers.map(Double.init)),

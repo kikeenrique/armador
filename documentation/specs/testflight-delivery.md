@@ -21,9 +21,10 @@ implementation. Reproducibility comes from the git tag, the tool pins in `mise.t
 included), `Tuist/Package.resolved` and the pinned Xcode: rebuilds are functionally equivalent, not
 byte-identical, because signatures and timestamps differ per run.
 
-Everything that names the app comes from the `[env]` table of its `mise.toml`: `APP_NAME` names the
-workspace, the scheme (overridable with `RELEASE_SCHEME`) and the artifacts; `APP_BUNDLE_ID` is how
-`status` finds the app in App Store Connect.
+Everything that names the app comes from `build/armador.json`, which `mise run generate` gathers from
+the app's Tuist manifests: the default scheme (the workspace's name, else the project's) names the
+workspace, the scheme a release archives and the artifacts; the bundle id of the app that scheme builds
+is how `status` finds the app in App Store Connect.
 
 ## Platforms × distribution types
 
@@ -92,8 +93,8 @@ halfway through.
    same tag object as the local one. GitHub is asked through `gh api repos/{owner}/{repo}/git/ref/tags/<tag>`
    (HTTPS, `gh`'s own login), never over SSH, so no terminal is needed for a key's passphrase.
 2. **Stale artifacts are cleared** (§ Staged artifacts and their builds).
-3. **Per platform**, in the order of `--platforms` (default the app's platforms, `APP_PLATFORMS`; a
-   platform outside them is refused, naming the variable): `archive` with the
+3. **Per platform**, in the order of `--platforms` (default the default scheme's platforms; a
+   platform outside them is refused, naming the scheme and its platforms): `archive` with the
    tag's build and marketing version; the app's archive audit, if it has one (§ App hooks); `export`
    to `app-store`; `validate`, unless `--skip-validate` (for example before the App Store Connect app
    record exists).
@@ -109,7 +110,7 @@ Each step is also a command of its own, run to redo just that step:
   and `HEAD` in `build/release-version.json`.
 - **`mise run export <platform> <type>`** (`armador export`) runs `xcodebuild -exportArchive` on the
   recorded version's archive with a generated `ExportOptions.plist`, into a fresh export directory;
-  moves the product to `build/<APP_NAME>-<platform>-<type tag>.{ipa,pkg}` (type tags `appstore`,
+  moves the product to `build/<app>-<platform>-<type tag>.{ipa,pkg}` (type tags `appstore`,
   `adhoc`, `development`, `developerid`) and records its build beside it.
 - **`mise run validate <platform>`** (`armador validate`) runs `altool --validate-app` on the app-store
   artifact (missing icons, bad entitlements, a duplicate build number) and uploads nothing.
@@ -128,7 +129,7 @@ with `--xcodebuild direct`, with the same arguments either way
 `-allowProvisioningUpdates`, `CODE_SIGN_STYLE=Automatic` and `DEVELOPMENT_TEAM`, so signing is
 automatic and cloud-managed through the App Store Connect key.
 
-Archives land at `~/Library/Developer/Xcode/Archives/<YYYY-MM-DD>/<APP_NAME>-<platform> <build>.xcarchive`,
+Archives land at `~/Library/Developer/Xcode/Archives/<YYYY-MM-DD>/<app>-<platform> <build>.xcarchive`,
 the date folder taken from the build number, not the clock. The path follows from the recorded
 version alone, so `export` and `retain` find the archive with no directory search, and every build
 shows in Xcode's Organizer. Archiving the same build again replaces its archive. A build number that
@@ -137,7 +138,7 @@ is not the ten-digit form (a hand-typed `--build`) files under a folder named af
 **`status` is the one step that calls the App Store Connect HTTP API**, through
 [Bagbutik](https://github.com/MortenGregersen/Bagbutik). It signs its own ES256 JWT from the same
 credentials, so it needs the `.p8` file itself (§ Authentication). It finds the app by
-`APP_BUNDLE_ID`: `GET /v1/apps?filter[bundleId]=…`, taking the one app whose bundle id matches
+the default scheme's bundle id: `GET /v1/apps?filter[bundleId]=…`, taking the one app whose bundle id matches
 exactly; none (the key's team does not own the app) or more than one is an error naming the bundle id.
 `ASC_APP_ID`, when set, names the app directly and skips the lookup; `ASCAppResolution` picks the
 route and `status` logs which one it used.
@@ -183,14 +184,14 @@ and the local tag and stops before `gh`.
 
 ## App hooks
 
-Two release steps exist only in some apps. armador knows when they run, not what they check: the app
-names each as a mise task, with fixed arguments if it needs them, in its `mise.toml` `[env]`, and an
-app without the step leaves the variable unset or blank (`ReleaseHook`).
+Two release steps exist only in some apps. armador knows when they run, not what they check: each is a
+mise task of a fixed name, run when the task list in `build/armador.json` has it and skipped silently
+when not (`ReleaseHook`). A task that needs fixed arguments passes them to the script it runs itself.
 
-- **`RELEASE_ARCHIVE_AUDIT_TASK`** runs as `mise run <task…> <platform>` straight after each
+- **`release-archive-audit`** runs as `mise run release-archive-audit <platform>` straight after each
   platform's archive in `release-all`: for example an audit of the archive's intermediates, which the
   next platform's archive replaces.
-- **`RELEASE_UPLOAD_CHECK_TASK`** runs as `mise run <task…>` once before anything is uploaded, in
+- **`release-upload-check`** runs as `mise run release-upload-check` once before anything is uploaded, in
   `upload`, in `upload-all` and so in `release-all`: for example a check that something the build
   needs on a server is in place.
 
@@ -226,8 +227,12 @@ inject credentials without a file:
 
 1. `ASC_KEY_ID` and `ASC_ISSUER_ID`, with an optional `ASC_P8_PATH`. Without `ASC_P8_PATH`, altool
    searches its default folders for `AuthKey_<key_id>.p8`, and `status` cannot sign: it needs
-   `ASC_P8_PATH` or the file route below.
-2. A Fastlane-shaped JSON (`key_id`, `issuer_id`, optional `key_filepath`) at `ASC_API_KEY_PATH`, else
+   `ASC_P8_PATH` or a file route below.
+2. The developer's `config.toml` (`armador developer-config`): `key_id`, `issuer_id` and an optional
+   `key_path` under `[app_store_connect]`, `ASC_P8_PATH` outranking `key_path`. It counts only while
+   `ASC_KEY_ID` is unset, so its issuer never pairs with another key; a `key_id` without an `issuer_id`
+   stops the command naming the file and both variables.
+3. A Fastlane-shaped JSON (`key_id`, `issuer_id`, optional `key_filepath`) at `ASC_API_KEY_PATH`, else
    the first `*.json` in `~/.appstoreconnect/private_keys/`. The key is the JSON's same-name `.p8`
    sibling unless `key_filepath` names it. The JSON holds ids only; the key material stays in the
    `.p8`, outside every repository.
@@ -238,19 +243,20 @@ what to set. A dry check of the credentials:
 `xcrun altool --generate-jwt --apiKey <key_id> --apiIssuer <issuer_id> --p8-file-path <path>`.
 
 The app's App Store Connect id, `ASC_APP_ID`, is optional and only `status` reads it: unset, `status`
-finds the app through the key by `APP_BUNDLE_ID` (§ The pipeline), so the key alone is enough. It is
-account-specific, so when set it lives in the untracked `.env.local` or the CI service's variables.
-With neither `ASC_APP_ID` nor `APP_BUNDLE_ID` set, `status` stops before any request.
+finds the app through the key by the default scheme's bundle id (§ The pipeline), so the key alone is
+enough. It is account-specific, so when set it lives in the untracked `.env.local` or the CI service's
+variables. With neither `ASC_APP_ID` set nor a bundle id gathered, `status` stops before any request.
 
 ### Signing team
 
 `DEVELOPMENT_TEAM` is account-specific, so it is never a literal in a tracked file. It lives in the
 app's untracked `.env.local`, written by hand, beside the `DEVELOPER_DIR` that `armador xcode-pin`
 writes at `mise install`; the app's `mise.toml` loads that file in its `[env]`. armador reads the plain
-name and passes it to every archive and into the generated `ExportOptions.plist`; it has no default.
-`archive`, `export` and `release-all` check it before anything else (`SigningTeam`): unset, empty or
-whitespace-only, the command stops with a message naming the variable and where it comes from, the
-untracked `.env.local` or the CI service's variables. `release-all` checks it before the release gate,
+name and passes it to every archive and into the generated `ExportOptions.plist`. Unset, the
+developer's `config.toml` (`[signing] team`, see `armador developer-config`) supplies it; there is no
+other default. `archive`, `export` and `release-all` check it before anything else (`SigningTeam`):
+unset, empty or whitespace-only in both places, the command stops with a message naming the variable
+and where it comes from, the untracked `.env.local` or the CI service's variables. `release-all` checks it before the release gate,
 so a missing team stops the release before GitHub is asked anything or a staged artifact is cleared.
 
 Tuist manifests run in their own process and see only `TUIST_`-prefixed variables, so an app whose

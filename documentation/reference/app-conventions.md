@@ -4,17 +4,20 @@ armador reads an app's tree and manifests as files, not through Tuist, so its te
 an app that has the shape below. The rule for a difference: where an app differs from a convention out of
 habit, the app changes; armador changes only where the difference is a real property of the app.
 
-Each convention names the command that depends on it and, where one exists, the `mise.toml` `[env]`
-variable that moves it. The variables themselves (defaults, where each is read) are listed once, in
-[`environment.md`](environment.md). The closing section, *Fixed today*, collects what no
-variable moves.
+Each convention names the command that depends on it and, where one exists, what moves it. The app's
+names, platforms and folders are not variables: `mise run generate` (`armador generate`) gathers them
+from the Tuist manifests into `build/armador.json`, and every command that needs them reads that file.
+The default scheme is the workspace's name, else the project's; its platforms are the app's platforms.
+The Tuist folder is the repository root when it holds `Workspace.swift` or `Project.swift`, else the one
+subfolder that does. The variables that remain (defaults, where each is read) are listed once, in
+[`environment.md`](environment.md). The closing section, *Fixed today*, collects what nothing moves.
 
 ## 1. The folder layout
 
 ```text
 <repository root>/
 ├── mise.toml
-├── Project.swift                      ← or inside WORKSPACE_DIR
+├── Project.swift                      ← or inside the one Tuist subfolder
 ├── Tuist/ProjectDescriptionHelpers/   ← the helpers test-matrix reads (§ 2)
 ├── Logic.xctestplan                   ← the plans, at the root (§ 4)
 ├── Snapshot.xctestplan
@@ -27,7 +30,8 @@ variable moves.
 ├── documentation/reference/
 │   ├── commands.md                    ← the commands page (§ 5)
 │   └── test-matrix.md                 ← the page test-matrix writes into (§ 5)
-└── Projects/                          ← the modules folder, MODULES_DIR
+├── build/armador.json                 ← the gathered facts (mise run generate)
+└── Projects/                          ← the modules folder
     └── Feature/                       ← one folder per module
         ├── Sources/
         │   └── Feature.docc/          ← the module's DocC catalog
@@ -39,13 +43,13 @@ variable moves.
         └── UITests/                   ← XCUITest bundles  → FeatureUITests
 ```
 
-- **The modules folder.** Every module is a folder directly under it: `Projects/` by default,
-  `MODULES_DIR` moves it (for example to `Sources/Modules`). `check-test-plans`, `test-matrix` (its
-  `--projects` option too), the DocC commands, `code-style-headers` and `measures` all read it.
+- **The modules folder.** Every module is a folder directly under it: the common parent of the
+  module folders the manifests name (for example `Sources/Modules`), `Projects/` when none is found.
+  `check-test-plans`, `test-matrix` (its `--projects` option too), the DocC commands, `code-style-headers` and `measures` all read it.
 - **A module is a folder that holds `Sources/`.** `check-test-plans` derives targets only from such
   folders, and `test-matrix` measures tests only in them; a folder without `Sources/` (a `tools/` folder
   with tests, for example) is not a module to either. `test-matrix` fails, naming the folder and
-  `MODULES_DIR`, when the modules folder is missing.
+  `build/armador.json`, when the modules folder is missing.
 - **The four test folders** sit beside `Sources/`, with these exact names. Each is one *kind* of test,
   and each kind runs in one plan:
 
@@ -66,12 +70,13 @@ variable moves.
 - **The DocC catalog** of a module is a `<Module>.docc` folder at most three levels below the modules
   folder, normally `<Module>/Sources/<Module>.docc`. The DocC commands document exactly the modules that
   have one; the catalog's name is the module's name, and so is the scheme that doc-builds it, except the
-  app's own module (`APP_MODULE`, default `Application`), whose scheme is `APP_NAME`.
+  app's own module (the app target the default scheme builds, default `Application`), whose scheme is
+  the default scheme.
 - **Special folder names.** `<modules folder>/tools/` counts as tooling (`measures`) and takes the header
   module `Tools` (`code-style-headers`); a module's `Testing/`, `Example/` and `AccessibilityHost/`
   folders count as test code in `measures`. A header's module is the first folder under the modules
   folder; files under `scripts/` are `Scripts`, `Tuist/`, `Project.swift` and `Tuist.swift` are
-  `Manifests`, the rest `APP_NAME`.
+  `Manifests`, the rest the default scheme's name.
 
 ## 2. The Tuist manifests
 
@@ -105,7 +110,7 @@ that starts with `}`, is the literal (`return` allowed).
 - **Deployment targets** must be `.multiplatform(iOS: "…", macOS: "…", visionOS: "…")` (any subset of
   labels) or `.iOS("…")`, `.macOS("…")`, `.visionOS("…")`.
 - **A kind that leaves out a platform says why.** A kind's destinations that do not cover every one of
-  the app's platforms (`APP_PLATFORMS`; unset, iOS, macOS and visionOS) need a
+  the app's platforms (the default scheme's) need a
   `// Platform scope (<R1|R2|R3|Variant>): <why>` comment directly above the line that declares the
   literal; a kind that covers all of them must not carry one, and a destination on a platform outside
   them is an error. The same rule applies to every `#if` in a test file that keeps a test off one of
@@ -179,16 +184,15 @@ held back below armador. A `//` or `/* */` comment that names either is not read
 - **The suffix rule.** A test target is `<Module>` followed by its folder's name: `FeatureTests`,
   `FeatureSnapshotTests`, `FeatureAccessibilityTests`, `FeatureUITests`. armador reads a target's kind
   and module back from its name, trying the longer suffixes first.
-- **`APP_NAME`** names the generated files: `<APP_NAME>.xcworkspace` (inside `WORKSPACE_DIR`),
-  `<APP_NAME>.xcodeproj`, and the schemes below.
-- **`<APP_NAME>-Tests`** is the one scheme that holds the test plans. `snapshot-record` and `showcase` run
+- **The default scheme** `<app>` (the workspace's name, else the project's) names the generated files:
+  `<app>.xcworkspace` (inside the Tuist folder), `<app>.xcodeproj`, and the schemes below.
+- **`<app>-Tests`** is the one scheme that holds the test plans. `snapshot-record` and `showcase` run
   it with their plan; the app's lane tasks do the same.
-- **`<APP_NAME>-Workspace`**, the scheme Tuist generates for the workspace, is what `armador test ios` and
-  `armador test visionos` run when no scheme is typed; `docs` doc-builds it.
-- **`TEST_SCHEME_MACOS`** names what `armador test macos` runs when no scheme is typed (default
-  `<APP_NAME>-Workspace`), for an app whose whole workspace does not build for the Mac.
-- **The app's module** (`APP_MODULE`, default `Application`): its UI-test target `<APP_MODULE>UITests`
-  holds the showcase flow, the test class `ShowcaseUITests`.
+- **`<app>-Workspace`**, the scheme Tuist generates for the workspace, is what `armador test` runs on
+  every platform when no scheme is typed; `docs` doc-builds it. A typed scheme is checked against its
+  own platforms, so an app whose whole workspace does not build for the Mac types the scheme that does.
+- **The app's module** (the app target the default scheme builds, default `Application`): its UI-test
+  target `<app module>UITests` holds the showcase flow, the test class `ShowcaseUITests`.
 
 ## 4. The test plans
 
@@ -207,7 +211,7 @@ the root.
 | `Accessibility` | every `<Module>AccessibilityTests` | when any module has `AccessibilityTests/` |
 | `UITests` | every `<Module>UITests` | when any module has `UITests/` |
 | `Contract` | targets whose live tests carry one tag | no; checked when present |
-| `Showcase` | `<APP_MODULE>UITests` alone | no; checked when present |
+| `Showcase` | `<app module>UITests` alone | no; checked when present |
 
 ### 4.2 What every plan must contain
 
@@ -215,7 +219,7 @@ the root.
   target listed twice; no target the folders do not produce; the four plans disjoint.
 - **No test held back by name:** no `selectedTests` and no `skippedTests` in any entry.
 - **File shape:** `version` 1; `defaultOptions.codeCoverage` `true`; every entry's `containerPath`
-  exactly `container:<APP_NAME>.xcodeproj` and a non-empty `identifier`.
+  exactly `container:<app>.xcodeproj` and a non-empty `identifier`.
 
 ### 4.3 The tuning every plan carries
 
@@ -238,7 +242,7 @@ and on every entry `parallelizable`, stated: `true` in `Logic`, `false` in every
   everywhere, and carries no `skippedTags`; every target is one the folders produce. When it exists, every
   `Logic` entry skips that tag in `skippedTags` and carries no `selectedTags`. Tags are written with their
   leading dot (`".integrationContract"`).
-- **Showcase:** lists `<APP_MODULE>UITests` alone; `defaultOptions.arguments` is exactly
+- **Showcase:** lists `<app module>UITests` alone; `defaultOptions.arguments` is exactly
   `-showcaseCaptures YES`, and no other plan passes it; its configurations are exactly `Portrait`,
   `Landscape` and `Window`: `Portrait` and `Landscape` pass `-showcaseCaptures YES` and
   `-showcaseOrientation portrait` / `landscape`, `Window` passes nothing.
@@ -283,7 +287,7 @@ with `XCUIDevice.shared.orientation` after the launch.
   `SIM_DEVICE_TYPE_IOS` and `SIM_DEVICE_TYPE_VISIONOS` from the file, never from the environment, so a
   one-off override cannot reach the generated page. Each must sit on a line that starts with the key and
   a space, with a value `"…"` or a template holding `default(value='…')`. Only the pins of the app's
-  platforms (`APP_PLATFORMS`) are required: `SIM_DEVICE_TYPE_IOS` with iOS, `SIM_DEVICE_TYPE_VISIONOS`
+  platforms (the default scheme's) are required: `SIM_DEVICE_TYPE_IOS` with iOS, `SIM_DEVICE_TYPE_VISIONOS`
   with visionOS, `SIM_OS_VERSION` with either. Every other `[env]` key is read from the environment mise
   exports ([`environment.md`](environment.md)).
 - **`documentation/reference/test-matrix.md`** (`--document`) must exist and hold the five headings whose
@@ -301,22 +305,22 @@ with `XCUIDevice.shared.orientation` after the launch.
 
 ## 6. Who depends on what
 
-| Convention | Commands | Variable |
+| Convention | Commands | Moved by |
 |---|---|---|
-| Modules folder | `check-test-plans`, `test-matrix`, `docs`, `measures`, headers | `MODULES_DIR` |
+| Modules folder | `check-test-plans`, `test-matrix`, `docs`, `measures`, headers | the manifests' source folders |
 | Test folder names, suffix rule | `check-test-plans`, `test-matrix`, `snapshot-record` | — |
 | Helper call shapes and properties | `test-matrix` | — (`--manifests` moves the folder) |
-| Platform scope comments | `test-matrix` | `APP_PLATFORMS` (the baseline) |
+| Platform scope comments | `test-matrix` | the default scheme's platforms (the baseline) |
 | Plan names, place and contents | `check-test-plans`, `test-matrix`, `snapshot-record`, `showcase` | — |
 | `TestParts.json` | `check-test-plans` | — (`test-parts --file` names any file, and checks it) |
-| Workspace and project names | every build and test command | `APP_NAME`, `WORKSPACE_DIR` |
-| Default test scheme | `test` | `TEST_SCHEME_MACOS` (macOS only) |
-| Showcase target | `check-test-plans`, `showcase` | `APP_MODULE` |
-| DocC catalog place and scheme | `docs`, `docs --check` | `MODULES_DIR`, `APP_MODULE` |
-| Simulator pins in `mise.toml` | `test-matrix` | `APP_PLATFORMS` (which pins are required) |
+| Workspace and project names | every build and test command | the manifests' names, the Tuist folder |
+| Default test scheme | `test` | — (a typed scheme) |
+| Showcase target | `check-test-plans`, `showcase` | the default scheme's app target |
+| DocC catalog place and scheme | `docs`, `docs --check` | the modules folder, the app target |
+| Simulator pins in `mise.toml` | `test-matrix` | the default scheme's platforms (which pins are required) |
 | Commands page, `mise/tasks/` | `commands-graph` | — (`--document`, `--tasks`) |
 
-## Fixed today — no variable moves these
+## Fixed today — nothing moves these
 
 - The four test folder names (`Tests`, `SnapshotTests`, `AccessibilityTests`, `UITests`), the target
   suffix rule, and `Sources/` as what makes a folder a module.
@@ -324,13 +328,13 @@ with `XCUIDevice.shared.orientation` after the launch.
   defaults and the `var <name>: Destinations {` / `DeploymentTargets {` bodies; the call for every kind
   must exist.
 - The destinations `.iPhone`, `.iPad`, `.mac`, `.appleVision`, and the platforms armador knows (iOS,
-  macOS, visionOS); which of them a kind must cover or explain is the app's platforms (`APP_PLATFORMS`).
+  macOS, visionOS); which of them a kind must cover or explain is the app's platforms (the default scheme's).
 - `Tuist/ProjectDescriptionHelpers/` for `check-test-plans`, and `Project.swift` / `Tuist.swift` at the
-  root; neither command follows `WORKSPACE_DIR` to them.
+  root; neither command follows the Tuist folder to them.
 - The plan names, their place at the repository root, the container spelling, the tuning values and the
-  `parallelizable` split; the `<APP_NAME>-Tests` and `<APP_NAME>-Workspace` scheme names.
+  `parallelizable` split; the `<app>-Tests` and `<app>-Workspace` scheme names.
 - The Showcase test class `ShowcaseUITests`, its launch arguments and its three configurations.
 - `TestParts.json` as the name `check-test-plans` checks.
 - `mise.toml` at the root and the names of the `SIM_*` keys `test-matrix` reads from it (which of them
-  are required follows the app's platforms, `APP_PLATFORMS`).
+  are required follows the app's platforms, the default scheme's).
 - The five headings of the test-matrix page; `__Snapshots__` as the reference-image folder.
