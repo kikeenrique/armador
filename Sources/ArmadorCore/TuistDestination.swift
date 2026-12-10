@@ -1,0 +1,38 @@
+//
+//  TuistDestination.swift
+//  Tools
+//
+//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//
+
+import ReleaseCore
+
+/// Tuist's destination names and the armador ``Platform`` each one builds for.
+public enum TuistDestination {
+    /// The platform `destination` builds for; nil for a destination armador does not build yet (the
+    /// watch, the TV, Mac Catalyst, the iPad-design variants), which the gathered facts keep by name.
+    public static func platform(of destination: String) -> Platform? {
+        switch destination {
+        case "iPhone",
+             "iPad":
+            .iOS
+        case "mac":
+            .macOS
+        case "appleVision":
+            .visionOS
+        default:
+            nil
+        }
+    }
+
+    /// The platforms `destinations` build for, in ``Platform`` order, each once.
+    public static func platforms(of destinations: [String]) -> [Platform] {
+        let found = Set(destinations.compactMap(platform(of:)))
+        return Platform.allCases.filter(found.contains)
+    }
+
+    /// The destinations among `destinations` armador does not build for, sorted, each once.
+    public static func unsupported(_ destinations: [String]) -> [String] {
+        Array(Set(destinations.filter { platform(of: $0) == nil })).sorted()
+    }
+}

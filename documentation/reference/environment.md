@@ -74,6 +74,7 @@ Account-specific values: the untracked `.env.local` or the CI service's variable
 | `ASC_ISSUER_ID` | App Store Connect issuer id, read only together with `ASC_KEY_ID` | the key file's `issuer_id` | `ASCCredentials` | TF § Authentication |
 | `ASC_P8_PATH` | The `.p8` key for the environment route; without it altool searches its default folders and `status` cannot sign | none | `ASCCredentials` | TF § Authentication |
 | `ASC_API_KEY_PATH` | The Fastlane-shaped key JSON, when the environment route is not used | the first `*.json` in `~/.appstoreconnect/private_keys/` | `ASCCredentials` | TF § Authentication |
+| `XDG_CONFIG_HOME` | The folder holding the developer's own `armador/config.toml` (signing team, App Store Connect key, organisation, copyright); a variable above wins over the file | `~/.config` | `DeveloperConfig` (not yet read by any command) | `commands.md` § Setup & support files |
 | `ASC_APP_ID` | The app's App Store Connect id; skips the lookup by `APP_BUNDLE_ID` | none (look the app up by bundle id) | `ReleaseConfig`, `ASCAppResolution` (`status`) | TF § Authentication; TF § The pipeline |
 
 ## Set by GitHub Actions, only read

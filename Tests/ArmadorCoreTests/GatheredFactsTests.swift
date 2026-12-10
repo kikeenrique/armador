@@ -1,0 +1,145 @@
+//
+//  GatheredFactsTests.swift
+//  Tools
+//
+//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//
+
+import ArmadorCore
+import Foundation
+import ReleaseCore
+import Testing
+
+@Suite("GatheredFacts")
+struct GatheredFactsTests {
+    private let stamp = GeneratedFactsStamp(contents: ["Project.swift": Data("let project".utf8)])
+
+    private func project() throws -> TuistProjectDump {
+        try JSONDecoder().decode(TuistProjectDump.self, from: Data(TuistDumpDecodingTests.projectJSON.utf8))
+    }
+
+    private func facts(workspace: TuistWorkspaceDump? = nil,
+                       projects: [(path: String, dump: TuistProjectDump)]) -> GatheredFacts {
+        GatheredFacts.gather(armadorVersion: "1.0.0",
+                             tuistDirectory: "",
+                             workspace: workspace,
+                             config: TuistConfigDump(compatibleXcodeVersions: "exact 26.0"),
+                             projects: projects,
+                             tasks: ["test", "build", "test"],
+                             taskFiles: ["mise.toml"],
+                             stamp: stamp)
+    }
+
+    @Test("Without a Workspace.swift the default scheme is the project's name")
+    func defaultSchemeIsTheProjectName() throws {
+        // Given: one project at the root and no workspace.
+        // When: its facts are gathered.
+        let facts = try facts(projects: [("", project())])
+
+        // Then: the project names the default scheme, and the app-wide facts are copied.
+        #expect(facts.defaultScheme == "Example")
+        #expect(facts.workspaceName == nil)
+        #expect(facts.organizationName == "Example Ltd")
+        #expect(facts.compatibleXcodeVersions == "exact 26.0")
+        #expect(facts.tasks == ["build", "test"])
+        #expect(facts.definesTask("build") && !facts.definesTask("release"))
+    }
+
+    @Test("With a Workspace.swift the default scheme is the workspace's name")
+    func defaultSchemeIsTheWorkspaceName() throws {
+        // Given: a workspace named differently from its project.
+        let workspace = TuistWorkspaceDump(name: "ExampleSuite")
+
+        // When: the facts are gathered.
+        let facts = try facts(workspace: workspace, projects: [("Example", project())])
+
+        // Then: the workspace names it.
+        #expect(facts.defaultScheme == "ExampleSuite")
+        #expect(facts.projects.map(\.path) == ["Example"])
+    }
+
+    @Test("A declared scheme builds its build action's targets, with their platforms, app and test kinds")
+    func declaredScheme() throws {
+        // Given: the project, whose `Example` scheme builds the app and tests three targets.
+        let facts = try facts(projects: [("", project())])
+
+        // When: the default scheme is resolved.
+        let scheme = try #require(facts.defaultSchemeFacts)
+
+        // Then: targets, platforms, bundle id, deployment targets and tests by kind follow the manifest.
+        #expect(scheme.declared)
+        #expect(scheme.targets == ["ExampleApp"])
+        #expect(scheme.platforms == [.iOS, .macOS])
+        #expect(scheme.unsupportedDestinations.isEmpty)
+        #expect(scheme.appTarget == "ExampleApp")
+        #expect(scheme.bundleIdentifier == "com.example.app")
+        #expect(scheme.deploymentTargets == ["iOS": "26.0", "macOS": "26.0"])
+        #expect(scheme.testTargets == [.unit: ["ExampleKitTests"],
+                                       .snapshot: ["ExampleKitSnapshotTests"],
+                                       .ui: ["ExampleUITests"]])
+        #expect(scheme.archives)
+    }
+
+    @Test("A target with no declared scheme of its name gets Tuist's generated one, tested by its dependants")
+    func generatedScheme() throws {
+        // Given: the project; `ExampleKit` has no declared scheme.
+        let facts = try facts(projects: [("", project())])
+
+        // When: the scheme named after the target is resolved.
+        let scheme = try #require(facts.scheme(named: "ExampleKit"))
+
+        // Then: it builds that target; its tests are the test targets that depend on it; no app, no id.
+        #expect(!scheme.declared)
+        #expect(scheme.targets == ["ExampleKit"])
+        #expect(scheme.platforms == [.iOS, .visionOS])
+        #expect(scheme.bundleIdentifier == nil)
+        #expect(scheme.testTargets == [.unit: ["ExampleKitTests"], .snapshot: ["ExampleKitSnapshotTests"]])
+    }
+
+    @Test("A destination armador does not build for is kept by name, not dropped")
+    func unsupportedDestination() throws {
+        // Given: the project's watch app.
+        let facts = try facts(projects: [("", project())])
+
+        // When: its generated scheme is resolved.
+        let scheme = try #require(facts.scheme(named: "ExampleWatch"))
+        let target = try #require(facts.target(named: "ExampleWatch"))
+
+        // Then: no armador platform, and the destination listed as unsupported.
+        #expect(scheme.platforms.isEmpty)
+        #expect(scheme.unsupportedDestinations == ["appleWatch"])
+        #expect(target.unsupportedDestinations == ["appleWatch"] && target.platforms.isEmpty)
+        #expect(scheme.bundleIdentifier == "com.example.watch")
+    }
+
+    @Test("An unknown scheme has no facts; every declared and generated name is listed")
+    func unknownScheme() throws {
+        // Given: the project. When: an unknown name is asked for.
+        let facts = try facts(projects: [("", project())])
+
+        // Then: nil, and the names list both kinds of scheme.
+        #expect(facts.scheme(named: "Missing") == nil)
+        #expect(facts.schemeNames.contains("Example-Tests") && facts.schemeNames.contains("ExampleKit"))
+    }
+
+    @Test("Tuist destination names map onto armador's platforms")
+    func destinations() {
+        // Given / When / Then: each known name, and the ones armador does not build for.
+        #expect(TuistDestination.platforms(of: ["mac", "iPad", "iPhone", "appleVision"]) == [.iOS, .macOS, .visionOS])
+        #expect(TuistDestination.unsupported(["appleTv", "iPhone", "appleWatch", "appleTv"]) == ["appleTv", "appleWatch"])
+    }
+
+    @Test("The generated file holds no secret from the manifests' settings")
+    func noSettingsCopied() throws {
+        // Given: a project whose settings carry a team value.
+        let facts = try facts(projects: [("", project())])
+
+        // When: the facts are encoded as the file is written.
+        let text = try String(decoding: ArmadorJSON.data(facts), as: UTF8.self)
+
+        // Then: the value is not in it, and the version and stamp are.
+        #expect(!text.contains("SECRET"))
+        #expect(text.contains("\"armadorVersion\" : \"1.0.0\""))
+        #expect(text.contains(stamp.digest))
+    }
+}

@@ -95,9 +95,19 @@ what is done, and what is open and on whom it waits. Item states are those of
   with the one named after the project as the default; and where the developer's own facts live (the
   team, the store credentials, the organisation and copyright owner), for which the owner proposes
   one configuration per developer, outside every repository.
-- [ ] `blocked` **`armador generate` and the generated file**, replacing the app's variables: about 25
-  reading sites, the checks that read the file after generation, and the environment reference.
-  Waits on the rules above.
+- [x] **`armador generate` gathers the facts**, beside the old variables: it dumps the workspace, the
+  config and each project, lists the mise tasks, and writes `build/armador.json` with a stamp of its
+  inputs; a missing or stale file says to run `mise run generate`. A scheme resolves to its targets,
+  platforms, bundle id and test targets by kind; a destination armador does not support is kept by
+  name. The per-developer file `~/.config/armador/config.toml` is parsed, with the environment taking
+  precedence. Gathering was tried on both apps with `--gather-only`; `tuist generate` itself was not
+  run, and no command reads the facts yet.
+- [ ] `owner` **Switch every command to the gathered facts and remove the app's variables.** To settle
+  first: how `generate` finds manifests kept in a subfolder without `WORKSPACE_DIR` (proposed: look for
+  `Workspace.swift` or `Project.swift` at the root, then one level down); the scheme for macOS tests;
+  the two release hooks as tasks of a fixed name; and whether the Xcode version moves to Tuist's
+  `compatibleXcodeVersions`. A test plan's targets are in the `.xctestplan`, not in the dump. The
+  simulator models, `BUILD_ENV` and `DOCC_SKIP_TARGETS` have no gathered source.
 - [ ] `owner` **`showcase all` still runs every canvas**, also those of a platform the app does not
   have, and reports them as failed. Whether `all` means the app's platforms only is the owner's call.
 - [x] **The two test checks read the app's tree one way.** A folder is a module only when it holds

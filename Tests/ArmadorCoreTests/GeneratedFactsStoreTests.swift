@@ -1,0 +1,137 @@
+//
+//  GeneratedFactsStoreTests.swift
+//  Tools
+//
+//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//
+
+import ArmadorCore
+import Foundation
+import Testing
+
+@Suite("GeneratedFactsStore")
+struct GeneratedFactsStoreTests {
+    /// A fresh repository with a project manifest, a helper, `mise.toml` and a task file.
+    private func repository() throws -> URL {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("armador-facts-\(UUID().uuidString)")
+        let helpers = root.appendingPathComponent("Tuist/ProjectDescriptionHelpers")
+        try FileManager.default.createDirectory(at: helpers, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: root.appendingPathComponent("mise/tasks"),
+                                                withIntermediateDirectories: true)
+        try Data("let project".utf8).write(to: root.appendingPathComponent("Project.swift"))
+        try Data("let helper".utf8).write(to: helpers.appendingPathComponent("Module.swift"))
+        try Data("[env]".utf8).write(to: root.appendingPathComponent("mise.toml"))
+        try Data("#!/bin/sh".utf8).write(to: root.appendingPathComponent("mise/tasks/build"))
+        return root
+    }
+
+    private func gathered(root: URL, version: String = armadorVersion) -> GatheredFacts {
+        let inputs = GeneratedFactsStamp.inputPaths(root: root, tuistDirectory: "", projectDirectories: [""],
+                                                    taskFiles: ["mise/tasks/build"])
+        return GatheredFacts.gather(armadorVersion: version,
+                                    tuistDirectory: "",
+                                    workspace: nil,
+                                    config: nil,
+                                    projects: [("", TuistProjectDump(name: "Example"))],
+                                    tasks: ["build"],
+                                    taskFiles: ["mise/tasks/build"],
+                                    stamp: GeneratedFactsStamp(contents: GeneratedFactsStamp.contents(of: inputs,
+                                                                                                      root: root)))
+    }
+
+    @Test("The stamp's inputs are the manifests, the helpers, mise.toml and the task files that exist")
+    func inputs() throws {
+        // Given: the repository. When: its inputs are listed.
+        let root = try repository()
+        let inputs = GeneratedFactsStamp.inputPaths(root: root, tuistDirectory: "", projectDirectories: [""],
+                                                    taskFiles: ["mise/tasks/build"])
+
+        // Then: every existing input, sorted; the absent Tuist.swift and Workspace.swift are left out.
+        #expect(inputs == ["Project.swift", "Tuist/ProjectDescriptionHelpers/Module.swift", "mise.toml",
+                           "mise/tasks/build"])
+    }
+
+    @Test("A stamp matches the same contents and no other")
+    func stampMatches() {
+        // Given: a stamp of two files.
+        let stamp = GeneratedFactsStamp(contents: ["a": Data("1".utf8), "b": Data("2".utf8)])
+
+        // When / Then: equal contents match; an edit, a new file or a moved byte do not.
+        #expect(stamp.matches(["b": Data("2".utf8), "a": Data("1".utf8)]))
+        #expect(!stamp.matches(["a": Data("1".utf8), "b": Data("3".utf8)]))
+        #expect(!stamp.matches(["a": Data("1".utf8), "b": Data("2".utf8), "c": Data()]))
+        #expect(!stamp.matches(["a": Data("12".utf8), "b": Data()]))
+    }
+
+    @Test("A written file loads back while its inputs are unchanged")
+    func roundTrip() throws {
+        // Given: facts gathered from the repository and written.
+        let root = try repository()
+        let store = GeneratedFactsStore(root: root)
+        let facts = gathered(root: root)
+        try store.write(facts)
+
+        // When: they are loaded.
+        let loaded = try store.load()
+
+        // Then: they are the same facts, at build/armador.json.
+        #expect(loaded == facts)
+        #expect(store.file.path.hasSuffix("/build/armador.json"))
+    }
+
+    @Test("A missing file says to run mise run generate")
+    func missing() throws {
+        // Given: a repository never gathered. When: the facts are loaded.
+        let store = try GeneratedFactsStore(root: repository())
+
+        // Then: the error is `missing`, and its lines end with the remedy.
+        #expect(throws: GeneratedFactsError.missing(path: "build/armador.json")) { try store.load() }
+        #expect(GeneratedFactsError.missing(path: "build/armador.json").lines.last?.contains("mise run generate") == true)
+    }
+
+    @Test("An edited manifest, helper or task file makes the file stale", arguments: [
+        "Project.swift", "Tuist/ProjectDescriptionHelpers/Module.swift", "mise/tasks/build", "mise.toml"
+    ])
+    func stale(edited: String) throws {
+        // Given: facts written from the repository.
+        let root = try repository()
+        let store = GeneratedFactsStore(root: root)
+        try store.write(gathered(root: root))
+
+        // When: one input changes.
+        try Data("changed".utf8).write(to: root.appendingPathComponent(edited))
+
+        // Then: loading reports the file stale.
+        #expect(throws: GeneratedFactsError.stale(path: "build/armador.json")) { try store.load() }
+    }
+
+    @Test("A new helper file makes the file stale too")
+    func newHelper() throws {
+        // Given: facts written from the repository.
+        let root = try repository()
+        let store = GeneratedFactsStore(root: root)
+        try store.write(gathered(root: root))
+
+        // When: a helper is added.
+        try Data("let more".utf8).write(to: root.appendingPathComponent("Tuist/ProjectDescriptionHelpers/More.swift"))
+
+        // Then: the stamp no longer matches.
+        #expect(throws: GeneratedFactsError.stale(path: "build/armador.json")) { try store.load() }
+    }
+
+    @Test("A file gathered by another armador, or not one at all, is refused")
+    func otherVersionOrGarbage() throws {
+        // Given: facts written by another version.
+        let root = try repository()
+        let store = GeneratedFactsStore(root: root)
+        try store.write(gathered(root: root, version: "0.0.1"))
+
+        // When / Then: loading names both versions.
+        #expect(throws: GeneratedFactsError.otherVersion(path: "build/armador.json", gathered: "0.0.1",
+                                                         running: armadorVersion)) { try store.load() }
+
+        // Given: a file that is not the document. When / Then: it is unreadable.
+        try Data("{}".utf8).write(to: store.file)
+        #expect(throws: GeneratedFactsError.self) { try store.load() }
+    }
+}

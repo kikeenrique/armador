@@ -1,0 +1,112 @@
+//
+//  GenerateCommand.swift
+//  Tools
+//
+//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//
+
+//  `armador generate` — `tuist generate --no-open`, then the facts armador needs gathered from
+//  `tuist dump` and `mise tasks ls` into `build/armador.json` (`GatheredFacts`, `GenerateInvocation`).
+//
+
+import ArgumentParser
+import ArmadorCore
+import Foundation
+import ReleaseCore
+
+struct GenerateCommand: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "generate",
+        abstract: "Run tuist generate, then gather the app's schemes, targets and tasks into build/armador.json."
+    )
+
+    @Flag(name: .long, help: "Skip tuist generate; only gather the facts again.")
+    var gatherOnly = false
+
+    @Option(name: .long, help: "Write the facts to this file instead of build/armador.json.")
+    var output: String?
+
+    @Option(name: .long, help: "The repository to gather from (default: the project root).")
+    var root: String?
+
+    @Option(name: .long, help: "The folder holding the Tuist manifests, relative to the root (default: WORKSPACE_DIR).")
+    var workspaceDir: String?
+
+    func run() async throws {
+        let root = root.map { URL(fileURLWithPath: $0).standardizedFileURL } ?? ReleaseLayout.fromEnvironment().root
+        let tuistDirectory = workspaceDir.map { WorkspaceLocation.directory(environment: [WorkspaceLocation.directoryVariable: $0]) }
+            ?? WorkspaceLocation.directory
+        let tuistURL = WorkspaceLocation.directoryURL(in: root, directory: tuistDirectory)
+        do {
+            if !gatherOnly {
+                try await Shell.run("tuist", GenerateInvocation.generateArguments(tuistDirectory: tuistURL.path))
+            }
+            let facts = try await gather(root: root, tuistDirectory: tuistDirectory, tuistURL: tuistURL)
+            let store = GeneratedFactsStore(root: root, file: output.map { URL(fileURLWithPath: $0) })
+            try store.write(facts)
+            ArmadorLog.output.info("Generated: \(output ?? GeneratedFactsStore.relativePath)")
+            if let scheme = facts.defaultSchemeFacts {
+                let platforms = scheme.platforms.map(\.rawValue).joined(separator: " ")
+                ArmadorLog.output.info("  default scheme \(scheme.name): \(platforms.isEmpty ? "no platform" : platforms)")
+            } else {
+                ArmadorLog.diagnostics.warning("⚠︎ no scheme is named \(facts.defaultScheme)")
+            }
+        } catch let error as CommandError {
+            ArmadorLog.diagnostics.error("✗ `\(error.arguments.joined(separator: " "))` failed (exit \(error.exitCode))")
+            throw ExitCode(error.exitCode)
+        } catch let error as DecodingError {
+            ArmadorLog.diagnostics.error("✗ generate: a dump is not in the shape armador reads: \(error)")
+            throw ExitCode(1)
+        }
+    }
+
+    private func gather(root: URL, tuistDirectory: String, tuistURL: URL) async throws -> GatheredFacts {
+        let fileManager = FileManager.default
+        let decoder = JSONDecoder()
+        var workspace: TuistWorkspaceDump?
+        var projectDirectories = [tuistDirectory]
+        if fileManager.fileExists(atPath: tuistURL.appendingPathComponent("Workspace.swift").path) {
+            let dump = try await Self.dump(.workspace, directory: tuistURL.path)
+            let decoded = try decoder.decode(TuistWorkspaceDump.self, from: dump)
+            workspace = decoded
+            projectDirectories = GenerateInvocation.expandProjectDirectories(
+                GatheredFacts.projectDirectories(decoded, tuistDirectory: tuistDirectory), root: root
+            )
+        }
+        var config: TuistConfigDump?
+        if fileManager.fileExists(atPath: tuistURL.appendingPathComponent("Tuist.swift").path) {
+            config = try await decoder.decode(TuistConfigDump.self, from: Self.dump(.config, directory: tuistURL.path))
+        }
+        var projects: [(path: String, dump: TuistProjectDump)] = []
+        for directory in projectDirectories {
+            let url = WorkspaceLocation.directoryURL(in: root, directory: directory)
+            let dump = try await Self.dump(.project, directory: url.path)
+            try projects.append((directory, decoder.decode(TuistProjectDump.self, from: dump)))
+        }
+        let listing = try await Shell.run("mise", GenerateInvocation.taskListArguments(root: root.path),
+                                          stream: false, mergeStandardError: false)
+        let tasks = try MiseTaskList(json: Data(listing.utf8))
+        // mise prints real paths; a root reached through a symbolic link would otherwise match none.
+        let taskFiles = GatheredFacts.repositoryRelative(tasks.definingFiles, root: root.resolvingSymlinksInPath().path)
+            + GatheredFacts.repositoryRelative(tasks.definingFiles, root: root.path)
+        let inputs = GeneratedFactsStamp.inputPaths(root: root,
+                                                    tuistDirectory: tuistDirectory,
+                                                    projectDirectories: projectDirectories,
+                                                    taskFiles: taskFiles)
+        let stamp = GeneratedFactsStamp(contents: GeneratedFactsStamp.contents(of: inputs, root: root))
+        return GatheredFacts.gather(armadorVersion: armadorVersion,
+                                    tuistDirectory: tuistDirectory,
+                                    workspace: workspace,
+                                    config: config,
+                                    projects: projects,
+                                    tasks: tasks.names,
+                                    taskFiles: Array(Set(taskFiles)).sorted(),
+                                    stamp: stamp)
+    }
+
+    private static func dump(_ manifest: GenerateInvocation.Manifest, directory: String) async throws -> Data {
+        let json = try await Shell.run("tuist", GenerateInvocation.dumpArguments(manifest, directory: directory),
+                                       stream: false, mergeStandardError: false)
+        return Data(json.utf8)
+    }
+}

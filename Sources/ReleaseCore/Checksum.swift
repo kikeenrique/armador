@@ -30,4 +30,9 @@ public enum Checksum {
         }
         return hasher.finalize().map { String(format: "%02x", $0) }.joined()
     }
+
+    /// Lowercase hex SHA-256 of `data`, for inputs already in memory (the manifests `generate` stamps).
+    public static func sha256(of data: Data) -> String {
+        SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    }
 }

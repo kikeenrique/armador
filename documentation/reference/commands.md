@@ -88,6 +88,7 @@ mise run release:notarize <tag> [--local] [--no-publish] [--restart]   # Develop
 ```bash
 mise run machine [--json]          # shared task: armador machine
 armador machine [--json] [--max-workers <n>] [--service-xcode <version>] [--no-pin-check]
+armador generate [--gather-only] [--output <path>] [--root <path>] [--workspace-dir <dir>]
 armador support-write              # write, update and remove .armador/wow.md and the shared tasks
 armador support-check              # fail when one of them is missing, edited, not executable or left over
 armador xcode-pin                  # resolve XCODE_VERSION, write DEVELOPER_DIR into .env.local
@@ -100,6 +101,17 @@ armador xcode-locate <version>     # print the developer directory of that exact
   simulator runtimes it requires are those of `APP_PLATFORMS`. `--max-workers <n>` reports the test
   parallelism cap as if `armador test --max-workers <n>` had been passed; `--service-xcode` checks a CI service's own Xcode selection against `XCODE_VERSION`;
   `--no-pin-check` prints the shape only.
+- `generate` runs `tuist generate --no-open`, then gathers what armador needs about the app into the
+  untracked `build/armador.json`: `tuist dump workspace` (when there is a `Workspace.swift`), `tuist dump
+  config` (when there is a `Tuist.swift`), `tuist dump project` once per project, and `mise tasks ls
+  --json --hidden`. The file holds the projects, their targets (product, bundle id, destinations,
+  deployment targets, source folders) and declared schemes, the default scheme (the workspace's name, else
+  the project's), the task names, armador's version and a stamp: one SHA-256 over every manifest,
+  `Tuist/ProjectDescriptionHelpers` file, `mise.toml` and task file. It holds no team, key or path
+  outside the repository. A reader refuses a missing file, one another armador gathered, and one whose
+  inputs changed since, and says to run `mise run generate`. `--gather-only` skips `tuist generate`;
+  `--output` writes elsewhere; `--root` and `--workspace-dir` (default `WORKSPACE_DIR`) gather another
+  checkout. No other command reads the file yet.
 - `support-write` runs from the app's `postinstall` hook and reports only what changed. A tracked
   `.armador/files` lists every generated file, so a file an earlier armador wrote and this one no
   longer ships is removed; only listed paths are ever removed.
