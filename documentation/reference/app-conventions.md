@@ -250,9 +250,32 @@ any name, by the rules `check-test-plans` applies; a broken file stops it with e
 starts. `check-test-plans` checks the one named `TestParts.json` at the repository root when it exists, so
 a parts file under another name is checked only when `test-parts` runs it. Its shape:
 `{ "scheme": …, "groups": [ { "name": …, "parts": [ { "name": …, "runs": [ { "label": …, "plan": …,
-"device": …, "erase": …, "recordSnapshots": … } ] } ] } ] }`, where `device` (default `iphone`), `erase`
-(default `false`) and `recordSnapshots` are optional. Every run is an iOS run. The rules are in
+"device": …, "erase": …, "recordSnapshots": …, "onlyTesting": [ … ] } ] } ] } ] }`, where `device`
+(default `iphone`), `erase` (default `false`), `recordSnapshots` and `onlyTesting` (default empty: the
+whole plan) are optional. Each `onlyTesting` entry is an `-only-testing:` selector,
+`<Target>[/<Class>[/<method>]]`: one to three non-empty `/`-separated components without whitespace, or
+the file is broken. Every run is an iOS run. The rules are in
 [`../specs/build-and-commands.md`](../specs/build-and-commands.md) § Tests.
+
+### 4.6 Posing the iPhone Duo from the UI tests
+
+armador never folds or turns a simulator. A `--device duo-cover` or `duo-inner` run (directly, through a
+parts file, or from a Duo showcase canvas) sets `TEST_RUNNER_ARMADOR_DUO_DISPLAY` to `cover` or `inner`
+for the test process, and clears it on every other run; inside the test process the variable reads as
+`ARMADOR_DUO_DISPLAY`. The app's UI tests do the rest with Apple's XCUITest APIs:
+
+- before each launch, when the variable names a display, set `XCUIDevice.shared.hinge` to that display's
+  angle (closed for the cover, open for the inner display) and the device to `.portrait`; a test that
+  wants landscape turns after launching;
+- after the launch, wait until the app's window has that display's shape — in portrait the cover's window
+  is taller than wide and the inner display's wider — and fail the test otherwise; read the window, not a
+  screenshot, since a screenshot of the unlit display fails the test;
+- a test that folds or turns puts the hinge and the orientation back in its teardown, since both persist
+  into the next test and the next run;
+- launch untouched when the variable is absent.
+
+The showcase flow does the same: its Duo canvases reach it through `--device`, and it turns every device
+with `XCUIDevice.shared.orientation` after the launch.
 
 ## 5. Files outside the manifests
 

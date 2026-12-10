@@ -188,8 +188,55 @@ struct TestPartsFileTests {
 
         // Then: the device is typed as `--device` (armador suffixes the label), the mode is single-token,
         // and no selector narrows the plan.
+        #expect(duo.isWholePlan && pixels.isWholePlan)
         #expect(duoLine == ["ios", "S", "--label", "UI", "--device", "duo-inner"] + forwarded + ["-testPlan", "UI"])
         #expect(pixelsLine == ["ios", "S", "--label", "Pixels", "--device", "iphone", "--record-snapshots=never"]
             + forwarded + ["-testPlan", "Pixels"])
+    }
+
+    @Test("a narrowed run decodes its selectors and forwards each as -only-testing after the plan")
+    func narrowedRun() throws {
+        // Given: a Duo run narrowed to one class, as the file spells it.
+        let parts = try decode("""
+        { "scheme": "S", "groups": [ { "name": "g", "parts": [ { "name": "duo", "runs": [
+          { "label": "Fold", "plan": "UI", "device": "duo-cover", "erase": true, "onlyTesting": ["AppUITests/FoldTests"] }
+        ] } ] } ] }
+        """)
+        let run = try #require(parts.groups.first?.runs.first)
+
+        // When: it composes its child's argv.
+        let line = run.testArguments(scheme: "S", forwarded: ["--without-building"])
+
+        // Then: the selector follows the plan, the run is not a whole-plan run, and the file is valid.
+        #expect(run.onlyTesting == ["AppUITests/FoldTests"] && !run.isWholePlan)
+        #expect(line == [
+            "ios",
+            "S",
+            "--label",
+            "Fold",
+            "--device",
+            "duo-cover",
+            "--without-building",
+            "-testPlan",
+            "UI",
+            "-only-testing:AppUITests/FoldTests"
+        ])
+        #expect(parts.problems.isEmpty, "\(parts.problems)")
+    }
+
+    @Test("a selector is <Target>[/<Class>[/<method>]] without spaces")
+    func selectorRule() {
+        // Given: a run with an empty component, a space and four components.
+        let parts = file([
+            TestPart(name: "phone",
+                     runs: [TestPartRun(label: "UI", plan: "UI", onlyTesting: ["A//B", "A B", "A/B/C/D", "A/B/c"])])
+        ])
+
+        // When/Then: the three malformed selectors are reported, the well-formed one is not.
+        #expect(parts.problems == [
+            "group 'group', part 'phone', run 'UI': 'A//B' is not a test selector (<Target>[/<Class>[/<method>]])",
+            "group 'group', part 'phone', run 'UI': 'A B' is not a test selector (<Target>[/<Class>[/<method>]])",
+            "group 'group', part 'phone', run 'UI': 'A/B/C/D' is not a test selector (<Target>[/<Class>[/<method>]])"
+        ])
     }
 }

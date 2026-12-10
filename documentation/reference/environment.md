@@ -113,6 +113,7 @@ armador never sets these. A run counts as a CI run for its session id when `GITH
 | `GIT_TERMINAL_PROMPT` | Set to `0` on `git ls-remote` so a private or renamed repository cannot hang on a credential prompt | set by armador | `RemoteTags` (`deps-outdated`) | B&C § Style, docs, housekeeping |
 | `TEST_RUNNER_SNAPSHOT_TESTING_RECORD` | swift-snapshot-testing's record mode, set from `--record-snapshots`; the `TEST_RUNNER_` prefix carries it past xcodebuild into the test process | cleared when the flag is absent | `TestProcessVariables`, `SnapshotRecordMode` (`test`, `snapshot-record`) | B&C § Recording flags |
 | `TEST_RUNNER_REPLAY_RECORD_MODE` | Replay's record mode, set from `--record-replays` | cleared when the flag is absent | `TestProcessVariables`, `ReplayRecordMode` (`test`) | B&C § Recording flags |
+| `TEST_RUNNER_ARMADOR_DUO_DISPLAY` | The iPhone Duo display, `cover` or `inner`, the app's UI tests make active with `XCUIDevice.hinge`, set from `--device duo-cover` or `duo-inner` (a Duo showcase canvas passes it too) | cleared on every other run | `TestProcessVariables`, `TestDevice` (`test`, `test-parts`, `showcase`) | B&C § `armador test` — options, banner, exit codes |
 
 For one run, `test --device` and a showcase canvas also replace `SIM_DEVICE_TYPE_IOS` and `SIM_DEVICE_IOS`
 with the iPad or Duo model and its name (`ShowcaseSimulatorEnvironment`), and `BUILD_ENV`'s pairs reach
@@ -142,6 +143,7 @@ Read by `mise/tasks`, for building and releasing armador itself; an app never se
 | `SIM_WORKTREE_TAG` | A fixed device tag for a CI checkout whose folder name is generic | `WORKTREE_DIR` | the app's `mise.toml` template for `WORKTREE_TAG` | B&C § Hard rules |
 | `SNAPSHOT_TESTING_RECORD` | swift-snapshot-testing's own spelling, read inside the test process; armador clears it on every run | — | swift-snapshot-testing | B&C § Recording flags |
 | `REPLAY_RECORD_MODE` | Replay's own spelling; armador clears it on every run | — | Replay | B&C § Recording flags |
+| `ARMADOR_DUO_DISPLAY` | The Duo display as the app's UI tests read it inside the test process; armador clears this spelling on every run | — (no hinge set) | the app's UI tests | [`reference/app-conventions.md`](app-conventions.md) |
 | `TUIST_FULL_HANDLE` | The Tuist server project, `<account>/<project>`, in `.env.local` or the CI service | none (local cache only) | Tuist | B&C § Configuration |
 | `TUIST_TOKEN` | The CI account token for the Tuist server | none | Tuist | B&C § Configuration |
 | `TUIST_DEVELOPMENT_TEAM` | `DEVELOPMENT_TEAM` for the app's Tuist manifests, which see only `TUIST_`-prefixed variables | none | the app's manifests | TF § Signing team |

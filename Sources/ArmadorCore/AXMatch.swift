@@ -13,7 +13,8 @@ public struct AXMatch: Equatable, Sendable {
     public let label: String
     public let frame: String
 
-    /// The TSV row the axquery task prints: `<tapX>\t<tapY>\t<label>\t<frame>`.
+    /// The TSV row the axquery task prints: `<tapX>\t<tapY>\t<label>\t<frame>`, the centre and the
+    /// frame in points.
     public var tsvRow: String {
         "\(tapX)\t\(tapY)\t\(label)\t\(frame)"
     }

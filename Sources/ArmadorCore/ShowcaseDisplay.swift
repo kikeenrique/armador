@@ -8,7 +8,7 @@
 import ReleaseCore
 
 /// The display a showcase canvas photographs, whatever its orientation: a device model's screen (for
-/// the iPhone Duo, one of its two displays, chosen by the fold) or the host Mac's window.
+/// the iPhone Duo, one of its two displays, chosen by the hinge) or the host Mac's window.
 ///
 /// Its raw values are the canvas names before orientation joined them, so each one is also the
 /// deprecated alias of its ``defaultOrientation``'s canvas (``ShowcaseCanvas/deprecatedAlias(_:)``).
@@ -50,13 +50,15 @@ public enum ShowcaseDisplay: String, CaseIterable, Sendable {
         }
     }
 
-    /// The fold pose set before the app launches; nil for a device without a hinge.
-    public var hingePose: ShowcaseHingePose? {
+    /// The iPhone Duo display the UI tests make active with `XCUIDevice.hinge` — `cover` or `inner`, the
+    /// value of ``TestProcessVariables/duoDisplayVariable`` — or nil for a device without a hinge.
+    /// armador only names it; the tests set the hinge themselves.
+    public var duoDisplay: String? {
         switch self {
         case .duoCover:
-            .closed
+            "cover"
         case .duoInner:
-            .open
+            "inner"
         case .iPhone,
              .iPad,
              .macOS:
@@ -64,12 +66,21 @@ public enum ShowcaseDisplay: String, CaseIterable, Sendable {
         }
     }
 
-    /// Whether armador turns the display with `axe rotate` before launch rather than leaving the turn to
-    /// the flow's `XCUIDevice.shared.orientation`: the iPhone Duo's two displays, where a device
-    /// orientation set from the test leaves the interface as it was, and AXe tries device orientations
-    /// until the active display reports the asked-for one.
-    public var turnsBeforeLaunch: Bool {
-        hingePose != nil
+    /// The `armador test --device` that lands on this display; nil for the host Mac, which is a platform
+    /// rather than a device.
+    public var testDevice: TestDevice? {
+        switch self {
+        case .iPhone:
+            .iPhone
+        case .duoCover:
+            .duoCover
+        case .duoInner:
+            .duoInner
+        case .iPad:
+            .iPad
+        case .macOS:
+            nil
+        }
     }
 
     /// The device's screen scale, which the committed @1x pictures divide the native pixels by; nil for

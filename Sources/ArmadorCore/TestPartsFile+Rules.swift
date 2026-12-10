@@ -15,6 +15,13 @@ extension TestPartsFile {
         !text.isEmpty && !text.contains { $0.isWhitespace || $0 == "/" }
     }
 
+    /// An `-only-testing:` selector: one to three non-empty `/`-separated components without whitespace.
+    static func isTestSelector(_ text: String) -> Bool {
+        let components = text.split(separator: "/", omittingEmptySubsequences: false)
+        return (1 ... 3).contains(components.count)
+            && components.allSatisfy { !$0.isEmpty && !$0.contains { $0.isWhitespace } }
+    }
+
     /// The rules about one group and its parts.
     func groupProblems(_ group: TestPartsGroup) -> [String] {
         var problems: [String] = []
@@ -71,6 +78,9 @@ extension TestPartsFile {
         if run.testDevice == nil {
             let known = TestDevice.allCases.map(\.rawValue).joined(separator: ", ")
             problems.append("\(place): '\(run.device)' is not a device (\(known))")
+        }
+        for selector in run.onlyTesting where !Self.isTestSelector(selector) {
+            problems.append("\(place): '\(selector)' is not a test selector (<Target>[/<Class>[/<method>]])")
         }
         if let mode = run.recordSnapshots {
             if SnapshotRecordMode(rawValue: mode) == nil {

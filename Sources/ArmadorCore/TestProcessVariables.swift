@@ -14,16 +14,29 @@ import Foundation
 /// environment variable (``SnapshotRecordMode``, ``ReplayRecordMode``), so armador sets them behind a
 /// flag and clears them when the flag is absent: an ambient value never decides whether a run writes
 /// into the repository (`specs/build-and-commands.md` § Recording flags; the decision is ADR-0059).
+///
+/// The iPhone Duo display a `--device duo-cover|duo-inner` run asks for travels the same way
+/// (``duoDisplayVariable``): the UI tests read it and set the hinge themselves with `XCUIDevice.hinge`,
+/// so armador drives no simulator from outside the test.
 public enum TestProcessVariables {
     /// The `TEST_RUNNER_` prefix xcodebuild requires to carry a variable past itself and into a
     /// simulator test process.
     private static let testRunnerPrefix = "TEST_RUNNER_"
 
+    /// The variable naming the iPhone Duo display the UI tests make active, `cover` or `inner`
+    /// (``TestDevice/duoDisplay``); the test process reads it without the prefix, as
+    /// `ARMADOR_DUO_DISPLAY`.
+    public static let duoDisplayVariable = "TEST_RUNNER_ARMADOR_DUO_DISPLAY"
+
+    /// The `TEST_RUNNER_` names this command sets or clears on every run.
+    private static var testRunnerVariables: [String] {
+        [SnapshotRecordMode.testRunnerVariable, ReplayRecordMode.testRunnerVariable, duoDisplayVariable]
+    }
+
     /// Every variable name this command owns, in both spellings — the exact set
-    /// ``environmentPlan(snapshotRecordMode:replayRecordMode:)`` decides a value for.
+    /// ``environmentPlan(snapshotRecordMode:replayRecordMode:duoDisplay:)`` decides a value for.
     public static var managedVariables: [String] {
-        [SnapshotRecordMode.testRunnerVariable, ReplayRecordMode.testRunnerVariable]
-            .flatMap { [$0, libraryVariable(for: $0)] }
+        testRunnerVariables.flatMap { [$0, libraryVariable(for: $0)] }
     }
 
     /// The unprefixed spelling of a `TEST_RUNNER_` name — the variable the LIBRARY itself reads inside
@@ -41,18 +54,25 @@ public enum TestProcessVariables {
     /// - Parameters:
     ///   - snapshotRecordMode: the `--record-snapshots` value, or `nil` when the flag was not passed.
     ///   - replayRecordMode: the `--record-replays` value, or `nil` when the flag was not passed.
-    /// - Returns: one entry per flag that was passed — empty when neither was, in which case
-    ///   ``environmentPlan(snapshotRecordMode:replayRecordMode:)`` CLEARS both names instead, so the
-    ///   libraries fall back to their own defaults (`missing` for swift-snapshot-testing, playback for
-    ///   Replay) rather than to whatever the ambient environment carried.
+    ///   - duoDisplay: the Duo display `--device` asks for (``TestDevice/duoDisplay``), or `nil` for any
+    ///     other device and without `--device`.
+    /// - Returns: one entry per flag that was passed — empty when none was, in which case
+    ///   ``environmentPlan(snapshotRecordMode:replayRecordMode:duoDisplay:)`` CLEARS the names instead,
+    ///   so the libraries fall back to their own defaults (`missing` for swift-snapshot-testing, playback
+    ///   for Replay) and the UI tests leave the hinge alone, rather than following whatever the ambient
+    ///   environment carried.
     public static func variables(snapshotRecordMode: SnapshotRecordMode?,
-                                 replayRecordMode: ReplayRecordMode?) -> [String: String] {
+                                 replayRecordMode: ReplayRecordMode?,
+                                 duoDisplay: String? = nil) -> [String: String] {
         var variables: [String: String] = [:]
         if let snapshotRecordMode {
             variables[SnapshotRecordMode.testRunnerVariable] = snapshotRecordMode.rawValue
         }
         if let replayRecordMode {
             variables[ReplayRecordMode.testRunnerVariable] = replayRecordMode.rawValue
+        }
+        if let duoDisplay {
+            variables[duoDisplayVariable] = duoDisplay
         }
         return variables
     }
@@ -61,15 +81,17 @@ public enum TestProcessVariables {
     /// meaning "remove it from the environment".
     ///
     /// Setting only what a flag asked for would leave the names inheritable — from the shell, or from
-    /// `snapshot-record`'s record pass into its verify pass in the same process. So both names, and the
+    /// `snapshot-record`'s record pass into its verify pass in the same process. So every name, and the
     /// unprefixed spellings a native macOS test process reads directly, are cleared when the flag is
     /// absent.
     public static func environmentPlan(snapshotRecordMode: SnapshotRecordMode?,
-                                       replayRecordMode: ReplayRecordMode?) -> [String: String?] {
+                                       replayRecordMode: ReplayRecordMode?,
+                                       duoDisplay: String? = nil) -> [String: String?] {
         let requested = variables(snapshotRecordMode: snapshotRecordMode,
-                                  replayRecordMode: replayRecordMode)
+                                  replayRecordMode: replayRecordMode,
+                                  duoDisplay: duoDisplay)
         var plan: [String: String?] = [:]
-        for name in [SnapshotRecordMode.testRunnerVariable, ReplayRecordMode.testRunnerVariable] {
+        for name in testRunnerVariables {
             plan[name] = requested[name]
             // The unprefixed spelling is never how armador delivers a mode, so it is always cleared.
             plan[libraryVariable(for: name)] = String?.none

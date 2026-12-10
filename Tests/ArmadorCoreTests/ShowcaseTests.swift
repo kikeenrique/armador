@@ -72,18 +72,18 @@ struct ShowcaseTests {
         }
     }
 
-    @Test("only the Duo canvases set a fold, cover closed and inner open, and only they turn before launch")
-    func hingePoses() {
-        // Given/When/Then: each canvas's pose, the display it must leave active, and who turns it.
-        #expect(ShowcaseCanvas.duoCoverLandscape.hingePose == .closed)
-        #expect(ShowcaseCanvas.duoInnerPortrait.hingePose == .open)
-        #expect(ShowcaseCanvas.iPhoneLandscape.hingePose == nil)
-        #expect(ShowcaseCanvas.iPadLandscape.hingePose == nil)
-        #expect(ShowcaseHingePose.closed.activeDisplayRole == "cover")
-        #expect(ShowcaseHingePose.open.activeDisplayRole == "inner")
-        let turnedByArmador = ShowcaseDisplay.allCases.filter(\.turnsBeforeLaunch)
-        #expect(turnedByArmador == [.duoCover, .duoInner],
-                "armador turns \(turnedByArmador); the flow turns every other device itself")
+    @Test("only the Duo canvases name a display for the flow's hinge, and each display is its --device")
+    func duoDisplays() {
+        // Given/When/Then: each canvas's Duo display, and the device every simulator display lands on.
+        #expect(ShowcaseCanvas.duoCoverLandscape.duoDisplay == "cover")
+        #expect(ShowcaseCanvas.duoInnerPortrait.duoDisplay == "inner")
+        #expect(ShowcaseCanvas.iPhoneLandscape.duoDisplay == nil)
+        #expect(ShowcaseCanvas.iPadLandscape.duoDisplay == nil)
+        #expect(ShowcaseCanvas.macOS.duoDisplay == nil)
+        for device in TestDevice.allCases {
+            #expect(device.display.testDevice == device, "\(device) and its display disagree")
+        }
+        #expect(ShowcaseDisplay.macOS.testDevice == nil, "the Mac is a platform, not a device")
     }
 
     // MARK: - Appearance
@@ -105,7 +105,7 @@ struct ShowcaseTests {
         // Given: a Duo run pinned to dark, and a Mac run that pins nothing.
         let duo = ShowcaseReadme(capture: ShowcaseCapture(canvas: .duoInnerLandscape, date: "2026-11-02"),
                                  device: "iPhone Duo, iOS 27.2",
-                                 pose: "open, inner display active at 180°",
+                                 pose: "inner display active, set by the flow with `XCUIDevice.hinge`",
                                  appearance: .dark,
                                  native: false,
                                  screenshots: [])
@@ -116,9 +116,12 @@ struct ShowcaseTests {
                                  native: false,
                                  screenshots: [])
 
-        // When/Then: only the simulator run carries the line.
+        // When/Then: only the simulator run carries the line; the Duo's pose and turn are the flow's.
         #expect(duo.text.contains("- **Appearance:** dark, pinned before launch"))
         #expect(!mac.text.contains("Appearance"))
+        #expect(duo.text.contains("- **Pose:** inner display active, set by the flow with `XCUIDevice.hinge`"))
+        #expect(duo.text.contains("- **Orientation:** landscape, turned by the flow with `XCUIDevice` after each launch"))
+        #expect(duo.text.contains("`build/Showcase-duo-inner-landscape-DuoInner-attachments/`"))
     }
 
     // MARK: - Resolution
@@ -152,27 +155,6 @@ struct ShowcaseTests {
             - **Resolution:** 1x (native in `build/Showcase-ipad-landscape-attachments/`; `--native` for the store)
             """))
         }
-    }
-
-    // MARK: - Pose confirmation
-
-    @Test("axe's posture JSON confirms the pose by the active display's role, the turn by its interface")
-    func postureMatchesPose() throws {
-        // Given: a trimmed `axe posture --json` of an unfolded Duo turned so the inner display is portrait.
-        let json = """
-        { "activeDisplay": { "active": true, "role": "inner", "id": 3, "interfaceOrientation": "portrait" },
-          "hingeAngle": 180, "udid": "<udid>" }
-        """
-
-        // When: it is decoded.
-        let posture = try ShowcasePosture.decode(json)
-
-        // Then: it is the open pose and not the closed one, and portrait, not landscape.
-        #expect(posture.hingeAngle == 180)
-        #expect(posture.matches(.open))
-        #expect(!posture.matches(.closed))
-        #expect(posture.matches(ShowcaseOrientation.portrait))
-        #expect(!posture.matches(ShowcaseOrientation.landscape))
     }
 
     @Test("the README title and canvas line name the orientation")

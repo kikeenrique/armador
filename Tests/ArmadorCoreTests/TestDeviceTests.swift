@@ -10,14 +10,14 @@ import ReleaseCore
 import Testing
 
 /// `--device` on `armador test`, `sim-erase` and `sim-prep`: the values it parses, the model variable,
-/// fold and label suffix each maps to, the label a run writes under, the refusal off iOS, and the
+/// Duo display and label suffix each maps to, the label a run writes under, the refusal off iOS, and the
 /// environment that points the run's simulator at the device.
 @Suite("armador test --device — parsing, the device mapping, labels, refusals, the environment")
 struct TestDeviceTests {
     /// The mapping one device must have.
     struct Mapping {
         let variable: String
-        let pose: ShowcaseHingePose?
+        let duoDisplay: String?
         let suffix: String?
     }
 
@@ -35,13 +35,13 @@ struct TestDeviceTests {
     private func expectedMapping(_ device: TestDevice) -> Mapping {
         switch device {
         case .iPhone:
-            Mapping(variable: "SIM_DEVICE_TYPE_IOS", pose: nil, suffix: nil)
+            Mapping(variable: "SIM_DEVICE_TYPE_IOS", duoDisplay: nil, suffix: nil)
         case .iPad:
-            Mapping(variable: "SIM_DEVICE_TYPE_IPAD", pose: nil, suffix: "iPad")
+            Mapping(variable: "SIM_DEVICE_TYPE_IPAD", duoDisplay: nil, suffix: "iPad")
         case .duoCover:
-            Mapping(variable: "SIM_DEVICE_TYPE_DUO", pose: .closed, suffix: "DuoCover")
+            Mapping(variable: "SIM_DEVICE_TYPE_DUO", duoDisplay: "cover", suffix: "DuoCover")
         case .duoInner:
-            Mapping(variable: "SIM_DEVICE_TYPE_DUO", pose: .open, suffix: "DuoInner")
+            Mapping(variable: "SIM_DEVICE_TYPE_DUO", duoDisplay: "inner", suffix: "DuoInner")
         }
     }
 
@@ -50,7 +50,7 @@ struct TestDeviceTests {
         // Given/When: the option's spellings, parsed through the raw value ArgumentParser reads.
         let parsed = ["iphone", "ipad", "duo-cover", "duo-inner"].map(TestDevice.init(rawValue:))
 
-        // Then: each parses, in declaration order, and the showcase's canvas or pose names do not.
+        // Then: each parses, in declaration order, and the showcase's canvas or display names do not.
         #expect(parsed == [.iPhone, .iPad, .duoCover, .duoInner])
         #expect(TestDevice.allCases.map(\.rawValue) == ["iphone", "ipad", "duo-cover", "duo-inner"])
         #expect(TestDevice(rawValue: "duo") == nil, "the Duo is chosen by display")
@@ -58,15 +58,16 @@ struct TestDeviceTests {
         #expect(TestDevice(rawValue: "macos") == nil, "the Mac is a platform, not a device")
     }
 
-    @Test("each device reads its model from its own [env] variable, folds as its display needs, and names its label",
+    @Test("each device reads its model from its own [env] variable, names its Duo display, and names its label",
           arguments: TestDevice.allCases)
     func mapping(device: TestDevice) {
         // Given: the mapping the device must have.
         let expected = expectedMapping(device)
 
-        // When/Then: the device's display carries the variable and pose, and its label suffix matches.
+        // When/Then: the device's display carries the variable and Duo display, and its label suffix
+        // matches.
         #expect(device.display.deviceTypeVariable == expected.variable)
-        #expect(device.hingePose == expected.pose)
+        #expect(device.duoDisplay == expected.duoDisplay)
         #expect(device.labelSuffix == expected.suffix)
         #expect(device.display.platform == .iOS, "every device is an iOS simulator")
     }

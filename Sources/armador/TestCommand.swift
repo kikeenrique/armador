@@ -214,7 +214,6 @@ struct TestCommand: AsyncParsableCommand {
            let udid = resolvedDestination.udid {
             try await preBootDevice(udid: udid, environment: environment, developerDirectory: developerDirectory)
         }
-        try await foldIfDuo(runsTests: mode.runsTests, requestsClones: parallel, udid: resolvedDestination.udid)
 
         let invocation = makeInvocation(layout: layout,
                                         destination: resolvedDestination.destination,
@@ -236,12 +235,13 @@ struct TestCommand: AsyncParsableCommand {
         try? FileManager.default.removeItem(at: invocation.resultBundle)
         try await prepareBuild(for: invocation)
 
-        // Set or clear both recording variables on every run, from this invocation's flags only:
-        // xcodebuild inherits armador's environment, so an exported value could otherwise record while
-        // the banner says `recording: off`, and snapshot-record's verify pass would inherit its record
-        // pass's mode.
+        // Set or clear the recording variables and the Duo display on every run, from this invocation's
+        // flags only: xcodebuild inherits armador's environment, so an exported value could otherwise
+        // record while the banner says `recording: off`, snapshot-record's verify pass would inherit its
+        // record pass's mode, and a Duo run would inherit another run's display.
         TestProcessVariables.apply(TestProcessVariables.environmentPlan(snapshotRecordMode: recordSnapshots,
-                                                                        replayRecordMode: recordReplays))
+                                                                        replayRecordMode: recordReplays,
+                                                                        duoDisplay: device?.duoDisplay))
 
         // A failed test line is recorded, not thrown: xcsift still summarises a failed run.
         let testLine = await runTestLine(invocation: invocation, rawLog: rawLog)

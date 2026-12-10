@@ -6,7 +6,8 @@
 //
 
 //  `--device`: the environment the run resolves its simulator from, the label its files are named by,
-//  and the banner line naming both. Internal rather than private only because they live in their own file.
+//  and the banner lines naming both and the Duo display the UI tests set. Internal rather than private
+//  only because they live in their own file.
 //
 
 import ArmadorCore
@@ -43,5 +44,8 @@ extension TestCommand {
         let variable = device.display.deviceTypeVariable ?? "none"
         let labelText = runLabel.isEmpty ? "none" : runLabel
         ArmadorLog.diagnostics.info("▶ run device: \(device.rawValue) — \(model) (\(variable)); label \(labelText)")
+        if let display = device.duoDisplay {
+            ArmadorLog.diagnostics.info("▶ duo display: \(display) — the UI tests set it with XCUIDevice.hinge")
+        }
     }
 }

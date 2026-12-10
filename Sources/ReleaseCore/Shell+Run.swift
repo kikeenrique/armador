@@ -23,7 +23,7 @@ extension Shell {
     /// - `echo` logs `→ <command>` through `ArmadorLog.diagnostics` first.
     /// - `stream` copies the captured output to this process's stderr live, so long builds aren't
     ///   silent; `false` captures only — for output that is *data* to parse, not progress to watch
-    ///   (`axe describe-ui` JSON), so it doesn't flood the console.
+    ///   (`manzanero tree` JSON), so it doesn't flood the console.
     /// - `mergeStandardError: false` captures stdout only and passes the command's stderr through to
     ///   this process's stderr — for a capture that must hold only data (`log show` prints a
     ///   "Filtering the log data using …" banner on stderr that must not open the sim-logs archive).

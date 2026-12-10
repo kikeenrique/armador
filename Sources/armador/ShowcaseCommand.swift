@@ -24,8 +24,8 @@ struct ShowcaseCommand: AsyncParsableCommand {
         discussion: """
         Canvases: \(ShowcaseCanvas.allCases.map(\.rawValue).joined(separator: " | ")) | all. A simulator \
         canvas is a display in one orientation: it boots this worktree's device of the canvas's model \
-        (mise.toml [env]), sets the iPhone Duo's fold with `axe hinge` and turns its display with \
-        `axe rotate` before launch (the flow turns every other device itself), pins the system appearance \
+        (mise.toml [env]) — for the iPhone Duo, the flow sets the display with `XCUIDevice.hinge` \
+        and every flow turns its device with `XCUIDevice.orientation` after launch — pins the system appearance \
         (--appearance, light unless typed) and overrides the status bar for the run. `all` runs every \
         canvas in turn and keeps going past a failed one. The pre-orientation names iphone, duo-cover, \
         duo-inner and ipad are deprecated aliases: each prints its new name and runs it.

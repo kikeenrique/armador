@@ -149,7 +149,8 @@ armador snapshot-record <Module> [--suite <Suite>[/<case>]] [--visionos | --maco
 - `test-parts` runs every part of one group of the parts file at the same time, each on its own
   simulator of this worktree, and a part's runs one after another. Each run is a child
   `armador test ios <scheme> --label <label> --device <device> --without-building --test-products
-  <path> -testPlan <plan>`, so it never compiles; build the bundle first with `--build-for-testing`.
+  <path> -testPlan <plan>`, so it never compiles; build the bundle first with `--build-for-testing`. A
+  run's optional `onlyTesting` selectors follow the plan as `-only-testing:<selector>`, narrowing it.
   Each line of a run is prefixed with `[<label>]`; the exit is the first red run's code, in file order.
   Before any simulator or build starts it checks the `--file` it is given with `check-test-plans`' rules
   for a parts file, whatever the file's name, and on a broken file prints one `✗` line per problem and
@@ -183,7 +184,9 @@ armador snapshot-record <Module> [--suite <Suite>[/<case>]] [--visionos | --maco
 - `--xcodebuild direct|via-tuist` (`direct`): `via-tuist` runs `tuist xcodebuild test`, which uploads
   the run to Tuist's test insights.
 - `--device iphone|ipad|duo-cover|duo-inner` (`iphone`): iOS only; run on this worktree's simulator of
-  that model, created on first use; suffixes the label.
+  that model, created on first use; suffixes the label. On the Duo it only hands the display to the
+  test process (`TEST_RUNNER_ARMADOR_DUO_DISPLAY=cover|inner`); the UI tests set it with
+  `XCUIDevice.hinge`, and armador never folds or turns the device.
 - `--build-for-testing --test-products <p>.xctestproducts`: build the tests into one bundle and run
   none; a build warning fails it.
 - `--without-building --test-products <p>.xctestproducts`: run the tests in that bundle without
@@ -214,7 +217,7 @@ armador sim-grant-microphone [--apply]            # allow the simulator's microp
 armador sim-restart-core [--settle <s>]           # shut down every simulator and stop CoreSimulator
 armador sim-logs [ios|visionos|macos] [--udid <u>] [--process <name>] [--subsystem <s>] \
   [--since 30m] [--style ndjson|syslog]           # the app's unified log → tmp/sim-logs/ or tmp/host-logs/
-armador axquery <udid> [label]                    # "<tapX>\t<tapY>\t<label>\t<frame>" per match
+armador axquery <udid> [label]                    # "<centreX>\t<centreY>\t<label>\t<frame>" in points
 ```
 
 - `run` builds the scheme and launches it fresh: on a headless simulator found by the pinned runtime's
@@ -225,6 +228,10 @@ armador axquery <udid> [label]                    # "<tapX>\t<tapY>\t<label>\t<f
 - `showcase` runs the app's Showcase UI flow on one canvas (`iphone-portrait`, `iphone-landscape`,
   `ipad-portrait`, `ipad-landscape`, `duo-cover-portrait`, `duo-cover-landscape`, `duo-inner-landscape`,
   `duo-inner-portrait`, `macos`, or `all`) and writes its screenshots to `documentation/design/current/`.
+  A Duo canvas passes its display as `--device`; the flow sets the hinge with `XCUIDevice.hinge` and
+  turns every device with `XCUIDevice.orientation` itself, so armador drives no simulator from outside.
+- `axquery` runs `manzanero tree` on the simulator and prints each labelled element's centre and
+  `[x, y, width, height]` frame, in points.
 - `sim-logs` passes `--info --debug`. Only `Logger` output is recoverable; `print()` never reaches the
   unified log. A simulator's debug and info lines are not persisted, so the app must still be running.
 - The shared way of working keeps `sim-erase`, `sim-restart-core` and any simulator shutdown for the

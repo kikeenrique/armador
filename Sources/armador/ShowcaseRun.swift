@@ -22,8 +22,9 @@ struct ShowcaseRun {
     let native: Bool
     let route: XcodebuildRoute
 
+    /// The label the run's files are written under, the Duo's `--device` suffix included.
     private var label: String {
-        ShowcaseFlowInvocation.label(for: canvas)
+        ShowcaseFlowInvocation.resultLabel(for: canvas)
     }
 
     func perform() async throws {
@@ -41,7 +42,9 @@ struct ShowcaseRun {
 
         var udid: String?
         let device: String
-        var pose: String?
+        // The flow sets the Duo's hinge itself, from the display `--device` names
+        // (`ShowcaseFlowInvocation`); armador only records which one it asked for.
+        let pose = canvas.duoDisplay.map { "\($0) display active, set by the flow with `XCUIDevice.hinge`" }
         if canvas.platform == .macOS {
             device = "this Mac, \(ProcessInfo.processInfo.operatingSystemVersionString)"
             try await ShowcaseMacWarmUp.perform(route: route,
@@ -57,12 +60,6 @@ struct ShowcaseRun {
             let bundleID = try AppLocator.bundleIdentifier(forScheme: ReleaseConfig.scheme,
                                                            explicit: nil,
                                                            environment: environment)
-            if let hinge = canvas.hingePose {
-                pose = try await SimulatorFold.set(hinge, udid: booted)
-            }
-            if canvas.display.turnsBeforeLaunch, let orientation = canvas.orientation {
-                try await turn(to: orientation, udid: booted, bundleID: bundleID, toolchain: toolchain)
-            }
             // The device is not erased (it is the owner's, not a lane's), so an instance left running by
             // `run-ios` is ended first: XCUITest fails a launch whose predecessor it cannot terminate.
             _ = try? await Shell.run("xcrun",
@@ -127,37 +124,6 @@ struct ShowcaseRun {
             throw flowFailure
         }
         try checkShapes(of: screenshots, in: capture, scale: scale)
-    }
-
-    /// Turns the active display with `axe rotate` and confirms it with `axe posture --json`, as
-    /// `SimulatorFold` confirms the fold.
-    ///
-    /// The app is in the foreground while AXe turns the display: the Duo cover's home screen is
-    /// portrait-only, so with only the home screen up AXe finds no orientation that rotates the cover.
-    /// The device keeps the orientation after the caller ends the app, and the flow's own launch comes
-    /// up in it. A launch that fails (the app not yet installed) is left to the turn's own confirmation.
-    private func turn(to orientation: ShowcaseOrientation,
-                      udid: String,
-                      bundleID: String,
-                      toolchain: [String: String]) async throws {
-        _ = try? await Shell.run("xcrun", ["simctl", "launch", udid, bundleID], environment: toolchain, echo: false)
-        // `simctl launch` returns with the process started, before its scene is in the foreground; a
-        // turn sent earlier meets the home screen and fails on the cover.
-        try await Task.sleep(for: .seconds(3))
-        try await Shell.run("axe", ["rotate", orientation.axeRotation, "--udid", udid])
-        let json = try await Shell.run("axe",
-                                       ["posture", "--udid", udid, "--json"],
-                                       echo: false,
-                                       stream: false,
-                                       mergeStandardError: false)
-        let posture = try ShowcasePosture.decode(json)
-        guard posture.matches(orientation) else {
-            throw ValidationError("""
-            the turn did not take: after `axe rotate \(orientation.axeRotation)` the active display's \
-            interface is '\(posture.activeDisplay.interfaceOrientation ?? "unreported")'
-            """)
-        }
-        ArmadorLog.output.info("✓ orientation: \(posture.activeDisplay.role) display \(orientation.rawValue)")
     }
 
     /// Fails the canvas when a written picture is not the canvas's shape — the turn never reached the
@@ -257,7 +223,7 @@ struct ShowcaseRun {
         }
     }
 
-    /// Where the result bundle's attachments are exported: `build/Showcase-<canvas>-attachments/`.
+    /// Where the result bundle's attachments are exported: `build/<label>-attachments/`.
     private func exportDirectory(layout: ReleaseLayout) -> URL {
         layout.buildDir.appendingPathComponent("\(label)-attachments")
     }

@@ -12,7 +12,8 @@ public struct ShowcaseReadme: Equatable, Sendable {
     public let capture: ShowcaseCapture
     /// The device model and OS the run used (`iPhone 18 Pro, iOS 27.2`; `this Mac, macOS 27.0`).
     public let device: String
-    /// The fold pose, when the canvas has one (`closed — cover display active, hinge 0°`).
+    /// The iPhone Duo's pose, when the canvas has one (`cover display active, set by the flow with
+    /// XCUIDevice.hinge`).
     public let pose: String?
     /// The appearance the simulator was pinned to; nil on the host Mac, which keeps its own.
     public let appearance: ShowcaseAppearance?
@@ -26,7 +27,7 @@ public struct ShowcaseReadme: Equatable, Sendable {
 
     /// The README's resolution line: where the other resolution is, and how to get it.
     public var resolution: String {
-        let export = "`build/Showcase-\(capture.canvas.rawValue)-attachments/`"
+        let export = "`build/\(ShowcaseFlowInvocation.resultLabel(for: capture.canvas))-attachments/`"
         return native
             ? "native, written with `--native` (the default is 1x, to keep the repository small)"
             : "1x (native in \(export); `--native` for the store)"
@@ -48,13 +49,10 @@ public struct ShowcaseReadme: Equatable, Sendable {
             "- **Device:** \(device)"
         ]
         if let pose {
-            lines.append("- **Pose:** \(pose), set before launch")
+            lines.append("- **Pose:** \(pose)")
         }
         if let orientation = capture.canvas.orientation {
-            let how = capture.canvas.display.turnsBeforeLaunch
-                ? "turned with `axe rotate` before launch"
-                : "turned by the flow with `XCUIDevice` after each launch"
-            lines.append("- **Orientation:** \(orientation.rawValue), \(how)")
+            lines.append("- **Orientation:** \(orientation.rawValue), turned by the flow with `XCUIDevice` after each launch")
         }
         lines.append("- **Resolution:** \(resolution)")
         if let appearance {

@@ -10,7 +10,8 @@
 /// (`specs/build-and-commands.md` § Tests, *`test-parts`*).
 ///
 /// The iPhone Duo's two displays are one simulator, so its cover and inner runs are two runs of one
-/// part: the second starts when the first has ended, and each child folds the device for its display.
+/// part: the second starts when the first has ended, and each child's UI tests set the hinge for its
+/// display with `XCUIDevice.hinge`.
 public struct TestPart: Decodable, Equatable, Sendable {
     /// The name the console and the closing lines give the part (`iphone`, `ipad`, `duo`).
     public let name: String

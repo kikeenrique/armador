@@ -234,7 +234,12 @@ and otherwise holds a display-sleep assertion until the run ends
 ipad|duo-cover|duo-inner` (iOS only; `iphone` is the default) swaps the simulator model and name for that
 run inside armador, exports nothing, and suffixes the label (`UITests-iOS-iPad`, `UITests-iOS-DuoCover`,
 `UITests-iOS-DuoInner`) so each device's bundle, log and summary never overwrite the iPhone's. The Duo's
-two values are one simulator, folded to the named display before the run. The reference lanes (Snapshot,
+two values are one simulator. armador never folds or turns it: it hands the named display to the test
+process (`TEST_RUNNER_ARMADOR_DUO_DISPLAY`), and the app's UI tests set `XCUIDevice.hinge` to it before
+each launch and wait until the app's window has that display's shape. The hinge and the orientation both
+persist from one test to the next, so a test that folds or turns restores them in its teardown, and every
+launch re-poses the hinge. On a physical Duo, opening a closed hinge from a test is not supported (Apple's
+`XCUIHinge.h`), so tests that fold are written for the simulator. The reference lanes (Snapshot,
 Accessibility) stay on the canonical iPhone, since an iPad or Duo layout is a snapshot canvas rendered
 there. A scoped loop on a device is the direct form
 `armador test ios <APP_NAME>-Tests --label UITests-iOS --device <device> -testPlan UITests
@@ -248,7 +253,9 @@ same wall time, not a faster iPhone run. `armador test-parts <group> --file <par
   worktree's simulators (§ *Simulator identity — one device per worktree*), and a part's **runs** go one
   after another on its device.
 - Each run names a plan, a device, a label, whether to erase the device first, and optionally a snapshot
-  recording mode. Each is a child `armador test ios <scheme> --label <label> --device <device>
+  recording mode and `onlyTesting` selectors that narrow the plan to some targets, classes or methods
+  (each forwarded as `-only-testing:<selector>` after the plan). Each is a child
+  `armador test ios <scheme> --label <label> --device <device>
   --without-building --test-products <bundle> -testPlan <plan>`, so it writes its own result bundle, log,
   summary and run record in the current test session, and every line it prints is prefixed with
   `[<label>]`. Runs never compile: runs at once would build into one DerivedData.
@@ -258,7 +265,8 @@ same wall time, not a faster iPhone run. `armador test-parts <group> --file <par
   and unique run labels; no two parts of a group on one simulator (a worktree has one per model, so the
   Duo's cover and inner runs go in one part, one after the other); a part has a run and all its runs land
   on one simulator; a run names a plan and a known device, its label is a plain file-name word, its
-  recording mode is a known one, and a run that compares references stays on the canonical iPhone.
+  recording mode is a known one, each `onlyTesting` selector is `<Target>[/<Class>[/<method>]]` without
+  whitespace, and a run that compares references stays on the canonical iPhone.
   `test-parts` checks them on the file it is given, whatever its name, before any simulator or build
   starts, with the same check as `check-test-plans`; a file that breaks one stops it with one
   `✗ <file>: <problem>` line per problem and exit 1, without the usage text.
@@ -270,6 +278,9 @@ same wall time, not a faster iPhone run. `armador test-parts <group> --file <par
 Running UI tests on several devices at once loads the host: separate simulators each running a whole plan
 slow each other down, 3D tests most, and a host short of memory can push a test past its allowance while
 XCTest waits for the app to idle. Measure a group on the machine that will run it before wiring it into CI.
+A short run narrowed with `onlyTesting` (a few fold tests on the Duo's cover, say) loads a third simulator
+far less than a whole plan; give it a part and a label of its own, so its files never take a whole-plan
+lane's name.
 
 **The showcase flow is in the UI target but not in this lane.** It photographs the app in its canonical
 states for `armador showcase <canvas>`, through the **Showcase** plan, which carries the UITests plan's

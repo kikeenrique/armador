@@ -187,16 +187,15 @@ bundle beside the real file is found. The macOS bundle has the `Contents/Resourc
 metadata and with a neutral owner (`root`, not the builder's account), then `gzip -n`, which leaves the
 name and time out of the compressed stream; the entries' modification times still differ between builds.
 
-### AXe is a mise pin too, installed as a binary and ad-hoc signed
+### manzanero is a mise pin too, installed as a binary
 
-AXe (`axe`) is what `armador test --device duo-cover|duo-inner`, the showcase and `armador axquery` run
-by name. An app pins it in `mise.toml` `[tools]` through the `github:` backend, like xcsift:
-`mise install` downloads the release tarball, nothing compiles, and the pinned copy wins on `PATH` over
-a Homebrew one inside every `mise run` / `mise exec`. When the asset ships **unsigned**, macOS kills the
-arm64 executable at launch (`SIGKILL`, exit 137, no message), so the pin carries a `postinstall` that
-ad-hoc signs the binary (`codesign --force --sign -`), the step a Homebrew formula performs for the same
-reason. A `mise uninstall` + `mise install` of the pin re-runs it; nothing else is needed on a new
-machine or a runner.
+manzanero is what `armador axquery` runs by name; AXe is no longer called. No `armador test`, showcase
+or test-parts path runs it: test infrastructure drives devices only through `XCUIDevice`, from inside
+the UI tests. An app pins it in `mise.toml` `[tools]` through the `github:` backend, like xcsift:
+`mise install` downloads the release tarball (`manzanero-aarch64-apple-darwin.tar.gz`), nothing
+compiles, and the pinned copy wins on `PATH` over a Homebrew one inside every `mise run` / `mise exec`
+(`mise which manzanero` names the mise install). The binary ships signed with a Developer ID, so the pin
+needs no `postinstall` — AXe's unsigned asset needed an ad-hoc `codesign`.
 
 ### The Xcode pin: `xcode-pin` and `xcode-locate`
 
@@ -397,8 +396,8 @@ Behaviour worth knowing before running them:
   `UITests-iOS-iPad`, `UITests-iOS-DuoCover`, `UITests-iOS-DuoInner`, so each device's
   `TestResults-` / `xcodebuild-` / `TestSummary-` / `TestRun-` files sit beside the iPhone's. With
   `--macos` / `--visionos` it is refused (exit 64), every value included. On `test-unit` the Logic plan
-  runs on clones of the chosen device; the Duo's fold is set on the worktree device and no logic test
-  reads the display, so `duo-cover` and `duo-inner` differ there in label only. **The reference lanes
+  runs on clones of the chosen device; only UI tests set the Duo's hinge and no logic test reads the
+  display, so `duo-cover` and `duo-inner` differ there in label only. **The reference lanes
   refuse it**: `test-snapshot`, `test-accessibility`, `snapshot-record` and `test-record` exit 2 on
   `--device`, because every reference is recorded and verified on the canonical iPhone, and other
   layouts are rendered as canvases on that device, not as devices
@@ -464,11 +463,14 @@ Behaviour worth knowing before running them:
   resolves, one per model per worktree, § *`armador test` — options, banner, exit codes*) and an
   ordered list of **runs** on it; a run is one
   `armador test ios <scheme> --label <label> --device <device> --without-building --test-products <path> -testPlan <plan>`
-  of the **whole** plan, with its own `--record-snapshots` mode when it names one. The Duo's two
-  displays are one simulator, so its cover run and its inner run are one part, the second starting when
-  the first has ended, each child folding the device as `--device` does. A group might run the
-  `UITests` plan on the iPhone, the iPad and the Duo's cover then inner display; three simulators at
-  once have lost tests to host load, so a CI group keeps to two
+  of the **whole** plan, with its own `--record-snapshots` mode when it names one. A run's optional
+  `onlyTesting` list (`<Target>[/<Class>[/<method>]]` selectors) narrows it: each is forwarded as
+  `-only-testing:<selector>` after the plan, which also arms the 0-test tripwire for that run. The Duo's
+  two displays are one simulator, so its cover run and its inner run are one part, the second starting
+  when the first has ended, each child's UI tests setting the hinge for its display. A group might run
+  the `UITests` plan on the iPhone, the iPad and the Duo's cover then inner display; three whole plans
+  at once have lost tests to host load, so a CI group keeps to two whole plans, and may add a short run
+  narrowed to a few classes on a third simulator, alone in its part and under a label of its own
   ([`testing-strategy.md`](testing-strategy.md) § UI-test lane, *The UI plan on several devices at
   once*). What it does, in order:
   - reads the file and runs on it the parts-file check of `check-test-plans`
@@ -477,7 +479,8 @@ Behaviour worth knowing before running them:
     duplicated group or part name, a run label (`TestPartRun.runLabel`, the label with `--device`'s
     suffix) used twice in a group, two parts of one group on one simulator, a part whose runs land on
     two simulators, a label that is not a plain file-name word, no plan, an unknown device or recording
-    mode, or a run with a recording mode off the canonical iPhone (the reference lanes refuse
+    mode, an `onlyTesting` selector that is not one to three non-empty `/`-separated components
+    without whitespace, or a run with a recording mode off the canonical iPhone (the reference lanes refuse
     `--device`), it prints one `✗ <file>: <problem>` line per problem on stderr and exits 1, with no
     usage text: the file is at fault, not the command line. A group the file does not have is a usage
     error (exit 64);
@@ -713,36 +716,24 @@ policy is [`testing-strategy.md`](testing-strategy.md) § *Tuning flags, not env
 - **`--device iphone|ipad|duo-cover|duo-inner` picks the iOS device the run lands on** (`TestDevice`,
   ArmadorCore; unpassed is the canonical iPhone). Each value maps to a showcase display
   (`ShowcaseDisplay`), which names the mise `[env]` variable holding its model (`SIM_DEVICE_TYPE_IOS`,
-  `SIM_DEVICE_TYPE_IPAD`, `SIM_DEVICE_TYPE_DUO`) and the Duo's fold. armador merges
+  `SIM_DEVICE_TYPE_IPAD`, `SIM_DEVICE_TYPE_DUO`) and, for the Duo, its display. armador merges
   `SIM_DEVICE_TYPE_IOS=<model>` and `SIM_DEVICE_IOS=<model> (<WORKTREE_TAG>)` into the environment it
   resolves the simulator from (`ShowcaseSimulatorEnvironment`, the showcase's own swap), for that run
   only, so `SimulatorEnsure` creates or finds this worktree's device of that model and the destination
   is its UDID; nothing is exported. The banner prints
   `▶ run device: duo-inner — iPhone Duo (<WORKTREE_TAG>), model iPhone Duo (SIM_DEVICE_TYPE_DUO); label UITests-iOS-DuoInner`.
   The label gains `-iPad` / `-DuoCover` / `-DuoInner` (the suffix alone on an empty `--label`); the
-  iPhone leaves it as typed. For a Duo display, after the device is booted and before xcodebuild
-  starts, armador folds the worktree device with `SimulatorFold` (ArmadorCore), the code
-  `armador showcase` folds with: it prints the posture it starts from
-  (`▶ posture before the fold: angle 0°, cover display active, backlight activeOn; axe hinge open`).
-  A device already in the asked-for pose (that display active and every other display listed with its
-  backlight `off`) is sent nothing, since a fold not needed is a step that can only fail
-  (`SimulatorFold.isSettled`, logged `▶ posture before the fold: …; already closed, no axe hinge sent`);
-  that read is the confirmation. A posture without the `displays` list or an inactive display's
-  backlight does not skip. Otherwise armador runs `axe hinge close` (cover) or `axe hinge open` (inner)
-  once (AXe waits at most 8 s for the display) or, when the posture lists a display other than the
-  active one lit (the state an erase and boot leaves, logged `…, inner display lit too`), away from the
-  current pose and back first, then the asked-for one when it differs (`SimulatorFold.hingeSequence`).
-  When AXe gives up its wait, the posture decides: the asked-for display active is the fold taken (a
-  `⚠︎ … gave up waiting … going on` line), anything else stops the run naming the posture it started
-  from, and nothing re-sends it (gotchas § *After an erase and boot, the iPhone Duo can refuse to switch
-  displays*). The pose is then confirmed from `axe posture --json` (the matching display active, or the
-  run stops) and the banner prints
-  `▶ hinge: open, inner display active at 180° (confirmed with axe posture)`; the posture line before
-  it says whether any `axe hinge` was sent. The pose lives on the device it is set on, so a Duo run
-  that asks armador for clones (no `-testPlan`, no `--no-parallel`) is refused; a `-testPlan` run
-  leaves cloning to the plan. Any `--device` is refused before anything is built off iOS (exit 64).
-  `armador sim-erase` and `armador sim-prep` take the same option, so a scoped loop prepares the device
-  it then tests on. The device keeps the pose after the run. The lane form is
+  iPhone leaves it as typed. **armador never folds or turns the Duo**: for a Duo display it only names
+  it to the test process, the way `--record-snapshots` reaches the snapshot library. It sets
+  `TEST_RUNNER_ARMADOR_DUO_DISPLAY=cover|inner` on the xcodebuild it spawns, clears the name (both
+  spellings) on every other run (`TestProcessVariables`), and prints
+  `▶ duo display: inner — the UI tests set it with XCUIDevice.hinge`. The app's UI tests read
+  `ARMADOR_DUO_DISPLAY` and pose the device themselves with Apple's APIs before each launch: they set
+  `XCUIDevice.hinge` to that display's angle and the device orientation, launch, and check the app's
+  window has that display's shape ([`app-conventions.md`](../reference/app-conventions.md)). A run that
+  names no display, and every device without a hinge, launches untouched. Any `--device` is refused
+  before anything is built off iOS (exit 64). `armador sim-erase` and `armador sim-prep` take the same
+  option, so a scoped loop prepares the device it then tests on. The lane form is
   `mise run test-uitests --device duo-cover` (§ Tests); the direct form, which takes a selector and
   does not erase, is
   `mise run test ios <name>-Tests --label UITests-iOS --device duo-inner -testPlan UITests -only-testing:<Target>/<Class>`.
@@ -1190,7 +1181,7 @@ writes its record, and `mise run test-report` (`armador test-report`) renders th
 armador run <platform> [Scheme] [launch args…]   # build + install + launch fresh (simulator by UDID; macOS opens the .app)
 armador shot <ios|visionos> [Scheme] [--output <png>] [launch args…]   # build, launch, settle, screenshot the composited scene
 armador showcase <canvas|all> [--appearance light|dark] [--native] [--date D]  # the app's states on one canvas
-armador axquery <udid> [label]           # AXe a11y tree → "tapX  tapY  label  frame"
+armador axquery <udid> [label]           # manzanero tree → "centreX  centreY  label  frame" (points)
 armador sim-logs [ios|macos|visionos] <options>   # the app's unified log → tmp/{sim,host}-logs/
 armador sim-grant-microphone [--apply]   # allow the simulator's microphone in the user's privacy database (dry run by default)
 ```
@@ -1233,13 +1224,14 @@ An app wraps these in its own tasks (a run task per platform, a screenshot task,
     orientation configuration repeats `-showcaseCaptures YES`. The flow turns the device after each
     launch, never before (a launch on an already-turned simulator can stall), with
     `XCUIDevice.shared.orientation`, and waits until the picture of the app's screen has that shape.
-  - **The Duo's displays are turned by armador, before launch.** `XCUIDevice.shared.orientation` turns
-    the iPhone and the iPad but neither Duo display (observed). After the `axe hinge` pose, armador
-    launches the app (`simctl launch`), waits for its scene, runs `axe rotate portrait|landscape` (AXe
-    tries device orientations until the active display reports the asked-for interface) and confirms it
-    from `axe posture --json` (the active display's `interfaceOrientation`, or the run fails); then it
-    ends the app, the device keeps the orientation, and the flow's own launch comes up in it. The app
-    must be in the foreground for the turn: the cover's home screen is portrait-only (observed).
+  - **The Duo is posed and turned from inside the flow.** A Duo canvas passes its display as
+    `--device duo-cover|duo-inner` (`ShowcaseFlowInvocation`), so its files carry the device's suffix
+    (`build/TestResults-Showcase-duo-cover-landscape-DuoCover.xcresult`, the export folder likewise) and
+    every launch of the flow sets the hinge with `XCUIDevice.hinge` (§ *`armador test` — options,
+    banner, exit codes*); the flow then turns the display with `XCUIDevice.shared.orientation` like any
+    device's. armador runs no tool and no `simctl launch` to pose or turn it. Trying each device
+    orientation until the picture has the asked-for shape matters on the Duo's inner display, natively
+    landscape, where `.portrait` gives the wide window.
   - **Shape check.** After writing the folder, armador reads every picture's size: one of the wrong
     shape fails the canvas (the turn never reached the app); one of the right shape but not the default
     model's 1x size (`ShowcaseDisplay.pointSize`, turned to the canvas) only warns, since
@@ -1249,12 +1241,9 @@ An app wraps these in its own tasks (a run task per platform, a screenshot task,
     or `SIM_DEVICE_TYPE_IPAD` (mise.toml `[env]`) and the name `<model> (<WORKTREE_TAG>)`, so the device
     is this worktree's own and is created on first use like any other. `macos` runs on the host and
     needs the Automation Mode grant a macOS UI run needs.
-  - **Before the run** the device is booted, the Duo is folded (`axe hinge close`, cover) or unfolded
-    (`axe hinge open`, inner) and the pose confirmed from `axe posture --json` (`SimulatorFold`,
-    ArmadorCore, the same code `armador test --device duo-*` runs, § *`armador test` — options,
-    banner, exit codes*), a running instance of the app is ended (the device is not erased), the status
-    bar is overridden (`simctl status_bar … override --time 9:41`, charged, full bars) and cleared
-    after, and the system appearance is pinned (`simctl ui <udid> appearance`, set by
+  - **Before the run** the device is booted, a running instance of the app is ended (the device is not
+    erased; the Duo's pose is the flow's, above), the status bar is overridden
+    (`simctl status_bar … override --time 9:41`, charged, full bars) and cleared after, and the system appearance is pinned (`simctl ui <udid> appearance`, set by
     `--appearance light|dark`, light unless typed) and left so: a device keeps the appearance it was
     last given, so an unpinned run would be light or dark by accident. **The Mac's pictures follow the
     host's appearance:** there is no `simctl ui` for the host, `--appearance` pins simulators only, and
@@ -1265,9 +1254,10 @@ An app wraps these in its own tasks (a run task per platform, a screenshot task,
     waits for it to come up, and quits it, so the flow's first `XCUIApplication.launch()` is not the
     app's first activation.
   - **After the run** `xcresulttool export attachments` unpacks the bundle into
-    `build/Showcase-<canvas>-attachments/`; every attachment named `NN-state` becomes
-    `screenshots/NN-state.png` in `documentation/design/current/<ios|macos>/showcase-<canvas>/`, beside
-    a README naming the canvas, its orientation and 1x size, device, runtime, pose and how the turn was
+    `build/Showcase-<canvas>[-<device suffix>]-attachments/` (the suffix only on a Duo canvas); every
+    attachment named `NN-state` becomes `screenshots/NN-state.png` in
+    `documentation/design/current/<ios|macos>/showcase-<canvas>/`, beside a README naming the canvas,
+    its orientation and 1x size, device, runtime, the Duo display the flow set and how the turn was
     made, and a row in that folder's Capture Index. **The folder is fixed per canvas, overwritten by
     every run**: the screenshots are replaced, not merged, and the canvas keeps one index row, refreshed
     in place; git history keeps the earlier runs. The run's day appears only in the README title and
@@ -1278,8 +1268,8 @@ An app wraps these in its own tasks (a run task per platform, a screenshot task,
     display's backing scale on the Mac), drawn through CoreGraphics and written with ImageIO
     (`ShowcaseImageScaler`, Darwin-only; on Linux armador compiles it and refuses), because a repository
     keeps every version of a binary it is given. The native export stays in
-    `build/Showcase-<canvas>-attachments/`; `--native` writes native resolution into the run folder
-    instead, for the App Store. Each README names which it holds.
+    `build/Showcase-<canvas>[-<device suffix>]-attachments/`; `--native` writes native resolution into
+    the run folder instead, for the App Store. Each README names which it holds.
   - **The pictures.** On iOS each is the screen the app is on, redrawn upright: on the iPhone Duo
     `XCUIScreen.main` is the cover even while unfolded, and the inner display's capture carries a
     quarter-turn that `pngData()` drops. On macOS it is the app's window, not the screen, which holds
@@ -1288,9 +1278,12 @@ An app wraps these in its own tasks (a run task per platform, a screenshot task,
   - **Artifacts, not assertions.** Each test asserts only that its state was reached; the pictures are
     compared by eye and committed when they change on purpose, and the snapshot corpora stay the strict
     guards.
-- **`axquery`** replaces ad-hoc `axe describe-ui | python3 -c …` element-finding: one allowlisted
-  command, no per-call permission prompt, `tapX`/`tapY` ready for `axe tap` (parser: `AXTree`,
-  ArmadorCore).
+- **`axquery`** lists the labelled elements of `manzanero tree --compact --max-nodes 2048` as TSV — the
+  centre and the `[x, y, width, height]` frame in points — as one allowlisted command with no per-call
+  permission prompt (parser: `AXTree`, ArmadorCore). To act on an element, `manzanero press --label …`
+  finds it itself; `manzanero tap` takes normalized coordinates, not these points. With only the Home
+  Screen up, the tree can time out and the command fails with manzanero's "no snapshot data" message
+  (observed on the Duo); launch the app first.
 - **`sim-grant-microphone`** pre-allows the microphone for `com.apple.CoreSimulator.SimulatorTrampoline`
   (the process behind the "Allow SimulatorTrampoline.xpc to access your microphone?" prompt that makes a
   visionOS simulator's backboardd abort in a loop; gotchas § *The visionOS simulator's backboardd aborts
@@ -1398,8 +1391,10 @@ xcrun devicectl device info processes --device <udid>          # is the app aliv
   display whose backlight is on. A single-display device needs no id. The destination's folder must
   already exist, and the picture comes out in the orientation the device reports, which for a device
   lying flat is its last one.
-- **No taps, no accessibility tree, no fold.** AXe runs on the simulator only, `devicectl` has no input
-  verb and no hinge verb, and `orientation set` turns the scene, not the device.
+- **No taps, no accessibility tree, no fold.** `devicectl` has no input verb and no hinge verb, and
+  `orientation set` turns the scene, not the device. manzanero's `fold` and `unfold` are simulator-only;
+  its tree and taps on a paired device have not been tried in this procedure (unverified), so it stays
+  hand-driven.
 - **After an Xcode Run, verify the install before trusting a running process**: `info apps` must show
   the worktree's build version and a container path that changed since the previous install.
 - **The console carries stdout only.** `--console` showed a library's `print` lines and nothing from

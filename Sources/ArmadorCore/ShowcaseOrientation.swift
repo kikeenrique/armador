@@ -24,9 +24,4 @@ public enum ShowcaseOrientation: String, CaseIterable, Sendable {
             "Landscape"
         }
     }
-
-    /// The `axe rotate` argument that turns a simulator to this interface orientation.
-    public var axeRotation: String {
-        rawValue
-    }
 }

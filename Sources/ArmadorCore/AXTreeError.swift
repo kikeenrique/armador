@@ -11,6 +11,6 @@ public enum AXTreeError: Error, CustomStringConvertible, Equatable {
     case invalidJSON
 
     public var description: String {
-        "input is not valid JSON — pipe `axe describe-ui` output in"
+        "input is not a JSON object — `manzanero tree --compact` output expected"
     }
 }

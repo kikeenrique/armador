@@ -5,10 +5,11 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-/// One `armador test` run inside a part of a test-parts group: one whole plan on one `--device`, out of
-/// the group's one test-products bundle (`specs/build-and-commands.md` § Tests, *`test-parts`*).
+/// One `armador test` run inside a part of a test-parts group: one plan on one `--device`, whole or
+/// narrowed to the tests its selectors name, out of the group's one test-products bundle
+/// (`specs/build-and-commands.md` § Tests, *`test-parts`*).
 ///
-/// Read from the repository's parts file (``TestPartsFile``); armador knows no plan of its own.
+/// Read from the repository's parts file (``TestPartsFile``); armador knows no plan or test of its own.
 public struct TestPartRun: Decodable, Equatable, Sendable {
     /// The keys of the run's JSON object.
     private enum CodingKeys: String, CodingKey {
@@ -17,12 +18,13 @@ public struct TestPartRun: Decodable, Equatable, Sendable {
         case device
         case erase
         case recordSnapshots
+        case onlyTesting
     }
 
-    /// The `--label` the run is given — the lane's own (`UITests-iOS`, `Snapshot`); armador adds the
-    /// device's suffix, so the files are named by ``runLabel``.
+    /// The `--label` the run is given — the lane's own (`UITests-iOS`, `Snapshot`), or a label of its
+    /// own for a narrowed run; armador adds the device's suffix, so the files are named by ``runLabel``.
     public let label: String
-    /// The test plan the run forwards as `-testPlan`; the run takes the whole plan.
+    /// The test plan the run forwards as `-testPlan`.
     public let plan: String
     /// The `--device` value (a ``TestDevice`` raw value); `iphone` when the file leaves it out.
     public let device: String
@@ -30,6 +32,14 @@ public struct TestPartRun: Decodable, Equatable, Sendable {
     public let erase: Bool
     /// The run's `--record-snapshots` mode (a ``SnapshotRecordMode`` raw value), or nil for none.
     public let recordSnapshots: String?
+    /// The tests the run is narrowed to, each forwarded as `-only-testing:<selector>`
+    /// (`<Target>[/<Class>[/<method>]]`); empty, the default, runs the whole plan.
+    public let onlyTesting: [String]
+
+    /// Whether the run takes its whole plan: no selector narrows it.
+    public var isWholePlan: Bool {
+        onlyTesting.isEmpty
+    }
 
     /// The device, or nil when ``device`` names none (a rule of ``TestPartsFile/problems``).
     public var testDevice: TestDevice? {
@@ -54,15 +64,17 @@ public struct TestPartRun: Decodable, Equatable, Sendable {
                 plan: String,
                 device: String = TestDevice.iPhone.rawValue,
                 erase: Bool = false,
-                recordSnapshots: String? = nil) {
+                recordSnapshots: String? = nil,
+                onlyTesting: [String] = []) {
         self.label = label
         self.plan = plan
         self.device = device
         self.erase = erase
         self.recordSnapshots = recordSnapshots
+        self.onlyTesting = onlyTesting
     }
 
-    /// Decodes a run; the optional keys default to the iPhone, false and nil.
+    /// Decodes a run; the optional keys default to the iPhone, false, nil and no selector.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         label = try container.decode(String.self, forKey: .label)
@@ -70,10 +82,12 @@ public struct TestPartRun: Decodable, Equatable, Sendable {
         device = try container.decodeIfPresent(String.self, forKey: .device) ?? TestDevice.iPhone.rawValue
         erase = try container.decodeIfPresent(Bool.self, forKey: .erase) ?? false
         recordSnapshots = try container.decodeIfPresent(String.self, forKey: .recordSnapshots)
+        onlyTesting = try container.decodeIfPresent([String].self, forKey: .onlyTesting) ?? []
     }
 
     /// The `armador test` arguments of this run, after the subcommand name: the platform and `scheme`,
-    /// the label and device, the recording mode, the caller's `forwarded` options, then the plan.
+    /// the label and device, the recording mode, the caller's `forwarded` options, the plan, then one
+    /// `-only-testing:` per selector — which also arms armador's 0-test tripwire for the run.
     ///
     /// - Parameters:
     ///   - scheme: The scheme every run takes (``TestPartsFile/scheme``).
@@ -86,6 +100,7 @@ public struct TestPartRun: Decodable, Equatable, Sendable {
         }
         arguments += forwarded
         arguments += ["-testPlan", plan]
+        arguments += onlyTesting.map { "-only-testing:\($0)" }
         return arguments
     }
 }

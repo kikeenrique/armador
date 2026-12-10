@@ -118,5 +118,23 @@ struct ShowcaseCanvasTests {
         ])
         #expect(mac.first == "macos")
         #expect(mac.contains("Window"))
+        #expect(!iPad.contains("--device") && !mac.contains("--device"))
+        #expect(ShowcaseFlowInvocation.resultLabel(for: .iPadLandscape) == "Showcase-ipad-landscape")
+    }
+
+    @Test("a Duo canvas passes its display as --device, so the flow sets the hinge, and its files take the suffix")
+    func duoCanvasPassesItsDevice() {
+        // Given: the Duo's cover landscape canvas, through the default route.
+        // When: its `armador test` arguments and result label are assembled.
+        let cover = ShowcaseFlowInvocation.testArguments(for: .duoCoverLandscape, route: .direct)
+
+        // Then: `--device duo-cover` follows the label, and the files carry armador's device suffix.
+        #expect(cover == [
+            "ios", "ExampleApp-Tests", "--label", "Showcase-duo-cover-landscape", "--device", "duo-cover",
+            "--xcodebuild=direct", "-testPlan", "Showcase", "-only-test-configuration", "Landscape",
+            "-only-testing:ApplicationUITests/ShowcaseUITests"
+        ])
+        #expect(ShowcaseFlowInvocation.resultLabel(for: .duoCoverLandscape) == "Showcase-duo-cover-landscape-DuoCover")
+        #expect(ShowcaseFlowInvocation.device(for: .duoInnerPortrait) == .duoInner)
     }
 }

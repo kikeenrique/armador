@@ -20,6 +20,12 @@ what is done, and what is open and on whom it waits. Item states are those of
   `upload-all`) with its gate, its build records and its two app hooks.
 - [x] **The documents the sources cite are here**: the four specs, the command index, the gotchas, the
   documentation convention and nine decision records.
+- [x] **Two later changes of the source are ported**: `axquery` reads the tree with manzanero, not AXe,
+  and armador no longer folds or turns the Duo. The app's UI tests pose it with XCUITest, told which
+  display by `ARMADOR_DUO_DISPLAY`; a parts file can narrow a run with `onlyTesting`.
+- [ ] `blocked` **The source still changes.** Until the app armador came from migrates, each change it
+  makes to its own copy is ported here by hand. Done when that app pins a published armador and its
+  copy is deleted.
 
 ## The shared way of working
 

@@ -26,7 +26,8 @@ struct TestPartsCommand: AsyncParsableCommand {
         build/TestResults-<label>-<device suffix>.xcresult, log, summary and run record in the current \
         test session. The devices are prepared one after another first (erased when the first run asks, \
         then booted); then the parts start together, and a part's runs go one after another on its \
-        device (the Duo's cover, then its inner display, each child folding it). Every line a run prints \
+        device (the Duo's cover, then its inner display, each child's UI tests setting the hinge). A run \
+        with onlyTesting selectors takes only those tests of its plan. Every line a run prints \
         is prefixed with [<label>]. Exit: the first red run's code, in file order; 0 when every run is \
         green.
         """

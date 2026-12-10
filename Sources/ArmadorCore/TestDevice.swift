@@ -12,14 +12,15 @@ import ReleaseCore
 ///
 /// It is a destination, like the platform argument, not a tuning option: it moves no bound. Each value
 /// reuses a showcase display (``ShowcaseDisplay``) for the two things a device needs — the mise `[env]`
-/// variable naming its model, and the Duo's fold pose — so the device matrix has one source.
+/// variable naming its model, and the Duo display its UI tests make active — so the device matrix has
+/// one source.
 public enum TestDevice: String, CaseIterable, Sendable {
     case iPhone = "iphone"
     case iPad = "ipad"
     case duoCover = "duo-cover"
     case duoInner = "duo-inner"
 
-    /// The showcase display whose model variable and fold pose this device uses.
+    /// The showcase display whose model variable and Duo display this device uses.
     public var display: ShowcaseDisplay {
         switch self {
         case .iPhone:
@@ -33,9 +34,11 @@ public enum TestDevice: String, CaseIterable, Sendable {
         }
     }
 
-    /// The fold pose set on the device after it boots; nil for a device without a hinge.
-    public var hingePose: ShowcaseHingePose? {
-        display.hingePose
+    /// The iPhone Duo display the run asks its UI tests to make active (`cover` or `inner`), handed to
+    /// the test process as ``TestProcessVariables/duoDisplayVariable``; nil for a device without a hinge.
+    /// The tests set the hinge themselves with `XCUIDevice.hinge`; armador never folds the device.
+    public var duoDisplay: String? {
+        display.duoDisplay
     }
 
     /// The suffix the run's label takes, so a device's result bundle, log and summary never overwrite

@@ -30,18 +30,37 @@ struct TestProcessVariablesTests {
         // Given/When: neither record flag was passed, so nothing is requested.
         let plan = TestProcessVariables.environmentPlan(snapshotRecordMode: nil, replayRecordMode: nil)
 
-        // Then: all four managed names are present in the plan with a nil value — i.e. `unsetenv` — so
-        // an ambient record mode cannot decide what a run writes, and `snapshot-record`'s verify pass
-        // does not inherit its record pass's mode.
+        // Then: all six managed names are present in the plan with a nil value — i.e. `unsetenv` — so
+        // an ambient record mode cannot decide what a run writes, `snapshot-record`'s verify pass does
+        // not inherit its record pass's mode, and no ambient Duo display reaches the UI tests.
         #expect(Set(plan.keys) == Set(TestProcessVariables.managedVariables))
         #expect(plan.values.allSatisfy { $0 == nil })
-        #expect(TestProcessVariables.managedVariables.count == 4)
+        #expect(TestProcessVariables.managedVariables.count == 6)
         #expect(Set(TestProcessVariables.managedVariables) == [
             "TEST_RUNNER_SNAPSHOT_TESTING_RECORD",
             "TEST_RUNNER_REPLAY_RECORD_MODE",
+            "TEST_RUNNER_ARMADOR_DUO_DISPLAY",
             "SNAPSHOT_TESTING_RECORD",
-            "REPLAY_RECORD_MODE"
+            "REPLAY_RECORD_MODE",
+            "ARMADOR_DUO_DISPLAY"
         ])
+    }
+
+    @Test("a Duo run hands its display to the test process, prefixed, and clears the unprefixed spelling",
+          arguments: [TestDevice.duoCover, .duoInner])
+    func duoRunHandsItsDisplayToTheTests(device: TestDevice) {
+        // Given/When: `--device duo-cover|duo-inner` and no record flag.
+        let plan = TestProcessVariables.environmentPlan(snapshotRecordMode: nil,
+                                                        replayRecordMode: nil,
+                                                        duoDisplay: device.duoDisplay)
+
+        // Then: the prefixed name carries the display the UI tests set with the hinge, the unprefixed
+        // one is cleared, and the iPhone and iPad name no display, so their runs clear it too.
+        #expect(plan["TEST_RUNNER_ARMADOR_DUO_DISPLAY"] == (device == .duoCover ? "cover" : "inner"))
+        #expect(plan["ARMADOR_DUO_DISPLAY"] == String?.none)
+        #expect(TestDevice.iPhone.duoDisplay == nil && TestDevice.iPad.duoDisplay == nil)
+        #expect(TestProcessVariables.summary(snapshotRecordMode: nil, replayRecordMode: nil).hasPrefix("off"),
+                "the Duo display is not a recording mode")
     }
 
     @Test("a recording run sets the prefixed name and still clears the unprefixed one",

@@ -28,8 +28,9 @@ public struct TestPartsFile: Decodable, Equatable, Sendable {
     ///   and inner runs go in one part, one after the other.
     /// - A part has a run, and all its runs land on one simulator.
     /// - A run names a plan and a known device, its label is a plain file-name word, its recording mode is
-    ///   one of `SnapshotRecordMode`'s, and a run that compares references stays on the canonical iPhone,
-    ///   as the reference lanes refuse `--device`.
+    ///   one of `SnapshotRecordMode`'s, each `onlyTesting` selector is `<Target>[/<Class>[/<method>]]`, and
+    ///   a run that compares references stays on the canonical iPhone, as the reference lanes refuse
+    ///   `--device`.
     public var problems: [String] {
         var problems: [String] = []
         if scheme.isEmpty {

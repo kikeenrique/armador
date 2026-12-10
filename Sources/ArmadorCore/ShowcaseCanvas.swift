@@ -88,9 +88,10 @@ public enum ShowcaseCanvas: String, CaseIterable, Sendable {
         display.deviceTypeVariable
     }
 
-    /// The fold pose set before the app launches; nil for a device without a hinge.
-    public var hingePose: ShowcaseHingePose? {
-        display.hingePose
+    /// The iPhone Duo display the flow makes active (``ShowcaseDisplay/duoDisplay``); nil for a device
+    /// without a hinge.
+    public var duoDisplay: String? {
+        display.duoDisplay
     }
 
     /// The device's screen scale (``ShowcaseDisplay/screenScale``).

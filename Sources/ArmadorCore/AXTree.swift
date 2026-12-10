@@ -7,68 +7,43 @@
 
 import Foundation
 
-/// Parses `axe describe-ui` JSON into accessibility elements with tap-center coordinates ready for
-/// `axe tap -x <tapX> -y <tapY>` — the parser behind `mise run axquery`.
+/// Parses `manzanero tree --compact` JSON into labelled accessibility elements with their centre in
+/// points — the parser behind `mise run axquery`.
 public enum AXTree {
-    /// AXe's `"{{x, y}, {w, h}}"` frame rectangle.
-    struct Frame: Equatable {
-        let minX: Double
-        let minY: Double
-        let width: Double
-        let height: Double
-
-        var tapCenterX: Int {
-            Int((minX + width / 2).rounded())
-        }
-
-        var tapCenterY: Int {
-            Int((minY + height / 2).rounded())
-        }
-    }
-
-    /// Labelled elements in `axe describe-ui` JSON whose AXLabel contains `needle` (case-insensitive;
-    /// empty matches all), with tap-center coordinates. Throws ``AXTreeError/invalidJSON`` if the data
-    /// isn't valid JSON (distinct from a valid tree with no matches, which is an empty array).
-    public static func matches(inDescribeUIJSON data: Data, labelContains needle: String) throws -> [AXMatch] {
-        guard let root = try? JSONSerialization.jsonObject(with: data) else {
+    /// Labelled elements in a `manzanero tree --compact` document whose label contains `needle`
+    /// (case-insensitive; empty matches all), in the tree's order, with their centres. Throws
+    /// ``AXTreeError/invalidJSON`` if the data isn't a JSON object (distinct from a valid tree with no
+    /// matches, which is an empty array).
+    public static func matches(inTreeJSON data: Data, labelContains needle: String) throws -> [AXMatch] {
+        guard let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else {
             throw AXTreeError.invalidJSON
         }
-        var matches: [AXMatch] = []
-        walk(root, needle: needle.lowercased(), into: &matches)
-        return matches
+        let nodes = root["nodes"] as? [Any] ?? []
+        let lowered = needle.lowercased()
+        return nodes.compactMap { element in
+            guard let node = element as? [String: Any],
+                  let label = node["label"] as? String, !label.isEmpty,
+                  lowered.isEmpty || label.lowercased().contains(lowered) else {
+                return nil
+            }
+            let frame = (node["frame"] as? [Any] ?? []).compactMap(number)
+            guard frame.count == 4 else {
+                return nil
+            }
+            return AXMatch(tapX: Int((frame[0] + frame[2] / 2).rounded()),
+                           tapY: Int((frame[1] + frame[3] / 2).rounded()),
+                           label: label,
+                           frame: "[\(frame.map(format).joined(separator: ", "))]")
+        }
     }
 
-    /// AXe's `"{{x, y}, {w, h}}"` frame string → a ``Frame``.
-    static func parseFrame(_ string: String) -> Frame? {
-        let numbers = string
-            .split { !"-0123456789.".contains($0) }
-            .compactMap { Double($0) }
-        guard numbers.count == 4 else {
-            return nil
-        }
-        return Frame(minX: numbers[0], minY: numbers[1], width: numbers[2], height: numbers[3])
+    /// A JSON number as a `Double`, through `NSNumber` so it reads the same on Linux's Foundation.
+    static func number(_ value: Any) -> Double? {
+        (value as? NSNumber)?.doubleValue
     }
 
-    private static func walk(_ node: Any, needle: String, into matches: inout [AXMatch]) {
-        if let array = node as? [Any] {
-            for element in array {
-                walk(element, needle: needle, into: &matches)
-            }
-            return
-        }
-        guard let dictionary = node as? [String: Any] else {
-            return
-        }
-        if let label = dictionary["AXLabel"] as? String, !label.isEmpty,
-           needle.isEmpty || label.lowercased().contains(needle),
-           let frameString = dictionary["AXFrame"] as? String,
-           let frame = parseFrame(frameString) {
-            matches.append(AXMatch(tapX: frame.tapCenterX, tapY: frame.tapCenterY, label: label, frame: frameString))
-        }
-        for key in ["children", "AXChildren"] {
-            if let child = dictionary[key] {
-                walk(child, needle: needle, into: &matches)
-            }
-        }
+    /// A frame number as manzanero prints it: whole points without a fraction.
+    static func format(_ value: Double) -> String {
+        value == value.rounded() ? String(Int(value)) : String(value)
     }
 }

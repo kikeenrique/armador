@@ -382,7 +382,8 @@ with no code signature at all (`codesign -dv` says "code object is not signed at
 built without signing hits this; a Homebrew formula for the same tool can hide the problem by ad-hoc
 signing in its install step. **The fix** is the same signature, as a `postinstall` on the pin:
 `codesign --force --sign - --timestamp=none "$MISE_TOOL_INSTALL_PATH/<binary>"`. Observed with a
-pre-release build of AXe.
+pre-release build of AXe; manzanero's release asset is signed and needs none
+(`specs/build-and-commands.md` § *manzanero is a mise pin too*).
 
 ### A fail-at-end zsh task needs a renamed loop variable and a trailing `exit 0` — `status` is read-only
 **The trap:** a zsh task that collects per-step exit codes exits 1 although every step passed — and
@@ -709,15 +710,52 @@ failed again — yet `axe posture` then read the cover active at 0° with the in
 what fails is AXe's own wait: with both displays lit it calls the active display "unknown" and gives up,
 while the posture already shows the fold taken.
 
-**The rule:** armador reads the posture before the fold. A device already in the asked-for pose with
-every other display `off` is sent no `axe hinge` at all — a fold not needed can only fail. When a display
-other than the active one is lit, armador moves the hinge away from its current pose and back, then to
-the asked-for pose when that is the other one (`SimulatorFold.hingeSequence`, logged as
-`▶ posture before the fold: …, inner display lit too; axe hinge open, then axe hinge close`); otherwise
-it sends the pose once. When `axe hinge` gives up, armador reads the posture: the asked-for display
-active is the fold taken, logged `⚠︎ axe hinge close gave up waiting for the display, but the posture
-reads …; going on`; any other display active stops the lane, the device is left as it is, and armador
-names the posture before it and leaves the reset to a person.
+armador used to work around AXe's wait: it read the posture first, skipped a fold the device was already
+settled in, moved the hinge away and back when an inactive display was lit, and let the posture overrule
+an `axe hinge` that gave up. That code is gone.
+
+**With manzanero:** `manzanero fold` / `unfold` wait, up to 20 s, until the asked-for display is awake
+AND the other one is off, so the both-lit state is what the wait settles rather than what makes it give
+up. By hand on a freshly booted iOS 27.2 Duo whose posture read no active display, a `fold` sent to the
+already-closed device took 19 s and was confirmed; later folds and unfolds took 1–5 s. Lanes that folded
+with manzanero right after their erase and boot folded at the first send.
+
+**The lanes no longer fold from outside.** armador only names the display a
+`--device duo-cover|duo-inner` run asks for (`TEST_RUNNER_ARMADOR_DUO_DISPLAY`); the app's UI tests set
+`XCUIDevice.hinge` to that display's angle before each launch and wait until the app's window has that
+display's shape, failing the test with the hinge and window they read when it does not. Whether this
+state after an erase and boot also holds up a hinge set from inside a test is not yet observed.
+
+**The rule:** a Duo test that never reaches its display is read from its `.xcresult` (the launch's
+failure names the window and screen sizes); the device is left as it is, and the reset is a person's.
+By hand, `manzanero fold` / `unfold` still settle a lit inactive display, as above.
+
+### iPhone Duo: a screenshot of the dark display FAILS the test, and the orientation outlives the run
+Observed on the iOS 27.3 Duo. `XCUIScreen.screenshot()` on the display the hinge has not lit records a
+test failure ("Failed to create screenshot. Cannot screenshot inactive display"), and `XCUIScreen` has
+no property saying which screen is lit; reading the target display's size before a fold failed every
+fold test that way, and so did one taken after the window had moved to the inner display. Separately,
+`XCUIDevice.shared.orientation` persists beyond the test and the run: a cover left in landscape by an
+earlier run came up 678×466 at the next launch ("Interface orientation changed to Landscape Left"), and
+the flow under test then failed. **Rule:** never screenshot a Duo screen to find the display; read the
+window's shape — in portrait the cover's window is taller than wide and the inner display's wider — and
+set `.portrait` with the hinge before every posed launch; a flow that wants landscape turns after
+launching, and a test that folds or turns puts the device back in its teardown.
+
+### `manzanero rotate` does not turn the iPhone Duo's displays
+**The trap:** `manzanero rotate` (0.3.0) sets the device orientation through `devicectl`, which reports
+`outcome: success` and the new `deviceOrientation`, yet on the Duo simulator neither display's interface
+turns. Observed on the iOS 27.3 Duo with the app in front: on the inner display all four orientations
+left the interface 951 × 669, landscape, and on the cover `landscape-left` and `landscape-right` left it
+466 × 678, portrait. AXe's `rotate` did turn them. Apple's `XCUIDevice.shared.orientation`, set from
+inside a UI test, turns both displays (cover 678 × 466 ↔ 466 × 678, inner 951 × 669 ↔ 669 × 951; on the
+inner display `.portrait` gives the wide window).
+
+**The rule:** manzanero is an exploration tool, so this limits only a hand check: to turn a Duo display
+by hand, use the simulator's own rotate. Test infrastructure — the lanes, armador's test and showcase
+paths, CI — never turns a device from outside; the tests and the showcase flow turn it with
+`XCUIDevice`. Re-test on a new manzanero release with `manzanero rotate` and `manzanero tree` on each
+display.
 
 ### `devicectl` photographs the primary display, which on the Duo is the cover, even when it is dark
 **The trap:** `xcrun devicectl device capture screenshot` without `--display-unique-id` returns the cover
@@ -733,7 +771,8 @@ whose backlight is on. The inner display returns 2853×2007 (951×669 at @3x).
 AXe is coordinate-based and fails on the visionOS simulator (`describe-ui`: "No translation object
 returned for simulator"; `tap`: "Unable to determine rotated simulator orientation") — the window floats
 in a simulated room, so screen coordinates map to nothing; `simctl openurl` stops at an unconfirmable
-"Open in app?" prompt. **Rule:** drive it with XCUITest, which queries the accessibility tree and maps
+"Open in app?" prompt. Observed with AXe; manzanero on the visionOS simulator is untried. **Rule:** drive
+it with XCUITest, which queries the accessibility tree and maps
 `tap()` to a pinch on the element — the same UI-test plan as the other platforms, through `armador test`.
 Three conditions:
 
