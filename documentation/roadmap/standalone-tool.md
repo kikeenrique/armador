@@ -145,8 +145,20 @@ what is done, and what is open and on whom it waits. Item states are those of
   --verbose` still prints formatted output, and armador's filter then reports the build "incomplete"
   although it succeeded; with 4.217 it works. `machine` checks the version.
 - [ ] `owner` **An app whose generation needs a variable of its own.** The second app generates only
-  with an app-specific variable exported, which its tasks set. Proposed: the app sets it in its
-  `mise.toml`, so `mise run generate` carries it; armador learns nothing about it.
+  with an app-specific variable exported, and it cannot be set for every task: its package manifest
+  reads it too, and the package tasks need it off. Proposed: the app's own `generate` task exports it
+  and then calls `armador generate`, so armador learns nothing about it; the same holds for a step
+  the app runs before generating, such as rendering its icons.
+- [ ] `owner` **An app's preparation before a test run.** The second app boots its simulator itself,
+  copies a data profile to a folder named by the time, and passes that path to the tests through the
+  environment. A task run before the tests is not enough: it has to hand variables back. Proposed: a
+  task of a fixed name, `test-prepare`, given the scheme and the destination, whose `KEY=VALUE` lines
+  on standard output armador passes to the test run.
+- [ ] `owner` **armador and a simulator's life.** The second app's rule is that a test run never boots
+  a simulator cold and never shuts one down. To check what armador does today against that rule,
+  and to read the simulator's OS version from the app in every case.
+- [ ] `owner` **Release hook arguments.** The second app's audit task takes the platform and the
+  products; the fixed-name hook passes only the platform.
 - [ ] `owner` **`showcase all` still runs every canvas**, also those of a platform the app does not
   have, and reports them as failed. Whether `all` means the app's platforms only is the owner's call.
 - [x] **The two test checks read the app's tree one way.** A folder is a module only when it holds
