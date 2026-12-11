@@ -124,9 +124,29 @@ what is done, and what is open and on whom it waits. Item states are those of
   to decide, and no app sets a template today.
 - [ ] `owner` **The variables with no gathered source**: the simulator models, `BUILD_ENV` and
   `DOCC_SKIP_TARGETS` stay in the app's `mise.toml` until decided.
-- [ ] `owner` **First real run of the gathered configuration**: `mise run generate` and one build in an
-  app. So far only the gathering and two read-only checks ran on real apps; the platform refusal is
-  covered by tests alone.
+- [x] **First real run of the gathered configuration, in a second app**: `armador generate` ran Tuist's
+  generation and wrote the facts, finding the Tuist folder one level down by itself; `build macos`
+  built the default scheme; `build visionos` was refused with the scheme and its platforms named;
+  `test ios` created the simulator and reached `xcodebuild`, which refused the scheme. Five findings
+  follow.
+- [ ] `ready` **The schemes are read from what Tuist generated, not inferred.** With no scheme declared,
+  armador assumed the scheme of a target runs the tests that depend on it. Tuist groups by name
+  instead: test targets named `<X>Tests` and `<X>UITests` go into a scheme `X`, which exists even when
+  no target is named `X`, and the scheme of the app target has no test action. The generated
+  `.xcscheme` files say which scheme tests what; `generate` has just written them.
+- [ ] `ready` **The stamp misses helpers kept beside the Tuist folder.** With the manifests one level
+  down and `Tuist/` at the root, the helpers and `Tuist/Package.swift` are not among the stamp's
+  inputs, so a change to them does not make the facts stale.
+- [ ] `ready` **`generate` does not install the dependencies.** `tuist generate` fails until
+  `tuist install` has run; `generate` runs it first, or says so.
+- [ ] `ready` **`DEST_MACOS` has no default.** A build stops asking for it; `platform=macOS,arch=arm64`
+  serves on every current Mac.
+- [ ] `ready` **The lowest Tuist that works is stated and checked.** With Tuist 4.213 `tuist xcodebuild
+  --verbose` still prints formatted output, and armador's filter then reports the build "incomplete"
+  although it succeeded; with 4.217 it works. `machine` checks the version.
+- [ ] `owner` **An app whose generation needs a variable of its own.** The second app generates only
+  with an app-specific variable exported, which its tasks set. Proposed: the app sets it in its
+  `mise.toml`, so `mise run generate` carries it; armador learns nothing about it.
 - [ ] `owner` **`showcase all` still runs every canvas**, also those of a platform the app does not
   have, and reports them as failed. Whether `all` means the app's platforms only is the owner's call.
 - [x] **The two test checks read the app's tree one way.** A folder is a module only when it holds
