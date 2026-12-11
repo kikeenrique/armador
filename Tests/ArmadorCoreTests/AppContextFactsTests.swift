@@ -22,10 +22,14 @@ struct AppContextFactsTests {
             GatheredTarget(name: "ExampleWatch", product: "app", bundleId: "com.example.watch",
                            destinations: ["appleWatch"])
         ]
+        let schemes = [GatheredScheme(name: "Example", buildTargets: ["ExampleApp"]),
+                       GatheredScheme(name: "ExampleKit", buildTargets: ["ExampleKit"]),
+                       GatheredScheme(name: "ExampleWatch", buildTargets: ["ExampleWatch"])]
+        let workspace = GatheredScheme(name: "Example-Workspace", buildTargets: targets.map(\.name))
         let project = GatheredProject(name: "Example", path: "", organizationName: "Example Ltd", targets: targets,
-                                      schemes: [GatheredScheme(name: "Example", buildTargets: ["ExampleApp"])])
+                                      schemes: schemes)
         return GatheredFacts(armadorVersion: "1.0.0", stamp: GeneratedFactsStamp(contents: [:]), tuistDirectory: "",
-                             workspaceName: nil, workspaceSchemes: [], projects: [project],
+                             workspaceName: nil, workspaceSchemes: [workspace], projects: [project],
                              organizationName: "Example Ltd", fileHeaderTemplate: nil, fileHeaderTemplateFile: nil,
                              compatibleXcodeVersions: nil, defaultScheme: "Example",
                              tasks: ["build", "release-upload-check"], taskFiles: [])
@@ -33,7 +37,7 @@ struct AppContextFactsTests {
 
     @Test("The context carries the default scheme, its app module, each scheme's platforms and app id")
     func context() {
-        // Given: facts with a declared app scheme and two generated ones.
+        // Given: facts with the app's scheme, two target schemes and the workspace scheme.
         // When: the context is made.
         let context = facts().appContext
 

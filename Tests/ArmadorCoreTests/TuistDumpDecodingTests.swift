@@ -80,7 +80,7 @@ struct TuistDumpDecodingTests {
 
     @Test("A project dump reads only the named fields and tolerates every other key")
     func project() throws {
-        // Given: a project dump with settings, options and keys armador never reads.
+        // Given: a project dump with settings, options, declared schemes and keys armador never reads.
         // When: it is decoded.
         let dump = try JSONDecoder().decode(TuistProjectDump.self, from: Data(Self.projectJSON.utf8))
 
@@ -94,29 +94,11 @@ struct TuistDumpDecodingTests {
         #expect(app.bundleId == "com.example.app")
         #expect(app.destinations == ["iPhone", "iPad", "mac"])
         #expect(app.deploymentTargets == ["iOS": "26.0", "macOS": "26.0"])
-        #expect(app.targetDependencies == ["ExampleKit"])
         #expect(app.sourceFolders(manifestDirectory: "App", tuistRootDirectory: "") == ["App/Sources"])
         #expect(dump.targets[1].sourceFolders(manifestDirectory: "", tuistRootDirectory: "") == ["Kit/Sources"])
     }
 
-    @Test("A scheme dump reads its build and test targets, test plans and archive action")
-    func schemes() throws {
-        // Given: the project dump's two declared schemes.
-        // When: it is decoded.
-        let dump = try JSONDecoder().decode(TuistProjectDump.self, from: Data(Self.projectJSON.utf8))
-
-        // Then: each scheme's actions are read.
-        #expect(dump.schemes.first == TuistSchemeDump(name: "Example",
-                                                      buildTargets: ["ExampleApp"],
-                                                      testTargets: ["ExampleKitTests", "ExampleKitSnapshotTests",
-                                                                    "ExampleUITests"],
-                                                      archives: true))
-        let tests = try #require(dump.schemes.last)
-        #expect(tests.testPlans == [TuistPathDump(pathString: "Unit.xctestplan", type: "relativeToRoot")])
-        #expect(!tests.archives)
-    }
-
-    @Test("A workspace dump reads its name, projects and schemes")
+    @Test("A workspace dump reads its name and projects")
     func workspace() throws {
         // Given: a workspace dump listing two projects.
         let json = """

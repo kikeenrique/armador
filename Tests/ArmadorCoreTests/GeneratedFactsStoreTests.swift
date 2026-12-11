@@ -33,6 +33,8 @@ struct GeneratedFactsStoreTests {
                                     workspace: nil,
                                     config: nil,
                                     projects: [("", TuistProjectDump(name: "Example"))],
+                                    workspaceSchemes: [GatheredScheme(name: "Example-Workspace")],
+                                    projectSchemes: [:],
                                     tasks: ["build"],
                                     taskFiles: ["mise/tasks/build"],
                                     stamp: GeneratedFactsStamp(contents: GeneratedFactsStamp.contents(of: inputs,
@@ -49,6 +51,59 @@ struct GeneratedFactsStoreTests {
         // Then: every existing input, sorted; the absent Tuist.swift and Workspace.swift are left out.
         #expect(inputs == ["Project.swift", "Tuist/ProjectDescriptionHelpers/Module.swift", "mise.toml",
                            "mise/tasks/build"])
+    }
+
+    @Test("A Tuist folder above the manifests is found as Tuist finds it, and its files are inputs")
+    func tuistFolderAboveTheManifests() throws {
+        // Given: manifests in `Apps`, `Tuist/` at the root with helpers, packages and a local package.
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("armador-up-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        for folder in ["Apps/Example", "Tuist/ProjectDescriptionHelpers", "Packages/Kit"] {
+            try FileManager.default.createDirectory(at: root.appendingPathComponent(folder),
+                                                    withIntermediateDirectories: true)
+        }
+        let manifest = """
+        let package = Package(name: "Dependencies", dependencies: [
+            .package(url: "https://example.com/lib", from: "1.0.0"),
+            .package( path: "../Packages/Kit"),
+            .package(path: "../Packages/Missing")
+        ])
+        """
+        let files = ["Apps/Workspace.swift": "let workspace", "Apps/Example/Project.swift": "let project",
+                     "Tuist/ProjectDescriptionHelpers/Module.swift": "let helper", "Tuist/Package.swift": manifest,
+                     "Tuist/Package.resolved": "{}", "Tuist.swift": "let tuist", "Packages/Kit/Package.swift": "let kit"]
+        for (path, text) in files {
+            try Data(text.utf8).write(to: root.appendingPathComponent(path))
+        }
+
+        // When: the Tuist folder and the inputs are worked out.
+        let found = TuistFolder.helpersFolder(root: root, tuistDirectory: "Apps")
+        let inputs = GeneratedFactsStamp.inputPaths(root: root, tuistDirectory: "Apps",
+                                                    projectDirectories: ["Apps/Example"], taskFiles: [])
+
+        // Then: the root `Tuist/` serves `Apps`, and every file of it is an input; the missing package is not.
+        #expect(found == "Tuist")
+        #expect(inputs == ["Apps/Example/Project.swift", "Apps/Workspace.swift", "Packages/Kit/Package.swift",
+                           "Tuist.swift", "Tuist/Package.resolved", "Tuist/Package.swift",
+                           "Tuist/ProjectDescriptionHelpers/Module.swift"])
+        #expect(TuistFolder.helpersFolder(root: root.appendingPathComponent("Apps"), tuistDirectory: "Example") == nil)
+    }
+
+    @Test("Only literal local package paths are read from a Package.swift")
+    func localPackagePaths() {
+        // Given: a manifest with a remote package, two literal paths, an interpolated one and the old form.
+        let text = #"""
+        .package(url: "https://example.com/a", from: "1.0.0"),
+        .package(path: "../Local"),
+        .package(
+            path: "Vendor/Kit"
+        ),
+        .package(path: "\(base)/Generated"),
+        .package(name: "Old", path: "../Old")
+        """#
+
+        // When / Then: the two literal paths, in order.
+        #expect(GeneratedFactsStamp.localPackagePaths(packageManifest: text) == ["../Local", "Vendor/Kit"])
     }
 
     @Test("A stamp matches the same contents and no other")

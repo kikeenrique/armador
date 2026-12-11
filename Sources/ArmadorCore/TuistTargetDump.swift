@@ -20,8 +20,6 @@ public struct TuistTargetDump: Decodable, Equatable, Sendable {
     public let sourceGlobs: [TuistPathDump]
     /// The buildable folders, as written in the manifest.
     public let buildableFolders: [TuistPathDump]
-    /// The names of the targets of the same project this one depends on.
-    public let targetDependencies: [String]
 
     public init(name: String,
                 product: String,
@@ -29,8 +27,7 @@ public struct TuistTargetDump: Decodable, Equatable, Sendable {
                 destinations: [String] = [],
                 deploymentTargets: [String: String] = [:],
                 sourceGlobs: [TuistPathDump] = [],
-                buildableFolders: [TuistPathDump] = [],
-                targetDependencies: [String] = []) {
+                buildableFolders: [TuistPathDump] = []) {
         self.name = name
         self.product = product
         self.bundleId = bundleId
@@ -38,11 +35,10 @@ public struct TuistTargetDump: Decodable, Equatable, Sendable {
         self.deploymentTargets = deploymentTargets
         self.sourceGlobs = sourceGlobs
         self.buildableFolders = buildableFolders
-        self.targetDependencies = targetDependencies
     }
 
     private enum CodingKeys: String, CodingKey {
-        case name, product, bundleId, destinations, deploymentTargets, sources, buildableFolders, dependencies
+        case name, product, bundleId, destinations, deploymentTargets, sources, buildableFolders
     }
 
     public init(from decoder: any Decoder) throws {
@@ -57,8 +53,6 @@ public struct TuistTargetDump: Decodable, Equatable, Sendable {
         sourceGlobs = Self.paths(in: sources, under: "glob")
         let folders = try container.decodeIfPresent(TuistJSONValue.self, forKey: .buildableFolders) ?? .null
         buildableFolders = Self.paths(in: folders, under: nil)
-        let dependencies = try container.decodeIfPresent([TuistJSONValue].self, forKey: .dependencies) ?? []
-        targetDependencies = dependencies.compactMap(Self.targetDependency)
     }
 
     /// The folders that hold the target's sources, repository-relative: each glob cut before its first
@@ -100,15 +94,5 @@ public struct TuistTargetDump: Decodable, Equatable, Sendable {
         default:
             return []
         }
-    }
-
-    /// The target name of a `{"target": {"name": …}}` dependency; nil for any other kind.
-    private static func targetDependency(_ value: TuistJSONValue) -> String? {
-        guard case let .object(fields) = value,
-              case let .object(target)? = fields["target"],
-              case let .string(name)? = target["name"] else {
-            return nil
-        }
-        return name
     }
 }

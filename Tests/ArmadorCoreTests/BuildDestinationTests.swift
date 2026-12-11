@@ -59,20 +59,24 @@ struct BuildDestinationTests {
                                              environment: environment) == "platform=macOS,arch=arm64")
     }
 
-    @Test("a missing DEST_MACOS throws, naming the variable")
-    func missingThrows() {
-        // Given: an empty environment. When: resolving macOS. Then: the error names DEST_MACOS.
-        #expect(throws: BuildDestinationError.missing(variable: "DEST_MACOS")) {
-            try BuildDestination.resolve(.macOS, simulatorUDID: nil, environment: [:])
-        }
+    @Test("a missing or empty DEST_MACOS falls back to the host Mac's architecture", arguments: [
+        ([:], "arm64", "platform=macOS,arch=arm64"),
+        (["DEST_MACOS": ""], "x86_64", "platform=macOS,arch=x86_64")
+    ] as [([String: String], String, String)])
+    func missingDefaults(environment: [String: String], architecture: String, expected: String) throws {
+        // Given: no usable DEST_MACOS on a host of `architecture`. When: resolving macOS.
+        let destination = try BuildDestination.resolve(.macOS, simulatorUDID: nil, environment: environment,
+                                                       hostArchitecture: architecture)
+
+        // Then: the host's own destination.
+        #expect(destination == expected)
     }
 
-    @Test("an empty DEST_MACOS is treated as missing")
-    func emptyThrows() {
-        // Given: DEST_MACOS set to "". When: resolving macOS. Then: it throws as if unset.
-        #expect(throws: BuildDestinationError.missing(variable: "DEST_MACOS")) {
-            try BuildDestination.resolve(.macOS, simulatorUDID: nil, environment: ["DEST_MACOS": ""])
-        }
+    @Test("the host architecture is one a macOS destination names")
+    func hostArchitecture() {
+        // Given / When / Then: arm64 or x86_64, and the default carries it.
+        #expect(["arm64", "x86_64"].contains(BuildDestination.hostArchitecture))
+        #expect(BuildDestination.defaultMacDestination() == "platform=macOS,arch=\(BuildDestination.hostArchitecture)")
     }
 
     @Test("a simulator platform without a resolved UDID throws instead of falling back to a name")

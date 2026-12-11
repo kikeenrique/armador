@@ -43,4 +43,24 @@ public enum TuistFolder {
             throw .several(found)
         }
     }
+
+    /// The `Tuist/` folder serving the manifests in `tuistDirectory` (repository-relative), found as
+    /// Tuist finds it: from that folder upward to the repository root, the first `Tuist` directory.
+    /// Repository-relative; nil when there is none.
+    public static func helpersFolder(root: URL,
+                                     tuistDirectory: String,
+                                     fileManager: FileManager = .default) -> String? {
+        var parts = tuistDirectory.split(separator: "/").map(String.init)
+        while true {
+            let candidate = (parts + ["Tuist"]).joined(separator: "/")
+            var isDirectory: ObjCBool = false
+            if fileManager.fileExists(atPath: root.appendingPathComponent(candidate).path, isDirectory: &isDirectory),
+               isDirectory.boolValue {
+                return candidate
+            }
+            guard parts.popLast() != nil else {
+                return nil
+            }
+        }
+    }
 }

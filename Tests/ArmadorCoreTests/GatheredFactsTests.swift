@@ -25,6 +25,10 @@ struct GatheredFactsTests {
                              workspace: workspace,
                              config: TuistConfigDump(compatibleXcodeVersions: "exact 26.0"),
                              projects: projects,
+                             workspaceSchemes: SchemeFileFixtures.workspaceSchemes(named: workspace?.name ?? "Example"),
+                             projectSchemes: Dictionary(uniqueKeysWithValues: projects.map {
+                                 ($0.path, SchemeFileFixtures.projectSchemes)
+                             }),
                              tasks: ["test", "build", "test"],
                              taskFiles: ["mise.toml"],
                              stamp: stamp)
@@ -58,42 +62,70 @@ struct GatheredFactsTests {
         #expect(facts.projects.map(\.path) == ["Example"])
     }
 
-    @Test("A declared scheme builds its build action's targets, with their platforms, app and test kinds")
-    func declaredScheme() throws {
-        // Given: the project, whose `Example` scheme builds the app and tests three targets.
+    @Test("An app target's generated scheme builds and archives the app and tests nothing")
+    func appScheme() throws {
+        // Given: the project with the schemes Tuist generated for it.
         let facts = try facts(projects: [("", project())])
 
-        // When: the default scheme is resolved.
-        let scheme = try #require(facts.defaultSchemeFacts)
+        // When: the app target's scheme is resolved.
+        let scheme = try #require(facts.scheme(named: "ExampleApp"))
 
-        // Then: targets, platforms, bundle id, deployment targets and tests by kind follow the manifest.
-        #expect(scheme.declared)
+        // Then: targets, platforms, bundle id and deployment targets follow the app; no test is inferred.
         #expect(scheme.targets == ["ExampleApp"])
         #expect(scheme.platforms == [.iOS, .macOS])
         #expect(scheme.unsupportedDestinations.isEmpty)
         #expect(scheme.appTarget == "ExampleApp")
         #expect(scheme.bundleIdentifier == "com.example.app")
         #expect(scheme.deploymentTargets == ["iOS": "26.0", "macOS": "26.0"])
-        #expect(scheme.testTargets == [.unit: ["ExampleKitTests"],
-                                       .snapshot: ["ExampleKitSnapshotTests"],
-                                       .ui: ["ExampleUITests"]])
+        #expect(scheme.testTargets.isEmpty)
         #expect(scheme.archives)
     }
 
-    @Test("A target with no declared scheme of its name gets Tuist's generated one, tested by its dependants")
-    func generatedScheme() throws {
-        // Given: the project; `ExampleKit` has no declared scheme.
+    @Test("The scheme named after no target holds the tests Tuist grouped by name; it archives no app")
+    func testGroupScheme() throws {
+        // Given: the project, whose default scheme `Example` is the one grouping the tests.
         let facts = try facts(projects: [("", project())])
 
-        // When: the scheme named after the target is resolved.
+        // When: the default scheme is resolved.
+        let scheme = try #require(facts.defaultSchemeFacts)
+
+        // Then: tests by kind and the plan come from the file; no app, so nothing archives.
+        #expect(scheme.name == "Example")
+        #expect(scheme.testTargets == [.unit: ["ExampleKitTests"],
+                                       .snapshot: ["ExampleKitSnapshotTests"],
+                                       .ui: ["ExampleUITests"]])
+        #expect(scheme.testPlans == ["Plans/Unit.xctestplan"])
+        #expect(scheme.appTarget == nil && !scheme.archives)
+    }
+
+    @Test("A framework's generated scheme builds it and tests nothing, even with test targets depending on it")
+    func frameworkScheme() throws {
+        // Given: the project; `ExampleKitTests` depends on `ExampleKit` in the manifest.
+        let facts = try facts(projects: [("", project())])
+
+        // When: the framework's scheme is resolved.
         let scheme = try #require(facts.scheme(named: "ExampleKit"))
 
-        // Then: it builds that target; its tests are the test targets that depend on it; no app, no id.
-        #expect(!scheme.declared)
+        // Then: it builds that target only; no app, no id, no test.
         #expect(scheme.targets == ["ExampleKit"])
         #expect(scheme.platforms == [.iOS, .visionOS])
         #expect(scheme.bundleIdentifier == nil)
-        #expect(scheme.testTargets == [.unit: ["ExampleKitTests"], .snapshot: ["ExampleKitSnapshotTests"]])
+        #expect(scheme.testTargets.isEmpty)
+    }
+
+    @Test("The workspace scheme builds every target and tests every test target")
+    func workspaceScheme() throws {
+        // Given: a workspace whose generated scheme spans the project.
+        let facts = try facts(workspace: TuistWorkspaceDump(name: "ExampleSuite"), projects: [("", project())])
+
+        // When: `<name>-Workspace` is resolved.
+        let scheme = try #require(facts.scheme(named: "ExampleSuite-Workspace"))
+
+        // Then: every platform, the first app, the tests by kind.
+        #expect(scheme.platforms == [.iOS, .macOS, .visionOS])
+        #expect(scheme.appTarget == "ExampleApp")
+        #expect(scheme.testTargets[.ui] == ["ExampleUITests"])
+        #expect(facts.schemeNames.first == "Example")
     }
 
     @Test("A destination armador does not build for is kept by name, not dropped")
@@ -112,14 +144,15 @@ struct GatheredFactsTests {
         #expect(scheme.bundleIdentifier == "com.example.watch")
     }
 
-    @Test("An unknown scheme has no facts; every declared and generated name is listed")
+    @Test("An unknown scheme has no facts; a target with no scheme file has no scheme; every file is listed")
     func unknownScheme() throws {
-        // Given: the project. When: an unknown name is asked for.
+        // Given: the project. When: an unknown name and a test target's name are asked for.
         let facts = try facts(projects: [("", project())])
 
-        // Then: nil, and the names list both kinds of scheme.
+        // Then: nil for both, and the names are the files' with the workspace's.
         #expect(facts.scheme(named: "Missing") == nil)
-        #expect(facts.schemeNames.contains("Example-Tests") && facts.schemeNames.contains("ExampleKit"))
+        #expect(facts.scheme(named: "ExampleKitTests") == nil)
+        #expect(facts.schemeNames == ["Example", "Example-Workspace", "ExampleApp", "ExampleKit", "ExampleWatch"])
     }
 
     @Test("Tuist destination names map onto armador's platforms")

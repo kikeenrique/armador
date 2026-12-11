@@ -23,16 +23,13 @@ public struct GatheredTarget: Codable, Equatable, Sendable {
     public let deploymentTargets: [String: String]
     /// The folders holding the target's sources, repository-relative; empty when the dump gives none.
     public let sourceFolders: [String]
-    /// The targets of the same project this one depends on.
-    public let dependencies: [String]
 
     public init(name: String,
                 product: String,
                 bundleId: String? = nil,
                 destinations: [String] = [],
                 deploymentTargets: [String: String] = [:],
-                sourceFolders: [String] = [],
-                dependencies: [String] = []) {
+                sourceFolders: [String] = []) {
         self.name = name
         self.product = product
         self.bundleId = bundleId
@@ -41,7 +38,6 @@ public struct GatheredTarget: Codable, Equatable, Sendable {
         unsupportedDestinations = TuistDestination.unsupported(destinations)
         self.deploymentTargets = deploymentTargets
         self.sourceFolders = sourceFolders
-        self.dependencies = dependencies
     }
 
     /// The target of `dump`, read from the manifest in `manifestDirectory` (repository-relative).
@@ -52,8 +48,7 @@ public struct GatheredTarget: Codable, Equatable, Sendable {
                   destinations: dump.destinations,
                   deploymentTargets: dump.deploymentTargets,
                   sourceFolders: dump.sourceFolders(manifestDirectory: manifestDirectory,
-                                                    tuistRootDirectory: tuistRootDirectory),
-                  dependencies: dump.targetDependencies)
+                                                    tuistRootDirectory: tuistRootDirectory))
     }
 
     /// The kind of test this target runs, nil for a target that is no test bundle: `ui_tests` is

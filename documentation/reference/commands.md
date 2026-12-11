@@ -9,7 +9,8 @@
 Command text is copy-paste exact. Everything that names the app comes from `build/armador.json`, which
 `mise run generate` gathers from the app's Tuist manifests and mise tasks: the default scheme (the
 workspace's name, else the project's; the workspace, project, schemes, artifacts and folders derive
-from it), each scheme's targets, platforms and bundle id, the modules folder and the task names. Every
+from it), each scheme's targets, platforms and bundle id (read from the `.xcscheme` files Tuist
+generated), the modules folder and the task names. Every
 command that reads an app fact stops with exit 1, no usage text and the remedy `mise run generate`
 when the file is missing, was gathered by another armador, or a manifest, `mise.toml` or task file
 changed since. Commands that read no app fact run without it: `generate`,
@@ -104,26 +105,40 @@ armador xcode-pin                  # resolve XCODE_VERSION, write DEVELOPER_DIR 
 armador xcode-locate <version>     # print the developer directory of that exact Xcode (stdout only)
 ```
 
-- `machine` prints the host's shape, verifies the toolchain pin (Xcode and simulator runtimes) and runs
-  `support-check`. It is the first step of every test run and every release. A pin that drifted exits
-  5; a generated file that differs exits 1, here and in `support-check`, without the usage text. The
+- `machine` prints the host's shape, verifies the toolchain pin (Xcode and simulator runtimes) and the
+  lowest supported Tuist (`tuist version` at least 4.217.0), and runs `support-check`. It is the first
+  step of every test run and every release. A pin that drifted, or a lower or missing Tuist, exits 5;
+  a generated file that differs exits 1, here and in `support-check`, without the usage text. The
   simulator runtimes it requires are those of the default scheme's platforms (every platform armador
   knows when `build/armador.json` is missing or stale, which it reports as a warning, not a failure).
   `--max-workers <n>` reports the test
   parallelism cap as if `armador test --max-workers <n>` had been passed; `--service-xcode` checks a CI service's own Xcode selection against `XCODE_VERSION`;
   `--no-pin-check` prints the shape only.
-- `generate` runs `tuist generate --no-open`, then gathers what armador needs about the app into the
+- `generate` first checks `tuist version` against the lowest supported Tuist (4.217.0) and stops naming
+  the found and the needed version, and the app's `mise.toml` as the place to pin it, when it is lower.
+  It runs `tuist install --path <Tuist folder>` when the `Tuist/` folder serving the manifests holds a
+  `Package.swift`, then `tuist generate --no-open`, then gathers what armador needs about the app into the
   untracked `build/armador.json`: `tuist dump workspace` (when there is a `Workspace.swift`), `tuist dump
-  config` (when there is a `Tuist.swift`), `tuist dump project` once per project, and `mise tasks ls
-  --json --hidden`. The file holds the projects, their targets (product, bundle id, destinations,
-  deployment targets, source folders) and declared schemes, the default scheme (the workspace's name, else
-  the project's), the task names, armador's version and a stamp: one SHA-256 over every manifest,
-  `Tuist/ProjectDescriptionHelpers` file, `mise.toml` and task file. It holds no team, key or path
-  outside the repository. A reader refuses a missing file, one another armador gathered, and one whose
+  config` (when there is a `Tuist.swift`), `tuist dump project` once per project, every shared scheme
+  Tuist wrote (`<name>.xcworkspace/xcshareddata/xcschemes/*.xcscheme` and the same under each
+  `<project>.xcodeproj`, Tuist's `Generate Project` left out), and `mise tasks ls --json --hidden`. The
+  schemes are read from those files, never inferred from the manifests: a scheme's built targets, its
+  archived app, its tested targets (skipped ones left out) and its test plans are what the file says. A
+  workspace with no scheme file stops the command with the remedy `mise run generate`. The file holds
+  the projects, their targets (product, bundle id, destinations, deployment targets, source folders) and
+  generated schemes, the workspace's schemes, the default scheme (the workspace's name, else the
+  project's), the task names, armador's version and a stamp: one SHA-256 over every manifest,
+  `mise.toml`, task file and file of the `Tuist/` folder Tuist uses (the first one from the Tuist folder
+  up to the repository root: every `ProjectDescriptionHelpers` file, `Package.swift`, `Package.resolved`,
+  `Tuist.swift` and `Config.swift`, and the `Package.swift` of each local package `Tuist/Package.swift`
+  names by a literal `.package(path: "…")`). The generated scheme files are not stamped: they are
+  untracked output. It holds no team, key or path outside the repository.
+  A reader refuses a missing file, one another armador gathered, and one whose
   inputs changed since, and says to run `mise run generate`. The Tuist folder is the repository root
   when it holds a `Workspace.swift` or `Project.swift`, else the one folder one level down that does
   (hidden folders, `build`, `tmp`, `Derived` and `Tuist` are not searched); none or several stop the
-  command naming what was found. `--gather-only` skips `tuist generate`; `--output` writes elsewhere;
+  command naming what was found. `--gather-only` skips `tuist install` and `tuist generate` and reads
+  the scheme files already on disk; `--output` writes elsewhere;
   `--root` gathers another checkout and `--workspace-dir` names the Tuist folder when several qualify.
   `ARMADOR_FACTS` points the other commands at a file written with `--output`.
 - `support-write` runs from the app's `postinstall` hook and reports only what changed. A tracked

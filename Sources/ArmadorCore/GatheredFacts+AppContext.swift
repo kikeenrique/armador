@@ -19,12 +19,6 @@ extension GatheredFacts {
             platforms[name] = scheme.platforms
             bundleIdentifiers[name] = scheme.bundleIdentifier
         }
-        // Tuist generates `<name>-Workspace` over every target unless a manifest declares it; it builds
-        // for every platform any target does.
-        let workspaceScheme = defaultScheme + "-Workspace"
-        if platforms[workspaceScheme] == nil {
-            platforms[workspaceScheme] = TuistDestination.platforms(of: allTargets.flatMap(\.destinations))
-        }
         return AppContext(name: defaultScheme,
                           tuistDirectory: tuistDirectory,
                           modulesDirectory: modulesDirectory,

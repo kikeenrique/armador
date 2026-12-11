@@ -6,10 +6,12 @@ habit, the app changes; armador changes only where the difference is a real prop
 
 Each convention names the command that depends on it and, where one exists, what moves it. The app's
 names, platforms and folders are not variables: `mise run generate` (`armador generate`) gathers them
-from the Tuist manifests into `build/armador.json`, and every command that needs them reads that file.
-The default scheme is the workspace's name, else the project's; its platforms are the app's platforms.
-The Tuist folder is the repository root when it holds `Workspace.swift` or `Project.swift`, else the one
-subfolder that does. The variables that remain (defaults, where each is read) are listed once, in
+from the Tuist manifests and the `.xcscheme` files Tuist generates into `build/armador.json`, and every
+command that needs them reads that file. The default scheme is the workspace's name, else the project's;
+its platforms are the app's platforms. The Tuist folder is the repository root when it holds
+`Workspace.swift` or `Project.swift`, else the one subfolder that does; the `Tuist/` folder serving it
+is found as Tuist finds it, the first one from the Tuist folder up to the repository root. The variables
+that remain (defaults, where each is read) are listed once, in
 [`environment.md`](environment.md). The closing section, *Fixed today*, collects what nothing moves.
 
 ## 1. The folder layout
@@ -186,6 +188,11 @@ held back below armador. A `//` or `/* */` comment that names either is not read
   and module back from its name, trying the longer suffixes first.
 - **The default scheme** `<app>` (the workspace's name, else the project's) names the generated files:
   `<app>.xcworkspace` (inside the Tuist folder), `<app>.xcodeproj`, and the schemes below.
+- **Schemes are what Tuist generated.** armador reads every shared `.xcscheme` of the workspace and of
+  each project after `tuist generate`; what a scheme builds, archives and tests is what its file says.
+  With no scheme declared, Tuist groups test targets by name, not by dependency: the app target's own
+  scheme may test nothing while `<X>Tests` and `<X>UITests` sit in a scheme named `<X>` that no target
+  is named after.
 - **`<app>-Tests`** is the one scheme that holds the test plans. `snapshot-record` and `showcase` run
   it with their plan; the app's lane tasks do the same.
 - **`<app>-Workspace`**, the scheme Tuist generates for the workspace, is what `armador test` runs on

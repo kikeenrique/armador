@@ -180,6 +180,21 @@ was overridden by extra Swift flags"*, which fails a warnings-as-errors build of
 Tuist 4.212 maps it once (tuist/tuist#13755). If the message comes back, check the Tuist pin in
 `mise.toml` first.
 
+### Tuist's generated schemes group tests by NAME, not by dependency
+With no scheme declared, Tuist 4.217 writes one `.xcscheme` per target under
+`<Project>.xcodeproj/xcshareddata/xcschemes/`, but the app target's own scheme has no testables. The test
+targets `<X>Tests` and `<X>UITests` land in a scheme named `<X>` that exists although no target has that
+name, a UI-test target may get a scheme of its own, and `<Workspace>-Workspace.xcscheme` in the
+workspace holds everything. "The scheme of target X tests the test targets that depend on X" is wrong.
+**Rule:** read what a scheme builds and tests from its `.xcscheme` file (`armador generate` does), never
+infer it from the manifests' dependencies.
+
+### Tuist 4.213 formats `tuist xcodebuild` output despite `--verbose`
+With Tuist 4.213.0, `tuist xcodebuild build --verbose` still prints formatted output instead of
+`xcodebuild`'s raw lines, and armador's filter reports a successful build as *incomplete*. Tuist 4.217.0
+prints raw output; the versions between are untested. **Rule:** pin Tuist 4.217.0 or later in the app's
+`mise.toml`; `armador machine` fails its check and `armador generate` stops on a lower one.
+
 ### A package that imports Testing warns at link time when it is built from source
 Tuist raises a package's `platforms:` minimum only to its own floor (iOS 15, macOS 12), while Xcode's
 `Testing.framework` is built for iOS 17 / macOS 14. Built from source on a cache miss, `SnapshotTesting`

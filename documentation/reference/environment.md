@@ -40,7 +40,7 @@ stays here is what the manifests do not say: the toolchain, the simulators and t
 | `SIM_DEVICE_TYPE_VISIONOS` | The model the visionOS device is created from | required for visionOS (by `test-matrix` when the default scheme builds for visionOS) | `SimulatorList.target`; `test-matrix` reads it from `mise.toml` text | B&C § Hard rules; TS § Simulator identity |
 | `SIM_DEVICE_TYPE_IPAD` | The iPad model for `test --device ipad` and the iPad showcase canvases | required for that device | `ShowcaseDisplay`, `ShowcaseSimulatorEnvironment` | B&C § `armador test` — options, banner, exit codes |
 | `SIM_DEVICE_TYPE_DUO` | The iPhone Duo model for `test --device duo-cover/duo-inner` and the Duo canvases | required for that device | `ShowcaseDisplay`, `ShowcaseSimulatorEnvironment` | B&C § `armador test` — options, banner, exit codes |
-| `DEST_MACOS` | The macOS `-destination`; iOS and visionOS destinations are composed from the resolved UDID instead | required for macOS | `BuildDestination` | B&C § Hard rules |
+| `DEST_MACOS` | The macOS `-destination`; iOS and visionOS destinations are composed from the resolved UDID instead | `platform=macOS,arch=<host architecture>` (`arm64` or `x86_64`, the running machine's) | `BuildDestination` | B&C § Hard rules |
 | `WORKTREE_TAG` | The checkout's tag in a device name; `--device` and the showcase build `<model> (<WORKTREE_TAG>)` from it | required for a non-iPhone `--device` or canvas | `ShowcaseSimulatorEnvironment` | B&C § Hard rules; TS § Simulator identity |
 
 `WORKTREE_TAG` is itself a `mise.toml` template over two inputs armador never reads, listed under

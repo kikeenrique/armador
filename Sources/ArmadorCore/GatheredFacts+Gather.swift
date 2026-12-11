@@ -8,20 +8,23 @@
 extension GatheredFacts {
     /// The facts of decoded dumps: `workspace` when there is a `Workspace.swift`, `config` when there
     /// is a `Tuist.swift`, and each project with its folder (repository-relative), in the workspace's
-    /// order. Pure: the dumps, the task list and the stamp are read by the caller.
+    /// order; with the schemes read from the generated workspace and from each project (keyed by its
+    /// folder). Pure: the dumps, the schemes, the task list and the stamp are read by the caller.
     public static func gather(armadorVersion: String,
                               tuistDirectory: String,
                               workspace: TuistWorkspaceDump?,
                               config: TuistConfigDump?,
                               projects: [(path: String, dump: TuistProjectDump)],
+                              workspaceSchemes: [GatheredScheme],
+                              projectSchemes: [String: [GatheredScheme]],
                               tasks: [String],
                               taskFiles: [String],
                               stamp: GeneratedFactsStamp) -> GatheredFacts {
-        let gathered = projects.map { GatheredProject($0.dump, path: $0.path, tuistRootDirectory: tuistDirectory) }
+        let gathered = projects.map {
+            GatheredProject($0.dump, path: $0.path, tuistRootDirectory: tuistDirectory,
+                            schemes: projectSchemes[$0.path] ?? [])
+        }
         let first = projects.first?.dump
-        let workspaceSchemes = workspace?.schemes.map {
-            GatheredScheme($0, manifestDirectory: tuistDirectory, tuistRootDirectory: tuistDirectory)
-        } ?? []
         let templateFile = first?.fileHeaderTemplateFile.flatMap {
             $0.repositoryRelative(manifestDirectory: projects.first?.path ?? tuistDirectory,
                                   tuistRootDirectory: tuistDirectory)
@@ -36,9 +39,15 @@ extension GatheredFacts {
                              fileHeaderTemplate: first?.fileHeaderTemplate,
                              fileHeaderTemplateFile: templateFile,
                              compatibleXcodeVersions: config?.compatibleXcodeVersions,
-                             defaultScheme: workspace?.name ?? first?.name ?? "",
+                             defaultScheme: workspaceContainerName(workspace: workspace, firstProject: first),
                              tasks: Array(Set(tasks)).sorted(),
                              taskFiles: taskFiles)
+    }
+
+    /// The name of the `.xcworkspace` Tuist generates in the Tuist folder, which is also the default
+    /// scheme: the workspace's name, else the first project's; empty with neither.
+    public static func workspaceContainerName(workspace: TuistWorkspaceDump?, firstProject: TuistProjectDump?) -> String {
+        workspace?.name ?? firstProject?.name ?? ""
     }
 
     /// The folders of a workspace's projects, repository-relative, from the paths `Workspace.swift`

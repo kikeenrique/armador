@@ -25,8 +25,11 @@ short rules; this file is the full surface. Test *strategy* (what to test, the r
   memory-aware worker cap and per-test timeout only to a run without a plan or with a typed override, and
   streams live raw logs to the console and `build/xcodebuild-<label>.log`.
 - **The app describes itself in its Tuist manifests; armador carries no app's name.** `mise run generate`
-  (`armador generate`) runs `tuist dump` and `mise tasks ls --json` and writes what it gathers to
-  `build/armador.json`, stamped with armador's version and the inputs' state. Every command that needs
+  (`armador generate`) runs `tuist install` (when `Tuist/Package.swift` exists) and `tuist generate`,
+  then `tuist dump` and `mise tasks ls --json`, reads the `.xcscheme` files Tuist generated (the schemes
+  are what those files say, never inferred from target dependencies), and writes what it gathers to
+  `build/armador.json`, stamped with armador's version and the inputs' state. It stops first when
+  `tuist version` is below the lowest supported Tuist, 4.217.0. Every command that needs
   the app reads that file; a missing, unreadable, stale or other-version file stops the command with exit
   1 and the line to run (`FactsAccess`, `GeneratedFactsError`). `ARMADOR_FACTS` names another file. A
   handful of commands that need no app (`generate`, `machine`, the support and Xcode
@@ -55,7 +58,7 @@ short rules; this file is the full surface. Test *strategy* (what to test, the r
   | `BUILD_ENV` | `NAME=value` pairs (space-separated) added to every `tuist` and `xcodebuild` launch only |
   | `XCODE_VERSION` | The toolchain pin (§ *The Xcode pin*) |
   | `SIM_OS_VERSION`, `SIM_DEVICE_TYPE_*`, `SIM_DEVICE_*` | The simulator matrix |
-  | `DEST_MACOS` | The macOS destination |
+  | `DEST_MACOS` | The macOS destination; default `platform=macOS,arch=<host architecture>` |
   | `DEVELOPMENT_TEAM`, `ASC_*` | The release ([`testflight-delivery.md`](testflight-delivery.md)) |
   | `COPYRIGHT_OWNER`, `COPYRIGHT_NOTICE` | The Swift header's copyright line (§ *Style, docs, housekeeping*) |
 
@@ -92,7 +95,8 @@ short rules; this file is the full surface. Test *strategy* (what to test, the r
   `platform=<iOS|visionOS> Simulator,id=<udid>` from the device `SimulatorEnsure` just resolved or
   created, and logs it once per run. There is no `DEST_IOS`/`DEST_VISIONOS`, because a name-based
   destination fails outright (*multiple devices matched*, zero tests run) as soon as two devices share
-  a name. Only `DEST_MACOS` lives in `[env]`; macOS has no simulator to identify.
+  a name. Only `DEST_MACOS` lives in `[env]`, and only to override the default, the running Mac's
+  `platform=macOS,arch=<arm64|x86_64>`; macOS has no simulator to identify.
 - **The per-worktree device name comes from `WORKTREE_TAG`, and its override input is**
   **`SIM_WORKTREE_TAG`.** `SIM_DEVICE_IOS`/`SIM_DEVICE_VISIONOS` default to `<model> (<checkout dir>)`
   through `WORKTREE_DIR` → `WORKTREE_TAG`; a CI configuration sets `SIM_WORKTREE_TAG` (for example to
@@ -1756,7 +1760,9 @@ in-process (`sysctlbyname` / `ProcessInfo`). It then checks, in order:
   platform of the app (iOS, visionOS, as the default scheme's platforms list them; all of them when no
   facts are gathered); `--service-xcode <version>` adds a CI service's own Xcode selector. Drift prints
   `✗ <subject>: …` naming both values and exits **5**; a green run prints
-  `✓ toolchain pin: Xcode <version> — <path>`.
+  `✓ toolchain pin: Xcode <version> — <path>`. The same report checks `tuist version` against the
+  lowest supported Tuist (`TuistVersionFloor.lowest`, 4.217.0): a lower or missing Tuist is a
+  `✗ Tuist version: …` failure naming both versions and the app's `mise.toml` as the place to pin it.
 - **The support files** (`armador support-check`, § *The support files*): `.armador/wow.md` and every
   shared task must be what the pinned armador writes.
 

@@ -11,8 +11,6 @@ import ReleaseCore
 /// ``GatheredFacts/scheme(named:)``.
 public struct SchemeFacts: Equatable, Sendable {
     public let name: String
-    /// Whether a manifest declares the scheme; false for the one Tuist generates per target.
-    public let declared: Bool
     /// The targets the scheme builds.
     public let targets: [String]
     /// The platforms of those targets' destinations, in ``Platform`` order.
@@ -29,11 +27,11 @@ public struct SchemeFacts: Equatable, Sendable {
     public let testTargets: [TestKind: [String]]
     /// The scheme's test plans, repository-relative.
     public let testPlans: [String]
-    /// Whether the scheme has an archive action.
+    /// Whether the scheme archives: it builds an app target marked for archiving. Every Xcode scheme
+    /// has an archive action, so its presence says nothing.
     public let archives: Bool
 
     public init(name: String,
-                declared: Bool,
                 targets: [String],
                 platforms: [Platform],
                 unsupportedDestinations: [String],
@@ -44,7 +42,6 @@ public struct SchemeFacts: Equatable, Sendable {
                 testPlans: [String],
                 archives: Bool) {
         self.name = name
-        self.declared = declared
         self.targets = targets
         self.platforms = platforms
         self.unsupportedDestinations = unsupportedDestinations

@@ -107,13 +107,19 @@ struct MachineCommand: AsyncParsableCommand {
         let missingRuntimes = try await missingRuntimeHeadings(pinnedRuntimeVersion: pins.runtimeVersion,
                                                                developerDirectory: developerDirectory)
 
-        let failures = ToolchainPinCheck.failures(
+        var failures = ToolchainPinCheck.failures(
             pins: pins,
             reportedXcodeVersion: ToolchainPinCheck.xcodeVersion(fromVersionOutput: versionOutput),
             developerDirectory: developerDirectory.path,
             missingRuntimeHeadings: missingRuntimes,
             serviceSelectedXcodeVersion: serviceXcode?.trimmingCharacters(in: .whitespacesAndNewlines)
         )
+        let tuistVersion = await Self.tuistVersion()
+        if let failure = TuistVersionFloor.failure(found: tuistVersion) {
+            failures.append(failure)
+        } else if let tuistVersion {
+            ArmadorLog.diagnostics.info("✓ tuist \(tuistVersion) (lowest supported \(TuistVersionFloor.lowest))")
+        }
         let report = ToolchainPinCheck.report(failures,
                                               pins: pins,
                                               developerDirectory: developerDirectory.path)
@@ -121,6 +127,15 @@ struct MachineCommand: AsyncParsableCommand {
         guard failures.isEmpty else {
             throw ExitCode(5)
         }
+    }
+
+    /// What `tuist version` prints, nil when it cannot run or prints no version; a missing Tuist is a
+    /// failed check, not a crash of the whole report.
+    static func tuistVersion() async -> String? {
+        guard let output = try? await Shell.run("tuist", ["version"], echo: false, stream: false) else {
+            return nil
+        }
+        return TuistVersionFloor.version(fromOutput: output)
     }
 
     /// The `simctl list runtimes` headings with no runtime at the pinned version under this Xcode.

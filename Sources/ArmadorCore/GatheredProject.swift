@@ -12,7 +12,7 @@ public struct GatheredProject: Codable, Equatable, Sendable {
     public let path: String
     public let organizationName: String?
     public let targets: [GatheredTarget]
-    /// The schemes the manifest declares; empty when Tuist generates one per target.
+    /// The schemes Tuist generated under the project's `.xcodeproj`, read from their files.
     public let schemes: [GatheredScheme]
 
     public init(name: String,
@@ -27,16 +27,14 @@ public struct GatheredProject: Codable, Equatable, Sendable {
         self.schemes = schemes
     }
 
-    /// The project of `dump`, whose `Project.swift` sits in `path`.
-    public init(_ dump: TuistProjectDump, path: String, tuistRootDirectory: String) {
+    /// The project of `dump`, whose `Project.swift` sits in `path`, with the schemes generated for it.
+    public init(_ dump: TuistProjectDump, path: String, tuistRootDirectory: String, schemes: [GatheredScheme]) {
         self.init(name: dump.name,
                   path: path,
                   organizationName: dump.organizationName,
                   targets: dump.targets.map {
                       GatheredTarget($0, manifestDirectory: path, tuistRootDirectory: tuistRootDirectory)
                   },
-                  schemes: dump.schemes.map {
-                      GatheredScheme($0, manifestDirectory: path, tuistRootDirectory: tuistRootDirectory)
-                  })
+                  schemes: schemes)
     }
 }

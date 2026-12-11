@@ -5,8 +5,9 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `armador generate` — `tuist generate --no-open`, then the facts armador needs gathered from
-//  `tuist dump` and `mise tasks ls` into `build/armador.json` (`GatheredFacts`, `GenerateInvocation`).
+//  `armador generate` — the Tuist floor checked, `tuist install` when `Tuist/Package.swift` exists,
+//  `tuist generate --no-open`, then the facts armador needs gathered from `tuist dump`, the generated
+//  `.xcscheme` files and `mise tasks ls` into `build/armador.json` (`GatheredFacts`, `GenerateInvocation`).
 //
 
 import ArgumentParser
@@ -20,7 +21,7 @@ struct GenerateCommand: AsyncParsableCommand {
         abstract: "Run tuist generate, then gather the app's schemes, targets and tasks into build/armador.json."
     )
 
-    @Flag(name: .long, help: "Skip tuist generate; only gather the facts again.")
+    @Flag(name: .long, help: "Skip tuist install and tuist generate; gather the facts again from the workspace on disk.")
     var gatherOnly = false
 
     @Option(name: .long, help: "Write the facts to this file instead of build/armador.json.")
@@ -48,8 +49,15 @@ struct GenerateCommand: AsyncParsableCommand {
             }
         }
         let tuistURL = WorkspaceLocation.directoryURL(in: root, directory: tuistDirectory)
+        let tuistVersion = await MachineCommand.tuistVersion()
+        guard let tuistVersion, TuistVersionFloor.isSupported(tuistVersion) else {
+            try CheckFailure.stop(TuistVersionFloor.stopLines(found: tuistVersion))
+        }
         do {
             if !gatherOnly {
+                if GenerateInvocation.needsInstall(root: root, tuistDirectory: tuistDirectory) {
+                    try await Shell.run("tuist", GenerateInvocation.installArguments(tuistDirectory: tuistURL.path))
+                }
                 try await Shell.run("tuist", GenerateInvocation.generateArguments(tuistDirectory: tuistURL.path))
             }
             let facts = try await gather(root: root, tuistDirectory: tuistDirectory, tuistURL: tuistURL)
@@ -89,10 +97,20 @@ struct GenerateCommand: AsyncParsableCommand {
             config = try await decoder.decode(TuistConfigDump.self, from: Self.dump(.config, directory: tuistURL.path))
         }
         var projects: [(path: String, dump: TuistProjectDump)] = []
+        var projectSchemes: [String: [GatheredScheme]] = [:]
         for directory in projectDirectories {
             let url = WorkspaceLocation.directoryURL(in: root, directory: directory)
-            let dump = try await Self.dump(.project, directory: url.path)
-            try projects.append((directory, decoder.decode(TuistProjectDump.self, from: dump)))
+            let dump = try await decoder.decode(TuistProjectDump.self, from: Self.dump(.project, directory: url.path))
+            projects.append((directory, dump))
+            projectSchemes[directory] = GatheredScheme.generated(in: url.appendingPathComponent(dump.name + ".xcodeproj"),
+                                                                 containerDirectory: directory)
+        }
+        let workspaceName = GatheredFacts.workspaceContainerName(workspace: workspace, firstProject: projects.first?.dump)
+        let workspaceSchemes = GatheredScheme.generated(in: tuistURL.appendingPathComponent(workspaceName + ".xcworkspace"),
+                                                        containerDirectory: tuistDirectory)
+        if workspaceSchemes.isEmpty {
+            try CheckFailure.stop(GenerateInvocation.missingSchemesLines(tuistDirectory: tuistDirectory,
+                                                                         workspaceName: workspaceName))
         }
         let listing = try await Shell.run("mise", GenerateInvocation.taskListArguments(root: root.path),
                                           stream: false, mergeStandardError: false)
@@ -110,6 +128,8 @@ struct GenerateCommand: AsyncParsableCommand {
                                     workspace: workspace,
                                     config: config,
                                     projects: projects,
+                                    workspaceSchemes: workspaceSchemes,
+                                    projectSchemes: projectSchemes,
                                     tasks: tasks.names,
                                     taskFiles: Array(Set(taskFiles)).sorted(),
                                     stamp: stamp)

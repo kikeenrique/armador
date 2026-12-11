@@ -11,45 +11,29 @@ extension GatheredFacts {
         projects.flatMap(\.targets)
     }
 
+    /// Every generated scheme: the workspace's, then each project's, in order.
+    public var allSchemes: [GatheredScheme] {
+        workspaceSchemes + projects.flatMap(\.schemes)
+    }
+
     /// The facts of ``defaultScheme``, nil when no scheme of that name exists.
     public var defaultSchemeFacts: SchemeFacts? {
         scheme(named: defaultScheme)
     }
 
-    /// Every scheme name a command can be given: the declared ones (workspace, then each project), then
-    /// one per target Tuist generates; sorted, each once.
+    /// Every scheme name a command can be given: the generated schemes', sorted, each once.
     public var schemeNames: [String] {
-        let declared = workspaceSchemes.map(\.name) + projects.flatMap { $0.schemes.map(\.name) }
-        return Array(Set(declared + allTargets.map(\.name))).sorted()
+        Array(Set(allSchemes.map(\.name))).sorted()
     }
 
-    /// The facts of the scheme named `name`, nil when there is none.
-    ///
-    /// A declared scheme (the workspace's first, then each project's) builds its build action's
-    /// targets and tests its test action's. Otherwise the scheme is the one Tuist generates for the
-    /// target of that name: it builds that target, and its tests are the test targets that depend on
-    /// it.
+    /// The facts of the scheme named `name` (the workspace's first, then each project's), nil when
+    /// there is none. Nothing is inferred: Tuist's generated schemes group test targets by name, not by
+    /// dependency, so only the scheme file says what a scheme tests.
     public func scheme(named name: String) -> SchemeFacts? {
-        let declared = workspaceSchemes.first { $0.name == name }
-            ?? projects.lazy.compactMap { $0.schemes.first { $0.name == name } }.first
-        if let declared {
-            return facts(name: name, declared: true, build: declared.buildTargets, tests: declared.testTargets,
-                         testPlans: declared.testPlans, archives: declared.archives)
-        }
-        guard allTargets.contains(where: { $0.name == name }) else {
+        guard let scheme = allSchemes.first(where: { $0.name == name }) else {
             return nil
         }
-        let tests = allTargets.filter { $0.testKind != nil && $0.dependencies.contains(name) }.map(\.name)
-        return facts(name: name, declared: false, build: [name], tests: tests, testPlans: [], archives: false)
-    }
-
-    private func facts(name: String,
-                       declared: Bool,
-                       build: [String],
-                       tests: [String],
-                       testPlans: [String],
-                       archives: Bool) -> SchemeFacts {
-        let built = build.compactMap(target(named:))
+        let built = scheme.buildTargets.compactMap(target(named:))
         let destinations = built.flatMap(\.destinations)
         let app = built.first(where: \.isApp)
         var deploymentTargets = app?.deploymentTargets ?? [:]
@@ -57,22 +41,21 @@ extension GatheredFacts {
             deploymentTargets.merge(target.deploymentTargets) { kept, _ in kept }
         }
         var byKind: [TestKind: [String]] = [:]
-        for test in tests {
+        for test in scheme.testTargets {
             if let kind = target(named: test)?.testKind ?? TestKind.of(target: test)?.kind {
                 byKind[kind, default: []].append(test)
             }
         }
         return SchemeFacts(name: name,
-                           declared: declared,
-                           targets: build,
+                           targets: scheme.buildTargets,
                            platforms: TuistDestination.platforms(of: destinations),
                            unsupportedDestinations: TuistDestination.unsupported(destinations),
                            appTarget: app?.name,
                            bundleIdentifier: app?.bundleId,
                            deploymentTargets: deploymentTargets,
                            testTargets: byKind,
-                           testPlans: testPlans,
-                           archives: archives)
+                           testPlans: scheme.testPlans,
+                           archives: scheme.archivedTargets.contains { target(named: $0)?.isApp == true })
     }
 
     /// The target named `name`; the first project's when two projects share the name.

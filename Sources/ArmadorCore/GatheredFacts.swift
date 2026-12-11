@@ -19,7 +19,8 @@ public struct GatheredFacts: Codable, Equatable, Sendable {
     public let tuistDirectory: String
     /// The workspace's name when there is a `Workspace.swift`.
     public let workspaceName: String?
-    /// The schemes `Workspace.swift` declares.
+    /// The schemes Tuist generated under the workspace's `.xcworkspace` (`<name>-Workspace` among them),
+    /// read from their files.
     public let workspaceSchemes: [GatheredScheme]
     /// Every project: the workspace's, in its order, or the one at the Tuist folder.
     public let projects: [GatheredProject]

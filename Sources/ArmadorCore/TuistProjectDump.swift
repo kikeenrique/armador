@@ -14,32 +14,29 @@ public struct TuistProjectDump: Decodable, Equatable, Sendable {
     public let fileHeaderTemplate: String?
     /// The file header template's file when the manifest points at one.
     public let fileHeaderTemplateFile: TuistPathDump?
-    public let schemes: [TuistSchemeDump]
     public let targets: [TuistTargetDump]
 
     public init(name: String,
                 organizationName: String? = nil,
                 fileHeaderTemplate: String? = nil,
                 fileHeaderTemplateFile: TuistPathDump? = nil,
-                schemes: [TuistSchemeDump] = [],
                 targets: [TuistTargetDump] = []) {
         self.name = name
         self.organizationName = organizationName
         self.fileHeaderTemplate = fileHeaderTemplate
         self.fileHeaderTemplateFile = fileHeaderTemplateFile
-        self.schemes = schemes
         self.targets = targets
     }
 
+    // The manifest's schemes are not read: the generated `.xcscheme` files are what xcodebuild runs.
     private enum CodingKeys: String, CodingKey {
-        case name, organizationName, fileHeaderTemplate, schemes, targets
+        case name, organizationName, fileHeaderTemplate, targets
     }
 
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         name = try container.decode(String.self, forKey: .name)
         organizationName = try container.decodeIfPresent(String.self, forKey: .organizationName)
-        schemes = try container.decodeIfPresent([TuistSchemeDump].self, forKey: .schemes) ?? []
         targets = try container.decodeIfPresent([TuistTargetDump].self, forKey: .targets) ?? []
         // `FileHeaderTemplate` is an enum: `{"string": {"_0": "…"}}` or `{"file": {"_0": {"pathString": …}}}`.
         let template = try container.decodeIfPresent(TuistJSONValue.self, forKey: .fileHeaderTemplate) ?? .null

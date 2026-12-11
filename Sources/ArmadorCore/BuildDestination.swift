@@ -37,15 +37,30 @@ public enum BuildDestination {
         return "platform=\(heading) Simulator,id=\(udid)"
     }
 
+    /// The architecture armador runs on, as a `-destination` names it: `arm64` or `x86_64`.
+    public static var hostArchitecture: String {
+        #if arch(x86_64)
+        "x86_64"
+        #else
+        "arm64"
+        #endif
+    }
+
+    /// The macOS destination used when `DEST_MACOS` is unset or empty: the host Mac's architecture.
+    public static func defaultMacDestination(architecture: String = hostArchitecture) -> String {
+        "platform=macOS,arch=\(architecture)"
+    }
+
     /// Resolve the `-destination` string for `platform`: the UDID form for a simulator platform,
-    /// `DEST_MACOS` from the environment for macOS. Throws if the macOS variable is absent or empty,
-    /// or if a simulator platform was asked for without a resolved UDID.
+    /// `DEST_MACOS` from the environment for macOS, else ``defaultMacDestination(architecture:)``.
+    /// Throws if a simulator platform was asked for without a resolved UDID.
     public static func resolve(_ platform: Platform,
                                simulatorUDID: String?,
-                               environment: [String: String] = ProcessInfo.processInfo.environment) throws -> String {
+                               environment: [String: String] = ProcessInfo.processInfo.environment,
+                               hostArchitecture: String = hostArchitecture) throws -> String {
         if let variable = environmentVariable(for: platform) {
             guard let value = environment[variable], !value.isEmpty else {
-                throw BuildDestinationError.missing(variable: variable)
+                return defaultMacDestination(architecture: hostArchitecture)
             }
             return value
         }

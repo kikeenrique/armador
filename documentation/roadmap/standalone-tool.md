@@ -129,26 +129,25 @@ what is done, and what is open and on whom it waits. Item states are those of
   built the default scheme; `build visionos` was refused with the scheme and its platforms named;
   `test ios` created the simulator and reached `xcodebuild`, which refused the scheme. Five findings
   follow.
-- [ ] `ready` **The schemes are read from what Tuist generated, not inferred.** With no scheme declared,
-  armador assumed the scheme of a target runs the tests that depend on it. Tuist groups by name
-  instead: test targets named `<X>Tests` and `<X>UITests` go into a scheme `X`, which exists even when
-  no target is named `X`, and the scheme of the app target has no test action. The generated
-  `.xcscheme` files say which scheme tests what; `generate` has just written them.
-- [ ] `ready` **The stamp misses helpers kept beside the Tuist folder.** With the manifests one level
-  down and `Tuist/` at the root, the helpers and `Tuist/Package.swift` are not among the stamp's
-  inputs, so a change to them does not make the facts stale.
-- [ ] `ready` **`generate` does not install the dependencies.** `tuist generate` fails until
-  `tuist install` has run; `generate` runs it first, or says so.
-- [ ] `ready` **`DEST_MACOS` has no default.** A build stops asking for it; `platform=macOS,arch=arm64`
-  serves on every current Mac.
-- [ ] `ready` **The lowest Tuist that works is stated and checked.** With Tuist 4.213 `tuist xcodebuild
-  --verbose` still prints formatted output, and armador's filter then reports the build "incomplete"
-  although it succeeded; with 4.217 it works. `machine` checks the version.
-- [ ] `owner` **An app whose generation needs a variable of its own.** The second app generates only
-  with an app-specific variable exported, and it cannot be set for every task: its package manifest
-  reads it too, and the package tasks need it off. Proposed: the app's own `generate` task exports it
-  and then calls `armador generate`, so armador learns nothing about it; the same holds for a step
-  the app runs before generating, such as rendering its icons.
+- [x] **The schemes are read from what Tuist generated.** Tuist groups tests by name, not by
+  dependency: `<X>Tests` and `<X>UITests` go into a scheme `X`, and the app target's own scheme tests
+  nothing. `generate` parses the `.xcscheme` files of the workspace and of each project: the targets
+  built, those archived, the targets tested and the test plans. The dump's scheme data and the
+  inference by dependency are removed.
+- [x] **The stamp includes the `Tuist/` folder above the manifests**: its helpers, `Package.swift`,
+  `Package.resolved`, and a local package named by a literal path.
+- [x] **`generate` runs `tuist install` first** when the app has Tuist dependencies.
+- [x] **`DEST_MACOS` defaults** to the Mac platform with the machine's architecture.
+- [x] **The lowest Tuist, 4.217.0, is stated and checked** by `machine` and by `generate`. With 4.213
+  `tuist xcodebuild --verbose` still prints formatted output and a successful build reads as
+  "incomplete"; the versions between are untested.
+- [ ] `owner` **Second real run**: `machine`, a full `generate` and a test run in an app. The five
+  fixes above were tried only by gathering, reading the scheme files already on disk; an app without
+  a `Workspace.swift` was not tried.
+- [x] **An app whose generation needed a variable of its own no longer does.** The second app's
+  package manifest took two shapes by a variable; the app removed it, since Tuist maps only the
+  products the apps use. armador changed nothing. A step an app runs before generating, such as
+  rendering its icons, belongs in the app's own `generate` task, which then calls `armador generate`.
 - [ ] `owner` **An app's preparation before a test run.** The second app boots its simulator itself,
   copies a data profile to a folder named by the time, and passes that path to the tests through the
   environment. A task run before the tests is not enough: it has to hand variables back. Proposed: a
