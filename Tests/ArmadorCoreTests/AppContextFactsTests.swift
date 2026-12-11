@@ -91,35 +91,4 @@ struct AppContextFactsTests {
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         #expect(throws: TuistFolderError.none) { try TuistFolder.locate(root: root) }
     }
-
-    @Test("developer-config lists every setting with its source and never prints a secret")
-    func developerConfigReport() throws {
-        // Given: a team in the environment, a key in the file, and the app's organisation.
-        let file = "[app_store_connect]\nkey_id = \"FILEKEY001\"\nissuer_id = \"issuer\"\n[copyright]\nnotice = \"N.\"\n"
-
-        // When: the lines are made.
-        let lines = try DeveloperConfigReport.lines(environment: ["DEVELOPMENT_TEAM": "ENVTEAM001"], fileText: file,
-                                                    organizationName: "Example Ltd")
-
-        // Then: sources named, secrets shown only as set, unset settings said so.
-        #expect(lines.contains("team: set (environment)"))
-        #expect(lines.contains("app_store_connect.key_id: set (file)"))
-        #expect(lines.contains("app_store_connect.key_path: unset"))
-        #expect(lines.contains("copyright.owner: Example Ltd (the app's organizationName)"))
-        #expect(lines.contains("copyright.notice: N. (file)"))
-        #expect(!lines.joined().contains("ENVTEAM001") && !lines.joined().contains("FILEKEY001"))
-    }
-
-    @Test("The template --init writes holds every key, empty, and is accepted")
-    func template() throws {
-        // Given / When: the template read back.
-        let file = try DeveloperConfig.validated(DeveloperConfigReport.template)
-
-        // Then: every key armador reads is there with an empty value.
-        let keys = Set(file.entries.map { "\($0.table).\($0.key)" })
-        let expected = Set(DeveloperConfig.keys.flatMap { table, names in names.map { "\(table).\($0)" } })
-        #expect(keys == expected)
-        let values = file.entries.map(\.value)
-        #expect(values == Array(repeating: "", count: values.count))
-    }
 }

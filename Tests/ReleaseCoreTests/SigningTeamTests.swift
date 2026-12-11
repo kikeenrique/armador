@@ -40,9 +40,9 @@ struct SigningTeamTests {
         // Given/When: the error's text.
         let text = SigningTeamError().description
 
-        // Then: it names DEVELOPMENT_TEAM, the untracked file and the CI service.
+        // Then: it names DEVELOPMENT_TEAM, the developer's mise configuration and the CI service.
         #expect(text.hasPrefix("DEVELOPMENT_TEAM is not set"))
-        #expect(text.contains(".env.local"))
+        #expect(text.contains("~/.config/mise/config.toml"))
         #expect(text.contains("CI service's variables"))
     }
 }

@@ -227,12 +227,8 @@ inject credentials without a file:
 
 1. `ASC_KEY_ID` and `ASC_ISSUER_ID`, with an optional `ASC_P8_PATH`. Without `ASC_P8_PATH`, altool
    searches its default folders for `AuthKey_<key_id>.p8`, and `status` cannot sign: it needs
-   `ASC_P8_PATH` or a file route below.
-2. The developer's `config.toml` (`armador developer-config`): `key_id`, `issuer_id` and an optional
-   `key_path` under `[app_store_connect]`, `ASC_P8_PATH` outranking `key_path`. It counts only while
-   `ASC_KEY_ID` is unset, so its issuer never pairs with another key; a `key_id` without an `issuer_id`
-   stops the command naming the file and both variables.
-3. A Fastlane-shaped JSON (`key_id`, `issuer_id`, optional `key_filepath`) at `ASC_API_KEY_PATH`, else
+   `ASC_P8_PATH` or the file route below.
+2. A Fastlane-shaped JSON (the key id, the issuer id, an optional `key_filepath`) at `ASC_API_KEY_PATH`, else
    the first `*.json` in `~/.appstoreconnect/private_keys/`. The key is the JSON's same-name `.p8`
    sibling unless `key_filepath` names it. The JSON holds ids only; the key material stays in the
    `.p8`, outside every repository.
@@ -240,7 +236,7 @@ inject credentials without a file:
 armador passes the key to altool with `--api-key`, `--api-issuer` and `--p8-file-path`; `status` reads
 the `.p8` to sign its own token. A missing or blank value stops the command with a message naming
 what to set. A dry check of the credentials:
-`xcrun altool --generate-jwt --apiKey <key_id> --apiIssuer <issuer_id> --p8-file-path <path>`.
+`xcrun altool --generate-jwt --apiKey <key id> --apiIssuer <issuer id> --p8-file-path <path>`.
 
 The app's App Store Connect id, `ASC_APP_ID`, is optional and only `status` reads it: unset, `status`
 finds the app through the key by the default scheme's bundle id (§ The pipeline), so the key alone is
@@ -249,15 +245,14 @@ variables. With neither `ASC_APP_ID` set nor a bundle id gathered, `status` stop
 
 ### Signing team
 
-`DEVELOPMENT_TEAM` is account-specific, so it is never a literal in a tracked file. It lives in the
-app's untracked `.env.local`, written by hand, beside the `DEVELOPER_DIR` that `armador xcode-pin`
-writes at `mise install`; the app's `mise.toml` loads that file in its `[env]`. armador reads the plain
-name and passes it to every archive and into the generated `ExportOptions.plist`. Unset, the
-developer's `config.toml` (`[signing] team`, see `armador developer-config`) supplies it; there is no
-other default. `archive`, `export` and `release-all` check it before anything else (`SigningTeam`):
-unset, empty or whitespace-only in both places, the command stops with a message naming the variable
-and where it comes from, the untracked `.env.local` or the CI service's variables. `release-all` checks it before the release gate,
-so a missing team stops the release before GitHub is asked anything or a staged artifact is cleared.
+`DEVELOPMENT_TEAM` is per developer and account-specific, so it is never a literal in a tracked file. It
+is set once in the developer's own mise configuration, `~/.config/mise/config.toml` `[env]`, not in an
+app's `mise.toml`; on CI it is one of the service's variables. armador reads the plain name and passes
+it to every archive and into the generated `ExportOptions.plist`; it has no default. `archive`,
+`export` and `release-all` check it before anything else (`SigningTeam`): unset, empty or
+whitespace-only, the command stops with a message naming the variable. `release-all` checks it before
+the release gate, so a missing team stops the release before GitHub is asked anything or a staged
+artifact is cleared.
 
 Tuist manifests run in their own process and see only `TUIST_`-prefixed variables, so an app whose
 manifests set the team derives `TUIST_DEVELOPMENT_TEAM` from it in `mise.toml`. Such an app writes the

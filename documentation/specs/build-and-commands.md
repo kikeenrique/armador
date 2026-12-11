@@ -29,7 +29,7 @@ short rules; this file is the full surface. Test *strategy* (what to test, the r
   `build/armador.json`, stamped with armador's version and the inputs' state. Every command that needs
   the app reads that file; a missing, unreadable, stale or other-version file stops the command with exit
   1 and the line to run (`FactsAccess`, `GeneratedFactsError`). `ARMADOR_FACTS` names another file. A
-  handful of commands that need no app (`generate`, `developer-config`, `machine`, the support and Xcode
+  handful of commands that need no app (`generate`, `machine`, the support and Xcode
   pin commands, among others) never read it.
 
   | Fact | Where it comes from |
@@ -43,10 +43,11 @@ short rules; this file is the full surface. Test *strategy* (what to test, the r
   | The app's tasks | `mise tasks ls --json`, for the release hooks |
   | The copyright owner | The project's `organizationName` |
 
-  The settings that belong to the developer, not the app (the signing team, the App Store Connect key,
-  the copyright owner when the manifests carry none) live in the developer's own `config.toml`, outside
-  every repository; `armador developer-config` prints its path, a template and what is resolved. The
-  environment wins over the file. The variables that remain:
+  The values that belong to the developer, not the app (`DEVELOPMENT_TEAM`, `COPYRIGHT_OWNER` when the
+  manifests carry no `organizationName`, `COPYRIGHT_NOTICE`) are variables set once in the developer's own
+  mise configuration, `~/.config/mise/config.toml` `[env]`, never in an app's `mise.toml`; the App Store
+  Connect key lives in `~/.appstoreconnect/private_keys/` or the `ASC_*` variables. The variables that
+  remain:
 
   | Variable | Meaning |
   |---|---|
@@ -56,6 +57,7 @@ short rules; this file is the full surface. Test *strategy* (what to test, the r
   | `SIM_OS_VERSION`, `SIM_DEVICE_TYPE_*`, `SIM_DEVICE_*` | The simulator matrix |
   | `DEST_MACOS` | The macOS destination |
   | `DEVELOPMENT_TEAM`, `ASC_*` | The release ([`testflight-delivery.md`](testflight-delivery.md)) |
+  | `COPYRIGHT_OWNER`, `COPYRIGHT_NOTICE` | The Swift header's copyright line (§ *Style, docs, housekeeping*) |
 
   The complete list, with every default and the variables armador reads from CI and mise or sets for
   its children, is [`../reference/environment.md`](../reference/environment.md).
@@ -1486,10 +1488,9 @@ the Tuist manifests, else the app's name. A `#!` line and leading `// swiftlint:
 directives stay above it; every stacked Xcode template header is replaced, and a note below it is kept.
 The year is the old header's copyright year, else its *Created by … on d/m/yy* year, else the current
 one. The copyright line is `//  Copyright © <year> <owner>. <notice>`, the owner is the project's
-`organizationName` (gathered), else the developer's `config.toml` (`[copyright] owner`, then
-`[organization] name`), with no default; the notice is the file's `[copyright] notice`, default
-`All rights reserved.` (blank counts as unset for both). With no owner, `code-style-headers` and
-`code-style-fix` stop with exit 1 and a message naming both places, before any file is read
+`organizationName` (gathered), else `COPYRIGHT_OWNER`, with no default; the notice is
+`COPYRIGHT_NOTICE`, default `All rights reserved.` (blank counts as unset for both). With no owner,
+`code-style-headers` and `code-style-fix` stop with exit 1 and a message naming both places, before any file is read
 or written, so no header is written or accepted with an empty or placeholder owner (ArmadorCore
 `CodeStyleCopyright`). A header naming another owner or notice is a mismatch. Hidden entries and anything under a `.build`, `Derived` or `tmp` directory are skipped; symbolic
 links to directories are not followed. `--check` prints, raw on stderr,
@@ -1940,7 +1941,7 @@ mise run status [platform] [--build N --limit K]            # App Store Connect 
   ([ADR-0022](../decisions/0022-mise-swift-tooling-migration.md)).
 - Gather the facts and generate the workspace first (`mise run generate`, then
   `tuist generate --no-open`).
-- **Credentials:** a JSON file with `key_id` and `issuer_id` beside its `.p8` key in
+- **Credentials:** a JSON file holding the key id and issuer id beside its `.p8` key in
   `~/.appstoreconnect/private_keys/`; `ASC_KEY_ID`/`ASC_ISSUER_ID` override it on CI. A macOS App Store
   `.pkg` needs a *Mac Installer Distribution* signing identity, and the tag check and the GitHub Release
   need `gh`, logged in. Full flow and auth: [`testflight-delivery.md`](testflight-delivery.md)

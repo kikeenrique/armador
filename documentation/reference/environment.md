@@ -50,21 +50,23 @@ it. A one-off `SIM_*` override is `SIM_OS_VERSION=<version> mise run …`; a las
 
 ### Release
 
-| Variable | Meaning | Default | Read by | In depth |
-|---|---|---|---|---|
-| `DEVELOPMENT_TEAM` | The signing team, passed to every archive and into `ExportOptions.plist`; account-specific, so it lives in the untracked `.env.local`, the CI service's variables or the developer's `config.toml` (`[signing] team`), which it wins over | required by `archive`, `export` and `release-all` (from the variable or the file) | `SigningTeam` (ReleaseCore), `ReleaseConfig` (`archive`, `export`, `release-all`) | TF § Signing team |
+The release's app facts come from `build/armador.json`; the signing team is the developer's (below).
 
 ## Set by the owner or the CI service, outside the repository
 
-Account-specific values: the untracked `.env.local` or the CI service's variables, never a tracked file.
+Account-specific or per-developer values, never in a tracked file. The per-developer ones are set once
+in the developer's own mise configuration, `~/.config/mise/config.toml` `[env]`, not in an app's
+`mise.toml`; on CI they are the service's variables.
 
 | Variable | Meaning | Default | Read by | In depth |
 |---|---|---|---|---|
-| `ASC_KEY_ID` | App Store Connect API key id; with `ASC_ISSUER_ID` it wins over the key file | the key file's `key_id` | `ASCCredentials` (`validate`, `upload`, `status`) | TF § Authentication |
-| `ASC_ISSUER_ID` | App Store Connect issuer id, read only together with `ASC_KEY_ID` | the key file's `issuer_id` | `ASCCredentials` | TF § Authentication |
+| `DEVELOPMENT_TEAM` | The signing team, passed to every archive and into `ExportOptions.plist`; per developer, set in the developer's own mise configuration (`~/.config/mise/config.toml` `[env]`) or the CI service's variables | required by `archive`, `export` and `release-all` | `SigningTeam` (ReleaseCore), `ReleaseConfig` (`archive`, `export`, `release-all`) | TF § Signing team |
+| `COPYRIGHT_OWNER` | The name in the Swift file header's copyright line when the app's Tuist `organizationName` is unset; per developer, set in the developer's own mise configuration (`~/.config/mise/config.toml` `[env]`), not in an app's `mise.toml` | none: with neither, the header commands stop | `CodeStyleCopyright` (`code-style-headers`, `code-style-fix`) | B&C § Style, docs, housekeeping |
+| `COPYRIGHT_NOTICE` | The sentence after the owner in that line; per developer, set where `COPYRIGHT_OWNER` is | `All rights reserved.` | `CodeStyleCopyright` | B&C § Style, docs, housekeeping |
+| `ASC_KEY_ID` | App Store Connect API key id; with `ASC_ISSUER_ID` it wins over the key file | the key JSON's key id | `ASCCredentials` (`validate`, `upload`, `status`) | TF § Authentication |
+| `ASC_ISSUER_ID` | App Store Connect issuer id, read only together with `ASC_KEY_ID` | the key JSON's issuer id | `ASCCredentials` | TF § Authentication |
 | `ASC_P8_PATH` | The `.p8` key for the environment route; without it altool searches its default folders and `status` cannot sign | none | `ASCCredentials` | TF § Authentication |
 | `ASC_API_KEY_PATH` | The Fastlane-shaped key JSON, when the environment route is not used | the first `*.json` in `~/.appstoreconnect/private_keys/` | `ASCCredentials` | TF § Authentication |
-| `XDG_CONFIG_HOME` | The folder holding the developer's own `armador/config.toml` (signing team, App Store Connect key, organisation, copyright); `DEVELOPMENT_TEAM` and the `ASC_*` variables win over the file | `~/.config` | `DeveloperConfig` (`developer-config`, `archive`, `export`, `release-all`, `code-style-headers`, `code-style-fix`) | `commands.md` § Setup & support files |
 | `ASC_APP_ID` | The app's App Store Connect id; skips the lookup by the default scheme's bundle id | none (look the app up by bundle id) | `ReleaseConfig`, `ASCAppResolution` (`status`) | TF § Authentication; TF § The pipeline |
 | `ARMADOR_FACTS` | A gathered file to read instead of `build/armador.json`, its inputs still checked under the project root; for trying a checkout without writing into it | `build/armador.json` | `FactsAccess` (every command that needs the facts) | `commands.md` § Setup & support files |
 

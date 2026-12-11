@@ -15,8 +15,8 @@ public struct SigningTeamError: Error, Equatable, CustomStringConvertible {
     public var description: String {
         """
         \(SigningTeam.variable) is not set: archive and export need the signing team. It is \
-        account-specific, so set it in the app's untracked .env.local (loaded by mise.toml [env]) or in \
-        the CI service's variables.
+        account-specific, so set it once in the developer's own mise configuration \
+        (~/.config/mise/config.toml [env]) or in the CI service's variables.
         """
     }
 }

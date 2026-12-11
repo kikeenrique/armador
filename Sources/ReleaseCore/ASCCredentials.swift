@@ -16,13 +16,11 @@
 //
 //  Resolution order (env wins, so CI can inject without a file):
 //    1. ASC_KEY_ID + ASC_ISSUER_ID environment variables (+ optional ASC_P8_PATH).
-//    2. The developer's config.toml `[app_store_connect]` key_id + issuer_id (+ key_path, which
-//       ASC_P8_PATH outranks), only when ASC_KEY_ID is unset: a key id and its issuer come from one place.
-//    3. JSON at ASC_API_KEY_PATH, else the first `*.json` in <home>/.appstoreconnect/private_keys/. The
+//    2. JSON at ASC_API_KEY_PATH, else the first `*.json` in <home>/.appstoreconnect/private_keys/. The
 //       `.p8` is the JSON's same-name sibling, or an explicit `key_filepath` if the JSON names one.
 //
-//  `resolve(environment:homeDirectory:developerKey:)` takes every input so the order is unit-testable;
-//  `load(developerKey:)` wires the process environment + real home.
+//  `resolve(environment:homeDirectory:)` takes both inputs so the order is unit-testable; `load()` wires
+//  the process environment + real home.
 //
 
 import Foundation
@@ -48,37 +46,24 @@ public struct ASCCredentials: Equatable, Sendable {
         self.p8FilePath = p8FilePath
     }
 
-    /// Resolve from the process environment + real home directory, and the developer file's key.
-    public static func load(developerKey: ASCDeveloperKey? = nil) throws -> ASCCredentials {
+    /// Resolve from the process environment + real home directory.
+    public static func load() throws -> ASCCredentials {
         try resolve(
             environment: ProcessInfo.processInfo.environment,
-            homeDirectory: FileManager.default.homeDirectoryForCurrentUser,
-            developerKey: developerKey
+            homeDirectory: FileManager.default.homeDirectoryForCurrentUser
         )
     }
 
-    /// Resolve credentials from an explicit environment, home and developer-file key (injectable for tests).
-    public static func resolve(environment: [String: String],
-                               homeDirectory: URL,
-                               developerKey: ASCDeveloperKey? = nil) throws -> ASCCredentials {
-        let p8 = environment["ASC_P8_PATH"].flatMap { $0.isEmpty ? nil : $0 }
-        let environmentKeyID = environment["ASC_KEY_ID"].flatMap { $0.isEmpty ? nil : $0 }
-
+    /// Resolve credentials from an explicit environment + home (injectable for tests).
+    public static func resolve(environment: [String: String], homeDirectory: URL) throws -> ASCCredentials {
         // 1. Explicit environment variables win (CI, one-off overrides).
-        if let keyID = environmentKeyID,
+        if let keyID = environment["ASC_KEY_ID"], !keyID.isEmpty,
            let issuerID = environment["ASC_ISSUER_ID"], !issuerID.isEmpty {
+            let p8 = environment["ASC_P8_PATH"].flatMap { $0.isEmpty ? nil : $0 }
             return ASCCredentials(keyID: keyID, issuerID: issuerID, p8FilePath: p8)
         }
 
-        // 2. The developer file, only without an environment key id: its issuer belongs to its key.
-        if environmentKeyID == nil, let developerKey, let keyID = developerKey.keyID {
-            guard let issuerID = developerKey.issuerID else {
-                throw CredentialsError.developerFileIssuerMissing(developerKey.file)
-            }
-            return ASCCredentials(keyID: keyID, issuerID: issuerID, p8FilePath: p8 ?? developerKey.keyPath)
-        }
-
-        // 3. Fastlane-shaped JSON next to the key.
+        // 2. Fastlane-shaped JSON next to the key.
         guard let jsonURL = locateKeyFileJSON(environment: environment, homeDirectory: homeDirectory) else {
             throw CredentialsError.notFound
         }

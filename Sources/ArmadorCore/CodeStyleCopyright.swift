@@ -8,7 +8,7 @@
 import Foundation
 
 /// Who the header's copyright line names and the sentence after the name: the app's Tuist
-/// `organizationName`, else the developer's `config.toml` (``DeveloperConfig``).
+/// `organizationName`, else `COPYRIGHT_OWNER`; the notice `COPYRIGHT_NOTICE`, else the default.
 ///
 /// armador is a public tool, so it carries neither: the owner has no default, and a header is never
 /// written or accepted with an empty or placeholder owner. The only way to build a value checks it.
@@ -33,11 +33,20 @@ public struct CodeStyleCopyright: Equatable, Sendable {
         self.notice = trimmedNotice.isEmpty ? Self.defaultNotice : trimmedNotice
     }
 
-    /// The copyright of `settings` (``DeveloperConfig/resolve(environment:fileText:organizationName:)``:
-    /// the app's Tuist `organizationName`, else the developer's file): its owner, required, and its
-    /// notice, else ``defaultNotice``.
-    public static func from(_ settings: DeveloperSettings) throws(CodeStyleHeaderError) -> CodeStyleCopyright {
-        try CodeStyleCopyright(owner: settings.copyrightOwner ?? "", notice: settings.copyrightNotice ?? defaultNotice)
+    /// The variable naming the owner when the app's manifest names none; per developer, so it is set in
+    /// the developer's own mise configuration, never in an app's `mise.toml`.
+    public static let ownerVariable = "COPYRIGHT_OWNER"
+    /// The variable holding the notice; blank or unset is ``defaultNotice``.
+    public static let noticeVariable = "COPYRIGHT_NOTICE"
+
+    /// The copyright for an app whose Tuist `organizationName` is `organizationName`: the owner is that
+    /// name when set and not blank, else `COPYRIGHT_OWNER` in `environment`, required; the notice is
+    /// `COPYRIGHT_NOTICE`, else ``defaultNotice``.
+    public static func resolve(organizationName: String?,
+                               environment: [String: String]) throws(CodeStyleHeaderError) -> CodeStyleCopyright {
+        let fromApp = organizationName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let owner = fromApp.isEmpty ? environment[ownerVariable] ?? "" : fromApp
+        return try CodeStyleCopyright(owner: owner, notice: environment[noticeVariable] ?? defaultNotice)
     }
 
     /// The header's copyright line for `year`. An owner that ends in a period ("Example Inc.") closes

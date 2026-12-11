@@ -32,10 +32,11 @@ What the manifests do not say stays in the `[env]` table of `mise.toml`:
 | `BUILD_ENV` | `NAME=value` pairs (space-separated) added to every `tuist` and `xcodebuild` launch only |
 | `DOCC_SKIP_TARGETS` | Third-party targets (comma-separated) exempt from DocC warnings-as-errors |
 
-The developer's own facts (signing team, App Store Connect key, organisation, copyright owner and
-notice) live outside every repository in `~/.config/armador/config.toml`; `armador developer-config`
-shows them and `--init` writes the file. `DEVELOPMENT_TEAM` and the `ASC_*` variables win over it, so
-CI, which has no such file, keeps its secrets.
+The developer's own values (`DEVELOPMENT_TEAM`, `COPYRIGHT_OWNER`, `COPYRIGHT_NOTICE`) are variables
+set once in the developer's own mise configuration, `~/.config/mise/config.toml` `[env]`, never in an
+app's `mise.toml`; CI sets them in its own variables. The copyright owner is the app's Tuist
+`organizationName` when the manifest sets one. The App Store Connect key lives in its standard folder,
+`~/.appstoreconnect/private_keys/`, or in the `ASC_*` variables.
 
 Every variable armador reads or sets, with its default and where it is read:
 [`documentation/reference/environment.md`](documentation/reference/environment.md).
@@ -139,10 +140,10 @@ path is not unit-tested.
 ## What a real release run needs
 
 - A generated workspace (`tuist generate --no-open`).
-- App Store Connect credentials: a JSON file with `key_id` and `issuer_id` beside its `.p8` key in
+- App Store Connect credentials: a JSON file holding the key id and issuer id beside its `.p8` key in
   `~/.appstoreconnect/private_keys/`; armador passes the key file to altool. The environment
   variables `ASC_KEY_ID` and `ASC_ISSUER_ID` override it on CI. Dry check:
-  `xcrun altool --generate-jwt --apiKey <key_id> --apiIssuer <issuer_id> --p8-file-path <path>`.
+  `xcrun altool --generate-jwt --apiKey <key id> --apiIssuer <issuer id> --p8-file-path <path>`.
 - For a macOS App Store `.pkg`, a *Mac Installer Distribution* signing identity.
 - The `gh` command, logged in: the tag check and the GitHub Release go through it.
 

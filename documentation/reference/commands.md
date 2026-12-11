@@ -12,7 +12,7 @@ workspace's name, else the project's; the workspace, project, schemes, artifacts
 from it), each scheme's targets, platforms and bundle id, the modules folder and the task names. Every
 command that reads an app fact stops with exit 1, no usage text and the remedy `mise run generate`
 when the file is missing, was gathered by another armador, or a manifest, `mise.toml` or task file
-changed since. Commands that read no app fact run without it: `generate`, `developer-config`,
+changed since. Commands that read no app fact run without it: `generate`,
 `machine` (it reports the file as one of its checks), `support-write`, `support-check`, `xcode-locate`,
 `xcode-pin`, `roadmap`, `clean-scratch`, `markdown-check`, `deps-outdated`, `commands-graph`,
 `axquery`, `manifest-check`, `measures`, `sim-grant-microphone`, `sim-restart-core`,
@@ -98,7 +98,6 @@ mise run machine [--json]          # shared task: armador machine
 armador machine [--json] [--max-workers <n>] [--service-xcode <version>] [--no-pin-check]
 mise run generate [--gather-only] # shared task: armador generate
 armador generate [--gather-only] [--output <path>] [--root <path>] [--workspace-dir <dir>]
-armador developer-config [--init]  # the developer's own settings and their sources; --init writes the file
 armador support-write              # write, update and remove .armador/wow.md and the shared tasks
 armador support-check              # fail when one of them is missing, edited, not executable or left over
 armador xcode-pin                  # resolve XCODE_VERSION, write DEVELOPER_DIR into .env.local
@@ -127,15 +126,6 @@ armador xcode-locate <version>     # print the developer directory of that exact
   command naming what was found. `--gather-only` skips `tuist generate`; `--output` writes elsewhere;
   `--root` gathers another checkout and `--workspace-dir` names the Tuist folder when several qualify.
   `ARMADOR_FACTS` points the other commands at a file written with `--output`.
-- `developer-config` prints the path of the developer's own `config.toml`
-  (`$XDG_CONFIG_HOME/armador/config.toml`, default `~/.config/armador/config.toml`), whether it exists,
-  and each setting with its source: the environment, the file, the app's `organizationName`, or unset.
-  The team, key id and issuer id print as `set`, never their value. `--init` writes a commented template
-  with every key empty when the file is missing, and refuses to overwrite one. The file holds
-  `[signing] team`, `[app_store_connect] key_id`, `issuer_id`, `key_path`, `[organization] name` and
-  `[copyright] owner`, `notice`, in a TOML subset (headers, `key = "string"`, comments); anything else
-  is refused naming the line. `DEVELOPMENT_TEAM` wins over the team, and the copyright owner is the
-  app's Tuist `organizationName` when set.
 - `support-write` runs from the app's `postinstall` hook and reports only what changed. A tracked
   `.armador/files` lists every generated file, so a file an earlier armador wrote and this one no
   longer ships is removed; only listed paths are ever removed.
@@ -297,8 +287,8 @@ armador clean-scratch [--build|--tmp|--all] [--dry-run] [--keep <NAME>]… [--ro
 ```
 
 - `code-style-headers` and `code-style-fix` stop before reading a file when no copyright owner is known:
-  the app's Tuist `organizationName`, else `[copyright] owner` (then `[organization] name`) in the
-  developer's `config.toml`. The line ends in `[copyright] notice` (default `All rights reserved.`).
+  the app's Tuist `organizationName`, else `COPYRIGHT_OWNER`. The line ends in `COPYRIGHT_NOTICE`
+  (default `All rights reserved.`).
 - `code-style-fix` defaults to `Projects Tuist Project.swift Tuist.swift scripts`; `markdown-check` to
   every tracked `*.md` file, and it exits 1 on a finding. `swiftlint-config-check` defaults to
   `.swiftlint.yml`.

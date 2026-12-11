@@ -124,80 +124,13 @@ struct ASCCredentialsTests {
         }
     }
 
-    @Test("the developer file's key is used when no ASC_KEY_ID is set, its key path the .p8")
-    func developerFileKey() throws {
-        // Given: a developer file naming a key, issuer and key path, no environment, an empty key dir.
-        let key = ASCDeveloperKey(keyID: "FK", issuerID: "FI", keyPath: "/f.p8", file: "/c/config.toml")
-
-        // When: resolving.
-        let credentials = try ASCCredentials.resolve(environment: [:], homeDirectory: try tempHome(),
-                                                     developerKey: key)
-
-        // Then: the file's three values are the credentials.
-        #expect(credentials == ASCCredentials(keyID: "FK", issuerID: "FI", p8FilePath: "/f.p8"))
-    }
-
-    @Test("ASC_P8_PATH outranks the developer file's key path")
-    func developerFileKeyWithEnvironmentPath() throws {
-        // Given: the developer file's key and a .p8 path in the environment.
-        let key = ASCDeveloperKey(keyID: "FK", issuerID: "FI", keyPath: "/f.p8", file: "/c/config.toml")
-
-        // When: resolving.
-        let credentials = try ASCCredentials.resolve(environment: ["ASC_P8_PATH": "/e.p8"],
-                                                     homeDirectory: try tempHome(), developerKey: key)
-
-        // Then: the ids are the file's, the path the environment's.
-        #expect(credentials == ASCCredentials(keyID: "FK", issuerID: "FI", p8FilePath: "/e.p8"))
-    }
-
-    @Test("the environment's key and issuer outrank the developer file")
-    func environmentOutranksDeveloperFile() throws {
-        // Given: both the environment and the developer file name a key.
-        let key = ASCDeveloperKey(keyID: "FK", issuerID: "FI", keyPath: nil, file: "/c/config.toml")
-
-        // When: resolving.
-        let credentials = try ASCCredentials.resolve(environment: ["ASC_KEY_ID": "EK", "ASC_ISSUER_ID": "EI"],
-                                                     homeDirectory: try tempHome(), developerKey: key)
-
-        // Then: the environment's pair wins.
-        #expect(credentials == ASCCredentials(keyID: "EK", issuerID: "EI", p8FilePath: nil))
-    }
-
-    @Test("the developer file's issuer never pairs with the environment's key id")
-    func noMixedPair() throws {
-        // Given: ASC_KEY_ID without ASC_ISSUER_ID, and a developer file with its own key and issuer.
-        let key = ASCDeveloperKey(keyID: "FK", issuerID: "FI", keyPath: nil, file: "/c/config.toml")
-
-        // When/Then: the developer file is skipped, and with no JSON either nothing is found.
-        #expect(throws: CredentialsError.self) {
-            try ASCCredentials.resolve(environment: ["ASC_KEY_ID": "EK"], homeDirectory: try tempHome(),
-                                       developerKey: key)
-        }
-    }
-
-    @Test("a developer file key without an issuer stops, naming the file and the variables")
-    func developerFileWithoutIssuer() throws {
-        // Given: a developer file naming a key id but no issuer id.
-        let key = ASCDeveloperKey(keyID: "FK", issuerID: nil, keyPath: nil, file: "/c/config.toml")
-
-        // When: resolving.
-        let error = #expect(throws: CredentialsError.self) {
-            try ASCCredentials.resolve(environment: [:], homeDirectory: try tempHome(), developerKey: key)
-        }
-
-        // Then: the message names both places the issuer can be set.
-        let text = error?.description ?? ""
-        #expect(text.contains("/c/config.toml"))
-        #expect(text.contains("issuer_id"))
-        #expect(text.contains("ASC_ISSUER_ID"))
-    }
-
     @Test("error descriptions name the cause")
     func errorText() {
-        // Given/When/Then: each error's description names what went wrong.
+        // Given/When/Then: each error's description names what went wrong; not-found names the variables
+        // and the standard key folder.
         #expect(CredentialsError.notFound.description.contains("credentials"))
         #expect(CredentialsError.notFound.description.contains("ASC_KEY_ID"))
-        #expect(CredentialsError.notFound.description.contains("config.toml"))
+        #expect(CredentialsError.notFound.description.contains("~/.appstoreconnect/private_keys/"))
         #expect(CredentialsError.blankKeyID("p").description.contains("key_id"))
         #expect(CredentialsError.blankIssuerID("p").description.contains("Issuer"))
         #expect(CredentialsError.keyFileMissing("p").description.contains("Key file"))

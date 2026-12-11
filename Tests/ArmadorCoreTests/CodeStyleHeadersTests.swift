@@ -82,13 +82,30 @@ enum CodeStyleHeadersTests {
     struct Copyright {
         @Test("an unset, empty or whitespace-only owner stops the header commands", arguments: [nil, "", "  \t"])
         func missingOwner(value: String?) {
-            // Given: settings without a usable owner, though they carry a notice.
-            let settings = DeveloperSettings(copyrightOwner: value, copyrightNotice: "Some notice.")
+            // Given: no organizationName and no usable COPYRIGHT_OWNER, though a notice is set.
+            var environment = ["COPYRIGHT_NOTICE": "Some notice."]
+            environment["COPYRIGHT_OWNER"] = value
 
             // When/Then: no copyright can be built, so no formatter can write or accept a header.
             #expect(throws: CodeStyleHeaderError.missingOwner) {
-                try CodeStyleCopyright.from(settings)
+                try CodeStyleCopyright.resolve(organizationName: value, environment: environment)
             }
+        }
+
+        @Test("the app's organizationName wins over COPYRIGHT_OWNER, which serves when the manifest names none")
+        func ownerPrecedence() throws {
+            // Given: an owner in the environment.
+            let environment = ["COPYRIGHT_OWNER": "Variable Owner"]
+
+            // When: resolved with a name in the manifest, with none, and with a blank one.
+            let fromApp = try CodeStyleCopyright.resolve(organizationName: "App Org", environment: environment)
+            let fromVariable = try CodeStyleCopyright.resolve(organizationName: nil, environment: environment)
+            let fromBlank = try CodeStyleCopyright.resolve(organizationName: " ", environment: environment)
+
+            // Then: the app first, then the variable.
+            #expect(fromApp.owner == "App Org")
+            #expect(fromVariable.owner == "Variable Owner")
+            #expect(fromBlank.owner == "Variable Owner")
         }
 
         @Test("the missing-owner message names both places the owner comes from")
@@ -96,17 +113,18 @@ enum CodeStyleHeadersTests {
             // Given/When: the error's line.
             let message = CodeStyleHeaderError.missingOwner.message
 
-            // Then: it names the manifest's organizationName and the developer's file.
+            // Then: it names the manifest's organizationName and the variable.
             #expect(message.hasPrefix("No copyright owner"))
-            #expect(message.contains("organizationName") && message.contains("config.toml"))
+            #expect(message.contains("organizationName") && message.contains("COPYRIGHT_OWNER"))
         }
 
         @Test("an owner alone gives exactly today's line, with the default notice")
         func ownerAlone() throws {
-            // Given: settings with only the owner; a blank notice counts as unset.
-            let unset = try CodeStyleCopyright.from(DeveloperSettings(copyrightOwner: " Enrique Garcia Alvarez "))
-            let blank = try CodeStyleCopyright.from(DeveloperSettings(copyrightOwner: "Enrique Garcia Alvarez",
-                                                                      copyrightNotice: " "))
+            // Given: only the owner; a blank COPYRIGHT_NOTICE counts as unset.
+            let unset = try CodeStyleCopyright.resolve(organizationName: " Enrique Garcia Alvarez ", environment: [:])
+            let blank = try CodeStyleCopyright.resolve(organizationName: nil,
+                                                       environment: ["COPYRIGHT_OWNER": "Enrique Garcia Alvarez",
+                                                                     "COPYRIGHT_NOTICE": " "])
 
             // When/Then: the line is byte-identical to the one armador wrote before it was configurable.
             #expect(unset.line(year: 2026) == "//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.")
@@ -116,8 +134,8 @@ enum CodeStyleHeadersTests {
         @Test("a custom owner and a custom notice reach the written header")
         func customOwnerAndNotice() throws {
             // Given: a formatter for another owner with its own notice, and a bare file.
-            let copyright = try CodeStyleCopyright.from(DeveloperSettings(copyrightOwner: "Example Studio",
-                                                                          copyrightNotice: "Licensed under MIT."))
+            let copyright = try CodeStyleCopyright.resolve(organizationName: "Example Studio",
+                                                           environment: ["COPYRIGHT_NOTICE": "Licensed under MIT."])
             let formatter = CodeStyleHeaderFormatter(currentYear: 2031, copyright: copyright)
 
             // When: the file is formatted.

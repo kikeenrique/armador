@@ -28,7 +28,7 @@ enum FactsAccess {
     /// `machine` reports it as one of its checks, and the rest work on the toolchain, the support files,
     /// the documents or a test record alone.
     static let commandsWithoutFacts: Set<String> = [
-        "generate", "developer-config", "machine", "support-write", "support-check", "xcode-locate",
+        "generate", "machine", "support-write", "support-check", "xcode-locate",
         "xcode-pin", "roadmap", "clean-scratch", "markdown-check", "deps-outdated", "commands-graph",
         "axquery", "manifest-check", "measures", "sim-grant-microphone", "sim-restart-core",
         "swiftlint-config-check", "test-report", "test-session", "help"

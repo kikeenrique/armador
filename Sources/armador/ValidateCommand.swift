@@ -39,7 +39,7 @@ struct ValidateCommand: AsyncParsableCommand {
             throw ValidationError("No artifact at \(path). Run `release export \(platform.rawValue) app-store` first.")
         }
 
-        let credentials = try ReleaseConfig.ascCredentials()
+        let credentials = try ASCCredentials.load()
         try await Shell.run("xcrun", [
             "altool", "--validate-app",
             "--file", path,

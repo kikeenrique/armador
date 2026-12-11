@@ -113,6 +113,11 @@ what is done, and what is open and on whom it waits. Item states are those of
   working describe the gathered facts; the store key is read from the developer file after the
   environment, never pairing the file's issuer with the environment's key; `test` given a scheme
   checks that scheme.
+- [x] **armador has no developer file of its own**, by the owner's decision: `developer-config`, the
+  parser and `~/.config/armador/config.toml` are removed. The team (`DEVELOPMENT_TEAM`) and the
+  copyright owner and notice (`COPYRIGHT_OWNER`, `COPYRIGHT_NOTICE`) are set once in the developer's
+  own mise configuration; the app's Tuist organisation name wins for the copyright owner. The store
+  key is found in the environment, then in Apple's standard key folder.
 - [ ] `owner` **An app's own header template.** The header check finds and replaces only a header of
   the fixed shape and takes the year from it, so a free Tuist template would be stacked on every run.
   It needs the template matched as a pattern, its macros as wildcards and the year captured: a design

@@ -51,9 +51,8 @@ struct StatusCommand: AsyncParsableCommand {
     private static func makeService(credentials: ASCCredentials) throws -> BagbutikService {
         guard let p8Path = credentials.p8FilePath else {
             throw ValidationError(
-                "`status` needs the .p8 key contents to sign an ASC API token — set ASC_P8_PATH, or key_path "
-                    + "under [app_store_connect] in the developer's config.toml (`armador developer-config`), "
-                    + "or use the JSON + .p8 sibling in ~/.appstoreconnect/private_keys/."
+                "`status` needs the .p8 key contents to sign an ASC API token — set ASC_P8_PATH, or use the "
+                    + "JSON + .p8 sibling in ~/.appstoreconnect/private_keys/ (altool-only env vars aren't enough)."
             )
         }
         let privateKey = try String(contentsOfFile: p8Path, encoding: .utf8)
@@ -94,7 +93,7 @@ struct StatusCommand: AsyncParsableCommand {
     }
 
     func run() async throws {
-        let credentials = try ReleaseConfig.ascCredentials()
+        let credentials = try ASCCredentials.load()
         let service = try Self.makeService(credentials: credentials)
         let appID = try await Self.resolveAppID(service: service, keyID: credentials.keyID)
 

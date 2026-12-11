@@ -9,7 +9,7 @@
 /// `build/armador.json`: the app's facts armador needs, its own version, and the stamp of the inputs.
 ///
 /// It holds named fields only: no signing team, no key, no path under a home folder, nothing copied
-/// from a manifest's settings wholesale. The developer's own facts live in ``DeveloperConfig``.
+/// from a manifest's settings wholesale. The developer's own facts stay in the environment.
 public struct GatheredFacts: Codable, Equatable, Sendable {
     /// The armador that gathered the file; another armador gathers again.
     public let armadorVersion: String
