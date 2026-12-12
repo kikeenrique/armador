@@ -15,6 +15,10 @@ those of [`ways-of-working.md`](../ways-of-working.md) § Roadmap item states.
 
 - [x] **The first push of `main`, and CI on it.** The owner pushed; the first CI run passed on the
   macOS runner: the tasks validate, the build has no warnings, 146 + 943 tests pass.
+- [ ] `ci` **CI's Linux job** (`build-test-linux`): the build and tests, natively on x86_64 Linux in the
+  `swift:6.4.0-resolute` container. In that image on an aarch64 Mac the build has no warnings and
+  146 + 943 tests pass, the five that run the real xcsift skipped there; `mise` and the pinned xcsift
+  inside the container are first exercised by the CI run.
 - [ ] `owner` **The release workflow run without releasing** (`gh workflow run release.yml --ref main`):
   it builds, tests and smoke-tests every archive and creates no release. Its first run, and the first
   build on Linux.
@@ -81,6 +85,9 @@ those of [`ways-of-working.md`](../ways-of-working.md) § Roadmap item states.
 
 - [ ] `blocked` **Run the x86_64 Linux binary**, on the release workflow: it is inspected, never
   executed, on the owner's Mac; the workflow runs it on a native runner.
+- [ ] `blocked` **CI's Linux tests on aarch64**, on an aarch64 Linux build of the pinned xcsift: until
+  one is published, mise cannot install it on `ubuntu-26.04-arm`, so `build-test-linux` runs on x86_64
+  only.
 - [ ] `blocked` **The remaining two apps' migration**, after the second app's: each pins a published
   armador, runs `support-write`, adds the four test kinds, its test plans and `@.armador/wow.md` in its
   `AGENTS.md`. Done when each app's `machine`, `check-test-plans` and `test-matrix --check` pass.

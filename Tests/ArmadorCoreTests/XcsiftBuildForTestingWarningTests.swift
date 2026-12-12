@@ -29,7 +29,7 @@ private let xcsiftOnPath: String? = (ProcessInfo.processInfo.environment["PATH"]
 
 @Suite("A build-for-testing run that a warning failed lists the warning in its record",
        .enabled(if: xcsiftOnPath != nil,
-                "xcsift is not on PATH — run `mise run test-armador`, which puts the pinned xcsift there"))
+                "xcsift is not on PATH — run `mise run test`, which puts the pinned xcsift there"))
 struct XcsiftBuildForTestingWarningTests {
     /// A real build-for-testing log's warning line, its path moved under `/repo`, then the log's terminal
     /// marker — without it xcsift reports the run incomplete.

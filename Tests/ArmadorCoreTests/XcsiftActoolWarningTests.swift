@@ -13,7 +13,7 @@
 //  in armador's flags turns these red. What they cannot see: actool's own output changing shape, or
 //  Tuist's `--verbose` output — that needs a real build of a fixture catalog.
 //
-//  xcsift is found the way `Shell.run` finds it: by name on `PATH`. `mise run test-armador` puts the
+//  xcsift is found the way `Shell.run` finds it: by name on `PATH`. `mise run test` puts the
 //  pinned binary there (`mise.toml` `[tools]`), and the first test checks the one found IS that pin. Run
 //  outside mise with no xcsift on PATH — a bare `swift test`, a host without the tool — the suite is
 //  skipped with that reason rather than failed, because the absence is the environment's, not armador's.
@@ -33,7 +33,7 @@ private let xcsiftOnPath: String? = (ProcessInfo.processInfo.environment["PATH"]
 
 @Suite("xcsift reads an actool warning as a build failure under armador's flags",
        .enabled(if: xcsiftOnPath != nil,
-                "xcsift is not on PATH — run `mise run test-armador`, which puts the pinned xcsift there"))
+                "xcsift is not on PATH — run `mise run test`, which puts the pinned xcsift there"))
 struct XcsiftActoolWarningTests {
     /// A recorded actool warning (a missing image set's PNG, at a placeholder path), then xcodebuild's success
     /// marker — without the marker xcsift reports the run "incomplete" and exits 1 with or without `-W`,

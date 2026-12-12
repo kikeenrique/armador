@@ -43,3 +43,38 @@ jobs:
       - run: mise tasks validate
       - run: mise run build
       - run: mise run test
+
+  build-test-linux:
+    # The same tasks, built and tested natively on Linux, where the cross-compiled release binaries run:
+    # the release workflow only runs those binaries, and only for a tag. The official Swift image
+    # carries the toolchain; its tag is the release workflow's ARMADOR_LINUX_TOOLCHAIN on the runner's
+    # Ubuntu, and the two move together. x86_64 only: the xcsift pinned in mise.toml publishes no
+    # aarch64 Linux build, so mise cannot install it on an Arm runner.
+    runs-on: ubuntu-26.04
+    container: swift:6.4.0-resolute
+    steps:
+      # The image has neither curl nor wget, one of which mise-action needs to fetch mise; zstd lets
+      # actions/cache use its usual compression.
+      - name: Install curl and zstd
+        run: apt-get update && apt-get install -y --no-install-recommends curl zstd
+      - uses: actions/checkout@v7
+      - name: Record toolchain
+        id: toolchain
+        run: |
+          grep PRETTY_NAME /etc/os-release
+          swift --version
+          fingerprint=$( { grep PRETTY_NAME /etc/os-release; swift --version; } | sha256sum | cut -d ' ' -f 1)
+          echo "key=$fingerprint" >> "$GITHUB_OUTPUT"
+      # Installs the tools pinned in mise.toml, including the xcsift formatter the tests run.
+      - uses: jdx/mise-action@v4
+      - name: Cache builds
+        uses: actions/cache@v6
+        with:
+          path: .build
+          key: swift-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.key }}-${{ hashFiles('Package.swift', 'Package.resolved') }}-${{ github.sha }}
+          restore-keys: |
+            swift-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.key }}-${{ hashFiles('Package.swift', 'Package.resolved') }}-
+            swift-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.key }}-
+      - run: mise tasks validate
+      - run: mise run build
+      - run: mise run test

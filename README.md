@@ -74,6 +74,7 @@ against what this armador writes.
   programs through `Shell` and print.
 
 The package compiles and its tests pass on Linux as well as macOS; every Darwin-only API is guarded.
+CI builds and tests it on both, natively, for every push to `main` and every pull request.
 
 ## Release: subcommands → mise tasks
 

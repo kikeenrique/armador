@@ -607,7 +607,9 @@ Behaviour worth knowing before running them:
   when it is on `PATH`, and are skipped otherwise. These tests are the only guard on the logic every
   lane depends on: destination resolution, the worker cap, the timeouts, the results archive, the run
   record and summary, the session report and PR comment, the bounded simulator boot and the release
-  logic. Why each piece of the Linux build is needed: gotchas § *armador must compile on Linux*.
+  logic. Why each piece of the Linux build is needed: gotchas § *armador must compile on Linux*. CI runs
+  `build` and `test` on macOS and, natively, on x86_64 Linux in the official Swift container
+  ([releasing](../contributing/releasing.md) § The workflows).
 
 ### Snapshots: recording and diagnosing
 

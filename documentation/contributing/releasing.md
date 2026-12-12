@@ -166,8 +166,15 @@ that folder; its `README.md` lists the sources).
 
 Only the `release` job has `contents: write`. Release runs for one ref are serialized, never cancelled.
 
-`.github/workflows/ci.yml` validates the tasks, builds and tests on macOS for pushes to `main` and pull
-requests; a newer run for the same ref cancels an older one.
+`.github/workflows/ci.yml` runs for pushes to `main` and pull requests; a newer run for the same ref
+cancels an older one. Both of its jobs run `mise tasks validate`, `mise run build` and `mise run test`:
+
+- **`build-test`** (`xcode-27`, macOS), with Xcode 27.2.
+- **`build-test-linux`** (`ubuntu-26.04`, x86_64), in the official `swift:6.4.0-resolute` container: the
+  native Linux build and tests, which the release workflow does not run. The image's Swift is
+  `ARMADOR_LINUX_TOOLCHAIN`, and the two move together. There is no aarch64 job: the xcsift pinned in
+  `mise.toml` publishes no aarch64 Linux build, so mise cannot install it there. The aarch64 Linux binary
+  is still run by the release workflow's `linux-run`.
 
 ## Homebrew formula
 
