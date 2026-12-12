@@ -3,8 +3,8 @@
 How armador archives, signs, retains and ships an app to App Store Connect and TestFlight for iOS and
 iPadOS, macOS and visionOS. The reasons (local-first ownership, the platform × type matrix, the
 versioning scheme, retain before upload, a Swift command-line tool) are
-[ADR-0020](../decisions/0020-testflight-delivery-architecture.md); armador as the single entry point for
-an app's tooling is [ADR-0022](../decisions/0022-mise-swift-tooling-migration.md). Every command and
+[ADR-0002](../decisions/0002-testflight-delivery-architecture.md); armador as the single entry point for
+an app's tooling is [ADR-0003](../decisions/0003-mise-swift-tooling-migration.md). Every command and
 flag is listed in [`../reference/commands.md`](../reference/commands.md) § Release — TestFlight delivery.
 
 ## Delivery model
@@ -125,7 +125,7 @@ Each step is also a command of its own, run to redo just that step:
 
 `archive` reaches xcodebuild through `tuist xcodebuild archive` by default, or `xcodebuild archive`
 with `--xcodebuild direct`, with the same arguments either way
-([ADR-0058](../decisions/0058-xcodebuild-route-direct-or-via-tuist.md)). Those arguments include
+([ADR-0005](../decisions/0005-xcodebuild-route-direct-or-via-tuist.md)). Those arguments include
 `-allowProvisioningUpdates`, `CODE_SIGN_STYLE=Automatic` and `DEVELOPMENT_TEAM`, so signing is
 automatic and cloud-managed through the App Store Connect key.
 

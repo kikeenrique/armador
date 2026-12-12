@@ -5,7 +5,7 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  A `-testPlan` run takes its tuning from the plan (ADR-0028): armador writes no parallel, timeout,
+//  A `-testPlan` run takes its tuning from the plan (ADR-0004): armador writes no parallel, timeout,
 //  allowance or diagnostics flag the caller did not type, and a typed option still overrides the plan.
 //  The run without a plan is `TestInvocationTests`.
 //

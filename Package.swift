@@ -7,7 +7,7 @@
 
 // swift-tools-version: 6.2
 //
-//  Armador — the project-tooling playmaker (ADR-0022): a standalone package built with `swift build`,
+//  Armador — the project-tooling playmaker (ADR-0003): a standalone package built with `swift build`,
 //  decoupled from the Tuist app graph, behind the thin `mise` task shims.
 //
 

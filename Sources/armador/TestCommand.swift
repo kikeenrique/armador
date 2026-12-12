@@ -5,7 +5,7 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `armador test` — the one `xcodebuild test` chokepoint (ADR-0022). xcodebuild streams raw through
+//  `armador test` — the one `xcodebuild test` chokepoint (ADR-0003). xcodebuild streams raw through
 //  `tee`, so a killed run still leaves its log; xcsift reads the saved log afterwards, because it prints
 //  nothing until its input closes. specs/build-and-commands.md § `armador test` — options, banner, exit
 //  codes, and § After every run: the timing line, the near-allowance warning, the run summary.

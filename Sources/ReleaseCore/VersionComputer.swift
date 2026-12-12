@@ -5,7 +5,7 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  Pure computation + validation for the ADR-0020 versioning scheme (see ReleaseVersion). Kept free of
+//  Pure computation + validation for the ADR-0002 versioning scheme (see ReleaseVersion). Kept free of
 //  any clock read so it is trivially unit-testable against fixed instants.
 //
 

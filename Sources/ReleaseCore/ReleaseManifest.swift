@@ -5,7 +5,7 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The Codable release record stored alongside the artifacts in the per-tag GitHub Release (ADR-0020
+//  The Codable release record stored alongside the artifacts in the per-tag GitHub Release (ADR-0002
 //  facet d). It is the human-auditable "what shipped" complement to the binaries: marketing/build
 //  version, commit, platforms + types produced, and a SHA-256 per artifact so a retained file can be
 //  verified byte-exact later (signed builds aren't reproducible, but a retained one is checkable).

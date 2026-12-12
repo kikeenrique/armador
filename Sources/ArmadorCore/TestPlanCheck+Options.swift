@@ -9,7 +9,7 @@ import Foundation
 
 public extension TestPlanCheck {
     /// No plan holds a test back by name: `selectedTests` / `skippedTests` rot silently, as a renamed
-    /// test quietly stops being held back, or stops running (ADR-0028).
+    /// test quietly stops being held back, or stops running (ADR-0004).
     static func identifierListProblems(_ plan: TestPlanFile) -> [String] {
         plan.entries.flatMap { entry in
             (entry.selectedTests.isEmpty ? [] : ["\(plan.name).xctestplan selects tests by name in \(entry.target)"])

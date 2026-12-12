@@ -5,7 +5,7 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The three archives the delivery matrix produces (ADR-0020 facet b). iOS is universal
+//  The three archives the delivery matrix produces (ADR-0002 facet b). iOS is universal
 //  (iPhone + iPad ship from one archive); macOS and visionOS are their own. The `.xcarchive` is
 //  distribution-type-agnostic — it is re-signed per `DistributionType` at export time.
 //

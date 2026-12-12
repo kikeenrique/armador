@@ -1,4 +1,4 @@
-# ADR-0019: Multiplatform snapshot testing — one target per module, a platform-neutral canvas façade
+# ADR-0001: Multiplatform snapshot testing — one target per module, a platform-neutral canvas façade
 
 > Imported from the app repository armador was extracted from; "ExampleApp" stands for that app.
 > Later changes are recorded in this repository's own documents.

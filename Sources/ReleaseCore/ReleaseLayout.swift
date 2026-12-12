@@ -7,7 +7,7 @@
 
 //  The on-disk conventions the phases share: the ephemeral, gitignored `build/` working dir, the
 //  per-platform `.xcarchive`, and the type-tagged export artifact names
-//  (`ExampleApp-<platform>-<type>.{ipa,pkg}`) so multiple distribution types coexist (ADR-0020 plan §1b).
+//  (`ExampleApp-<platform>-<type>.{ipa,pkg}`) so multiple distribution types coexist (ADR-0002 plan §1b).
 //
 
 import Foundation

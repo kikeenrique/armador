@@ -1,4 +1,4 @@
-# ADR-0060: armador has no Xcode fallback — it runs the branch's pin or nothing
+# ADR-0007: armador has no Xcode fallback — it runs the branch's pin or nothing
 
 > Imported from the app repository armador was extracted from; "ExampleApp" stands for that app.
 > Later changes are recorded in this repository's own documents.
@@ -63,10 +63,10 @@ any toolchain child without it.**
 
 - [`../specs/build-and-commands.md`](../specs/build-and-commands.md) § The Xcode pin: `xcode-pin` and
   `xcode-locate`.
-- [`../specs/testing-strategy.md`](../specs/testing-strategy.md) § Pin CI Xcode (*THE BRANCH PINS THE
-  XCODE*, *The tripwire*).
+- [`../specs/testing-strategy.md`](../specs/testing-strategy.md) § Pin CI Xcode (*THE BRANCH PINS THE*
+  *XCODE*, *The tripwire*).
 - The app's Swift tooling migration log, 2026-09-19 — the two rejected shapes.
-- [ADR-0022](0022-mise-swift-tooling-migration.md) — armador as the tooling chokepoint.
+- [ADR-0003](0003-mise-swift-tooling-migration.md) — armador as the tooling chokepoint.
 - `Projects/tools/Armador/Sources/ArmadorCore/DeveloperDirectory.swift`, `ToolchainPinCheck.swift`,
   `MachineShape.swift`; `Projects/tools/Armador/Sources/armador/ToolchainEnvironment.swift`,
   `XcodePinCommand.swift`, `MachineCommand.swift`.

@@ -5,7 +5,7 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `armador version` — prints the release's marketing and build version (ADR-0020), for a caller to
+//  `armador version` — prints the release's marketing and build version (ADR-0002), for a caller to
 //  capture.
 //
 

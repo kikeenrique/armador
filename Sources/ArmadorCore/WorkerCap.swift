@@ -11,7 +11,7 @@ import Foundation
 /// boots a whole simulator clone and a small-RAM box is OOM-killed long before it runs out of cores.
 ///
 /// Pure; the live reads are `SystemInfo`'s. The override is `armador test --max-workers`, never an
-/// environment variable (ADR-0059). Why each bound and the direct-on-device rule for a cap of one:
+/// environment variable (ADR-0006). Why each bound and the direct-on-device rule for a cap of one:
 /// `specs/testing-strategy.md` § Run profile & performance.
 public enum WorkerCap {
     /// The worker cap together with the capacity facts it was computed from — carried by

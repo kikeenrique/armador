@@ -1,4 +1,4 @@
-# ADR-0022: `mise` shell tooling → Swift CLI migration
+# ADR-0003: `mise` shell tooling → Swift CLI migration
 
 > Imported from the app repository armador was extracted from; "ExampleApp" stands for that app.
 > Later changes are recorded in this repository's own documents.
@@ -15,9 +15,9 @@ rule. Today that surface is split between two implementations:
   `mise/lib/xcode-common.sh`, `mise/lib/test-common.sh`, `mise/lib/sim-version.sh` (~270 lines, sourced
   by 16 tasks). Build/test/simulator/screenshot logic lives here: destination resolution, result-bundle
   parsing, retry handling, simulator boot.
-- **Swift** — the TestFlight delivery pipeline (ADR-0020 facet e): a `swift-argument-parser`
+- **Swift** — the TestFlight delivery pipeline (ADR-0002 facet e): a `swift-argument-parser`
   executable + `ReleaseCore` library under `Projects/tools/Release/`, invoked by thin `mise` shims.
-  It was explicitly built as the **pilot** for migrating the rest of the shell tooling; ADR-0020
+  It was explicitly built as the **pilot** for migrating the rest of the shell tooling; ADR-0002
   deferred that broader migration to its own ADR — this one.
 
 The pilot's results are in: typed versioning, `Codable` manifests, checksums, injectable dependencies,
@@ -30,7 +30,7 @@ chartered to happen with this migration.
 
 ## Decision
 
-Migrate the `mise` shell tooling to Swift, extending the ADR-0020 pilot rather than starting a new
+Migrate the `mise` shell tooling to Swift, extending the ADR-0002 pilot rather than starting a new
 pattern:
 
 - **Where the logic lives.** Testable logic goes into a library target (the `ReleaseCore` split
@@ -70,7 +70,7 @@ pattern:
 
 ## References
 
-- [ADR-0020](0020-testflight-delivery-architecture.md) — facet (e), the Swift CLI pilot that this
+- [ADR-0002](0002-testflight-delivery-architecture.md) — facet (e), the Swift CLI pilot that this
   ADR generalizes.
 - The app's delivery decision log — 2026-07-18, task naming (the divergence this migration resolves).
 - The app's Swift tooling migration roadmap — live status of the migration.

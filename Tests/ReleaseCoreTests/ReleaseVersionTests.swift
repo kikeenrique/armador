@@ -9,7 +9,7 @@ import Foundation
 import Testing
 @testable import ReleaseCore
 
-/// The versioning rules of ADR-0020: UTC date-time build number, zero-padded CalVer marketing,
+/// The versioning rules of ADR-0002: UTC date-time build number, zero-padded CalVer marketing,
 /// numeric-only fields, and the uint32 ceiling.
 @Suite("ReleaseVersion")
 struct ReleaseVersionTests {

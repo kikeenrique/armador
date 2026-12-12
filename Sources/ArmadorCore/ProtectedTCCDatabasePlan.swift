@@ -14,7 +14,7 @@ import Foundation
 /// `find` at a fixed depth, then `lsof` to keep the one `tccd` has open when several match. Every
 /// command runs through `sudo -n`, so a host without password-free sudo refuses at once instead of
 /// waiting for a password. `specs/build-and-commands.md` § Run, screenshot, inspect; the decision and
-/// its risk: ADR-0061.
+/// its risk: ADR-0008.
 public enum ProtectedTCCDatabasePlan {
     /// The folder the per-user database moved under on macOS 27.
     public static let containerBase = "/private/var/containers/Data/ProtectedSystem"

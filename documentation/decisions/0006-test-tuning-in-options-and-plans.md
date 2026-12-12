@@ -1,4 +1,4 @@
-# ADR-0059: Test tuning lives in options, never in the environment; the plan owns its lane's tuning
+# ADR-0006: Test tuning lives in options, never in the environment; the plan owns its lane's tuning
 
 > Imported from the app repository armador was extracted from; "ExampleApp" stands for that app.
 > Later changes are recorded in this repository's own documents.
@@ -20,7 +20,7 @@ These bounds were once `TEST_*` environment variables (`TEST_MAX_WORKERS`, `TEST
 lacks — or silently carries over from a shell, a `mise.local.toml` or a sibling task's export — disarms a
 bound without saying so. The owner's rule: *env vars go always tied to hidden forgettable problems*.
 
-A lane is an Xcode test plan ([ADR-0028](0028-xcode-primitives-carry-the-test-strategy.md)), and a plan
+A lane is an Xcode test plan ([ADR-0004](0004-xcode-primitives-carry-the-test-strategy.md)), and a plan
 can carry its own parallelism, timeouts, diagnostics policy and repetition — which Xcode's test navigator
 reads and a command-line flag would not.
 
@@ -43,8 +43,8 @@ environment variable; a lane's own tuning is written in its test plan.**
   lane tasks accept none of the four tuning options. Without a plan, `WorkerCap` sizes the run and armador
   passes the default allowances and `-collect-test-diagnostics never`.
 
-ADR-0028 decides that lanes are plans and selection is a tag; this ADR decides where tuning and recording
-are set. It does not change either of ADR-0028's rules.
+ADR-0004 decides that lanes are plans and selection is a tag; this ADR decides where tuning and recording
+are set. It does not change either of ADR-0004's rules.
 
 ## Alternatives weighed
 
@@ -69,10 +69,10 @@ are set. It does not change either of ADR-0028's rules.
 
 ## References
 
-- [`../specs/build-and-commands.md`](../specs/build-and-commands.md) § *`armador test` — options, banner,
-  exit codes* and § Recording flags.
+- [`../specs/build-and-commands.md`](../specs/build-and-commands.md) § *`armador test` — options, banner,*
+  *exit codes* and § Recording flags.
 - [`../specs/testing-strategy.md`](../specs/testing-strategy.md) § Tuning flags, not environment variables,
   and § The plans carry the lane's tuning.
-- [ADR-0028](0028-xcode-primitives-carry-the-test-strategy.md) — plans are the lanes, tags the selection.
+- [ADR-0004](0004-xcode-primitives-carry-the-test-strategy.md) — plans are the lanes, tags the selection.
 - `Projects/tools/Armador/Sources/ArmadorCore/TestProcessVariables.swift`, `TestInvocation.swift`,
   `WorkerCap.swift`; `Projects/tools/Armador/Sources/armador/TestCommand.swift`.

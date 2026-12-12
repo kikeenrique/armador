@@ -13,7 +13,7 @@ What is done and what is open:
 [`documentation/roadmap/standalone-tool.md`](documentation/roadmap/standalone-tool.md). The design and
 the decisions behind it:
 [`documentation/plans/2026-12-05-extraction-and-shared-wow.md`](documentation/plans/2026-12-05-extraction-and-shared-wow.md);
-its configuration design is overtaken by the decision records ADR-0074 to ADR-0076 in
+its configuration design is overtaken by the decision records ADR-0010 to ADR-0012 in
 [`documentation/decisions/`](documentation/decisions/).
 
 ## How an app uses it

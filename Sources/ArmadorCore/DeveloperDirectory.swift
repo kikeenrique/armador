@@ -13,7 +13,7 @@ import Foundation
 /// `XCODE_VERSION` pin into `.env.local`, is required, and unset is an error rather than a fallback
 /// to `xcode-select`. `armador machine` checks the pin against the Xcode that answers
 /// (``ToolchainPinCheck``). See `specs/build-and-commands.md` § The Xcode pin: `xcode-pin` and
-/// `xcode-locate`; why there is no fallback: ADR-0060.
+/// `xcode-locate`; why there is no fallback: ADR-0007.
 public struct DeveloperDirectory: Sendable, Equatable {
     /// The variable every Apple toolchain process reads.
     public static let variableName = "DEVELOPER_DIR"

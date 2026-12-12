@@ -11,7 +11,7 @@ import Foundation
 import Logging
 import ReleaseCore
 
-/// Release phase 1a (ADR-0020): archives one platform, distribution-type-agnostic.
+/// Release phase 1a (ADR-0002): archives one platform, distribution-type-agnostic.
 ///
 /// The build number is stamped through the `CURRENT_PROJECT_VERSION` / `MARKETING_VERSION` build
 /// settings, so no file is mutated (specs/build-and-commands.md § On `armador archive` and

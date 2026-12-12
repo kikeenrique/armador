@@ -25,7 +25,7 @@ checked-in plans at the repository root, beside `Project.swift` and the generate
 (see the `containerPath` behaviour below); every task and every CI step picks its lane with
 `xcodebuild -testPlan <Name>`. Xcode's own primitives carry the test strategy; Tuist and armador are
 enablers, not the place the strategy lives
-([ADR-0028](../decisions/0028-xcode-primitives-carry-the-test-strategy.md)).
+([ADR-0004](../decisions/0004-xcode-primitives-carry-the-test-strategy.md)).
 
 | Plan | What runs | Where |
 |---|---|---|
@@ -107,8 +107,8 @@ their names and scheme references.
    only its `.testPlans` test action; the targets each lane builds come from its plan. Tuist drops a scheme
    only when it has no build target, no test target, no surviving test plan and no file-path executable,
    so a vanished `<app>-Tests` points at behaviour 2 — every plan filtered out — not at the scheme.
-2. **A plan entry's `containerPath` is read from two different directories, which is why the plan files
-   live at the repository root.** Tuist resolves `container:<app>.xcodeproj` relative to the
+2. **A plan entry's `containerPath` is read from two different directories, which is why the plan files**
+   **live at the repository root.** Tuist resolves `container:<app>.xcodeproj` relative to the
    MANIFEST directory; a spelling that lands anywhere else matches no graph target, Tuist drops the whole
    plan and the generated scheme carries no `<TestPlans>` element — with no warning at any step. Xcode's
    test-plan editor resolves the same string relative to the PLAN FILE's own folder, and shows every
@@ -129,7 +129,7 @@ a by-name hold-back list; it maps to scheme-level identifiers, the rejected shap
 ### The plans carry the lane's tuning
 
 **All test tuning lives in the test plans, not in the mise tasks and not in armador's defaults**
-([ADR-0059](../decisions/0059-test-tuning-in-options-and-plans.md)). Each plan states its lane's
+([ADR-0006](../decisions/0006-test-tuning-in-options-and-plans.md)). Each plan states its lane's
 parallelism, per-test timeouts, diagnostics policy and repetition in its own file, so a lane runs the same
 way from Xcode's test navigator and from the command line, and the tuning is read in one place:
 
@@ -153,13 +153,13 @@ way from Xcode's test navigator and from the command line, and the tuning is rea
   (§ *Retries and flaky tests*).
 - **Diagnostics collection is off because the default stalls** (§ *One `xcodebuild test` chokepoint*).
 - **The spelling is exact — `Never`, capitalised.** The plan value is the policy's own description,
-  compared as a string; `never` or xcodebuild's `on-failure` makes the whole plan fail with *"Tests cannot
-  be run because the test plan … could not be read"* before any test runs.
+  compared as a string; `never` or xcodebuild's `on-failure` makes the whole plan fail with *"Tests cannot*
+  *be run because the test plan … could not be read"* before any test runs.
 - **armador's rule** — with `-testPlan`, an untyped tuning option writes nothing and the plan's setting
   stands; a typed one overrides it (`--no-parallel`, or a `--max-workers` that resolves to one, writes
   `-parallel-testing-enabled NO`); the banner says which. A plan-decided simulator run still boots its
-  device first. Details: [`build-and-commands.md`](build-and-commands.md) § *`armador test` — options,
-  banner, exit codes*.
+  device first. Details: [`build-and-commands.md`](build-and-commands.md) § *`armador test` — options,*
+  *banner, exit codes*.
 - **`armador check-test-plans`** fails on a plan that loses any of the values in the table (the
   `Showcase` plan carries the serial column too), so the tuning cannot drift out of a plan silently.
 
@@ -170,8 +170,8 @@ third party, not a further kind of test deserving a target per module and a sche
 is the **Contract plan** of `<app>-Tests` (§ *The lanes are five test plans on ONE scheme*), and the
 suites live beside their modules' other tests.
 
-- **What the tag means.** `.integrationContract` marks a test whose subject is a third-party **wire
-  contract**: an endpoint, the parameters it accepts, and the shape of the response as parsed. "Integration"
+- **What the tag means.** `.integrationContract` marks a test whose subject is a third-party **wire**
+  **contract**: an endpoint, the parameters it accepts, and the shape of the response as parsed. "Integration"
   means integrating with the real external system, not with a recording of it, so a suite that plays back
   a recorded fixture **never carries the tag, whatever its file name says** — running it live would prove
   nothing the playback did not, and would add a way for someone else's outage to fail it. The tag is
@@ -179,7 +179,7 @@ suites live beside their modules' other tests.
 - **Membership is the tag in the source file.** The `Contract` plan selects the tag and nothing else; the
   `Logic` plan **skips** it on every entry, which is what keeps the gating lanes offline. There is no list
   of suite names in armador, in the manifest or in a CI file
-  ([ADR-0072](../decisions/0072-armador-carries-no-project-knowledge.md)).
+  ([ADR-0009](../decisions/0009-armador-carries-no-project-knowledge.md)).
 - **The gating lanes are offline by the skip, not by a variable.** A contract test has no recorded
   fixture by design — the contract *is* the service's current behaviour — so there is no playback mode to
   switch, and no environment-gated behaviour switch exists anywhere.
@@ -256,10 +256,10 @@ same wall time, not a faster iPhone run. `armador test-parts <group> --file <par
 - Each run names a plan, a device, a label, whether to erase the device first, and optionally a snapshot
   recording mode and `onlyTesting` selectors that narrow the plan to some targets, classes or methods
   (each forwarded as `-only-testing:<selector>` after the plan). Each is a child
-  `armador test ios <scheme> --label <label> --device <device>
-  --without-building --test-products <bundle> -testPlan <plan>`, so it writes its own result bundle, log,
-  summary and run record in the current test session, and every line it prints is prefixed with
-  `[<label>]`. Runs never compile: runs at once would build into one DerivedData.
+  `armador test ios <scheme> --label <label> --device <device> --without-building --test-products <bundle> -testPlan <plan>`,
+  so it writes its own result bundle, log, summary and run record in the current test session, and
+  every line it prints is prefixed with `[<label>]`. Runs never compile: runs at once would build into
+  one DerivedData.
 - The devices are prepared one after another first (erased when the first run asks, then booted); then the
   parts start together. The exit code is the first red run's, in file order; `0` when every run is green.
 - **Rules armador checks before running:** a scheme and at least one group; unique group and part names
@@ -271,7 +271,7 @@ same wall time, not a faster iPhone run. `armador test-parts <group> --file <par
   `test-parts` checks them on the file it is given, whatever its name, before any simulator or build
   starts, with the same check as `check-test-plans`; a file that breaks one stops it with one
   `✗ <file>: <problem>` line per problem and exit 1, without the usage text.
-- Which plans run on which devices is the app's, never armador's (ADR-0072). `armador check-test-plans`
+- Which plans run on which devices is the app's, never armador's (ADR-0009). `armador check-test-plans`
   checks only armador's rules above, when the app has a `TestParts.json`; an app that wants its file's
   shape pinned (which group runs which plan on which devices, the Duo's run order, which runs erase) pins it
   with a test of its own.
@@ -350,7 +350,7 @@ generated sections differ from a fresh measurement.
 **Recording is a MODE of the ordinary suites, never a suite of its own** — for snapshot references and for
 recorded HTTP fixtures alike. There is no recorder target, no record-only suite and no list of suites
 anywhere, and **scoping a re-record is the plain `-only-testing:` armador forwards verbatim**
-([ADR-0072](../decisions/0072-armador-carries-no-project-knowledge.md)).
+([ADR-0009](../decisions/0009-armador-carries-no-project-knowledge.md)).
 
 - **`armador test --record-snapshots never|missing|failed|all`** takes all four of swift-snapshot-testing's
   modes; **`--record-replays none|once|rewrite`** takes Replay's (`once` records only what is missing,
@@ -368,8 +368,8 @@ anywhere, and **scoping a re-record is the plain `-only-testing:` armador forwar
   design and an `&&` chain silently skips the verify. `all` rewrites **every** reference the run touches
   and can re-record an unrelated reference with sub-threshold noise; `missing` only fills the holes made on
   purpose, and the clean pass catches any reference left undeleted.
-- **Every recorded-fixture test records the archive it reads when the file is missing and a record mode is
-  set, and plays it back in every other run.** One suite, two behaviours, nothing held back on any run — so
+- **Every recorded-fixture test records the archive it reads when the file is missing and a record mode is**
+  **set, and plays it back in every other run.** One suite, two behaviours, nothing held back on any run — so
   the healthy skip count is 0, and the next skip line means something.
 - **Why the rejected shapes are rejected.** Suites that exist only to record, gated in-process on an
   environment variable, are a live network call compiled into every lane, held back only by a variable's
@@ -380,8 +380,8 @@ anywhere, and **scoping a re-record is the plain `-only-testing:` armador forwar
 - **Two tripwires in armador's package pin this, and one command in the app.**
   `WrapperHasNoProjectKnowledgeTests` reads armador's own sources and fails on a built `-skip-testing:`
   string. armador must not DECIDE a `-skip-testing:`; a caller may type one, and armador forwards it.
-  `RetiredEnvironmentKnobTests` fails if armador reads a retired tuning variable back (§ *Tuning flags,
-  not environment variables*). In the app, `armador check-test-plans` fails on a `skippedTests` list or a
+  `RetiredEnvironmentKnobTests` fails if armador reads a retired tuning variable back (§ *Tuning flags,*
+  *not environment variables*). In the app, `armador check-test-plans` fails on a `skippedTests` list or a
   built `-skip-testing:` in `Project.swift`, `Tuist.swift` or `Tuist/ProjectDescriptionHelpers`; a
   comment that names either holds nothing back and is not read.
 
@@ -405,19 +405,19 @@ checkout owns its **own** device, and nothing has to be provisioned by hand:
   zero tests.
 - **The model is separate** — `SIM_DEVICE_TYPE_IOS` / `SIM_DEVICE_TYPE_VISIONOS`, plus
   `SIM_DEVICE_TYPE_IPAD` and `SIM_DEVICE_TYPE_DUO` for the other iOS run devices. This is what the device
-  is *created from*, and what snapshot references are pinned to: **device type + runtime
-  (`SIM_OS_VERSION`), never the device name**, so per-worktree naming is byte-neutral by construction.
+  is *created from*, and what snapshot references are pinned to: **device type + runtime**
+  **(`SIM_OS_VERSION`), never the device name**, so per-worktree naming is byte-neutral by construction.
 - **The device is created on demand.** armador resolves the `[env]` target, lists the available devices,
   and if the name isn't there runs `simctl create <name> <device-type-id> <runtime-id>`, both identifiers
   read off `simctl list` rather than composed (a display name is not an identifier). A miss is re-checked
   unfiltered first, so an unavailable or duplicated same-named device fails loudly instead of gaining a
   twin. Idempotent — one `simctl list` once the device exists. The pinned runtime version can be installed
   more than once (one install built for a single device family refuses other models), so the create tries
-  each listed runtime of that version in turn and reports the last refusal. `armador sim-ensure
-  <platform>` runs it explicitly; the commands that need a simulator call it themselves — `build`, `test`,
-  `sim-erase`, and `run` / `shot` / `sim-prep` — so a new task cannot forget the preamble, armador being
-  the single build and test chokepoint
-  ([ADR-0022](../decisions/0022-mise-swift-tooling-migration.md)).
+  each listed runtime of that version in turn and reports the last refusal.
+  `armador sim-ensure <platform>` runs it explicitly; the commands that need a simulator call it
+  themselves — `build`, `test`, `sim-erase`, and `run` / `shot` / `sim-prep` — so a new task cannot forget
+  the preamble, armador being the single build and test chokepoint
+  ([ADR-0003](../decisions/0003-mise-swift-tooling-migration.md)).
 - **One device per device TYPE per worktree.** iOS has three run devices — the canonical iPhone, the iPad
   and the two-display iPhone Duo — and each worktree owns one simulator of each it has used, named and
   created like the canonical one. `--device` reaches the other two (§ *UI-test lane*); `test-parts` puts
@@ -480,7 +480,7 @@ task's export) disarms a safety net without saying so. An option cannot be missi
 numbers a flag moved. A negative value is refused before the run starts, since a typo must fail the run
 rather than disarm a bound. The options, the banner and the exit codes:
 [`build-and-commands.md`](build-and-commands.md) § *`armador test` — options, banner, exit codes*. The
-decision is [ADR-0059](../decisions/0059-test-tuning-in-options-and-plans.md); the shared way of working
+decision is [ADR-0006](../decisions/0006-test-tuning-in-options-and-plans.md); the shared way of working
 states it as "every test switch is an `armador test` flag" (`Support/wow.md` § Commands).
 
 The retired variables (`TEST_MAX_WORKERS`, `TEST_DEFAULT_ALLOWANCE`, `TEST_MAX_ALLOWANCE`, and the old
@@ -492,7 +492,7 @@ allowed on purpose — it is what makes the rule legible.
 ### One `xcodebuild test` chokepoint
 
 **Every suite task shims `armador test <platform> [scheme] --label <L>`**
-([ADR-0022](../decisions/0022-mise-swift-tooling-migration.md)); **no task writes its own
+([ADR-0003](../decisions/0003-mise-swift-tooling-migration.md)); **no task writes its own
 `xcodebuild test`**. Each task supplies only its scheme, its plan and a result-bundle label; native macOS
 runs go through the same chokepoint without the parallel-clone flags. What the chokepoint makes
 structural rather than opt-in per task:
@@ -517,8 +517,8 @@ structural rather than opt-in per task:
   buffers the whole session's log until the end. So `armador test` drops the parallel flags whenever the
   **resolved** worker count is `1` (a typed `--max-workers=1`, or a box whose memory-aware cap comes out at
   one), and `--no-parallel` asks for the same; the serial plans reach the same run through
-  `parallelizable: false`. `--max-workers=0` and any cap of 2+ keep their clones. **Raising the
-  parallelism of a serial lane is never the answer to its cost.**
+  `parallelizable: false`. `--max-workers=0` and any cap of 2+ keep their clones. **Raising the**
+  **parallelism of a serial lane is never the answer to its cost.**
 - **A step KILLED mid-test leaves an UNREADABLE `.xcresult`.** It holds `Data/` and `Staging/` and no
   `Info.plist`, and `xcresulttool` refuses it; a bundle xcodebuild closes itself reads normally. Triage a
   killed step from its raw log, then the host's `DiagnosticReports/*.ips`, and call its cause inferred.
@@ -528,17 +528,18 @@ structural rather than opt-in per task:
 - **The xcsift post-pass** runs over the saved log with `-w -f toon`, plus `--slow-threshold`
   (`--slow-threshold <seconds>`, default `1.0`; `0` omits the listing). The threshold adds a per-test cost
   signal, a `slow_tests` table on every lane; the 1.0 s default is a convention, not a measurement, so the
-  table is a per-run cost series to diff across builds, never a fixed list of offenders. It carries **no
-  `-E`**: a suite's verdict is xcodebuild's own exit code, so no parser change can move a lane's colour.
+  table is a per-run cost series to diff across builds, never a fixed list of offenders. It carries **no**
+  **`-E`**: a suite's verdict is xcodebuild's own exit code, so no parser change can move a lane's colour.
   **No `-W`** (warnings-as-errors belongs to the build gate), **no `-q`** (a test lane wants its summary on
-  every run), **no `-c`** (xcsift's coverage reader is SwiftPM-only; use `xcrun xccov view --report --json
-  <bundle>.xcresult`), and **no `--xcbeautify`** (on raw xcodebuild output it invents a failure). **The
-  exception is `--build-for-testing`**, which runs no test: its log is build output alone, so it carries
-  `-W -E` and a warning fails it. Both passes read the log only up to xcodebuild's terminal marker.
+  every run), **no `-c`** (xcsift's coverage reader is SwiftPM-only; use
+  `xcrun xccov view --report --json <bundle>.xcresult`), and **no `--xcbeautify`** (on raw xcodebuild
+  output it invents a failure). **The exception is `--build-for-testing`**, which runs no test: its log
+  is build output alone, so it carries `-W -E` and a warning fails it. Both passes read the log only up to
+  xcodebuild's terminal marker.
 - **Destination is one override point** — the platform is `armador test`'s first argument and maps to that
   platform's destination (§ *Simulator identity — one device per worktree*), which is how one plan is
   pointed at another platform without duplicating a task
-  ([ADR-0019](../decisions/0019-multiplatform-snapshot-testing.md)).
+  ([ADR-0001](../decisions/0001-multiplatform-snapshot-testing.md)).
 
 ### Retries and flaky tests
 
@@ -630,7 +631,7 @@ lanes' tuning is in their plans, and the only flags a CI step adds are the build
 build warning, which is where CI catches a warning the compiler will not promote), `--clean` on build steps
 (an incremental build prints no warning for a file it already compiled), `--archive-results` on a
 persistent runner, and `--xcodebuild via-tuist` where Tuist's test insights are wanted
-([ADR-0058](../decisions/0058-xcodebuild-route-direct-or-via-tuist.md); the local default stays `direct`).
+([ADR-0005](../decisions/0005-xcodebuild-route-direct-or-via-tuist.md); the local default stays `direct`).
 On the via-tuist route armador launches `tuist xcodebuild test --verbose --skip-quarantine …`
 (`--skip-quarantine`, because a quarantined test skipped by Tuist could turn a red run green, and armador
 owns the verdict); the log tee, the result bundle, xcsift, the summary and the verdict stay armador's, and
@@ -703,8 +704,8 @@ exactly. The step runs with `if: ${{ !cancelled() }}` (it reports after a red te
 - **One comment per commit, edited in place.** The comment is the one by `github-actions[bot]` whose body
   starts with `## CI results — <short sha>`. A job merges its section in: the body is split at the visible
   headings, its own section is replaced (or added), every other section is kept byte for byte, and the
-  title, verdict and overview are regenerated from the sections' status lines. **A re-run job replaces its
-  own section**, showing its new attempt (`GITHUB_RUN_ATTEMPT`); a job's records come from its own session
+  title, verdict and overview are regenerated from the sections' status lines. **A re-run job replaces its**
+  **own section**, showing its new attempt (`GITHUB_RUN_ATTEMPT`); a job's records come from its own session
   (`<run>-<attempt>-<job>`), so a shared `build/` on a persistent runner never mixes jobs or attempts. The
   commit is the PR's HEAD sha — for a `pull_request` event it is read from the event payload, because
   `GITHUB_SHA` is the merge commit there. A push finds its PR by branch; a branch with no open PR gets no
@@ -743,7 +744,7 @@ box, so a lane that reads it cannot state which Xcode it got. The version is pin
 `armador xcode-pin` into the untracked `.env.local`, because the same Xcode sits at a different path on
 every machine. The hook, the locator, its ambiguity rule and armador's refusal to run without
 `DEVELOPER_DIR` are [`build-and-commands.md`](build-and-commands.md) § *The Xcode pin: `xcode-pin` and
-`xcode-locate`* ([ADR-0060](../decisions/0060-armador-has-no-xcode-fallback.md)). Per service:
+`xcode-locate`* ([ADR-0007](../decisions/0007-armador-has-no-xcode-fallback.md)). Per service:
 
 - **GitHub Actions** — **nothing** in the workflow. `mise install` runs first in every lane and writes the
   pin into `.env.local`; every later step is a `mise run …`, and every `mise run` renders `[env]`, so each

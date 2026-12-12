@@ -13,7 +13,7 @@ import ReleaseCore
 /// on ONE scheme*).
 ///
 /// A plan lists targets, so a target nobody added to one runs nowhere and stays green; and a `-testPlan`
-/// run gets its tuning from the plan alone (ADR-0028, ADR-0059), so a plan that loses an option changes
+/// run gets its tuning from the plan alone (ADR-0004, ADR-0006), so a plan that loses an option changes
 /// its lane silently. Each rule is a static function over decoded data that returns one line per
 /// problem; ``problems`` runs them all over the files as read.
 public struct TestPlanCheck: Sendable {

@@ -17,7 +17,7 @@ import ReleaseCore
 /// Recording `missing` never overwrites a reference, so a drifted one cannot be laundered; to update
 /// one on purpose, delete its PNG first. Both passes run the shared test scheme's Snapshot plan scoped
 /// by `-only-testing:`, not the per-module scheme, because that is the only path that records off-iOS
-/// (ADR-0019). specs/build-and-commands.md § Snapshots: recording and diagnosing.
+/// (ADR-0001). specs/build-and-commands.md § Snapshots: recording and diagnosing.
 struct SnapshotRecordCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "snapshot-record",
@@ -36,17 +36,17 @@ struct SnapshotRecordCommand: AsyncParsableCommand {
             help: "Narrow to one suite or case inside the target (e.g. MacPanelSnapshotTests[/places]).")
     var suite: String?
 
-    @Flag(name: .customLong("visionos"), help: "Record/verify the module's visionOS slice (ADR-0019).")
+    @Flag(name: .customLong("visionos"), help: "Record/verify the module's visionOS slice (ADR-0001).")
     var visionOSSlice = false
 
-    @Flag(name: .customLong("macos"), help: "Record/verify the module's macOS slice (ADR-0019).")
+    @Flag(name: .customLong("macos"), help: "Record/verify the module's macOS slice (ADR-0001).")
     var macOSSlice = false
 
     /// The xcodebuild route of both passes, so they always run through the same program.
     @Option(name: .customLong("xcodebuild"), help: XcodebuildRoute.snapshotRecordHelp)
     var route: XcodebuildRoute = .testDefault
 
-    /// The record/verify platform: iOS unless a slice flag picked another (ADR-0019).
+    /// The record/verify platform: iOS unless a slice flag picked another (ADR-0001).
     private var platform: Platform {
         visionOSSlice ? .visionOS : (macOSSlice ? .macOS : .iOS)
     }

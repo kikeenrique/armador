@@ -5,7 +5,7 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  SHA-256 for the retained artifacts (ADR-0020 facet d). Streams the file in chunks so a multi-hundred-MB
+//  SHA-256 for the retained artifacts (ADR-0002 facet d). Streams the file in chunks so a multi-hundred-MB
 //  `.ipa`/`.pkg` never has to be fully resident in memory.
 //
 

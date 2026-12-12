@@ -6,10 +6,10 @@
 //
 
 //  The `-exportOptionsPlist` for `xcodebuild -exportArchive`, generated from the `DistributionType`
-//  rather than kept as a static file per platform (ADR-0020 facet b / plan § ExportOptions). Only
+//  rather than kept as a static file per platform (ADR-0002 facet b / plan § ExportOptions). Only
 //  `method` — and, for the macOS `.pkg`, the installer certificate — varies; everything else is
 //  constant; the keys are the ones `xcodebuild -help` lists. `manageAppVersionAndBuildNumber = false`
-//  keeps App Store Connect from clobbering our date-time build number (ADR-0020 facet c).
+//  keeps App Store Connect from clobbering our date-time build number (ADR-0002 facet c).
 //
 
 import Foundation

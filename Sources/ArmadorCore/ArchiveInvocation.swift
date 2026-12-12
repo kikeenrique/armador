@@ -7,7 +7,7 @@
 
 import Foundation
 
-/// What `armador archive` archives into one type-agnostic `.xcarchive` (ADR-0020, phase 1a): scheme,
+/// What `armador archive` archives into one type-agnostic `.xcarchive` (ADR-0002, phase 1a): scheme,
 /// destination, workspace, archive path, signing team and the versions stamped as build settings.
 /// ``XcodebuildRoute/archiveCommand(for:)`` picks the program.
 public struct ArchiveInvocation: Sendable {

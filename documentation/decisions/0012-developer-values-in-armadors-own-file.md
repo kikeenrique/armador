@@ -1,4 +1,4 @@
-# ADR-0076: The developer's values live in armador's own file
+# ADR-0012: The developer's values live in armador's own file
 
 **Status:** Accepted
 **Date:** 2026-12-12
@@ -9,7 +9,7 @@ A few values belong to the developer, not to the app: the signing team, the copy
 of the Swift file headers, and, for armador's own release only, the Developer ID signing identity and
 the notary profile. They are per person and account-specific, so they may never be a literal in a
 tracked file, and one developer may sign two apps with different teams or owners. With the app's
-structure gathered from its manifests ([ADR-0074](0074-armador-declares-no-configuration.md)), these
+structure gathered from its manifests ([ADR-0010](0010-armador-declares-no-configuration.md)), these
 values needed a home of their own.
 
 ## Decision
@@ -54,4 +54,4 @@ values needed a home of their own.
 - [`../reference/environment.md`](../reference/environment.md) § The developer's armador file
 - [`../specs/testflight-delivery.md`](../specs/testflight-delivery.md) § Signing team
 - [`../contributing/releasing.md`](../contributing/releasing.md) § One-time setup
-- [ADR-0074](0074-armador-declares-no-configuration.md)
+- [ADR-0010](0010-armador-declares-no-configuration.md)

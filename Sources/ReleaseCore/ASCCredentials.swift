@@ -5,7 +5,7 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  App Store Connect API credentials (ADR-0020 / spec § Authentication). The single home is a
+//  App Store Connect API credentials (ADR-0002 / spec § Authentication). The single home is a
 //  Fastlane-shaped JSON in `~/.appstoreconnect/private_keys/`, outside the repo — holding the key id +
 //  issuer id (NOT the key material). The private key stays in its own `.p8`, named the same as the JSON
 //  (sibling `<name>.json` + `<name>.p8`); `altool` gets it via `--p8-file-path`, so no key material is

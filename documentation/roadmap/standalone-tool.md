@@ -68,11 +68,12 @@ those of [`ways-of-working.md`](../ways-of-working.md) § Roadmap item states.
   sets a template today.
 - [ ] `owner` **The four test kinds in an app that lacks some**: whether such an app adds them, as
   decided so far, or armador accepts fewer.
-- [ ] `owner` **Which paths follow the Tuist folder.** `generate` finds the Tuist folder at the root or
-  one level down, but the code-style default paths, the `--manifests` default of `test-matrix`, and the
-  plans, `Project.swift`, `Tuist.swift` and helpers `check-test-plans` reads are taken from the
-  repository root. The plans are a known contradiction: the testing spec wants them beside
-  `Project.swift`, and both checks read them at the repository root.
+- [ ] `owner` **What still assumes manifests at the repository root.** The code-style default paths, the
+  helpers and plans of `test-matrix` and what `check-test-plans` reads now follow the Tuist folder.
+  Three things remain, each changing behaviour: the header and category rules recognise a manifest only
+  at the top level, so a manifest one level down gets the app's header; `manifest-check` runs without
+  the facts and reads root paths; and the plans of a workspace of several projects are read beside
+  `Workspace.swift`, where the testing spec wants them beside each `Project.swift`.
 
 ## Later
 

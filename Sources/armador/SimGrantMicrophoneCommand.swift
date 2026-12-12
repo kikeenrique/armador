@@ -18,7 +18,7 @@ import ReleaseCore
 /// Dry run unless `--apply`; a database macOS refuses to open fails the run with the reason, never a
 /// silent success. This file writes the legacy per-user database with `sqlite3`; where it is missing
 /// (macOS 27), `+ProtectedDatabase` takes over. The OS calls sit behind `#if os(macOS)` so the package
-/// compiles on Linux (specs/build-and-commands.md § Run, screenshot, inspect; ADR-0061).
+/// compiles on Linux (specs/build-and-commands.md § Run, screenshot, inspect; ADR-0008).
 struct SimGrantMicrophoneCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "sim-grant-microphone",

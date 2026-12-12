@@ -38,7 +38,7 @@ app only because its Info.plist references them (`CFBundleShortVersionString = $
 `InfoPlist.extendingDefault` writes literal `1.0` / `1`, the archive ships mis-versioned, and
 `altool --validate-app` does not notice. **Verify** a version change in the archive's Info.plist
 (`PlistBuddy -c 'Print :CFBundleVersion'`), not by a green archive
-([ADR-0020](../decisions/0020-testflight-delivery-architecture.md)).
+([ADR-0002](../decisions/0002-testflight-delivery-architecture.md)).
 
 ### An UNKNOWN build-setting name is a SILENT no-op — confirm the spelling against the xcspec, not the sheet
 `xcodebuild` writes any `KEY = value` into the project and `-showBuildSettings` echoes it back, so a
@@ -71,7 +71,7 @@ test run against the old workspace with "There is no XCFramework found at …/Bi
 `tuist xcodebuild test` passes unrecognised arguments through to xcodebuild, `--help` included: it starts a
 test run, which a logged-in Tuist uploads as a failed run. Ask `tuist xcodebuild --help` instead. The
 pass-through is what `armador test --xcodebuild via-tuist` is built on
-([ADR-0058](../decisions/0058-xcodebuild-route-direct-or-via-tuist.md)).
+([ADR-0005](../decisions/0005-xcodebuild-route-direct-or-via-tuist.md)).
 
 ### A failed build can poison incremental state → later "successful" builds run STALE code
 A build that fails mid-phase — typically a lint script phase aborting the target around the Swift
@@ -159,7 +159,7 @@ Non-compiler warnings are enforced only by xcsift's `-W` over the build log. `tu
 line never reaches xcsift and the build stays green. armador's `via-tuist` route therefore passes
 `--verbose` (`BuildInvocation.tuistOptions`) and both routes read raw output, so `armador build` fails on
 it. **Rule:** any `tuist xcodebuild` whose warnings must gate runs with `--verbose`; never feed xcsift
-formatted output ([ADR-0058](../decisions/0058-xcodebuild-route-direct-or-via-tuist.md)).
+formatted output ([ADR-0005](../decisions/0005-xcodebuild-route-direct-or-via-tuist.md)).
 
 ### External-SPM-dep modules need a cache rebuild before they build macOS/visionOS
 A module depending on an external package that the local binary cache holds only iOS slices of fails its
@@ -309,7 +309,7 @@ and that every entry names an existing target catches a rename.
 only through a plan whose entries carry `selectedTags` / `skippedTags`, the symbol spelled with its
 leading dot (`".integrationContract"`). A target with no matching test in such a plan costs only its
 build. Tuist cannot generate a tagged plan (no tag field in `ProjectDescription`), so tagged plans are
-checked-in files ([ADR-0059](../decisions/0059-test-tuning-in-options-and-plans.md)).
+checked-in files ([ADR-0006](../decisions/0006-test-tuning-in-options-and-plans.md)).
 
 ### A SANDBOXED host app can't RECORD snapshots — its hosted test bundle can't write into the repo
 **The trap:** recording a hosted macOS snapshot suite (one that runs inside the app) fails with *"You
@@ -816,8 +816,8 @@ Three conditions:
   `param_testing_suppressSimulatorApp = 1`). No GUI step comes back without evidence
   (§ *Xcode 27 has no Simulator.app*).
 - **The lane grants no location permission:** a test that needs it answers the prompt itself — a prompt
-  left floating in the room flakes the audit. Why: § *A `simctl privacy grant location` made before the
-  app is installed does not stick*.
+  left floating in the room flakes the audit. Why: § *A `simctl privacy grant location` made before the*
+  *app is installed does not stick*.
 
 Flows that depend on app state deep-link with a DEBUG launch argument, since spatial content is not
 accessibility-drivable everywhere.
@@ -866,7 +866,7 @@ too. A healthy leg boots `- xctest` and `- <App>` clones; a failing one never cr
 GitHub's hosted macOS 27 image pre-approves it in provisioning. Codemagic's VMs do not, so a build step
 there runs `armador sim-grant-microphone --apply` through password-free sudo, writing the grant into the
 per-user `TCC.db` and restarting `tccd`
-([ADR-0061](../decisions/0061-sim-grant-microphone-writes-protected-tcc-database.md)).
+([ADR-0008](../decisions/0008-sim-grant-microphone-writes-protected-tcc-database.md)).
 
 **macOS 27 moved the per-user `TCC.db`** into a `tccd`-owned container
 (`/private/var/containers/Data/ProtectedSystem/<UUID>/Data/Library/Application Support/com.apple.TCC/TCC.db`);
@@ -1022,7 +1022,7 @@ end (xcsift buffers the whole stream), so a hang is invisible.
 
 **The rule:** `armador test` is the single place any suite runs `xcodebuild test`; every test task and
 `snapshot-record` goes through it, and a lane's tuning lives in its test plan
-([ADR-0059](../decisions/0059-test-tuning-in-options-and-plans.md)). It composes the UDID destination
+([ADR-0006](../decisions/0006-test-tuning-in-options-and-plans.md)). It composes the UDID destination
 (`BuildDestination`), caps parallel workers with `WorkerCap.resolve` (each worker is a full simulator
 clone, so an uncapped run can exhaust a small runner), and `tee`s the raw stream to the console and
 `build/xcodebuild[-<label>].log` before running xcsift on the saved log — a killed run still leaves a

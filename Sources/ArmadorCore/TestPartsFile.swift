@@ -11,7 +11,7 @@ import Foundation
 /// that run at the same time, each part on one of this worktree's simulators
 /// (`specs/build-and-commands.md` § Tests, *`test-parts`*).
 ///
-/// Which plans run on which devices is the repository's, never armador's (ADR-0072): the task names the
+/// Which plans run on which devices is the repository's, never armador's (ADR-0009): the task names the
 /// file, and armador only runs what it says, after checking the rules in ``problems``.
 public struct TestPartsFile: Decodable, Equatable, Sendable {
     /// The scheme every run takes.

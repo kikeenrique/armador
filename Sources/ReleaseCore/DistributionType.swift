@@ -5,7 +5,7 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The opt-in export "menu" (ADR-0020 facet b). One archive per platform is re-exported per requested
+//  The opt-in export "menu" (ADR-0002 facet b). One archive per platform is re-exported per requested
 //  type; a typical release exports `app-store` only. `method` takes the modern names `xcodebuild -help`
 //  lists; the old aliases (`app-store`/`ad-hoc`/`development`) still parse, but the CLI emits the
 //  modern ones.
@@ -47,7 +47,7 @@ public enum DistributionType: String, CaseIterable, Sendable {
         }
     }
 
-    /// Only `app-store` artifacts are uploaded to App Store Connect (ADR-0020 facet d).
+    /// Only `app-store` artifacts are uploaded to App Store Connect (ADR-0002 facet d).
     public var isUploadable: Bool {
         self == .appStore
     }

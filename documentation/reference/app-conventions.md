@@ -125,8 +125,8 @@ that starts with `}`, is the literal (`return` allowed).
   `// Platform scope (<R1|R2|R3|Variant>): <why>` comment directly above the line that declares the
   literal; a kind that covers all of them must not carry one, and a destination on a platform outside
   them is an error. The same rule applies to every `#if` in a test file that keeps a test off one of
-  the app's platforms ([`../specs/testing-strategy.md`](../specs/testing-strategy.md) § *Platform scope
-  comments*).
+  the app's platforms ([`../specs/testing-strategy.md`](../specs/testing-strategy.md) § *Platform scope*
+  *comments*).
 
 A helper that satisfies all of this (the versions are examples):
 

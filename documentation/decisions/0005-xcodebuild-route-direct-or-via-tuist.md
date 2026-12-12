@@ -1,4 +1,4 @@
-# ADR-0058: Every xcodebuild-wrapping armador command supports both routes, `--xcodebuild direct|via-tuist`
+# ADR-0005: Every xcodebuild-wrapping armador command supports both routes, `--xcodebuild direct|via-tuist`
 
 > Imported from the app repository armador was extracted from; "ExampleApp" stands for that app.
 > Later changes are recorded in this repository's own documents.
@@ -8,7 +8,7 @@
 
 ## Context
 
-armador is the one chokepoint for `xcodebuild` ([ADR-0022](0022-mise-swift-tooling-migration.md)). The
+armador is the one chokepoint for `xcodebuild` ([ADR-0003](0003-mise-swift-tooling-migration.md)). The
 same xcodebuild line can be launched two ways: by armador itself, or as `tuist xcodebuild <action> …`,
 which runs that line and reports the run to the Tuist server — the build record and, for tests, the result
 bundle behind Tuist's test insights. Reporting needs credentials that may create runs (a `tuist auth login`
@@ -77,8 +77,8 @@ has its own default.** One enum carries it, `XcodebuildRoute` (ArmadorCore, raw 
 
 - [`../specs/build-and-commands.md`](../specs/build-and-commands.md) § The xcodebuild route:
   `--xcodebuild direct|via-tuist`.
-- [`../specs/testing-strategy.md`](../specs/testing-strategy.md) § CI, *Every CI test step runs through
-  Tuist*.
-- [ADR-0022](0022-mise-swift-tooling-migration.md) — armador as the single `xcodebuild` chokepoint.
+- [`../specs/testing-strategy.md`](../specs/testing-strategy.md) § CI, *Every CI test step runs through*
+  *Tuist*.
+- [ADR-0003](0003-mise-swift-tooling-migration.md) — armador as the single `xcodebuild` chokepoint.
 - `Projects/tools/Armador/Sources/ArmadorCore/XcodebuildRoute.swift` and its `+Test`, `+TestLine`,
   `+Build`, `+Archive` facets; `XcodebuildOutputBoundary.swift`; `TestInvocation+Tuist.swift`.

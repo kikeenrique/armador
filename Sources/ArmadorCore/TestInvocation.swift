@@ -8,7 +8,7 @@
 import Foundation
 import ReleaseCore
 
-/// The `armador test` invocation: the one place that assembles `xcodebuild test` arguments (ADR-0022).
+/// The `armador test` invocation: the one place that assembles `xcodebuild test` arguments (ADR-0003).
 ///
 /// Every suite goes through it, so the worker cap, the per-test timeouts, the destination and the
 /// per-suite result bundle cannot be forgotten by a task. It also owns the flags of the xcsift
@@ -64,8 +64,8 @@ public struct TestInvocation: Sendable {
     }
 
     /// Whether the forwarded `-testPlan` owns the run's tuning — parallelism, the per-test allowances
-    /// and diagnostics collection. A lane is a plan (ADR-0028), so its tuning lives in the plan file,
-    /// where Xcode and the command line read the same values (ADR-0059).
+    /// and diagnostics collection. A lane is a plan (ADR-0004), so its tuning lives in the plan file,
+    /// where Xcode and the command line read the same values (ADR-0006).
     public var planOwnsTuning: Bool {
         testPlan != nil
     }

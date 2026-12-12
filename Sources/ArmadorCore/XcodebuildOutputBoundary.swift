@@ -13,7 +13,7 @@ import ReleaseCore
 /// It keeps xcsift reading xcodebuild's output only: under `via-tuist`, Tuist's `--verbose` debug
 /// lines follow the marker, and a commit message shaped like a diagnostic would fail a green build under
 /// `-W`. Output with no marker (a killed run) passes whole, so a failure is never hidden.
-/// `specs/build-and-commands.md` § The xcodebuild route: `--xcodebuild direct|via-tuist`; ADR-0058.
+/// `specs/build-and-commands.md` § The xcodebuild route: `--xcodebuild direct|via-tuist`; ADR-0005.
 public struct XcodebuildOutputBoundary: ShellLineFilter, Equatable {
     /// The last word of a terminal marker: how xcodebuild's action ended.
     static let outcomes: Set<Substring> = ["SUCCEEDED", "FAILED", "INTERRUPTED"]

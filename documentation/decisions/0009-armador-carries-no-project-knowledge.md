@@ -1,4 +1,4 @@
-# ADR-0072: armador carries no project knowledge
+# ADR-0009: armador carries no project knowledge
 
 > Imported from the app repository armador was extracted from; "ExampleApp" stands for that app.
 > Later changes are recorded in this repository's own documents.
@@ -8,14 +8,14 @@
 
 ## Context
 
-[ADR-0022](0022-mise-swift-tooling-migration.md) moved the build and test tooling into the `armador`
+[ADR-0003](0003-mise-swift-tooling-migration.md) moved the build and test tooling into the `armador`
 Swift CLI. It decided where the logic lives and how tasks are named. It did not decide what armador may
 **know** about this repository.
 
 There is steady pressure for it to know more. A recording run wants to skip the live-network suites; a
 re-record wants to name the suite it touches; a flaky lane wants a skip list. Each is easiest to write
 inside armador, and each would turn a wrapper into a second place where test selection lives, out of
-sight of the test plans that own it ([ADR-0028](0028-xcode-primitives-carry-the-test-strategy.md)).
+sight of the test plans that own it ([ADR-0004](0004-xcode-primitives-carry-the-test-strategy.md)).
 
 ## Decision
 
@@ -39,7 +39,7 @@ repository's live-network or recorder suites, and none builds a `-skip-testing:`
 ## Alternatives weighed
 
 - **Let armador hold the lane definitions** (a suite list per lane). Rejected: the test plans already
-  are the lanes (ADR-0028); a second list would drift from them, and a test would run or not depending
+  are the lanes (ADR-0004); a second list would drift from them, and a test would run or not depending
   on a file nobody reads when adding one.
 - **Allow a skip list for known-bad suites.** Rejected: a skipped suite disappears from every lane
   quietly. A test that should not run is excluded in its plan or tagged, where the plan's membership
@@ -57,5 +57,5 @@ repository's live-network or recorder suites, and none builds a `-skip-testing:`
 
 - [`../specs/build-and-commands.md`](../specs/build-and-commands.md) § Recording flags
 - [`../specs/testing-strategy.md`](../specs/testing-strategy.md) § *Replay fixtures record themselves*
-- [ADR-0022](0022-mise-swift-tooling-migration.md),
-  [ADR-0028](0028-xcode-primitives-carry-the-test-strategy.md)
+- [ADR-0003](0003-mise-swift-tooling-migration.md),
+  [ADR-0004](0004-xcode-primitives-carry-the-test-strategy.md)

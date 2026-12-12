@@ -1,4 +1,4 @@
-# ADR-0020: TestFlight delivery architecture — local-first, multi-platform
+# ADR-0002: TestFlight delivery architecture — local-first, multi-platform
 
 > Imported from the app repository armador was extracted from; "ExampleApp" stands for that app.
 > Later changes are recorded in this repository's own documents.

@@ -13,7 +13,7 @@ import Foundation
 /// Neither library's re-record switch can be set from outside the test process except through an
 /// environment variable (``SnapshotRecordMode``, ``ReplayRecordMode``), so armador sets them behind a
 /// flag and clears them when the flag is absent: an ambient value never decides whether a run writes
-/// into the repository (`specs/build-and-commands.md` § Recording flags; the decision is ADR-0059).
+/// into the repository (`specs/build-and-commands.md` § Recording flags; the decision is ADR-0006).
 ///
 /// The iPhone Duo display a `--device duo-cover|duo-inner` run asks for travels the same way
 /// (``duoDisplayVariable``): the UI tests read it and set the hinge themselves with `XCUIDevice.hinge`,

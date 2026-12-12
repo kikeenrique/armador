@@ -13,7 +13,7 @@ import ReleaseCore
 ///
 /// Pure: every decision is computed from injected inputs; the best-effort filesystem work is
 /// `ResultsArchive`'s in the armador target. It lives in the CLI rather than workflow YAML because
-/// `armador test` owns the result naming (ADR-0022). `specs/build-and-commands.md` § Runner-local
+/// `armador test` owns the result naming (ADR-0003). `specs/build-and-commands.md` § Runner-local
 /// results archive.
 public struct ResultsArchivePlan: Sendable {
     /// One entry of the archive root's listing, as the command layer read it.

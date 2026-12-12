@@ -10,7 +10,7 @@ import Testing
 
 /// armador is a pure wrapper over xcodebuild and carries no project knowledge — no test-suite names,
 /// no skip lists, here or in the Tuist manifests; a run that wants one suite types `-only-testing:`
-/// (ADR-0028; `specs/build-and-commands.md` § Recording flags).
+/// (ADR-0004; `specs/build-and-commands.md` § Recording flags).
 ///
 /// Where knowledge lives is invisible to a behavioural test, so this suite reads armador's sources
 /// through `#filePath` and pins the absence. `--record-replays` is no counter-example: it takes one of

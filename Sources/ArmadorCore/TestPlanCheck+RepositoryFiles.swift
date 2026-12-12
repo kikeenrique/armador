@@ -30,7 +30,7 @@ public extension TestPlanCheck {
 
     /// No Tuist manifest generates a `skippedTests` list into a scheme's test action, or builds the
     /// skip-testing flag: either holds a suite back with no command line saying so, a skip list one
-    /// layer below armador (ADR-0072). Only code and string literals count: a comment that names either
+    /// layer below armador (ADR-0009). Only code and string literals count: a comment that names either
     /// spelling holds nothing back.
     static func manifestProblems(_ files: [String: String]) -> [String] {
         files.keys.sorted().flatMap { path in

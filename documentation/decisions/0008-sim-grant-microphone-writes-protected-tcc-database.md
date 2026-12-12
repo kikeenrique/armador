@@ -1,4 +1,4 @@
-# ADR-0061: `sim-grant-microphone` writes the host's protected per-user TCC database on Codemagic
+# ADR-0008: `sim-grant-microphone` writes the host's protected per-user TCC database on Codemagic
 
 > Imported from the app repository armador was extracted from; "ExampleApp" stands for that app.
 > Later changes are recorded in this repository's own documents.
@@ -76,8 +76,8 @@ macOS 27 it does so as root through `sudo -n`. It runs only from `codemagic.yaml
 - [`../specs/build-and-commands.md`](../specs/build-and-commands.md) § Run, screenshot, inspect
   (`sim-grant-microphone`).
 - [`../specs/testing-strategy.md`](../specs/testing-strategy.md) § CI, the Codemagic visionOS paragraph.
-- [`../reference/gotchas.md`](../reference/gotchas.md) § *The visionOS simulator's backboardd aborts in a
-  loop until the Mac's microphone prompt for SimulatorTrampoline is answered*.
+- [`../reference/gotchas.md`](../reference/gotchas.md) § *The visionOS simulator's backboardd aborts in a*
+  *loop until the Mac's microphone prompt for SimulatorTrampoline is answered*.
 - `Projects/tools/Armador/Sources/armador/SimGrantMicrophoneCommand.swift` and
   `SimGrantMicrophoneCommand+ProtectedDatabase.swift`; `ArmadorCore/ProtectedTCCDatabasePlan.swift`,
   `MicrophoneGrantPlan.swift`, `TCCAccessStatements.swift`; `codemagic.yaml`.

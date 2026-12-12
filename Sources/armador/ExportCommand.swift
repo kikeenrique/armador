@@ -10,7 +10,7 @@ import Foundation
 import Logging
 import ReleaseCore
 
-/// Release phase 1b (ADR-0020): exports a platform's archive for one distribution type.
+/// Release phase 1b (ADR-0002): exports a platform's archive for one distribution type.
 ///
 /// The archive is re-signed for the type at export time, so one archive serves every type; the
 /// product moves to a type-tagged path so several types coexist.
@@ -33,7 +33,7 @@ struct ExportCommand: AsyncParsableCommand {
     func run() async throws {
         guard type.supports(platform) else {
             throw ValidationError(
-                "\(type.rawValue) is not available for \(platform.rawValue) (see ADR-0020 platform × type matrix)."
+                "\(type.rawValue) is not available for \(platform.rawValue) (see ADR-0002 platform × type matrix)."
             )
         }
         let teamID = try ReleaseConfig.teamID()

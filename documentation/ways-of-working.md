@@ -130,9 +130,9 @@ PR all quote the same string, so nothing needs reconciling.
 and `FEAT-0007`/`FIX-0007` can never both exist. `armador roadmap rotate` accepts only a branch id of this
 form.
 
-Decision records that predate the scheme are simply the first entries in that sequence, and nothing is
-renumbered. The next work item of **any** kind — decision, feature, fix or task — takes the number one past
-the highest any kind has spent.
+armador's sequence starts at `0001`: the decision records `0001` to `0012` and the branch `TASK-0013` are
+its first entries, so the next free number is `0014`. The next work item of **any** kind — decision,
+feature, fix or task — takes the number one past the highest any kind has spent.
 
 **Picking the next `NNNN`.** With parallel worktrees, "available" means one past the highest number spent
 anywhere: every local and remote branch's tree (`git grep` over each ref), each worktree's working tree
@@ -222,11 +222,11 @@ history of what was believed and when, not a mutable current-state document.
   lives inside one module and references its types → DocC; everything else → `decisions/`.
 
 **Authoring a new decision record.**
-1. Filename `decisions/NNNN-kebab-title.md`, where `NNNN` is the next number in the **global work
-   sequence** shared with `FEAT`/`FIX`/`TASK` (§ Branch names and task ids) — *not* the next unused
+1. Filename `decisions/NNNN-kebab-title.md`, where `NNNN` is the next number in the **global work**
+   **sequence** shared with `FEAT`/`FIX`/`TASK` (§ Branch names and task ids) — *not* the next unused
    decision number. Gaps in `decisions/` are expected: they are numbers spent on other kinds of work.
-2. MADR-lite structure: **Status / Date / Context / Decision / Alternatives / Consequences /
-   References** (skeleton below). Statuses: `Proposed` · `Accepted` · `Superseded by ADR-NNNN`.
+2. MADR-lite structure: **Status / Date / Context / Decision / Alternatives / Consequences /**
+   **References** (skeleton below). Statuses: `Proposed` · `Accepted` · `Superseded by ADR-NNNN`.
 3. A diagram the record embeds sits **beside it, not in a subfolder**, as
    `decisions/NNNN-diagram-<name>.mmd` plus the rendered `.svg` the page links
    (`![…](NNNN-diagram-<name>.svg)`), so the files sort with their record. The rendered image is what a

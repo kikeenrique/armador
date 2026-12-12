@@ -69,7 +69,7 @@ enum ReleaseConfig {
     }
 
     /// App Store Connect app id override for `status` queries — one record, Universal Purchase across
-    /// iOS/macOS/visionOS (ADR-0020). From the environment, with no default: the id is account-specific
+    /// iOS/macOS/visionOS (ADR-0002). From the environment, with no default: the id is account-specific
     /// and never lives in the repo, so when set it comes from the untracked `.env.local` or the CI
     /// service's variables. Empty means "look the app up by ``bundleID``" (`ASCAppResolution`).
     static let appID = env("ASC_APP_ID", default: "")
@@ -80,7 +80,7 @@ enum ReleaseConfig {
         AppIdentity.bundleIdentifier ?? ""
     }
 
-    /// Marketing MICRO counter default (ADR-0020).
+    /// Marketing MICRO counter default (ADR-0002).
     static let defaultMicro = 100
 
     private static func env(_ key: String, default fallback: String) -> String {

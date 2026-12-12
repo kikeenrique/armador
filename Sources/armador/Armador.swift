@@ -5,7 +5,7 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  The single entry point for project tooling (ADR-0022), invoked by thin `mise/tasks` shims.
+//  The single entry point for project tooling (ADR-0003), invoked by thin `mise/tasks` shims.
 //
 
 import ArgumentParser

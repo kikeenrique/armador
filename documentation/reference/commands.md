@@ -119,15 +119,16 @@ armador xcode-locate <version>     # print the developer directory of that exact
   `--no-pin-check` prints the shape only.
 - `generate` first checks `tuist version` against the lowest supported Tuist (4.217.0) and stops naming
   the found and the needed version, and the app's `mise.toml` as the place to pin it, when it is lower.
-  It then takes the app's name from `tuist dump workspace` (when there is a `Workspace.swift`, else `tuist
-  dump project`) and resolves the signing team for it (`DEVELOPMENT_TEAM`, `[app.<name>] team`, `[general]
-  team`); every `tuist` that follows gets it as `TUIST_DEVELOPMENT_TEAM`, the variable the manifests read,
-  unless that variable is already set. No team sets nothing and stops nothing; the value is never echoed.
+  It then takes the app's name from `tuist dump workspace` (when there is a `Workspace.swift`, else
+  `tuist dump project`) and resolves the signing team for it (`DEVELOPMENT_TEAM`, `[app.<name>] team`,
+  `[general] team`); every `tuist` that follows gets it as `TUIST_DEVELOPMENT_TEAM`, the variable the
+  manifests read, unless that variable is already set. No team sets nothing and stops nothing; the value
+  is never echoed.
   It runs `tuist install --path <Tuist folder>` when the `Tuist/` folder serving the manifests holds a
   `Package.swift`, then `tuist generate --no-open`, then gathers what armador needs about the app into the
-  untracked `build/armador.json`: `tuist dump workspace` (when there is a `Workspace.swift`), `tuist dump
-  config` (when there is a `Tuist.swift`), `tuist dump project` once per project, every shared scheme
-  Tuist wrote (`<name>.xcworkspace/xcshareddata/xcschemes/*.xcscheme` and the same under each
+  untracked `build/armador.json`: `tuist dump workspace` (when there is a `Workspace.swift`),
+  `tuist dump config` (when there is a `Tuist.swift`), `tuist dump project` once per project, every shared
+  scheme Tuist wrote (`<name>.xcworkspace/xcshareddata/xcschemes/*.xcscheme` and the same under each
   `<project>.xcodeproj`, Tuist's `Generate Project` left out), and `mise tasks ls --json --hidden`. The
   schemes are read from those files, never inferred from the manifests: a scheme's built targets, its
   archived app, its tested targets (skipped ones left out) and its test plans are what the file says. A
@@ -187,9 +188,9 @@ armador build <platform> [scheme] [--xcodebuild via-tuist|direct] [--clean]
 Compile only, for the platform's canonical destination; a warning fails it as an error does. The
 platform (`ios`, `macos`, `visionos`) is required; the scheme defaults to the default scheme.
 
-- `--xcodebuild via-tuist` (the default for `build`, `run` and `shot`) runs `tuist xcodebuild build
-  --verbose`; `direct` runs `xcodebuild build` on the same workspace and DerivedData. xcsift reads
-  xcodebuild's raw output either way.
+- `--xcodebuild via-tuist` (the default for `build`, `run` and `shot`) runs
+  `tuist xcodebuild build --verbose`; `direct` runs `xcodebuild build` on the same workspace and
+  DerivedData. xcsift reads xcodebuild's raw output either way.
 - An incremental build prints no warning for a file it does not recompile, so a re-run over unchanged
   sources is green. `--clean` cleans the workspace's targets for the destination first, so every
   warning is printed again.
@@ -217,8 +218,8 @@ armador snapshot-record <Module> [--suite <Suite>[/<case>]] [--visionos | --maco
   instead, and a problem there is a warning, never a failure.
 - `test-parts` runs every part of one group of the parts file at the same time, each on its own
   simulator of this worktree, and a part's runs one after another. Each run is a child
-  `armador test ios <scheme> --label <label> --device <device> --without-building --test-products
-  <path> -testPlan <plan>`, so it never compiles; build the bundle first with `--build-for-testing`. A
+  `armador test ios <scheme> --label <label> --device <device> --without-building --test-products <path> -testPlan <plan>`,
+  so it never compiles; build the bundle first with `--build-for-testing`. A
   run's optional `onlyTesting` selectors follow the plan as `-only-testing:<selector>`, narrowing it.
   Each line of a run is prefixed with `[<label>]`; the exit is the first red run's code, in file order.
   Before any simulator or build starts it checks the `--file` it is given with `check-test-plans`' rules
@@ -330,10 +331,10 @@ armador clean-scratch [--build|--tmp|--all] [--dry-run] [--keep <NAME>]… [--ro
   `COPYRIGHT_NOTICE`, else the app's table, else `[general]`, else `All rights reserved.`.
 - `code-style-fix` and `code-style-headers` default to the modules folder, the `Tuist/` folder found
   from the Tuist folder upward, each project's `Project.swift` outside the modules folder, `Tuist.swift`
-  beside the `Tuist/` folder, and `scripts`: with everything at the root, `Projects Tuist Project.swift
-  Tuist.swift scripts`. SwiftFormat leaves out that `Tuist/` folder's `.build`. `markdown-check`
-  defaults to every tracked `*.md` file, and it exits 1 on a finding. `swiftlint-config-check` defaults
-  to `.swiftlint.yml`.
+  beside the `Tuist/` folder, and `scripts`: with everything at the root,
+  `Projects Tuist Project.swift Tuist.swift scripts`. SwiftFormat leaves out that `Tuist/` folder's `.build`.
+  `markdown-check` defaults to every tracked `*.md` file, and it exits 1 on a finding.
+  `swiftlint-config-check` defaults to `.swiftlint.yml`.
 - `manifest-check` type-checks `Project.swift`, `Tuist.swift`, `Workspace.swift` when present,
   `Tuist/Package.swift` and `Tuist/ProjectDescriptionHelpers` against the `ProjectDescription` module
   beside the `tuist` executable, with warnings as errors: `tuist generate` hides these warnings.
@@ -417,8 +418,8 @@ armador status [platform] [--build <N>] [--limit <K>]   # App Store Connect proc
 - `--platforms` defaults to the default scheme's platforms, and a platform outside them is refused.
   `--no-upload` stops after the GitHub Release; `--skip-validate` skips altool validation;
   `--skip-upload-check` skips the app's `release-upload-check` task.
-- `archive` and `release-all` take `--xcodebuild`: `via-tuist` (the default) runs `tuist xcodebuild
-  archive`, `direct` runs `xcodebuild archive` with the same arguments.
+- `archive` and `release-all` take `--xcodebuild`: `via-tuist` (the default) runs
+  `tuist xcodebuild archive`, `direct` runs `xcodebuild archive` with the same arguments.
 - `archive`, `export` and `release-all` stop first when no signing team resolves (`DEVELOPMENT_TEAM`,
   else `team` in the developer's armador file); `release-all` checks it before the release gate and
   before staged artifacts are cleared.

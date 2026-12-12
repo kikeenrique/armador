@@ -2,7 +2,7 @@
 
 Every command armador offers, and the behaviour behind it. In an app that adopts armador, **Tuist**
 generates the project; **mise** pins every tool and owns every task (`mise.toml`); the **`armador`**
-Swift CLI ([ADR-0022](../decisions/0022-mise-swift-tooling-migration.md)) is the single implementation
+Swift CLI ([ADR-0003](../decisions/0003-mise-swift-tooling-migration.md)) is the single implementation
 behind the build, test, run, screenshot, release, code-style, DocC and housekeeping tasks. The app's
 `mise/tasks/*` are
 thin shims over it, with no shared shell library behind them. The release, machine and generate shims
@@ -252,7 +252,7 @@ because the same Xcode sits at a different path on every machine.
   to every child explicitly as well as by inheritance. There is no `--developer-dir` option and no
   `xcode-select` shell-out; `xcode-pin` and `xcode-locate` are the subcommands that do not read
   `DEVELOPER_DIR` first, because it is what they produce
-  ([ADR-0060](../decisions/0060-armador-has-no-xcode-fallback.md)).
+  ([ADR-0007](../decisions/0007-armador-has-no-xcode-fallback.md)).
 - **One accepted gap.** A second Xcode of the same version installed after the pin was written is not
   noticed until the next `mise install`: ambiguity is refused when the pin is generated, not when it is
   read. The pinned path still names a real Xcode of the right version.
@@ -314,8 +314,8 @@ failure into `nil`.
 - **No size limit.** The output is read as a stream to its end and kept whole; an 8 MB capture is in
   the test suite.
 - **Timeout** (`run` only): a child still running at the deadline gets SIGTERM, then SIGKILL 5 s later,
-  and the call throws `CommandError` with `timedOutAfter` set. The signals go to **the launched process
-  only, not its process group**: no caller needs the group stopped. A cancelled task stops its child
+  and the call throws `CommandError` with `timedOutAfter` set. The signals go to **the launched process**
+  **only, not its process group**: no caller needs the group stopped. A cancelled task stops its child
   the same way.
 - **Pipe.** The two children are joined by an OS pipe that armador does not keep an end of, so the
   consumer sees end-of-file when the producer exits. The consumer's merged output streams to armador's
@@ -391,13 +391,13 @@ Behaviour worth knowing before running them:
 - **`mise run test <platform>` is the full local loop**; CI runs the per-suite split (Unit → Snapshot
   → Accessibility → UI), whose union equals `<name>-Workspace`. Every one of those shims runs the
   **one** test scheme `<name>-Tests` and selects its lane with `-testPlan <Plan>`: a lane is a test
-  plan, not a scheme ([ADR-0028](../decisions/0028-xcode-primitives-carry-the-test-strategy.md);
+  plan, not a scheme ([ADR-0004](../decisions/0004-xcode-primitives-carry-the-test-strategy.md);
   [`testing-strategy.md`](testing-strategy.md) § *The lanes are five test plans on ONE scheme*).
 - **`test-unit --macos`** runs the same `Logic` plan natively on the host (no simulator) and catches
   iOS-only API assumptions the simulator run is structurally blind to. **`--visionos`** runs it on the
   visionOS simulator.
 - **A lane's tuning is its PLAN's, not the task's or armador's**
-  ([ADR-0028](../decisions/0028-xcode-primitives-carry-the-test-strategy.md)): each plan carries its
+  ([ADR-0004](../decisions/0004-xcode-primitives-carry-the-test-strategy.md)): each plan carries its
   targets' "Execute in parallel", the test timeouts (120 s default / 300 s maximum),
   `diagnosticCollectionPolicy: Never` and no test repetition. With `-testPlan` forwarded, `armador test`
   writes none of the parallel, timeout, allowance or diagnostics flags; the lane tasks accept no tuning
@@ -415,8 +415,8 @@ Behaviour worth knowing before running them:
   `TestResults-` / `xcodebuild-` / `TestSummary-` / `TestRun-` files sit beside the iPhone's. With
   `--macos` / `--visionos` it is refused (exit 64), every value included. On `test-unit` the Logic plan
   runs on clones of the chosen device; only UI tests set the Duo's hinge and no logic test reads the
-  display, so `duo-cover` and `duo-inner` differ there in label only. **The reference lanes
-  refuse it**: `test-snapshot`, `test-accessibility`, `snapshot-record` and `test-record` exit 2 on
+  display, so `duo-cover` and `duo-inner` differ there in label only. **The reference lanes**
+  **refuse it**: `test-snapshot`, `test-accessibility`, `snapshot-record` and `test-record` exit 2 on
   `--device`, because every reference is recorded and verified on the canonical iPhone, and other
   layouts are rendered as canvases on that device, not as devices
   ([`testing-strategy.md`](testing-strategy.md) § *Simulator identity — one device per worktree*).
@@ -442,8 +442,8 @@ Behaviour worth knowing before running them:
   - **the window-server session**: `CGSessionCopyCurrentDictionary` (Core Graphics: `NULL` "if the
     caller is not running within a Quartz GUI session") and its documented `kCGSessionOnConsoleKey`
     (Window Server Session Properties).
-  - **the screen lock**: the session dictionary's `CGSSessionScreenIsLocked`. **This key is
-    undocumented**: Apple's Window Server Session Properties list only the user, console-set, on-console
+  - **the screen lock**: the session dictionary's `CGSSessionScreenIsLocked`. **This key is**
+    **undocumented**: Apple's Window Server Session Properties list only the user, console-set, on-console
     and login-done keys, and no public API reports the lock. Observed in both states, the session
     carries the key (value 1) while the screen is locked and omits it while unlocked, so a session
     without the key reads as **unlocked**; only a missing session dictionary leaves the lock unknown.
@@ -489,8 +489,8 @@ Behaviour worth knowing before running them:
   the `UITests` plan on the iPhone, the iPad and the Duo's cover then inner display; three whole plans
   at once have lost tests to host load, so a CI group keeps to two whole plans, and may add a short run
   narrowed to a few classes on a third simulator, alone in its part and under a label of its own
-  ([`testing-strategy.md`](testing-strategy.md) § UI-test lane, *The UI plan on several devices at
-  once*). What it does, in order:
+  ([`testing-strategy.md`](testing-strategy.md) § UI-test lane, *The UI plan on several devices at*
+  *once*). What it does, in order:
   - reads the file and runs on it the parts-file check of `check-test-plans`
     (`TestPlanCheck.partsFileProblems`, ArmadorCore), whatever the file's name, before any simulator or
     build starts; when the file does not decode or breaks a rule (`TestPartsFile.problems`): a
@@ -551,8 +551,8 @@ Behaviour worth knowing before running them:
   device (bounded, fatal on failure, a no-op when it is booted already; the `▶ device:` header line
   says which) before xcodebuild starts, because xcodebuild shuts down a device it booted itself and
   that shutdown leaves simulator daemon crash reports behind. armador never shuts a device down; clone
-  runs stay xcodebuild's ([`../reference/gotchas.md`](../reference/gotchas.md) § *Simulator daemon
-  crash reports (SIGTERM_TIMEOUT)*).
+  runs stay xcodebuild's ([`../reference/gotchas.md`](../reference/gotchas.md) § *Simulator daemon*
+  *crash reports (SIGTERM_TIMEOUT)*).
 - **`sim-restart-core`** shuts down all devices and stops CoreSimulatorService (graceful SIGTERM, never
   `-9`); it quits no GUI, because armador opens none. It is the reset reached for against RealityKit
   **drawable starvation**, whose state is thought to live in the *host* graphics stack (a device erase
@@ -592,8 +592,8 @@ Behaviour worth knowing before running them:
   `xcodebuild docbuild` names the workspace by a relative path), or an app running *inside* a
   simulator, which xcodebuild's own teardown owns. **It is the owner's hand-run tool, in no lane**,
   like `sim-restart-core`: CI kills no test process, so after cancelling a run by hand the owner runs it
-  on the runner, `--dry-run` first ([`testing-strategy.md`](testing-strategy.md) § CI, *Leftover test
-  processes*).
+  on the runner, `--dry-run` first ([`testing-strategy.md`](testing-strategy.md) § CI, *Leftover test*
+  *processes*).
 - **armador's own tests are not an `armador test` lane**: armador cannot be the chokepoint for testing
   itself. In armador's repository, `mise run build` is `swift build` (warnings are errors through
   `Package.swift`, § Configuration), `mise run test` is `swift test`, and `mise run linux`
@@ -637,8 +637,8 @@ Behaviour worth knowing before running them:
   *lane's `TEST_*` environment knobs are GONE*).
 - **`snapshot-record <Module>`** records `missing` only and then verifies, so it never overwrites a
   reference nobody deleted; `--suite` narrows both passes to one suite or case, and it is the path that
-  records off-iOS ([ADR-0019](../decisions/0019-multiplatform-snapshot-testing.md)). **A nested suite
-  needs its parent in the path**: `--suite <Parent>/<Inner>` records, while the bare inner name matches
+  records off-iOS ([ADR-0001](../decisions/0001-multiplatform-snapshot-testing.md)). **A nested suite**
+  **needs its parent in the path**: `--suite <Parent>/<Inner>` records, while the bare inner name matches
   nothing and armador stops with
   `❌ -only-testing matched 0 tests — nothing ran (filter identifier wrong?)`
   (gotchas § *A `-only-testing` filter that matches nothing exits 0*). `test-record` given a scheme
@@ -687,7 +687,7 @@ policy is [`testing-strategy.md`](testing-strategy.md) § *Tuning flags, not env
 - **Every switch is an option, never an environment variable.** An option is listed by
   `armador test --help` with its default and printed before every run, so a forgotten variable cannot
   silently disarm a bound. Nothing reads the retired `TEST_*` names (`RetiredEnvironmentKnobTests`;
-  [ADR-0059](../decisions/0059-test-tuning-in-options-and-plans.md)).
+  [ADR-0006](../decisions/0006-test-tuning-in-options-and-plans.md)).
 - **A plan owns its lane's tuning.** With `-testPlan`, an untyped `--max-workers` / `--no-parallel` /
   `--default-allowance` / `--max-allowance` writes nothing and the plan's setting stands; a typed one
   overrides it (`TestInvocation.planOwnsTuning`). The lane tasks accept none of the four, only their
@@ -790,7 +790,7 @@ all), so each reads an environment variable, and the `TEST_RUNNER_` prefix is wh
 xcodebuild into the simulator test process. armador therefore sets
 `TEST_RUNNER_SNAPSHOT_TESTING_RECORD` and `TEST_RUNNER_REPLAY_RECORD_MODE` **itself, from the flags**,
 for the xcodebuild it spawns (`ArmadorCore/TestProcessVariables`). No task or document asks anyone to
-export either. The decision is [ADR-0059](../decisions/0059-test-tuning-in-options-and-plans.md).
+export either. The decision is [ADR-0006](../decisions/0006-test-tuning-in-options-and-plans.md).
 
 - **An unpassed flag CLEARS the variable**, not merely leaves it unset: armador decides a value for
   both names (and clears the unprefixed `SNAPSHOT_TESTING_RECORD` / `REPLAY_RECORD_MODE` spellings a
@@ -800,7 +800,7 @@ export either. The decision is [ADR-0059](../decisions/0059-test-tuning-in-optio
 - **Modes, not selections.** Neither flag scopes anything or names a suite; which fixture a mode
   reaches is decided by the `-only-testing:` typed beside it. armador carries no project knowledge: no
   suite names, no skip lists (`WrapperHasNoProjectKnowledgeTests`;
-  [ADR-0072](../decisions/0072-armador-carries-no-project-knowledge.md);
+  [ADR-0009](../decisions/0009-armador-carries-no-project-knowledge.md);
   [`testing-strategy.md`](testing-strategy.md) § *Replay fixtures record themselves*).
 - **swift-snapshot-testing's own default is `missing`, not "verify"**: with nothing set, an assertion
   with no reference on disk **writes** a PNG and stays green. So the verify paths pass `never`
@@ -825,7 +825,7 @@ runs the same xcodebuild line and reports the run to Tuist. One enum carries it
 (`ArmadorCore/XcodebuildRoute`, raw values `direct` and `via-tuist`); each command has its own default
 (the table), and `--help` prints it. An unknown value is refused by ArgumentParser before anything runs
 (exit 64); a task given a trailing `--xcodebuild` with no value exits 2. The decision is
-[ADR-0058](../decisions/0058-xcodebuild-route-direct-or-via-tuist.md).
+[ADR-0005](../decisions/0005-xcodebuild-route-direct-or-via-tuist.md).
 
 | command | default | forwarded by |
 |---|---|---|
@@ -891,13 +891,13 @@ exits 2. The banner line says which: `▶ xcodebuild: direct`, or
   A direct log ends at the marker, so the boundary changes nothing there. The other readers of the run
   (the `.xcresult` reads: counts, attempts, test span) never touch the log.
 - **Test insights need credentials that may create runs:** a `tuist auth login` session, or a token
-  with `project:runs:write` and `project:tests:write` (the scopes: § Configuration, *Creating the CI
-  Tuist token*). On CI an app can pass `--xcodebuild via-tuist` on every test step
+  with `project:runs:write` and `project:tests:write` (the scopes: § Configuration, *Creating the CI*
+  *Tuist token*). On CI an app can pass `--xcodebuild via-tuist` on every test step
   ([`testing-strategy.md`](testing-strategy.md) § CI). **The local default stays `direct`.** A failed
   upload is a logged Tuist line, not a red run
   (`Failed to upload build: <account> is not authorized to create build` on a green step).
-- `tuist xcodebuild test --help` does not print help: it runs a test (gotchas § *`tuist xcodebuild test
-  --help` runs a test*).
+- `tuist xcodebuild test --help` does not print help: it runs a test (gotchas §
+  *`tuist xcodebuild test --help` runs a test*).
 
 #### On `armador build`, `run` and `shot`
 
@@ -1052,8 +1052,8 @@ near-allowance line, and the paths of the run record and the summary (sample in
   bundle is missing or unreadable, xcsift's `test_time` is the fallback and the line says
   `tests <s> s (xcsift test_time)`; with neither, `tests n/a (…)`. The two sources measure different
   things (xcsift sums the `Test run … passed after N seconds` lines), so figures from different sources
-  are not comparable. *wall* is armador's own monotonic measurement of the whole invocation; *outside
-  tests* is plain `wall − tests`, not clamped (a negative says the fallback summed concurrent bundles).
+  are not comparable. *wall* is armador's own monotonic measurement of the whole invocation; *outside*
+  *tests* is plain `wall − tests`, not clamped (a negative says the fallback summed concurrent bundles).
   No baseline, no threshold, no gate.
 - **The near-allowance warning.** Every **passing** test that took more than 70 % of the run's
   `--default-allowance` (120 s → 84 s, strictly over) is listed slowest first:
@@ -1064,8 +1064,8 @@ near-allowance line, and the paths of the run record and the summary (sample in
   `▶ near allowance: off`. **Every test is measured against the default, never its own allowance**: a
   test that raises its own `executionTimeAllowance` can be listed while far from its real limit, so
   discount it. Its own value is not readable: xcsift does not report it, and
-  `xcresulttool get test-results tests` carries no allowance field. **A warning only: it never changes
-  the exit code.** The durations come from xcsift (its only per-test durations are `slow_tests` above
+  `xcresulttool get test-results tests` carries no allowance field. **A warning only: it never changes**
+  **the exit code.** The durations come from xcsift (its only per-test durations are `slow_tests` above
   the threshold, so the summary pass asks for the lower of the user's threshold and 84 s and filters),
   not the bundle, because a killed run leaves the bundle unreadable while the tee'd log exists up to the
   kill.
@@ -1142,8 +1142,8 @@ near-allowance line, and the paths of the run record and the summary (sample in
   (`TestInvocation.xcsiftSummaryArguments`), read as data. Types: `XcsiftTestReport`, `TestLaneTiming`,
   `NearAllowanceCheck`, `TestLaneStatus`, `TestRunSummary`, `TestRunSummaryDestinations`,
   `XcresultTestCases`, `FlakyTestReconciliation` (ArmadorCore); the executable's
-  `XcresultTestCasesPass` and `TestRunSummaryPublisher`. The summary is **the index, never the
-  evidence**: triage from the raw log and the `.xcresult`
+  `XcresultTestCasesPass` and `TestRunSummaryPublisher`. The summary is **the index, never the**
+  **evidence**: triage from the raw log and the `.xcresult`
   ([`../reference/commands.md`](../reference/commands.md) § CI boards).
 
 ### Test sessions and the session report
@@ -1249,8 +1249,8 @@ An app wraps these in its own tasks (a run task per platform, a screenshot task,
   - **The Duo is posed and turned from inside the flow.** A Duo canvas passes its display as
     `--device duo-cover|duo-inner` (`ShowcaseFlowInvocation`), so its files carry the device's suffix
     (`build/TestResults-Showcase-duo-cover-landscape-DuoCover.xcresult`, the export folder likewise) and
-    every launch of the flow sets the hinge with `XCUIDevice.hinge` (§ *`armador test` — options,
-    banner, exit codes*); the flow then turns the display with `XCUIDevice.shared.orientation` like any
+    every launch of the flow sets the hinge with `XCUIDevice.hinge` (§ *`armador test` — options,*
+    *banner, exit codes*); the flow then turns the display with `XCUIDevice.shared.orientation` like any
     device's. armador runs no tool and no `simctl launch` to pose or turn it. Trying each device
     orientation until the picture has the asked-for shape matters on the Duo's inner display, natively
     landscape, where `.portrait` gives the wide window.
@@ -1267,8 +1267,8 @@ An app wraps these in its own tasks (a run task per platform, a screenshot task,
     erased; the Duo's pose is the flow's, above), the status bar is overridden
     (`simctl status_bar … override --time 9:41`, charged, full bars) and cleared after, and the system appearance is pinned (`simctl ui <udid> appearance`, set by
     `--appearance light|dark`, light unless typed) and left so: a device keeps the appearance it was
-    last given, so an unpinned run would be light or dark by accident. **The Mac's pictures follow the
-    host's appearance:** there is no `simctl ui` for the host, `--appearance` pins simulators only, and
+    last given, so an unpinned run would be light or dark by accident. **The Mac's pictures follow the**
+    **host's appearance:** there is no `simctl ui` for the host, `--appearance` pins simulators only, and
     armador never changes the owner's system setting.
   - **The Mac app is warmed up first.** The first activation of a freshly built Mac app can fail under
     XCUITest ("Failed to activate application … (current state: Running Background)", observed on the
@@ -1280,8 +1280,8 @@ An app wraps these in its own tasks (a run task per platform, a screenshot task,
     attachment named `NN-state` becomes `screenshots/NN-state.png` in
     `documentation/design/current/<ios|macos>/showcase-<canvas>/`, beside a README naming the canvas,
     its orientation and 1x size, device, runtime, the Duo display the flow set and how the turn was
-    made, and a row in that folder's Capture Index. **The folder is fixed per canvas, overwritten by
-    every run**: the screenshots are replaced, not merged, and the canvas keeps one index row, refreshed
+    made, and a row in that folder's Capture Index. **The folder is fixed per canvas, overwritten by**
+    **every run**: the screenshots are replaced, not merged, and the canvas keeps one index row, refreshed
     in place; git history keeps the earlier runs. The run's day appears only in the README title and
     the row's Date column: it is the machine's own, and `--date` sets it. A red flow still writes the
     states it reached, then fails; a run that reached none writes nothing and fails.
@@ -1308,8 +1308,8 @@ An app wraps these in its own tasks (a run task per platform, a screenshot task,
   (observed on the Duo); launch the app first.
 - **`sim-grant-microphone`** pre-allows the microphone for `com.apple.CoreSimulator.SimulatorTrampoline`
   (the process behind the "Allow SimulatorTrampoline.xpc to access your microphone?" prompt that makes a
-  visionOS simulator's backboardd abort in a loop; gotchas § *The visionOS simulator's backboardd aborts
-  in a loop …*). It writes the row GitHub's macOS runner image writes (`configure-tccdb-macos.sh`:
+  visionOS simulator's backboardd abort in a loop; gotchas § *The visionOS simulator's backboardd aborts*
+  *in a loop …*). It writes the row GitHub's macOS runner image writes (`configure-tccdb-macos.sh`:
   service `kTCCServiceMicrophone`, client type 0 = bundle id, `auth_value` 2 = allowed, into the user's
   `TCC.db`, via `sqlite3`, no `sudo`) but names its columns, so macOS-version schema changes do not
   matter. **Dry run by default**: it reads the current row and prints the exact statement; only
@@ -1329,13 +1329,13 @@ An app wraps these in its own tasks (a run task per platform, a screenshot task,
   write it as GitHub does (all 17 columns named, `TCCAccessStatements`), read it back, then
   `killall tccd` so launchd relaunches it and it reads the new row. The dry run reads through the same
   `sudo -n` and prints every command `--apply` would run. Without password-free sudo it fails with
-  "password-free sudo is required on macOS 27; nothing changed". This **weakens a macOS consent
-  control** by writing its database directly; it exists only for ephemeral CI VMs, and is never run
+  "password-free sudo is required on macOS 27; nothing changed". This **weakens a macOS consent**
+  **control** by writing its database directly; it exists only for ephemeral CI VMs, and is never run
   with `--apply` on a personal Mac. On a CI image with password-free sudo, one container database is
   found, and after the write the host's TCC log shows SimulatorTrampoline requests and no
   `AUTHREQ_PROMPTING`, with no backboardd aborts: the grant alone is enough, no prompt clicker is
   needed. The decision is
-  [ADR-0061](../decisions/0061-sim-grant-microphone-writes-protected-tcc-database.md).
+  [ADR-0008](../decisions/0008-sim-grant-microphone-writes-protected-tcc-database.md).
 - **`sim-logs`** archives what a debug session already emitted. It neither builds nor launches, so it
   is safe against a session in progress. **One command, two arms**, chosen by the leading platform
   argument (`ios` | `visionos` | `macos`, default `ios`):
@@ -1359,8 +1359,8 @@ An app wraps these in its own tasks (a run task per platform, a screenshot task,
 
   **The arms differ on after-the-fact recovery.** On the **simulator**, `.debug`/`.info` lines are
   never persisted: the app must still be **running** and the interactions must fall inside `--since`,
-  which is a request against a ring buffer, not a guarantee (gotchas § *A sim session's debug logs
-  CANNOT be collected after the fact*). On the **host**, `log show` **can recover** a finished macOS
+  which is a request against a ring buffer, not a guarantee (gotchas § *A sim session's debug logs*
+  *CANNOT be collected after the fact*). On the **host**, `log show` **can recover** a finished macOS
   session's `.info`/`.debug` lines (observed), which is why this arm exists; how far back it reaches
   depends on the host store's retention. **A CRASHED macOS session is the exception**: debug messages
   sit in the process's in-memory buffer until it exits normally, so a capture taken after a crash keeps
@@ -1446,8 +1446,8 @@ identity*); `armador sim-ensure <platform>` creates it explicitly and prints wha
   `✓ <udid> was already booted` and carries on). `simctl boot` + `simctl bootstatus` share one **300 s**
   deadline (`SimulatorBootPlan.bootWaitLimit`); any failure or expiry exits non-zero with the UDID,
   simctl's exit status and text, and the device's listed state. armador's stdout is line-buffered, so
-  its `→` / `✓` lines reach a CI log in order with the children's stderr (gotchas § *`simctl boot`
-  failing with EINVAL, then silence*).
+  its `→` / `✓` lines reach a CI log in order with the children's stderr (gotchas § *`simctl boot`*
+  *failing with EINVAL, then silence*).
 - **A direct `armador test` run boots its own device** through the same bounded boot (§ Tests,
   `TestDeviceBootPolicy`), so `sim-prep` is not needed to boot before a direct run. `armador run` and
   `armador shot` boot the same way and wait for `bootstatus` before installing.
@@ -1735,12 +1735,12 @@ in those files are gathered for an adopter in
   a declared test off a platform its parent admits needs the `Platform scope` comment directly above it,
   and a kind whose destinations leave one of the app's platforms out needs it above the declaring
   property; a missing or malformed one, or one above a guard that scopes no test, fails both runs naming
-  file:line before anything is written ([`testing-strategy.md`](testing-strategy.md) § *Platform scope
-  comments*). A destination on a platform the default scheme leaves out fails the same way, naming
+  file:line before anything is written ([`testing-strategy.md`](testing-strategy.md) § *Platform scope*
+  *comments*). A destination on a platform the default scheme leaves out fails the same way, naming
   the default scheme. The page's per-platform columns list the app's platforms only.
 - **Sections are owned by their heading** (`MarkdownGeneratedSections`, reusable for any generated
-  page). Xcode's preview prints HTML comments as text (gotchas § *Xcode's Markdown preview draws
-  images but not Mermaid, and prints HTML comments as text*), so a section is the content under a
+  page). Xcode's preview prints HTML comments as text (gotchas § *Xcode's Markdown preview draws*
+  *images but not Mermaid, and prints HTML comments as text*), so a section is the content under a
   heading the generator knows exactly, up to the next heading of the same or a higher level, and it
   opens with the visible italic banner *Generated by `mise run test-matrix` — do not edit by hand.* A
   write replaces only those sections; everything else on the page is hand-written and untouched. A
@@ -1914,7 +1914,7 @@ first argument not starting with `-` names the module. Discovery and the argv ar
 
 ## Release & TestFlight
 
-The release flow is local-first ([ADR-0020](../decisions/0020-testflight-delivery-architecture.md))
+The release flow is local-first ([ADR-0002](../decisions/0002-testflight-delivery-architecture.md))
 and **tag-first**: `armador tag` names the version and tags `HEAD`; the owner pushes the tag;
 `armador release-all` then builds exactly that pushed tag and does everything else. The mise tasks are
 shared support files (§ *The support files*):
@@ -1939,8 +1939,8 @@ mise run status [platform] [--build N --limit K]            # App Store Connect 
 - **`armador release-all [tag]`** takes the tag `armador tag` recorded unless one is given; with none,
   it says to start with `mise run release-tag`. `ReleaseGate` stops it unless `HEAD` is the tag's
   commit, nothing tracked is uncommitted and GitHub has the same tag (asked through `gh`). Per platform
-  it archives with the tag's version (`--xcodebuild` forwarded, § *On `armador archive` and
-  `armador release-all`*), exports the App Store artifact and validates it (`--skip-validate` skips
+  it archives with the tag's version (`--xcodebuild` forwarded, § *On `armador archive` and*
+  *`armador release-all`*), exports the App Store artifact and validates it (`--skip-validate` skips
   that, for an app whose App Store Connect record does not exist yet). Then `retain` creates the GitHub
   Release, **before** the upload, so the bytes are kept even if the upload fails, and `upload-all`
   uploads. `--no-upload` stops after the Release and prints the `upload-all` to run later.
@@ -1956,7 +1956,7 @@ mise run status [platform] [--build N --limit K]            # App Store Connect 
   runs after each archive, with the platform appended, before the next archive can replace what it
   reads. `release-upload-check` runs once before any upload (`UploadCheck`); `--skip-upload-check` skips it.
 - Each task is a thin shim over `armador`; the release logic lives in Swift, not shell
-  ([ADR-0022](../decisions/0022-mise-swift-tooling-migration.md)).
+  ([ADR-0003](../decisions/0003-mise-swift-tooling-migration.md)).
 - Gather the facts and generate the workspace first: `mise run generate`, which runs
   `tuist generate --no-open` itself.
 - **Credentials:** a JSON file holding the key id and issuer id beside its `.p8` key in
@@ -1984,8 +1984,8 @@ What armador relies on in an app's configuration, and how armador itself is buil
   their own projects and never see it. xcsift's `-W` over `armador build`'s log stays as a second net
   and is the only one for non-compiler warnings: on both routes xcsift reads the raw log, so a
   script-phase warning and an asset-catalog (actool) warning fail the build (§ *The xcodebuild route*;
-  gotchas § *An asset-catalog (actool) warning does not fail a build whose output is
-  xcbeautify-formatted*); a linker warning is not measured through this path.
+  gotchas § *An asset-catalog (actool) warning does not fail a build whose output is*
+  *xcbeautify-formatted*); a linker warning is not measured through this path.
   **The compiler does not promote every warning.** `-warnings-as-errors` and `-swift-version 6` reach
   every target's `swiftc` lines, test bundles included, yet a main-actor isolation violation against an
   **Objective-C SDK declaration** (`UIDevice.current`, `XCUIElement.identifier`,
@@ -1998,12 +1998,12 @@ What armador relies on in an app's configuration, and how armador itself is buil
   target of the scheme, `TestInvocation.xcsiftArguments`; on CI, the build-for-testing step of every
   job that runs tests), and armador's own `mise run linux` build. It is **not** read by a test run that
   builds as it tests (every local lane does), nor in Xcode, where it shows as a yellow warning and the
-  run goes on (gotchas § *A main-actor warning on an Objective-C SDK declaration survives
-  `SWIFT_TREAT_WARNINGS_AS_ERRORS`*). So such a warning fails at CI's build step, not locally; type the
+  run goes on (gotchas § *A main-actor warning on an Objective-C SDK declaration survives*
+  *`SWIFT_TREAT_WARNINGS_AS_ERRORS`*). So such a warning fails at CI's build step, not locally; type the
   lane's `--build-for-testing` to see it fail before pushing (§ Build once, test elsewhere).
   **Nor is a warning replayed**: xcodebuild and SwiftPM print a file's diagnostics only when they
-  compile it, so an incremental re-run over an unchanged file is green. **So every CI step that gates
-  on warnings compiles from clean:** `armador build --clean` and `armador test --clean` first run
+  compile it, so an incremental re-run over an unchanged file is green. **So every CI step that gates**
+  **on warnings compiles from clean:** `armador build --clean` and `armador test --clean` first run
   `xcodebuild clean -workspace … -scheme <name>-Workspace -destination <the build's destination>` as a
   process of its own (`XcodebuildClean`, banner `▶ clean:`, then `✓ clean: done in <n> s`).
   `<name>-Workspace` is Tuist's workspace scheme, whose build action holds every target, the test
@@ -2020,8 +2020,8 @@ What armador relies on in an app's configuration, and how armador itself is buil
   6.2), not `unsafeFlags`, so the package stays consumable, and SwiftPM strips it from a remote
   dependency and silences that dependency's warnings instead. `mise run linux` reads its build's stdout
   and stderr with `xcsift -W -E`, uncoloured (`--no-color-diagnostics`: SwiftPM colours a diagnostic
-  even into a pipe, and xcsift does not read a `warning:` behind an escape code). **Third-party code is
-  out of scope by design:** an app's externals are prebuilt by the binary cache, and SwiftPM suppresses
+  even into a pipe, and xcsift does not read a `warning:` behind an escape code). **Third-party code is**
+  **out of scope by design:** an app's externals are prebuilt by the binary cache, and SwiftPM suppresses
   a remote package's warnings.
   **Tuist's manifests are covered by `armador manifest-check`, not by Tuist:** `tuist generate` compiles
   them with every warning suppressed and exits 0, so `armador manifest-check` (§ Style, docs,
@@ -2036,8 +2036,8 @@ What armador relies on in an app's configuration, and how armador itself is buil
   which holds the values the hook **last** exported, so a shell already running when the file changed
   (an agent tool's session shell included) keeps the old ones until the hook runs again; a bare `tuist`
   there can run with no handle and silently use only the local cache, so after an edit call it as
-  `mise exec -- tuist …` or re-run the hook (gotchas § *A running shell keeps the `.env.local` values
-  mise's hook last exported*). It may hold `DEVELOPMENT_TEAM`, an override of the team in the
+  `mise exec -- tuist …` or re-run the hook (gotchas § *A running shell keeps the `.env.local` values*
+  *mise's hook last exported*). It may hold `DEVELOPMENT_TEAM`, an override of the team in the
   developer's armador file, which armador hands to the manifests as `TUIST_DEVELOPMENT_TEAM` either way
   ([`testflight-delivery.md`](testflight-delivery.md) § Signing team), `TUIST_FULL_HANDLE=<account>/<project>`
   (written by the developer: the Tuist server project handle; with it, and the machine logged in to
@@ -2045,8 +2045,8 @@ What armador relies on in an app's configuration, and how armador itself is buil
   `armador xcode-pin` at `mise install`, which rewrites only that line, so the hand-written ones
   survive). Each may be absent: a checkout without the handle generates locally, with no server
   features. **A handle WITHOUT a server login fails, it does not degrade:** with `TUIST_FULL_HANDLE`
-  set and the machine's Tuist login lapsed, `tuist generate --no-open` stops with *"Token for Tuist was
-  not found. Run 'tuist auth login' to authenticate yourself."* (observed). Fix it with
+  set and the machine's Tuist login lapsed, `tuist generate --no-open` stops with *"Token for Tuist was*
+  *not found. Run 'tuist auth login' to authenticate yourself."* (observed). Fix it with
   `tuist auth login` (interactive; the developer runs it), or remove the handle line from `.env.local`
   (gotchas § *A Tuist handle with no login makes `tuist generate` FAIL*). CI has no `.env.local`; it
   exports `TUIST_FULL_HANDLE` and `TUIST_TOKEN` from the service's variables and secrets

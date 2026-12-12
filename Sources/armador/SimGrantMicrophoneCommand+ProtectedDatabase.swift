@@ -9,7 +9,7 @@
 //  `tccd`-owned protected container. It does what GitHub's macOS 27 image script does
 //  (`configure-tccdb-macos-27.sh`), but only through `sudo -n`, so a host without password-free sudo
 //  fails at once with nothing changed (specs/build-and-commands.md § Run, screenshot, inspect). Why
-//  armador writes a macOS consent database at all, and the limits: ADR-0061.
+//  armador writes a macOS consent database at all, and the limits: ADR-0008.
 //  Members are internal, not `private`, only because they live in this extension file.
 //
 

@@ -2,10 +2,10 @@
 
 > **Note, 2026-12-12:** the configuration design below (the app's values as variables in the `[env]`
 > table of its `mise.toml`, `APP_NAME` and the rest) is overtaken by three decision records:
-> [ADR-0074](../decisions/0074-armador-declares-no-configuration.md) (armador declares no
+> [ADR-0010](../decisions/0010-armador-declares-no-configuration.md) (armador declares no
 > configuration; `generate` gathers the app's facts into one file),
-> [ADR-0075](../decisions/0075-armador-works-on-schemes.md) (armador works on schemes) and
-> [ADR-0076](../decisions/0076-developer-values-in-armadors-own-file.md) (the developer's values live in
+> [ADR-0011](../decisions/0011-armador-works-on-schemes.md) (armador works on schemes) and
+> [ADR-0012](../decisions/0012-developer-values-in-armadors-own-file.md) (the developer's values live in
 > armador's own file). Where this plan and those records differ, the records and the specs hold.
 
 - Date: 2026-12-05
@@ -272,7 +272,7 @@ Read from the app's configuration every value that names one app.
 - Resolved on 2026-12-06: the documents the source comments cite are in `documentation/`
   (`specs/build-and-commands.md`, `specs/testing-strategy.md`, `specs/testflight-delivery.md`,
   `specs/docc-documentation.md`, `reference/commands.md`, `reference/gotchas.md`,
-  `ways-of-working.md` and decision records 0019, 0020, 0022, 0028, 0058 to 0061 and 0072). They
+  `ways-of-working.md` and decision records 0001, 0002, 0003, 0004, 0005 to 0008 and 0009). They
   carry the current text only, washed with the history's rules, reduced to what concerns armador and
   brought in line with the standalone tool: the tag-first release, the support files, the prebuilt
   install. Every section a source comment cites exists. Option names, defaults, exit

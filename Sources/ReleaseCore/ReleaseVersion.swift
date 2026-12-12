@@ -5,7 +5,7 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  Versioning strategy (ADR-0020 facet c): CalVer marketing + single-integer date-time build.
+//  Versioning strategy (ADR-0002 facet c): CalVer marketing + single-integer date-time build.
 //
 //    CFBundleShortVersionString = YYYY.MM.MICRO   e.g. 2026.07.100  (zero-padded month, MICRO ≥ 100)
 //    CFBundleVersion            = YYMMDDHHMM       e.g. 2607161430   (UTC, bare integer — no dot)

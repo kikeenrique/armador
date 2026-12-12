@@ -1,4 +1,4 @@
-# ADR-0028: Xcode's own primitives carry the test strategy — plans are the lanes, tags are the selection
+# ADR-0004: Xcode's own primitives carry the test strategy — plans are the lanes, tags are the selection
 
 > Imported from the app repository armador was extracted from; "ExampleApp" stands for that app.
 > Later changes are recorded in this repository's own documents.
@@ -110,8 +110,8 @@ over.
 
 ## References
 
-- [`../specs/testing-strategy.md`](../specs/testing-strategy.md) § *The lanes are five test plans on ONE
-  scheme* and § *The Contract lane — the live tests* — how it works today, including the command-line
+- [`../specs/testing-strategy.md`](../specs/testing-strategy.md) § *The lanes are five test plans on ONE*
+  *scheme* and § *The Contract lane — the live tests* — how it works today, including the command-line
   experiment that established a plan is the only route to a tag filter.
 - [`../reference/commands.md`](../reference/commands.md) § Test lanes, and the app's test matrix.
 - [`../reference/gotchas.md`](../reference/gotchas.md) — the two Tuist 4.207.0 behaviours and the no-tag-flag
@@ -119,5 +119,5 @@ over.
 - The app's test-coverage roadmap — the reverted arrangement, this work, generated plans with tag filters
   (upstream), and the open end-to-end gap.
 - The app's Swift tooling migration roadmap — the direction note this executes, and its log.
-- [`0022-mise-swift-tooling-migration.md`](0022-mise-swift-tooling-migration.md) — armador as the single
+- [`0003-mise-swift-tooling-migration.md`](0003-mise-swift-tooling-migration.md) — armador as the single
   `xcodebuild` chokepoint, which this decision leans on and does not change.

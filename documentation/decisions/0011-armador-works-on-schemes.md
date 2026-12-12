@@ -1,4 +1,4 @@
-# ADR-0075: armador works on schemes, not on "the app"
+# ADR-0011: armador works on schemes, not on "the app"
 
 **Status:** Accepted
 **Date:** 2026-12-12
@@ -6,7 +6,7 @@
 ## Context
 
 With the app's facts gathered from its Tuist manifests
-([ADR-0074](0074-armador-declares-no-configuration.md)), armador needed a rule for what a command builds, tests, runs and releases. The first rule looked for
+([ADR-0010](0010-armador-declares-no-configuration.md)), armador needed a rule for what a command builds, tests, runs and releases. The first rule looked for
 "the app": the target of product `app`, named like the workspace. It failed on the first two apps
 tried. One app has 76 targets of which 14 build an app (the app, examples, test hosts), and its app
 target is not named after the project. The other has four targets of product `app` and a second project
@@ -62,4 +62,4 @@ scheme, and the schemes are read from the `.xcscheme` files Tuist generated.**
 - [`../reference/gotchas.md`](../reference/gotchas.md)
   § *Tuist's generated schemes group tests by NAME, not by dependency*
 - [`../reference/commands.md`](../reference/commands.md), the platform refusal above its first section
-- [ADR-0074](0074-armador-declares-no-configuration.md)
+- [ADR-0010](0010-armador-declares-no-configuration.md)

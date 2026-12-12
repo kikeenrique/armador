@@ -14,7 +14,7 @@ import ReleaseCore
 /// `DEVELOPER_DIR` and returns the environment with that Xcode merged in.
 ///
 /// No option and no fallback: armador chooses no Xcode, it runs the branch's pin
-/// (specs/build-and-commands.md § The Xcode pin: `xcode-pin` and `xcode-locate`; ADR-0060).
+/// (specs/build-and-commands.md § The Xcode pin: `xcode-pin` and `xcode-locate`; ADR-0007).
 enum ToolchainEnvironment {
     /// The Xcode this run is pinned to, plus the environment to thread onward.
     ///
