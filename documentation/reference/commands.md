@@ -119,6 +119,10 @@ armador xcode-locate <version>     # print the developer directory of that exact
   `--no-pin-check` prints the shape only.
 - `generate` first checks `tuist version` against the lowest supported Tuist (4.217.0) and stops naming
   the found and the needed version, and the app's `mise.toml` as the place to pin it, when it is lower.
+  It then takes the app's name from `tuist dump workspace` (when there is a `Workspace.swift`, else `tuist
+  dump project`) and resolves the signing team for it (`DEVELOPMENT_TEAM`, `[app.<name>] team`, `[general]
+  team`); every `tuist` that follows gets it as `TUIST_DEVELOPMENT_TEAM`, the variable the manifests read,
+  unless that variable is already set. No team sets nothing and stops nothing; the value is never echoed.
   It runs `tuist install --path <Tuist folder>` when the `Tuist/` folder serving the manifests holds a
   `Package.swift`, then `tuist generate --no-open`, then gathers what armador needs about the app into the
   untracked `build/armador.json`: `tuist dump workspace` (when there is a `Workspace.swift`), `tuist dump

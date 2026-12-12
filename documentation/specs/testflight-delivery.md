@@ -256,8 +256,16 @@ variable. `release-all` checks it before
 the release gate, so a missing team stops the release before GitHub is asked anything or a staged
 artifact is cleared.
 
-Tuist manifests run in their own process and see only `TUIST_`-prefixed variables, so an app whose
-manifests set the team derives `TUIST_DEVELOPMENT_TEAM` from it in `mise.toml`. Such an app writes the
+Tuist manifests run in their own process and see only `TUIST_`-prefixed variables, and cannot read the
+developer's file, so armador hands them the team: every `tuist` it starts (`install`, `generate`, each
+`dump`, `graph`, `tuist xcodebuild`) gets `TUIST_DEVELOPMENT_TEAM` set to the team resolved as above
+(`TuistTeamEnvironment`, applied by `Shell`). The app's name for `[app.<name>]` comes from the gathered
+facts, or in `generate`, which may run before they exist, from a first `tuist dump workspace` (else
+`dump project`) run without the variable. A `TUIST_DEVELOPMENT_TEAM` already set and not blank is left as
+it is; with no team anywhere nothing is set and nothing fails, since package work and lanes that sign
+nothing need none. The value is never shown: armador echoes a command's arguments, not its environment.
+The app does not derive the variable in `mise.toml`, and a `tuist generate` run by hand outside armador
+gets no team. An app whose manifests set the team writes the
 team only on the targets that sign at build time (the app, example and host apps, test bundles and
 UI-test runners), never on the project or a framework target, so it cannot enter a module's
 binary-cache hash; leaving the build setting out when the variable is unset is not the same as writing

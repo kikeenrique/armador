@@ -82,6 +82,12 @@ that remain (defaults, where each is read) are listed once, in
 
 ## 2. The Tuist manifests
 
+**The signing team comes from `TUIST_DEVELOPMENT_TEAM`.** The manifests read the team from
+`TUIST_DEVELOPMENT_TEAM` (`Environment.developmentTeam`), which armador sets for every `tuist` it starts,
+resolved from `DEVELOPMENT_TEAM` or the developer's armador file
+([`environment.md`](environment.md) § The developer's armador file). The app does not derive it, in
+`mise.toml` or anywhere else; a `tuist generate` run by hand outside armador gets no team.
+
 `test-matrix` does not evaluate the manifests: it reads the text of every Swift file under
 `Tuist/ProjectDescriptionHelpers/` (subfolders included; `--manifests` names another folder) and looks for
 fixed call shapes. A helper reshaped away from them fails the measurement; it is never guessed.

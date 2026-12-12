@@ -5,7 +5,8 @@
 //  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
 //
 
-//  `armador generate` — the Tuist floor checked, `tuist install` when `Tuist/Package.swift` exists,
+//  `armador generate` — the Tuist floor checked, the app's name dumped and its signing team resolved for
+//  the `tuist` launches that follow (`TuistTeam`), `tuist install` when `Tuist/Package.swift` exists,
 //  `tuist generate --no-open`, then the facts armador needs gathered from `tuist dump`, the generated
 //  `.xcscheme` files and `mise tasks ls` into `build/armador.json` (`GatheredFacts`, `GenerateInvocation`).
 //
@@ -54,6 +55,9 @@ struct GenerateCommand: AsyncParsableCommand {
             try CheckFailure.stop(TuistVersionFloor.stopLines(found: tuistVersion))
         }
         do {
+            // `build/armador.json` may not exist yet, so the name `[app.<name>]` is looked up under comes
+            // from a dump run before the team is known; the name does not depend on it.
+            try await TuistTeam.install(app: Self.appName(tuistURL: tuistURL))
             if !gatherOnly {
                 if GenerateInvocation.needsInstall(root: root, tuistDirectory: tuistDirectory) {
                     try await Shell.run("tuist", GenerateInvocation.installArguments(tuistDirectory: tuistURL.path))
@@ -133,6 +137,19 @@ struct GenerateCommand: AsyncParsableCommand {
                                     tasks: tasks.names,
                                     taskFiles: Array(Set(taskFiles)).sorted(),
                                     stamp: stamp)
+    }
+
+    /// The app's name as the manifests in `tuistURL` give it: the workspace's when `Workspace.swift`
+    /// exists, else the project's (``GatheredFacts/workspaceContainerName(workspace:firstProject:)``).
+    private static func appName(tuistURL: URL) async throws -> String {
+        let decoder = JSONDecoder()
+        if FileManager.default.fileExists(atPath: tuistURL.appendingPathComponent("Workspace.swift").path) {
+            let workspace = try await decoder.decode(TuistWorkspaceDump.self,
+                                                     from: dump(.workspace, directory: tuistURL.path))
+            return GatheredFacts.workspaceContainerName(workspace: workspace, firstProject: nil)
+        }
+        let project = try await decoder.decode(TuistProjectDump.self, from: dump(.project, directory: tuistURL.path))
+        return GatheredFacts.workspaceContainerName(workspace: nil, firstProject: project)
     }
 
     private static func dump(_ manifest: GenerateInvocation.Manifest, directory: String) async throws -> Data {

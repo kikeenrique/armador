@@ -96,7 +96,10 @@ unknown table or key, and a table of the earlier template (`[signing]`, `[copyri
   `[general] copyright_notice`, then `All rights reserved.`;
 - release values: `ARMADOR_SIGN_IDENTITY` and `ARMADOR_NOTARY_PROFILE`, then `[armador]`.
 
-The app's table applies when `build/armador.json` is current; without it only `[general]` does. The App
+The app's table applies when `build/armador.json` is current; without it only `[general]` does, except in
+`generate`, which takes the name from `tuist dump` before the facts exist. The resolved team also reaches
+the app's Tuist manifests: armador sets `TUIST_DEVELOPMENT_TEAM` for every `tuist` it starts, unless the
+variable is already set (*Set by armador itself*), so no app derives it in its `mise.toml`. The App
 Store Connect key is not in this file: it comes from the `ASC_*` variables, else Apple's standard key
 folder.
 
@@ -105,7 +108,7 @@ folder.
 | Variable | Meaning | Default | Read by | In depth |
 |---|---|---|---|---|
 | `XDG_CONFIG_HOME` | The folder holding the developer's armador file, `armador/config.toml` | `~/.config` | `DeveloperConfig` (`config`, `archive`, `export`, `release-all`, `code-style-headers`, `code-style-fix`) | `commands.md` § Setup & support files |
-| `DEVELOPMENT_TEAM` | The signing team, passed to every archive and into `ExportOptions.plist`; overrides `team` of the armador file, and is how CI sets it | required by `archive`, `export` and `release-all` (from the variable or the file) | `DeveloperConfig`, `SigningTeamError` (ReleaseCore), `ReleaseConfig` (`archive`, `export`, `release-all`) | TF § Signing team |
+| `DEVELOPMENT_TEAM` | The signing team, passed to every archive and into `ExportOptions.plist`, and to the app's manifests as `TUIST_DEVELOPMENT_TEAM`; overrides `team` of the armador file, and is how CI sets it | required by `archive`, `export` and `release-all` (from the variable or the file) | `DeveloperConfig`, `SigningTeamError` (ReleaseCore), `ReleaseConfig` (`archive`, `export`, `release-all`) | TF § Signing team |
 | `COPYRIGHT_OWNER` | The name in the Swift file header's copyright line; overrides the armador file and the app's Tuist `organizationName` | none: with no owner anywhere, the header commands stop | `CodeStyleCopyright`, `DeveloperConfig` (`code-style-headers`, `code-style-fix`) | B&C § Style, docs, housekeeping |
 | `COPYRIGHT_NOTICE` | The sentence after the owner in that line; overrides `copyright_notice` of the armador file | `All rights reserved.` | `CodeStyleCopyright`, `DeveloperConfig` | B&C § Style, docs, housekeeping |
 | `ARMADOR_SIGN_IDENTITY` | armador's own release: the Developer ID Application certificate's SHA-1 hash or full name; overrides `[armador] sign_identity` | required by the release tasks (from the variable or the file) | `DeveloperConfig` (`config`); this repository's `release`, `release:notarize` | [`contributing/releasing.md`](../contributing/releasing.md) § One-time setup |
@@ -154,6 +157,7 @@ armador never sets these. A run counts as a CI run for its session id when `GITH
 | `GIT_TERMINAL_PROMPT` | Set to `0` on `git ls-remote` so a private or renamed repository cannot hang on a credential prompt | set by armador | `RemoteTags` (`deps-outdated`) | B&C § Style, docs, housekeeping |
 | `TEST_RUNNER_SNAPSHOT_TESTING_RECORD` | swift-snapshot-testing's record mode, set from `--record-snapshots`; the `TEST_RUNNER_` prefix carries it past xcodebuild into the test process | cleared when the flag is absent | `TestProcessVariables`, `SnapshotRecordMode` (`test`, `snapshot-record`) | B&C § Recording flags |
 | `TEST_RUNNER_REPLAY_RECORD_MODE` | Replay's record mode, set from `--record-replays` | cleared when the flag is absent | `TestProcessVariables`, `ReplayRecordMode` (`test`) | B&C § Recording flags |
+| `TUIST_DEVELOPMENT_TEAM` | The signing team for the app's Tuist manifests, which see only `TUIST_`-prefixed variables: added to every `tuist` armador starts, resolved like `DEVELOPMENT_TEAM` (the variable, then `[app.<name>] team`, then `[general] team`); never shown in a log line | left as it is when already set and not blank; not set when no team resolves | `TuistTeamEnvironment` (ArmadorCore), `TuistLaunchEnvironment`, `Shell` (ReleaseCore), `TuistTeam` (`generate`, and every command that reads the facts and runs `tuist`) | TF § Signing team |
 | `TEST_RUNNER_ARMADOR_DUO_DISPLAY` | The iPhone Duo display, `cover` or `inner`, the app's UI tests make active with `XCUIDevice.hinge`, set from `--device duo-cover` or `duo-inner` (a Duo showcase canvas passes it too) | cleared on every other run | `TestProcessVariables`, `TestDevice` (`test`, `test-parts`, `showcase`) | B&C § `armador test` — options, banner, exit codes |
 
 For one run, `test --device` and a showcase canvas also replace `SIM_DEVICE_TYPE_IOS` and `SIM_DEVICE_IOS`
@@ -185,5 +189,4 @@ Read by `mise/tasks`, for building and releasing armador itself; an app never se
 | `ARMADOR_DUO_DISPLAY` | The Duo display as the app's UI tests read it inside the test process; armador clears this spelling on every run | — (no hinge set) | the app's UI tests | [`reference/app-conventions.md`](app-conventions.md) |
 | `TUIST_FULL_HANDLE` | The Tuist server project, `<account>/<project>`, in `.env.local` or the CI service | none (local cache only) | Tuist | B&C § Configuration |
 | `TUIST_TOKEN` | The CI account token for the Tuist server | none | Tuist | B&C § Configuration |
-| `TUIST_DEVELOPMENT_TEAM` | `DEVELOPMENT_TEAM` for the app's Tuist manifests, which see only `TUIST_`-prefixed variables | none | the app's manifests | TF § Signing team |
 | `GH_TOKEN` | The token `gh` posts the PR comment with | none | `gh` | B&C § Test sessions and the session report |

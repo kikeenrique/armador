@@ -23,7 +23,8 @@ extension Shell {
     /// Throws `CommandError` for whichever process exits non-zero, `first` checked first.
     ///
     /// - Both `first` and `second` inherit this process's environment, plus ``BuildEnvironment``'s
-    ///   pairs for whichever of them is `tuist` or `xcodebuild`.
+    ///   pairs for whichever of them is `tuist` or `xcodebuild`, and ``TuistLaunchEnvironment``'s
+    ///   variables for a `tuist`.
     /// - `echo` logs `→ <first> … | <second> …` through `ArmadorLog.diagnostics` first.
     /// - A program that cannot be launched counts as exiting 127 (not found) or 126 (not runnable), as
     ///   `env` reports them; the launch error's text goes to this process's stderr.

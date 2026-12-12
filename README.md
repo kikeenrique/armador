@@ -38,9 +38,11 @@ The developer's own values (signing team, copyright owner and notice) live in on
 repository, `~/.config/armador/config.toml`: a `[general]` table for every app and an `[app.<name>]`
 table per app over it. `armador config` shows each value and its source and `--init` writes the file.
 The variables `DEVELOPMENT_TEAM`, `COPYRIGHT_OWNER` and `COPYRIGHT_NOTICE` override it, so CI, which
-has no such file, sets them in its own variables. The app's Tuist `organizationName` serves as the
-copyright owner when neither the variable nor the app's table names one. The App Store Connect key lives
-in its standard folder, `~/.appstoreconnect/private_keys/`, or in the `ASC_*` variables.
+has no such file, sets them in its own variables. armador hands the team to the app's Tuist manifests as
+`TUIST_DEVELOPMENT_TEAM` for every `tuist` it starts, so no app derives it. The app's Tuist
+`organizationName` serves as the copyright owner when neither the variable nor the app's table names one.
+The App Store Connect key lives in its standard folder, `~/.appstoreconnect/private_keys/`, or in the
+`ASC_*` variables.
 
 Every variable armador reads or sets, with its default and where it is read:
 [`documentation/reference/environment.md`](documentation/reference/environment.md).

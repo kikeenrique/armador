@@ -16,8 +16,9 @@ import Foundation
 import ReleaseCore
 
 extension Armador {
-    /// Replaces ArgumentParser's `main()` only to line-buffer stdout, bootstrap logging and check the
-    /// gathered facts first; parsing, dispatch and error exits are ArgumentParser's `main(_:)` unchanged.
+    /// Replaces ArgumentParser's `main()` only to line-buffer stdout, bootstrap logging, check the
+    /// gathered facts first and, for a command that reads them, install the signing team its `tuist`
+    /// launches get (``TuistTeam``); parsing, dispatch and error exits are ArgumentParser's `main(_:)` unchanged.
     static func main() async {
         #if canImport(Darwin)
             setvbuf(stdout, nil, _IOLBF, 0)
@@ -30,6 +31,7 @@ extension Armador {
             } catch {
                 exit(withError: error)
             }
+            TuistTeam.installFromFacts()
         }
         await main(nil)
     }

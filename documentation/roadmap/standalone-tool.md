@@ -121,6 +121,12 @@ what is done, and what is open and on whom it waits. Item states are those of
   general one. `armador config` shows each value's source, `--init` writes the template, and `get`
   prints one value for the release tasks. The store key is found in the environment, then in Apple's
   standard key folder.
+- [x] **The release's two values have their own `[armador]` section** in the developer's file, since
+  they serve armador's own release and no app.
+- [x] **armador hands the signing team to Tuist.** Every Tuist process armador starts gets
+  `TUIST_DEVELOPMENT_TEAM`, resolved as the team is everywhere else, unless the variable is already
+  set; with no team nothing is set and nothing fails. An app's manifests read that variable and the
+  app no longer derives it. Covered by tests of the resolution only: not yet run in an app.
 - [ ] `owner` **An app's own header template.** The header check finds and replaces only a header of
   the fixed shape and takes the year from it, so a free Tuist template would be stacked on every run.
   It needs the template matched as a pattern, its macros as wildcards and the year captured: a design
