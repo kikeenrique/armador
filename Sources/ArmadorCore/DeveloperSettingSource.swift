@@ -14,6 +14,8 @@ public enum DeveloperSettingSource: Equatable, Sendable, CustomStringConvertible
     case appSection(String)
     /// The `[general]` table.
     case generalSection
+    /// The `[armador]` table, for armador's own release values only.
+    case armadorSection
     /// The app's Tuist `organizationName`, for the copyright owner only.
     case organizationName
 
@@ -26,6 +28,8 @@ public enum DeveloperSettingSource: Equatable, Sendable, CustomStringConvertible
             "app section, \(DeveloperConfigSection.app(name))"
         case .generalSection:
             "general section, [general]"
+        case .armadorSection:
+            "armador section, [armador]"
         case .organizationName:
             "the app's organizationName"
         }

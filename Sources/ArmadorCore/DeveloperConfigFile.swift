@@ -7,11 +7,12 @@
 
 import Foundation
 
-/// The developer's `config.toml`, read in the subset of TOML it is written in: `[general]` and
-/// `[app.<name>]` / `[app."<name>"]` headers, `key = "string"` pairs (basic strings with the `\"`, `\\`,
-/// `\n`, `\t` escapes), `#` comments and blank lines. Anything else is refused with its line, so the file
-/// stays valid TOML and armador needs no TOML dependency. A table or key armador does not read is refused
-/// too, and a table of the earlier template is refused with what replaces it.
+/// The developer's `config.toml`, read in the subset of TOML it is written in: `[general]`,
+/// `[app.<name>]` / `[app."<name>"]` and `[armador]` headers, `key = "string"` pairs (basic strings with the
+/// `\"`, `\\`, `\n`, `\t` escapes), `#` comments and blank lines. Anything else is refused with its line, so
+/// the file stays valid TOML and armador needs no TOML dependency. A table or key armador does not read is
+/// refused too, a key in a table that does not take it is refused with the table that does, and a table of
+/// the earlier template is refused with what replaces it.
 public struct DeveloperConfigFile: Equatable, Sendable {
     /// Every value, by table and key; a blank value is kept, and counts as unset where it is read.
     public let values: [DeveloperConfigSection: [DeveloperSetting: String]]
@@ -53,8 +54,15 @@ public struct DeveloperConfigFile: Equatable, Sendable {
             guard let setting = DeveloperSetting(rawValue: key) else {
                 throw .unknown(line: number, name: "\(section) \(key)")
             }
-            if setting.isGeneralOnly, section != .general {
-                throw .generalOnly(line: number, key: key, section: section.description)
+            switch (setting.isArmadorOnly, section) {
+            case (true, .general):
+                throw .movedToArmador(line: number, key: key)
+            case (true, .app):
+                throw .armadorOnly(line: number, key: key, section: section.description)
+            case (false, .armador):
+                throw .notArmador(line: number, key: key)
+            default:
+                break
             }
             guard values[section]?[setting] == nil else {
                 throw .duplicate(line: number, name: "\(section) \(key)")
@@ -113,6 +121,9 @@ public struct DeveloperConfigFile: Equatable, Sendable {
         }
         if first.text == "general" {
             return .general
+        }
+        if first.text == "armador" {
+            return .armador
         }
         if let replacement = retiredTables[first.text] {
             throw .retired(line: number, table: first.text, replacement: replacement)

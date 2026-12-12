@@ -147,11 +147,12 @@ armador xcode-locate <version>     # print the developer directory of that exact
 - `config` (also `config show`) prints the path of the developer's armador file
   (`$XDG_CONFIG_HOME/armador/config.toml`, default `~/.config/armador/config.toml`), whether it exists,
   the app whose `[app.<name>]` table applies (none without a current `build/armador.json`), and each
-  setting with its source: the environment, the app section, the general section, the app's
-  `organizationName`, the default (the notice) or unset. The team, sign identity and notary profile
-  print as `set`, never their value. `--init` writes a commented template, `[general]` with every key
-  empty and an `[app.<name>]` example commented out, when the file is missing, and refuses to overwrite
-  one. `config get <key>` prints the resolved value of `team`, `copyright_owner`, `copyright_notice`
+  setting with its source: the environment, the app section, the general section, the armador section,
+  the app's `organizationName`, the default (the notice) or unset. The team, sign identity and notary
+  profile print as `set`, never their value. `--init` writes a commented template, `[general]` with its
+  keys empty, an `[app.<name>]` example commented out and `[armador]` with `sign_identity` and
+  `notary_profile` empty (armador's own release only), when the file is missing, and refuses to
+  overwrite one. `config get <key>` prints the resolved value of `team`, `copyright_owner`, `copyright_notice`
   (its default when unset), `sign_identity` or `notary_profile` and nothing else; unset is exit 1 with
   the reason on stderr. A file that does not read stops every command that reads it, naming the line.
   The file's shape and the precedence are in [`environment.md`](environment.md) § The developer's

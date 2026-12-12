@@ -8,7 +8,7 @@
 /// What `armador config` prints and writes: each setting with where its value comes from, and the
 /// template `--init` writes.
 public enum DeveloperConfigReport {
-    /// The file `--init` writes: both kinds of table, every key present and empty, the app's table
+    /// The file `--init` writes: every kind of table, every key present and empty, the app's table
     /// commented out. Valid TOML that ``DeveloperConfigFile`` accepts.
     public static let template = """
     # armador's settings of the developer, outside every repository: $XDG_CONFIG_HOME/armador/config.toml,
@@ -24,11 +24,6 @@ public enum DeveloperConfigReport {
     copyright_owner = ""
     # The sentence after the owner; unset is "All rights reserved." (COPYRIGHT_NOTICE wins).
     copyright_notice = ""
-    # armador's own release: the Developer ID Application certificate's SHA-1 hash or full name
-    # (ARMADOR_SIGN_IDENTITY wins).
-    sign_identity = ""
-    # armador's own release: the notarytool keychain profile (ARMADOR_NOTARY_PROFILE wins).
-    notary_profile = ""
 
     # One app's values, over [general]. The name is the app's default scheme, quoted when a bare key
     # cannot hold it ([app."My App"]). It takes team, copyright_owner and copyright_notice.
@@ -36,6 +31,13 @@ public enum DeveloperConfigReport {
     # team = ""
     # copyright_owner = ""
     # copyright_notice = ""
+
+    # armador's own release only, never an app's: it takes sign_identity and notary_profile alone.
+    [armador]
+    # The Developer ID Application certificate's SHA-1 hash or full name (ARMADOR_SIGN_IDENTITY wins).
+    sign_identity = ""
+    # The notarytool keychain profile (ARMADOR_NOTARY_PROFILE wins).
+    notary_profile = ""
 
     """
 

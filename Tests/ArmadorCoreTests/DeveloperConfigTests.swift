@@ -17,8 +17,6 @@ struct DeveloperConfigTests {
     team = "GENTEAM001"   # every app's team
     copyright_owner = "General Owner"
     copyright_notice = "All rights \\"reserved\\"."
-    sign_identity = "Developer ID Application: Example Ltd (GENTEAM001)"
-    notary_profile = "example-notary"
 
     [app.Example]
     team = "APPTEAM001"
@@ -26,6 +24,10 @@ struct DeveloperConfigTests {
 
     [app."My App"]
     copyright_owner = "Quoted Owner"
+
+    [armador]
+    sign_identity = "Developer ID Application: Example Ltd (GENTEAM001)"
+    notary_profile = "example-notary"
     """
 
     private func file() throws -> DeveloperConfigFile {
@@ -101,7 +103,7 @@ struct DeveloperConfigTests {
         #expect(DeveloperConfigSection.app("My App").description == "[app.\"My App\"]")
     }
 
-    @Test("The release values are the variables, else [general]")
+    @Test("The release values are the variables, else [armador]")
     func releaseValues() throws {
         // Given: the file.
         let file = try file()
@@ -111,11 +113,26 @@ struct DeveloperConfigTests {
         let profile = DeveloperConfig.resolve(.notaryProfile, environment: ["ARMADOR_NOTARY_PROFILE": "env-profile"],
                                               file: file, app: "Example")
 
-        // Then: [general], then the variable.
+        // Then: [armador], then the variable.
         #expect(identity?.value == "Developer ID Application: Example Ltd (GENTEAM001)")
-        #expect(identity?.source == .generalSection)
+        #expect(identity?.source == .armadorSection)
         #expect(profile == DeveloperSettingValue(value: "env-profile",
                                                  source: .environment("ARMADOR_NOTARY_PROFILE")))
+    }
+
+    @Test("The armador section is a source of its own, named as the report prints it")
+    func armadorSource() throws {
+        // Given: a file with [armador] alone.
+        let file = try DeveloperConfigFile(text: "[armador]\nnotary_profile = \"example-notary\"\n")
+
+        // When: the profile and the team are resolved without variables.
+        let profile = DeveloperConfig.resolve(.notaryProfile, environment: [:], file: file, app: nil)
+        let team = DeveloperConfig.resolve(.team, environment: [:], file: file, app: nil)
+
+        // Then: the profile comes from [armador], which serves no app's team.
+        #expect(profile == DeveloperSettingValue(value: "example-notary", source: .armadorSection))
+        #expect(DeveloperSettingSource.armadorSection.description == "armador section, [armador]")
+        #expect(team == nil)
     }
 
     @Test("The template is valid, holds every key empty, and resolves nothing")
@@ -123,10 +140,13 @@ struct DeveloperConfigTests {
         // Given / When: the template read as the file.
         let file = try DeveloperConfigFile(text: DeveloperConfigReport.template)
 
-        // Then: every key of [general] present and blank, no app table, nothing resolved.
-        #expect(file.values.keys.sorted { $0.description < $1.description } == [.general])
-        #expect(Set(file.values[.general]?.keys.map(\.self) ?? []) == Set(DeveloperSetting.allCases))
-        #expect(file.values[.general]?.values.allSatisfy(\.isEmpty) == true)
+        // Then: [general] and [armador] with their keys present and blank, no app table, nothing resolved.
+        #expect(file.values.keys.sorted { $0.description < $1.description } == [.armador, .general])
+        #expect(Set(file.values[.general]?.keys.map(\.self) ?? [])
+            == Set(DeveloperSetting.allCases.filter { !$0.isArmadorOnly }))
+        #expect(Set(file.values[.armador]?.keys.map(\.self) ?? []) == [.signIdentity, .notaryProfile])
+        #expect(file.values.values.allSatisfy { $0.values.allSatisfy(\.isEmpty) })
+        #expect(DeveloperConfigReport.template.contains("# armador's own release only"))
         for setting in DeveloperSetting.allCases {
             #expect(DeveloperConfig.resolve(setting, environment: [:], file: file, app: "Example") == nil)
         }
@@ -143,8 +163,8 @@ struct DeveloperConfigTests {
             "team: set (app section, [app.Example])",
             "copyright_owner: App Org (the app's organizationName)",
             "copyright_notice: Env notice. (environment, COPYRIGHT_NOTICE)",
-            "sign_identity: set (general section, [general])",
-            "notary_profile: set (general section, [general])"
+            "sign_identity: set (armador section, [armador])",
+            "notary_profile: set (armador section, [armador])"
         ])
     }
 
@@ -200,12 +220,40 @@ struct DeveloperConfigTests {
         ("\n[colours]\nmain = \"red\"\n", .unknown(line: 2, name: "[colours]")),
         ("team = \"A\"\n", .outsideSection(line: 1, key: "team")),
         ("[app.Example]\nsign_identity = \"A\"\n",
-         .generalOnly(line: 2, key: "sign_identity", section: "[app.Example]"))
+         .armadorOnly(line: 2, key: "sign_identity", section: "[app.Example]")),
+        ("[general]\nnotary_profile = \"A\"\n", .movedToArmador(line: 2, key: "notary_profile")),
+        ("[armador]\nteam = \"A\"\n", .notArmador(line: 2, key: "team")),
+        ("[armador]\n[armador]\n", .duplicate(line: 2, name: "[armador]"))
     ])
     func refused(text: String, expected: DeveloperConfigError) {
         // Given: a file with one bad line. When: it is read.
         // Then: the error names that line.
         #expect(throws: expected) { try DeveloperConfigFile(text: text) }
         #expect(expected.message(file: "config.toml").hasPrefix("config.toml:"))
+    }
+
+    @Test("A key in a table that does not take it is refused, naming the table that does", arguments: [
+        ("[general]\nteam = \"A\"\n\n# moved\nsign_identity = \"B\"\n", 5, "sign_identity", "`[armador]`"),
+        ("[app.Example]\nnotary_profile = \"A\"\n", 2, "notary_profile", "`[armador]`"),
+        ("[armador]\ncopyright_owner = \"A\"\n", 2, "copyright_owner", "`[general]`")
+    ])
+    func misplaced(text: String, line: Int, key: String, table: String) throws {
+        // Given: a file with a key in the wrong table. When: it is read.
+        let error = #expect(throws: DeveloperConfigError.self) { try DeveloperConfigFile(text: text) }
+
+        // Then: the message names the file, the line, the key and the table it belongs in.
+        let message = try #require(error).message(file: "config.toml")
+        #expect(message.hasPrefix("config.toml:\(line): `\(key)`"))
+        #expect(message.contains(table))
+    }
+
+    @Test("A release key left in [general] names the previous version and the fix")
+    func movedFromGeneral() {
+        // Given / When: the message of a sign identity in [general].
+        let message = DeveloperConfigError.movedToArmador(line: 7, key: "sign_identity").message(file: "config.toml")
+
+        // Then: it says where the previous version kept it and where it goes now.
+        #expect(message.contains("previous version"))
+        #expect(message.contains("move the line under an `[armador]` header"))
     }
 }

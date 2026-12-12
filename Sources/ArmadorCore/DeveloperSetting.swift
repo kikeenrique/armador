@@ -30,9 +30,9 @@ public enum DeveloperSetting: String, CaseIterable, Sendable {
         }
     }
 
-    /// Whether the key belongs in `[general]` only: the release values serve armador's own release, not
-    /// an app, so an app's section has no use for them.
-    public var isGeneralOnly: Bool {
+    /// Whether the key belongs in `[armador]` only: the release values serve armador's own release, not
+    /// an app, so neither `[general]` nor an app's section holds them, and `[armador]` holds nothing else.
+    public var isArmadorOnly: Bool {
         self == .signIdentity || self == .notaryProfile
     }
 

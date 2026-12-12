@@ -15,8 +15,12 @@ public enum DeveloperConfigError: Error, Equatable, Sendable {
     case unknown(line: Int, name: String)
     /// A pair before the first table header.
     case outsideSection(line: Int, key: String)
-    /// A key that belongs in `[general]` only, given in an app's table.
-    case generalOnly(line: Int, key: String, section: String)
+    /// A release key in `[general]`, where the previous version kept it: it now belongs in `[armador]`.
+    case movedToArmador(line: Int, key: String)
+    /// A release key, which belongs in `[armador]` only, given in an app's table.
+    case armadorOnly(line: Int, key: String, section: String)
+    /// A key for the apps, which belongs in `[general]` or `[app.<name>]`, given in `[armador]`.
+    case notArmador(line: Int, key: String)
     /// A table of the earlier template, with what replaces it.
     case retired(line: Int, table: String, replacement: String)
 
@@ -24,18 +28,27 @@ public enum DeveloperConfigError: Error, Equatable, Sendable {
     public func message(file: String) -> String {
         switch self {
         case let .syntax(line, text):
-            "\(file):\(line): not a `[general]` or `[app.<name>]` header, `key = \"string\"`, comment or blank "
-                + "line: \(text)"
+            "\(file):\(line): not a `[general]`, `[app.<name>]` or `[armador]` header, `key = \"string\"`, "
+                + "comment or blank line: \(text)"
         case let .duplicate(line, name):
             "\(file):\(line): `\(name)` is given twice"
         case let .unknown(line, name):
-            "\(file):\(line): `\(name)` is not a setting armador reads; the tables are `[general]` and "
-                + "`[app.<name>]`, the keys \(DeveloperSetting.allCases.map { "`\($0.key)`" }.joined(separator: ", "))"
+            "\(file):\(line): `\(name)` is not a setting armador reads; the tables are `[general]`, "
+                + "`[app.<name>]` and `[armador]`, the keys "
+                + DeveloperSetting.allCases.map { "`\($0.key)`" }.joined(separator: ", ")
         case let .outsideSection(line, key):
-            "\(file):\(line): `\(key)` is outside any table: put it under `[general]` or `[app.<name>]`"
-        case let .generalOnly(line, key, section):
-            "\(file):\(line): `\(key)` belongs in `[general]` only, not in `\(section)`: it serves armador's own "
+            "\(file):\(line): `\(key)` is outside any table: put it under `[general]`, `[app.<name>]` or "
+                + "`[armador]`"
+        case let .movedToArmador(line, key):
+            "\(file):\(line): `\(key)` is in `[general]`, where the previous version kept it; it now belongs in "
+                + "`[armador]`, since it serves armador's own release, not an app: move the line under an "
+                + "`[armador]` header"
+        case let .armadorOnly(line, key, section):
+            "\(file):\(line): `\(key)` belongs in `[armador]` only, not in `\(section)`: it serves armador's own "
                 + "release, not an app"
+        case let .notArmador(line, key):
+            "\(file):\(line): `\(key)` does not belong in `[armador]`, which holds armador's own release values "
+                + "only: put it in `[general]`, or in `[app.<name>]` for one app"
         case let .retired(line, table, replacement):
             "\(file):\(line): `[\(table)]` is a table of the earlier template: \(replacement)"
         }

@@ -31,7 +31,7 @@ struct ConfigGetCommand: ParsableCommand {
         } else if key == .copyrightNotice {
             print(CodeStyleCopyright.defaultNotice)
         } else {
-            let section = key.isGeneralOnly ? "[general]" : "[general] or [app.<name>]"
+            let section = key.isArmadorOnly ? "[armador]" : "[general] or [app.<name>]"
             try CheckFailure.stop([
                 "✗ \(key.key) is unset: set it in \(DeveloperConfig.displayPath) \(section), or \(key.variable) "
                     + "in the environment."

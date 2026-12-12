@@ -123,10 +123,10 @@ On the owner's Mac:
    `xcrun notarytool store-credentials <profile> --key <path.p8> --key-id <key-id> --issuer <issuer>`.
    `xcrun notarytool history --keychain-profile <profile>` checks it.
 3. The two values are set in the owner's armador file, `~/.config/armador/config.toml`, table
-   `[general]` (`armador config --init` writes the file when it is missing):
+   `[armador]` (`armador config --init` writes the file when it is missing):
 
    ```toml
-   [general]
+   [armador]
    sign_identity = "<identity>"
    notary_profile = "<profile>"
    ```

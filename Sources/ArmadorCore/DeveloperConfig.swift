@@ -16,17 +16,20 @@ import ReleaseCore
 /// team = "ABCDE12345"
 /// copyright_owner = "Example Ltd"
 /// copyright_notice = ""
-/// sign_identity = "Developer ID Application: Example Ltd (ABCDE12345)"
-/// notary_profile = "example-notary"
 ///
 /// [app.Example]
 /// team = "FGHIJ67890"
 /// copyright_owner = "Example Studio"
+///
+/// [armador]
+/// sign_identity = "Developer ID Application: Example Ltd (ABCDE12345)"
+/// notary_profile = "example-notary"
 /// ```
 ///
 /// `[general]` holds the values for every app; `[app.<name>]` the same keys for the app whose default
-/// scheme is `<name>`, over `[general]`. The variable of each ``DeveloperSetting`` wins over both, so CI,
-/// which has no such file, sets the variables instead. A blank value counts as unset everywhere.
+/// scheme is `<name>`, over `[general]`; `[armador]` the values of armador's own release alone. The
+/// variable of each ``DeveloperSetting`` wins over the file, so CI, which has no such file, sets the
+/// variables instead. A blank value counts as unset everywhere.
 public enum DeveloperConfig {
     /// The variable that moves the configuration folder.
     public static let configHomeVariable = "XDG_CONFIG_HOME"
@@ -44,9 +47,9 @@ public enum DeveloperConfig {
     }
 
     /// `setting` resolved from `environment`, the file (nil: none) and the app named `app` (nil: no
-    /// gathered facts, so only `[general]` applies): its variable, then `[app.<app>]` (not for a
-    /// `[general]`-only key), then, for the copyright owner, the app's Tuist `organizationName`, then
-    /// `[general]`. Nil when none gives a value that is not blank.
+    /// gathered facts, so only `[general]` applies): its variable, then, for a release key, `[armador]`
+    /// alone; for the others `[app.<app>]`, then, for the copyright owner, the app's Tuist
+    /// `organizationName`, then `[general]`. Nil when none gives a value that is not blank.
     public static func resolve(_ setting: DeveloperSetting,
                                environment: [String: String],
                                file: DeveloperConfigFile?,
@@ -55,7 +58,10 @@ public enum DeveloperConfig {
         if let value = nonBlank(environment[setting.variable]) {
             return DeveloperSettingValue(value: value, source: .environment(setting.variable))
         }
-        if !setting.isGeneralOnly, let app, let value = file?.value(setting, in: .app(app)) {
+        if setting.isArmadorOnly {
+            return file?.value(setting, in: .armador).map { DeveloperSettingValue(value: $0, source: .armadorSection) }
+        }
+        if let app, let value = file?.value(setting, in: .app(app)) {
             return DeveloperSettingValue(value: value, source: .appSection(app))
         }
         if setting == .copyrightOwner, let value = nonBlank(organizationName) {
