@@ -5,8 +5,3 @@ includes = ["mise/tasks"]
 # The build-output formatter armador pipes xcodebuild through. Pinned so that the tests which run the
 # real xcsift (XcsiftActoolWarningTests) check the version an app would get.
 "github:ldomaradzki/xcsift" = "1.7.4"
-
-[env]
-# Optional, untracked machine-local values: the release's signing identity and notary profile
-# (documentation/contributing/releasing.md). Absent in CI, which signs nothing.
-_.file = ".env.local"

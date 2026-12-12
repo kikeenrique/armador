@@ -13,8 +13,8 @@
 # - ARMADOR_SIGN_IDENTITY: the Developer ID Application certificate's SHA-1 hash or full name;
 # - ARMADOR_NOTARY_PROFILE: the keychain profile made once with `xcrun notarytool store-credentials`;
 # - GitHub CLI signed in, unless --local --no-publish.
-# Both variables live in the untracked .env.local, which mise.toml loads. No credential is read or
-# written by this script.
+# Both variables live in the developer's own mise configuration (~/.config/mise/config.toml [env]),
+# never in the repository. No credential is read or written by this script.
 #
 # Every step that talks to Apple or GitHub can fail or time out, so what each step achieved is kept in
 # tmp/dist/<version>/notarize/ and a rerun goes on from there: the signed files are reused, never signed
@@ -37,7 +37,7 @@ publish=true
 # prints it) or its full name. A keychain can hold two certificates of one name, a renewal beside the
 # one it replaces; codesign then refuses the name, so give the hash.
 identity="${ARMADOR_SIGN_IDENTITY:-}"
-[ -n "$identity" ] || { echo "Set ARMADOR_SIGN_IDENTITY (in .env.local) to the Developer ID Application certificate's SHA-1 hash or name." >&2; exit 1; }
+[ -n "$identity" ] || { echo "Set ARMADOR_SIGN_IDENTITY (in the developer's mise configuration) to the Developer ID Application certificate's SHA-1 hash or name." >&2; exit 1; }
 identities=$(security find-identity -v -p codesigning | grep '"Developer ID Application:' || true)
 if [[ "$identity" =~ ^[0-9A-Fa-f]{40}$ ]]; then
   identity=$(tr '[:lower:]' '[:upper:]' <<<"$identity")
@@ -53,7 +53,7 @@ else
   fi
 fi
 profile="${ARMADOR_NOTARY_PROFILE:-}"
-[ -n "$profile" ] || { echo "Set ARMADOR_NOTARY_PROFILE (in .env.local) to the notarytool keychain profile's name." >&2; exit 1; }
+[ -n "$profile" ] || { echo "Set ARMADOR_NOTARY_PROFILE (in the developer's mise configuration) to the notarytool keychain profile's name." >&2; exit 1; }
 
 asset=armador-aarch64-apple-darwin.tar.gz
 assets=("$asset" armador-aarch64-unknown-linux-musl.tar.gz armador-x86_64-unknown-linux-musl.tar.gz)

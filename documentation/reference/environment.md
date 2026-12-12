@@ -124,8 +124,8 @@ Read by `mise/tasks`, for building and releasing armador itself; an app never se
 
 | Variable | Meaning | Default | Read by | In depth |
 |---|---|---|---|---|
-| `ARMADOR_SIGN_IDENTITY` | The Developer ID Application certificate's SHA-1 hash or full name, in `.env.local` | required | `release`, `release:notarize` | [`contributing/releasing.md`](../contributing/releasing.md) § One-time setup |
-| `ARMADOR_NOTARY_PROFILE` | The `notarytool` keychain profile's name, in `.env.local` | required | `release`, `release:notarize` | [`contributing/releasing.md`](../contributing/releasing.md) § One-time setup |
+| `ARMADOR_SIGN_IDENTITY` | The Developer ID Application certificate's SHA-1 hash or full name, in the developer's mise configuration | required | `release`, `release:notarize` | [`contributing/releasing.md`](../contributing/releasing.md) § One-time setup |
+| `ARMADOR_NOTARY_PROFILE` | The `notarytool` keychain profile's name, in the developer's mise configuration | required | `release`, `release:notarize` | [`contributing/releasing.md`](../contributing/releasing.md) § One-time setup |
 | `ARMADOR_LINUX_TOOLCHAIN` | The Swift toolchain version of the Linux build | `6.4.0` | `linux`, `package-linux-musl`, `third-party` | [`contributing/releasing.md`](../contributing/releasing.md) § The workflows |
 | `ARMADOR_SMOKE_IMAGE` | The container image the Linux archive's smoke test runs in, already present | `ubuntu:26.04` | `smoke-test` | — |
 
