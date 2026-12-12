@@ -11,11 +11,13 @@ The design, the decisions and each step's result are in
 order it is to be done, and on whom each item waits; what is done is in the archive. Item states are
 those of [`ways-of-working.md`](../ways-of-working.md) § Roadmap item states.
 
-## Next: the first push and a second real run
+## Next: the release workflow and a second real run
 
-- [ ] `owner` **The first push of `main`**, then CI on it, then the release workflow run without
-  releasing (`gh workflow run release.yml --ref main`). The owner pushes; the repository is public and
-  empty, `origin` is set.
+- [x] **The first push of `main`, and CI on it.** The owner pushed; the first CI run passed on the
+  macOS runner: the tasks validate, the build has no warnings, 146 + 943 tests pass.
+- [ ] `owner` **The release workflow run without releasing** (`gh workflow run release.yml --ref main`):
+  it builds, tests and smoke-tests every archive and creates no release. Its first run, and the first
+  build on Linux.
 - [ ] `owner` **A second real run in an app, with the local binary**: `machine`, a full `generate`, a
   build and a test run. The first real run worked as far as `generate`, a macOS build and a platform
   refusal, and its five findings are fixed; this run tries the fixes for real. It is also the first run
