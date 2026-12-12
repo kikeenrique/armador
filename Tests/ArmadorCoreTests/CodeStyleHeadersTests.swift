@@ -92,29 +92,69 @@ enum CodeStyleHeadersTests {
             }
         }
 
-        @Test("the app's organizationName wins over COPYRIGHT_OWNER, which serves when the manifest names none")
+        @Test("COPYRIGHT_OWNER wins over the app's table, which wins over organizationName, then [general]")
         func ownerPrecedence() throws {
-            // Given: an owner in the environment.
-            let environment = ["COPYRIGHT_OWNER": "Variable Owner"]
+            // Given: a file with both tables, and an app whose manifest names its organisation.
+            let full = try DeveloperConfigFile(text: """
+            [general]
+            copyright_owner = "General Owner"
+            [app.Example]
+            copyright_owner = "App Owner"
+            """)
+            let generalOnly = try DeveloperConfigFile(text: "[general]\ncopyright_owner = \"General Owner\"\n")
 
-            // When: resolved with a name in the manifest, with none, and with a blank one.
-            let fromApp = try CodeStyleCopyright.resolve(organizationName: "App Org", environment: environment)
-            let fromVariable = try CodeStyleCopyright.resolve(organizationName: nil, environment: environment)
-            let fromBlank = try CodeStyleCopyright.resolve(organizationName: " ", environment: environment)
+            // When: resolved with each source removed in turn.
+            let fromVariable = try CodeStyleCopyright.resolve(organizationName: "App Org",
+                                                              environment: ["COPYRIGHT_OWNER": "Variable Owner"],
+                                                              file: full, app: "Example")
+            let fromAppTable = try CodeStyleCopyright.resolve(organizationName: "App Org", environment: [:],
+                                                              file: full, app: "Example")
+            let fromManifest = try CodeStyleCopyright.resolve(organizationName: "App Org", environment: [:],
+                                                              file: generalOnly, app: "Example")
+            let fromGeneral = try CodeStyleCopyright.resolve(organizationName: " ", environment: [:],
+                                                             file: full, app: "Other")
 
-            // Then: the app first, then the variable.
-            #expect(fromApp.owner == "App Org")
+            // Then: the variable, the app's table, the manifest, then [general].
             #expect(fromVariable.owner == "Variable Owner")
-            #expect(fromBlank.owner == "Variable Owner")
+            #expect(fromAppTable.owner == "App Owner")
+            #expect(fromManifest.owner == "App Org")
+            #expect(fromGeneral.owner == "General Owner")
         }
 
-        @Test("the missing-owner message names both places the owner comes from")
+        @Test("the notice comes from COPYRIGHT_NOTICE, the app's table, then [general]")
+        func noticePrecedence() throws {
+            // Given: a file with a notice in each table.
+            let file = try DeveloperConfigFile(text: """
+            [general]
+            copyright_owner = "Owner"
+            copyright_notice = "General notice."
+            [app.Example]
+            copyright_notice = "App notice."
+            """)
+
+            // When: resolved with the variable, for the app, and for another app.
+            let fromVariable = try CodeStyleCopyright.resolve(organizationName: nil,
+                                                              environment: ["COPYRIGHT_NOTICE": "Variable notice."],
+                                                              file: file, app: "Example")
+            let fromApp = try CodeStyleCopyright.resolve(organizationName: nil, environment: [:], file: file,
+                                                         app: "Example")
+            let fromGeneral = try CodeStyleCopyright.resolve(organizationName: nil, environment: [:], file: file,
+                                                             app: "Other")
+
+            // Then: each source in its order.
+            #expect(fromVariable.notice == "Variable notice.")
+            #expect(fromApp.notice == "App notice.")
+            #expect(fromGeneral.notice == "General notice.")
+        }
+
+        @Test("the missing-owner message names the three places the owner comes from")
         func missingOwnerMessage() {
             // Given/When: the error's line.
             let message = CodeStyleHeaderError.missingOwner.message
 
-            // Then: it names the manifest's organizationName and the variable.
+            // Then: it names the armador file, the manifest's organizationName and the variable.
             #expect(message.hasPrefix("No copyright owner"))
+            #expect(message.contains("~/.config/armador/config.toml"))
             #expect(message.contains("organizationName") && message.contains("COPYRIGHT_OWNER"))
         }
 

@@ -19,8 +19,13 @@ version="${tag#v}"
 # tmp/ is untracked on purpose and never ignored, so it is left out of the check.
 [[ -z "$(git status --porcelain -- . ':(exclude)tmp')" ]] || { echo "Commit or set aside working-tree changes before releasing." >&2; exit 1; }
 [ "$(git branch --show-current)" = "main" ] || { echo "Release from main." >&2; exit 1; }
-[ -n "${ARMADOR_SIGN_IDENTITY:-}" ] || { echo "Set ARMADOR_SIGN_IDENTITY in ~/.config/mise/config.toml [env] (documentation/contributing/releasing.md#one-time-setup)." >&2; exit 1; }
-[ -n "${ARMADOR_NOTARY_PROFILE:-}" ] || { echo "Set ARMADOR_NOTARY_PROFILE in ~/.config/mise/config.toml [env] (documentation/contributing/releasing.md#one-time-setup)." >&2; exit 1; }
+# The signing values: the environment's, else the owner's armador file's, read through this checkout's
+# armador. They are exported, so release:notarize finds them without reading the file again.
+ARMADOR_SIGN_IDENTITY="${ARMADOR_SIGN_IDENTITY:-$(swift run --quiet armador config get sign_identity || true)}"
+ARMADOR_NOTARY_PROFILE="${ARMADOR_NOTARY_PROFILE:-$(swift run --quiet armador config get notary_profile || true)}"
+[ -n "$ARMADOR_SIGN_IDENTITY" ] || { echo "Set sign_identity in ~/.config/armador/config.toml [general], or ARMADOR_SIGN_IDENTITY in the environment (documentation/contributing/releasing.md#one-time-setup)." >&2; exit 1; }
+[ -n "$ARMADOR_NOTARY_PROFILE" ] || { echo "Set notary_profile in ~/.config/armador/config.toml [general], or ARMADOR_NOTARY_PROFILE in the environment (documentation/contributing/releasing.md#one-time-setup)." >&2; exit 1; }
+export ARMADOR_SIGN_IDENTITY ARMADOR_NOTARY_PROFILE
 gh auth status >/dev/null 2>&1 || { echo "Sign in with gh auth login first." >&2; exit 1; }
 repository=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
 

@@ -38,6 +38,7 @@ struct Armador: AsyncParsableCommand {
             AXQueryCommand.self,
             MachineCommand.self,
             GenerateCommand.self,
+            ConfigCommand.self,
             SupportWriteCommand.self,
             SupportCheckCommand.self,
             XcodeLocateCommand.self,

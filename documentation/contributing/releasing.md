@@ -122,15 +122,18 @@ On the owner's Mac:
    or an App Store Connect API key (the `.p8` stays out of every repository):
    `xcrun notarytool store-credentials <profile> --key <path.p8> --key-id <key-id> --issuer <issuer>`.
    `xcrun notarytool history --keychain-profile <profile>` checks it.
-3. The two values are set in the owner's own mise configuration, `~/.config/mise/config.toml`:
+3. The two values are set in the owner's armador file, `~/.config/armador/config.toml`, table
+   `[general]` (`armador config --init` writes the file when it is missing):
 
    ```toml
-   [env]
-   ARMADOR_SIGN_IDENTITY = "<identity>"
-   ARMADOR_NOTARY_PROFILE = "<profile>"
+   [general]
+   sign_identity = "<identity>"
+   notary_profile = "<profile>"
    ```
 
-   They are per-developer values, set once, and never in a repository.
+   They are per-developer values, set once, and never in a repository. The release tasks read them with
+   `armador config get sign_identity` and `armador config get notary_profile` (through `swift run`);
+   `ARMADOR_SIGN_IDENTITY` and `ARMADOR_NOTARY_PROFILE` in the environment override the file.
 
    `<identity>` is the certificate's 40-digit SHA-1 hash as `security find-identity` prints it, or its
    full name `Developer ID Application: <name> (<team-id>)`. Use the hash when the keychain holds two

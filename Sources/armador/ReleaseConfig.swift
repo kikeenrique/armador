@@ -11,7 +11,7 @@ import Foundation
 import ReleaseCore
 
 /// The app and signing facts the release commands need: the app's from the gathered facts, the
-/// developer's from the environment.
+/// developer's from the environment, else the developer's armador file (``DeveloperConfig``).
 enum ReleaseConfig {
     /// The scheme a release archives: the default scheme.
     static var scheme: String {
@@ -19,23 +19,47 @@ enum ReleaseConfig {
     }
 
     /// Signing team, with no default: a team identifier is account-specific and never lives in the repo
-    /// (the shared way of working, § Working agreements). It is `DEVELOPMENT_TEAM`, from CI's variables or
-    /// the developer's own mise configuration; unset, the command stops here, before anything is archived or
-    /// exported (``SigningTeam``).
+    /// (the shared way of working, § Working agreements). It is `DEVELOPMENT_TEAM`, else the app's table
+    /// of the developer's armador file, else its `[general]` table; unset, the command stops here, before
+    /// anything is archived or exported (``SigningTeamError``).
     static func teamID() throws -> String {
+        let environment = ProcessInfo.processInfo.environment
+        let file = try developerFile(environment: environment).file
         do {
-            return try SigningTeam.resolve(environment: ProcessInfo.processInfo.environment)
+            return try DeveloperConfig.team(environment: environment, file: file, app: AppIdentity.name)
         } catch {
             throw ValidationError(error.description)
         }
     }
 
-    /// The Swift header's copyright: the app's Tuist `organizationName` (the gathered facts, so a missing
-    /// or stale `build/armador.json` stops here), else `COPYRIGHT_OWNER` (``CodeStyleCopyright``).
+    /// The Swift header's copyright, from the environment, the developer's armador file and the app's
+    /// Tuist `organizationName` (the gathered facts, so a missing or stale `build/armador.json` stops
+    /// here; ``CodeStyleCopyright``).
     static func copyright() throws -> CodeStyleCopyright {
         let context = try FactsAccess.require()
+        let environment = ProcessInfo.processInfo.environment
         return try CodeStyleCopyright.resolve(organizationName: context.organizationName,
-                                              environment: ProcessInfo.processInfo.environment)
+                                              environment: environment,
+                                              file: developerFile(environment: environment).file,
+                                              app: context.name)
+    }
+
+    /// The developer's armador file in `environment`: its path (nil when neither `XDG_CONFIG_HOME` nor
+    /// `HOME` is set) and its contents (nil when it does not exist, as on CI). A file that does not read
+    /// stops the command with the message naming its line.
+    static func developerFile(environment: [String: String]) throws -> (path: String?, file: DeveloperConfigFile?) {
+        guard let path = DeveloperConfig.path(environment: environment),
+              FileManager.default.fileExists(atPath: path) else {
+            return (DeveloperConfig.path(environment: environment), nil)
+        }
+        do {
+            let text = try String(contentsOfFile: path, encoding: .utf8)
+            return (path, try DeveloperConfigFile(text: text))
+        } catch let error as DeveloperConfigError {
+            try CheckFailure.stop([error.message(file: path)])
+        } catch {
+            try CheckFailure.stop(["\(path): \(error.localizedDescription)"])
+        }
     }
 
     /// The generated project. Not used to locate a built product: that query names the workspace the

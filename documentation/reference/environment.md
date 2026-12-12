@@ -54,15 +54,59 @@ The release's app facts come from `build/armador.json`; the signing team is the 
 
 ## Set by the owner or the CI service, outside the repository
 
-Account-specific or per-developer values, never in a tracked file. The per-developer ones are set once
-in the developer's own mise configuration, `~/.config/mise/config.toml` `[env]`, not in an app's
-`mise.toml`; on CI they are the service's variables.
+Account-specific or per-developer values, never in a tracked file. The per-developer ones live in the
+developer's armador file; the variables below override it, and on CI, which has no such file, they are
+the service's variables.
+
+### The developer's armador file
+
+One file of the developer, outside every repository: `$XDG_CONFIG_HOME/armador/config.toml`, by default
+`~/.config/armador/config.toml`. `armador config` shows each setting and its source, `armador config
+--init` writes a commented template and `armador config get <key>` prints one value (`commands.md`
+§ Setup & support files).
+
+```toml
+[general]
+team = "<team id>"
+copyright_owner = "<name>"
+copyright_notice = ""
+sign_identity = "<Developer ID certificate hash or name>"
+notary_profile = "<notarytool keychain profile>"
+
+[app.Example]
+team = "<another team id>"
+copyright_owner = "<another name>"
+```
+
+`[general]` holds the values for every app; `[app.<name>]` holds `team`, `copyright_owner` and
+`copyright_notice` for the app whose default scheme is `<name>` (quoted, `[app."My App"]`, when a bare
+TOML key cannot hold it), over `[general]`. `sign_identity` and `notary_profile` belong in `[general]`
+only: they serve armador's own release. The file is a TOML subset: those headers, `key = "string"`
+(escapes `\" \\ \n \t`), `#` comments and blank lines; anything else, an unknown table or key, and a
+table of the earlier template (`[signing]`, `[copyright]`, `[organization]`, `[app_store_connect]`) are
+refused naming the line. A blank value counts as unset everywhere. The precedence:
+
+- team: `DEVELOPMENT_TEAM`, then `[app.<name>] team`, then `[general] team`;
+- copyright owner: `COPYRIGHT_OWNER`, then `[app.<name>] copyright_owner`, then the app's Tuist
+  `organizationName`, then `[general] copyright_owner`;
+- copyright notice: `COPYRIGHT_NOTICE`, then `[app.<name>] copyright_notice`, then
+  `[general] copyright_notice`, then `All rights reserved.`;
+- release values: `ARMADOR_SIGN_IDENTITY` and `ARMADOR_NOTARY_PROFILE`, then `[general]`.
+
+The app's table applies when `build/armador.json` is current; without it only `[general]` does. The App
+Store Connect key is not in this file: it comes from the `ASC_*` variables, else Apple's standard key
+folder.
+
+### The variables
 
 | Variable | Meaning | Default | Read by | In depth |
 |---|---|---|---|---|
-| `DEVELOPMENT_TEAM` | The signing team, passed to every archive and into `ExportOptions.plist`; per developer, set in the developer's own mise configuration (`~/.config/mise/config.toml` `[env]`) or the CI service's variables | required by `archive`, `export` and `release-all` | `SigningTeam` (ReleaseCore), `ReleaseConfig` (`archive`, `export`, `release-all`) | TF § Signing team |
-| `COPYRIGHT_OWNER` | The name in the Swift file header's copyright line when the app's Tuist `organizationName` is unset; per developer, set in the developer's own mise configuration (`~/.config/mise/config.toml` `[env]`), not in an app's `mise.toml` | none: with neither, the header commands stop | `CodeStyleCopyright` (`code-style-headers`, `code-style-fix`) | B&C § Style, docs, housekeeping |
-| `COPYRIGHT_NOTICE` | The sentence after the owner in that line; per developer, set where `COPYRIGHT_OWNER` is | `All rights reserved.` | `CodeStyleCopyright` | B&C § Style, docs, housekeeping |
+| `XDG_CONFIG_HOME` | The folder holding the developer's armador file, `armador/config.toml` | `~/.config` | `DeveloperConfig` (`config`, `archive`, `export`, `release-all`, `code-style-headers`, `code-style-fix`) | `commands.md` § Setup & support files |
+| `DEVELOPMENT_TEAM` | The signing team, passed to every archive and into `ExportOptions.plist`; overrides `team` of the armador file, and is how CI sets it | required by `archive`, `export` and `release-all` (from the variable or the file) | `DeveloperConfig`, `SigningTeamError` (ReleaseCore), `ReleaseConfig` (`archive`, `export`, `release-all`) | TF § Signing team |
+| `COPYRIGHT_OWNER` | The name in the Swift file header's copyright line; overrides the armador file and the app's Tuist `organizationName` | none: with no owner anywhere, the header commands stop | `CodeStyleCopyright`, `DeveloperConfig` (`code-style-headers`, `code-style-fix`) | B&C § Style, docs, housekeeping |
+| `COPYRIGHT_NOTICE` | The sentence after the owner in that line; overrides `copyright_notice` of the armador file | `All rights reserved.` | `CodeStyleCopyright`, `DeveloperConfig` | B&C § Style, docs, housekeeping |
+| `ARMADOR_SIGN_IDENTITY` | armador's own release: the Developer ID Application certificate's SHA-1 hash or full name; overrides `[general] sign_identity` | required by the release tasks (from the variable or the file) | `DeveloperConfig` (`config`); this repository's `release`, `release:notarize` | [`contributing/releasing.md`](../contributing/releasing.md) § One-time setup |
+| `ARMADOR_NOTARY_PROFILE` | armador's own release: the `notarytool` keychain profile's name; overrides `[general] notary_profile` | required by the release tasks (from the variable or the file) | `DeveloperConfig` (`config`); this repository's `release`, `release:notarize` | [`contributing/releasing.md`](../contributing/releasing.md) § One-time setup |
 | `ASC_KEY_ID` | App Store Connect API key id; with `ASC_ISSUER_ID` it wins over the key file | the key JSON's key id | `ASCCredentials` (`validate`, `upload`, `status`) | TF § Authentication |
 | `ASC_ISSUER_ID` | App Store Connect issuer id, read only together with `ASC_KEY_ID` | the key JSON's issuer id | `ASCCredentials` | TF § Authentication |
 | `ASC_P8_PATH` | The `.p8` key for the environment route; without it altool searches its default folders and `status` cannot sign | none | `ASCCredentials` | TF § Authentication |
@@ -124,8 +168,6 @@ Read by `mise/tasks`, for building and releasing armador itself; an app never se
 
 | Variable | Meaning | Default | Read by | In depth |
 |---|---|---|---|---|
-| `ARMADOR_SIGN_IDENTITY` | The Developer ID Application certificate's SHA-1 hash or full name, in the developer's mise configuration | required | `release`, `release:notarize` | [`contributing/releasing.md`](../contributing/releasing.md) § One-time setup |
-| `ARMADOR_NOTARY_PROFILE` | The `notarytool` keychain profile's name, in the developer's mise configuration | required | `release`, `release:notarize` | [`contributing/releasing.md`](../contributing/releasing.md) § One-time setup |
 | `ARMADOR_LINUX_TOOLCHAIN` | The Swift toolchain version of the Linux build | `6.4.0` | `linux`, `package-linux-musl`, `third-party` | [`contributing/releasing.md`](../contributing/releasing.md) § The workflows |
 | `ARMADOR_SMOKE_IMAGE` | The container image the Linux archive's smoke test runs in, already present | `ubuntu:26.04` | `smoke-test` | — |
 

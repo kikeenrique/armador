@@ -10,11 +10,12 @@
 # macOS archive and SHA256SUMS with the signed ones and publishes it
 # (documentation/contributing/releasing.md). The Linux archives are not signed: they stay as built.
 # Needs, from the owner's own terminal:
-# - ARMADOR_SIGN_IDENTITY: the Developer ID Application certificate's SHA-1 hash or full name;
-# - ARMADOR_NOTARY_PROFILE: the keychain profile made once with `xcrun notarytool store-credentials`;
+# - sign_identity: the Developer ID Application certificate's SHA-1 hash or full name;
+# - notary_profile: the keychain profile made once with `xcrun notarytool store-credentials`;
 # - GitHub CLI signed in, unless --local --no-publish.
-# Both variables live in the developer's own mise configuration (~/.config/mise/config.toml [env]),
-# never in the repository. No credential is read or written by this script.
+# Both values live in the owner's armador file (~/.config/armador/config.toml [general]), never in the
+# repository; ARMADOR_SIGN_IDENTITY and ARMADOR_NOTARY_PROFILE in the environment override it. No
+# credential is read or written by this script.
 #
 # Every step that talks to Apple or GitHub can fail or time out, so what each step achieved is kept in
 # tmp/dist/<version>/notarize/ and a rerun goes on from there: the signed files are reused, never signed
@@ -33,27 +34,28 @@ publish=true
 # Publishing is the owner's act; an agent session (Claude Code sets CLAUDECODE) may only rehearse.
 [ "$publish" = "true" ] && [ -n "${CLAUDECODE:-}" ] && { echo "Publish from the owner's own terminal, not from an agent session; --no-publish rehearses." >&2; exit 1; }
 
-# ARMADOR_SIGN_IDENTITY is the certificate's SHA-1 hash (as `security find-identity -v -p codesigning`
-# prints it) or its full name. A keychain can hold two certificates of one name, a renewal beside the
-# one it replaces; codesign then refuses the name, so give the hash.
-identity="${ARMADOR_SIGN_IDENTITY:-}"
-[ -n "$identity" ] || { echo "Set ARMADOR_SIGN_IDENTITY (in the developer's mise configuration) to the Developer ID Application certificate's SHA-1 hash or name." >&2; exit 1; }
+# The identity is the certificate's SHA-1 hash (as `security find-identity -v -p codesigning` prints
+# it) or its full name: ARMADOR_SIGN_IDENTITY, else the armador file's, read through this checkout's
+# armador. A keychain can hold two certificates of one name, a renewal beside the one it replaces;
+# codesign then refuses the name, so give the hash.
+identity="${ARMADOR_SIGN_IDENTITY:-$(swift run --quiet armador config get sign_identity || true)}"
+[ -n "$identity" ] || { echo "Set sign_identity in ~/.config/armador/config.toml [general], or ARMADOR_SIGN_IDENTITY in the environment, to the Developer ID Application certificate's SHA-1 hash or name." >&2; exit 1; }
 identities=$(security find-identity -v -p codesigning | grep '"Developer ID Application:' || true)
 if [[ "$identity" =~ ^[0-9A-Fa-f]{40}$ ]]; then
   identity=$(tr '[:lower:]' '[:upper:]' <<<"$identity")
   grep -qE "^ *[0-9]+\) $identity \"Developer ID Application:" <<<"$identities" || { echo "No valid Developer ID Application identity with that hash in this Mac's keychain." >&2; exit 1; }
 else
-  [[ "$identity" == "Developer ID Application:"* ]] || { echo "ARMADOR_SIGN_IDENTITY must be a SHA-1 hash or a Developer ID Application name." >&2; exit 1; }
+  [[ "$identity" == "Developer ID Application:"* ]] || { echo "The signing identity (sign_identity, or ARMADOR_SIGN_IDENTITY) must be a SHA-1 hash or a Developer ID Application name." >&2; exit 1; }
   matches=$(grep -cF "\"$identity\"" <<<"$identities" || true)
   [ "$matches" -ge 1 ] || { echo "The signing identity is not in this Mac's keychain." >&2; exit 1; }
   if [ "$matches" -gt 1 ]; then
-    echo "$matches certificates in this Mac's keychain are named \"$identity\"; set ARMADOR_SIGN_IDENTITY to one's SHA-1 hash:" >&2
+    echo "$matches certificates in this Mac's keychain are named \"$identity\"; set sign_identity in ~/.config/armador/config.toml [general] (or ARMADOR_SIGN_IDENTITY) to one's SHA-1 hash:" >&2
     grep -F "\"$identity\"" <<<"$identities" | sed -E 's/^ *[0-9]+\) ([0-9A-F]{40}) .*/  \1/' >&2
     exit 1
   fi
 fi
-profile="${ARMADOR_NOTARY_PROFILE:-}"
-[ -n "$profile" ] || { echo "Set ARMADOR_NOTARY_PROFILE (in the developer's mise configuration) to the notarytool keychain profile's name." >&2; exit 1; }
+profile="${ARMADOR_NOTARY_PROFILE:-$(swift run --quiet armador config get notary_profile || true)}"
+[ -n "$profile" ] || { echo "Set notary_profile in ~/.config/armador/config.toml [general], or ARMADOR_NOTARY_PROFILE in the environment, to the notarytool keychain profile's name." >&2; exit 1; }
 
 asset=armador-aarch64-apple-darwin.tar.gz
 assets=("$asset" armador-aarch64-unknown-linux-musl.tar.gz armador-x86_64-unknown-linux-musl.tar.gz)

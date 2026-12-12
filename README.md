@@ -34,11 +34,13 @@ What the manifests do not say stays in the `[env]` table of `mise.toml`:
 | `BUILD_ENV` | `NAME=value` pairs (space-separated) added to every `tuist` and `xcodebuild` launch only |
 | `DOCC_SKIP_TARGETS` | Third-party targets (comma-separated) exempt from DocC warnings-as-errors |
 
-The developer's own values (`DEVELOPMENT_TEAM`, `COPYRIGHT_OWNER`, `COPYRIGHT_NOTICE`) are variables
-set once in the developer's own mise configuration, `~/.config/mise/config.toml` `[env]`, never in an
-app's `mise.toml`; CI sets them in its own variables. The copyright owner is the app's Tuist
-`organizationName` when the manifest sets one. The App Store Connect key lives in its standard folder,
-`~/.appstoreconnect/private_keys/`, or in the `ASC_*` variables.
+The developer's own values (signing team, copyright owner and notice) live in one file outside every
+repository, `~/.config/armador/config.toml`: a `[general]` table for every app and an `[app.<name>]`
+table per app over it. `armador config` shows each value and its source and `--init` writes the file.
+The variables `DEVELOPMENT_TEAM`, `COPYRIGHT_OWNER` and `COPYRIGHT_NOTICE` override it, so CI, which
+has no such file, sets them in its own variables. The app's Tuist `organizationName` serves as the
+copyright owner when neither the variable nor the app's table names one. The App Store Connect key lives
+in its standard folder, `~/.appstoreconnect/private_keys/`, or in the `ASC_*` variables.
 
 Every variable armador reads or sets, with its default and where it is read:
 [`documentation/reference/environment.md`](documentation/reference/environment.md).

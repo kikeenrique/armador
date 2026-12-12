@@ -46,9 +46,10 @@ short rules; this file is the full surface. Test *strategy* (what to test, the r
   | The app's tasks | `mise tasks ls --json`, for the release hooks |
   | The copyright owner | The project's `organizationName` |
 
-  The values that belong to the developer, not the app (`DEVELOPMENT_TEAM`, `COPYRIGHT_OWNER` when the
-  manifests carry no `organizationName`, `COPYRIGHT_NOTICE`) are variables set once in the developer's own
-  mise configuration, `~/.config/mise/config.toml` `[env]`, never in an app's `mise.toml`; the App Store
+  The values that belong to the developer, not the app (the signing team, the copyright owner and
+  notice) live in the developer's armador file, `~/.config/armador/config.toml` (`[general]`, and
+  `[app.<name>]` over it for one app; `armador config`), never in an app's `mise.toml`; the variables
+  `DEVELOPMENT_TEAM`, `COPYRIGHT_OWNER` and `COPYRIGHT_NOTICE` override it, as on CI. The App Store
   Connect key lives in `~/.appstoreconnect/private_keys/` or the `ASC_*` variables. The variables that
   remain:
 
@@ -1491,11 +1492,13 @@ is `Projects/<Module>/…` (`Tools` for `Projects/tools/…`), `Scripts` for `sc
 the Tuist manifests, else the app's name. A `#!` line and leading `// swiftlint:disable|enable`
 directives stay above it; every stacked Xcode template header is replaced, and a note below it is kept.
 The year is the old header's copyright year, else its *Created by … on d/m/yy* year, else the current
-one. The copyright line is `//  Copyright © <year> <owner>. <notice>`, the owner is the project's
-`organizationName` (gathered), else `COPYRIGHT_OWNER`, with no default; the notice is
-`COPYRIGHT_NOTICE`, default `All rights reserved.` (blank counts as unset for both). With no owner,
-`code-style-headers` and `code-style-fix` stop with exit 1 and a message naming both places, before any file is read
-or written, so no header is written or accepted with an empty or placeholder owner (ArmadorCore
+one. The copyright line is `//  Copyright © <year> <owner>. <notice>`, the owner is `COPYRIGHT_OWNER`,
+else `copyright_owner` in the app's table of the developer's armador file, else the project's
+`organizationName` (gathered), else `[general] copyright_owner`, with no default; the notice is
+`COPYRIGHT_NOTICE`, else the app's table, else `[general]`, default `All rights reserved.` (blank counts
+as unset everywhere; `../reference/environment.md` § The developer's armador file). With no owner,
+`code-style-headers` and `code-style-fix` stop with exit 1 and a message naming the three places, before
+any file is read or written, so no header is written or accepted with an empty or placeholder owner (ArmadorCore
 `CodeStyleCopyright`). A header naming another owner or notice is a mismatch. Hidden entries and anything under a `.build`, `Derived` or `tmp` directory are skipped; symbolic
 links to directories are not followed. `--check` prints, raw on stderr,
 `Code style headers need updating:`, one `  - <path>` line per file and the `mise run code-style-fix`

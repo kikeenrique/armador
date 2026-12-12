@@ -35,14 +35,14 @@ struct SigningTeamTests {
         #expect(team == "ABCDE12345")
     }
 
-    @Test("the error names the variable and where it is set")
+    @Test("the error names the variable and the developer's armador file")
     func errorDescription() {
         // Given/When: the error's text.
         let text = SigningTeamError().description
 
-        // Then: it names DEVELOPMENT_TEAM, the developer's mise configuration and the CI service.
-        #expect(text.hasPrefix("DEVELOPMENT_TEAM is not set"))
-        #expect(text.contains("~/.config/mise/config.toml"))
-        #expect(text.contains("CI service's variables"))
+        // Then: it names the armador file, its tables, DEVELOPMENT_TEAM and CI.
+        #expect(text.hasPrefix("No signing team"))
+        #expect(text.contains("~/.config/armador/config.toml") && text.contains("[general]"))
+        #expect(text.contains("DEVELOPMENT_TEAM") && text.contains("CI"))
     }
 }

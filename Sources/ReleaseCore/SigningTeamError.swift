@@ -7,16 +7,18 @@
 
 import Foundation
 
-/// `DEVELOPMENT_TEAM` is unset or blank, so nothing can be archived or exported.
+/// No signing team: `DEVELOPMENT_TEAM` and the developer's armador file name none (or only blank ones),
+/// so nothing can be archived or exported.
 public struct SigningTeamError: Error, Equatable, CustomStringConvertible {
     public init() {
     }
 
     public var description: String {
         """
-        \(SigningTeam.variable) is not set: archive and export need the signing team. It is \
-        account-specific, so set it once in the developer's own mise configuration \
-        (~/.config/mise/config.toml [env]) or in the CI service's variables.
+        No signing team: archive and export need one. It is account-specific, so set `team` in the \
+        developer's armador file, ~/.config/armador/config.toml ([general], or [app.<name>] for one app; \
+        `armador config --init` writes the file), or \(SigningTeam.variable) in the environment, as on \
+        CI in the service's variables.
         """
     }
 }

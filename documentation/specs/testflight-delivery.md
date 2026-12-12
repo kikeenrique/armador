@@ -245,12 +245,14 @@ variables. With neither `ASC_APP_ID` set nor a bundle id gathered, `status` stop
 
 ### Signing team
 
-`DEVELOPMENT_TEAM` is per developer and account-specific, so it is never a literal in a tracked file. It
-is set once in the developer's own mise configuration, `~/.config/mise/config.toml` `[env]`, not in an
-app's `mise.toml`; on CI it is one of the service's variables. armador reads the plain name and passes
-it to every archive and into the generated `ExportOptions.plist`; it has no default. `archive`,
-`export` and `release-all` check it before anything else (`SigningTeam`): unset, empty or
-whitespace-only, the command stops with a message naming the variable. `release-all` checks it before
+The signing team is per developer and account-specific, so it is never a literal in a tracked file. It
+is set once in the developer's armador file, `~/.config/armador/config.toml`: `team` in `[general]`,
+or in `[app.<name>]` for one app, which wins over `[general]`; never in an app's `mise.toml`.
+`DEVELOPMENT_TEAM` overrides the file; on CI, which has no such file, it is one of the service's
+variables. armador passes the team to every archive and into the generated `ExportOptions.plist`; it
+has no default. `archive`, `export` and `release-all` check it before anything else (`DeveloperConfig`):
+unset, empty or whitespace-only everywhere, the command stops with a message naming the file and the
+variable. `release-all` checks it before
 the release gate, so a missing team stops the release before GitHub is asked anything or a staged
 artifact is cleared.
 
