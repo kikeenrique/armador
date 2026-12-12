@@ -149,10 +149,11 @@ On the owner's Mac:
 
 - **`linux-musl`** (`xcode-27`, macOS): installs the swift.org toolchain and the Static Linux SDK pinned
   in the workflow, runs `package-linux-musl` and `smoke-test` (contents and file type), and uploads the
-  two archives.
+  two archives with their `<version>/` folder, which the artifact keeps.
 - **`linux-run`** (`ubuntu-26.04` and `ubuntu-26.04-arm`): runs each Linux binary natively through a
   `bin/` link: `--version`, `support-write`, `support-check`.
-- **`release`** (`xcode-27`, macOS), after both: puts the Linux archives in `tmp/dist/<version>/`, runs
+- **`release`** (`xcode-27`, macOS), after both: extracts the artifact into `tmp/dist`, so the Linux
+  archives are in `tmp/dist/<version>/`, runs
   `release:ci <tag> --linux-prebuilt` (on dispatch, `--no-release`) and uploads `tmp/dist/` as
   `release-dist`.
 

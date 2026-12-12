@@ -81,13 +81,14 @@ jobs:
           name: dist-linux-musl
           path: dist
       # The run half of smoke-test, which on a Mac needs the container tool: the binary through a
-      # Homebrew-style bin/ link must report the source's version and find its support bundle.
+      # Homebrew-style bin/ link must report the source's version and find its support bundle. The
+      # artifact keeps the version folder of the upload's wildcard, so the archives are in dist/<version>/.
       - name: Run through a bin/ symlink
         run: |
           version=$(sed -n 's/^public let armadorVersion = "\(.*\)"$/\1/p' Sources/ArmadorCore/ArmadorVersion.swift)
           test "$(uname -m)" = "${{ matrix.arch }}"
           mkdir -p "$RUNNER_TEMP/smoke/libexec" "$RUNNER_TEMP/smoke/bin" "$RUNNER_TEMP/smoke/app"
-          tar -xzf "dist/armador-${{ matrix.arch }}-unknown-linux-musl.tar.gz" -C "$RUNNER_TEMP/smoke/libexec"
+          tar -xzf "dist/$version/armador-${{ matrix.arch }}-unknown-linux-musl.tar.gz" -C "$RUNNER_TEMP/smoke/libexec"
           ln -s ../libexec/armador "$RUNNER_TEMP/smoke/bin/armador"
           test "$("$RUNNER_TEMP/smoke/bin/armador" --version)" = "armador $version"
           cd "$RUNNER_TEMP/smoke/app"
@@ -128,11 +129,12 @@ jobs:
             swift-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.key }}-${{ hashFiles('Package.swift', 'Package.resolved') }}-
             swift-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.key }}-
       # The Linux archives go where package-linux-musl would have written them; release:ci
-      # --linux-prebuilt takes them from there instead of building them.
+      # --linux-prebuilt takes them from there instead of building them. The artifact already carries
+      # the version folder, so it is extracted into tmp/dist to land in tmp/dist/<version>/.
       - uses: actions/download-artifact@v8
         with:
           name: dist-linux-musl
-          path: tmp/dist/${{ steps.toolchain.outputs.version }}
+          path: tmp/dist
       # The whole job is one mise task, which also runs on the owner's Mac when no workflow run comes
       # (documentation/contributing/releasing.md). A pushed tag gets a draft, unseen by the public: its
       # macOS binary is signed with the owner's Developer ID and notarized on that Mac, which then
