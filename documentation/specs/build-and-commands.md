@@ -5,9 +5,9 @@ generates the project; **mise** pins every tool and owns every task (`mise.toml`
 Swift CLI ([ADR-0022](../decisions/0022-mise-swift-tooling-migration.md)) is the single implementation
 behind the build, test, run, screenshot, release, code-style, DocC and housekeeping tasks. The app's
 `mise/tasks/*` are
-thin shims over it, with no shared shell library behind them. The release and machine shims are shared
-support files that armador writes (§ *The support files*); the build, test, docs and code-style shims are
-still the app's own.
+thin shims over it, with no shared shell library behind them. The release, machine and generate shims
+are shared support files that armador writes (§ *The support files*); the build, test, docs and
+code-style shims are still the app's own.
 
 The shared way of working (`Support/wow.md`, which an app receives as `.armador/wow.md`) carries the
 short rules; this file is the full surface. Test *strategy* (what to test, the run profile, CI lanes) is
@@ -17,8 +17,9 @@ short rules; this file is the full surface. Test *strategy* (what to test, the r
 
 ## Hard rules
 
-- Always `tuist generate --no-open`, never letting it open Xcode. Re-generate after adding or removing
-  files.
+- Always generate with `mise run generate`, which runs `tuist generate --no-open` (never letting it
+  open Xcode) and gathers the facts; a bare `tuist generate` gets no signing team. Re-generate after
+  adding or removing files.
 - **Never run `xcodebuild` or `tuist test` directly, and never inline `xcodebuild test` or a hardcoded**
   **`-destination` in a task.** Every test path goes through `armador test`, the one chokepoint that
   forwards the lane's test plan (whose tuning then decides parallelism and timeouts), applies the
@@ -44,7 +45,7 @@ short rules; this file is the full surface. Test *strategy* (what to test, the r
   | The modules folder | The common parent of the module source folders; `Projects` when none |
   | The Tuist folder | The repository root when it holds `Workspace.swift` or `Project.swift`, else the one subfolder that does |
   | The app's tasks | `mise tasks ls --json`, for the release hooks |
-  | The copyright owner | The project's `organizationName` |
+  | The copyright owner, when the developer's app section names none | The project's `organizationName` |
 
   The values that belong to the developer, not the app (the signing team, the copyright owner and
   notice) live in the developer's armador file, `~/.config/armador/config.toml` (`[general]`, and
@@ -150,9 +151,9 @@ the support files (§ *The support files*).
 ### The support files: `support-write` and `support-check`
 
 armador's `Support/` folder holds the files every app receives: `wow.md`, the shared way of working, and
-`tasks/`, the shared mise task shims (`machine`, `release-tag`, `release-all`, `archive`, `export`,
-`validate`, `publish-release`, `testflight`, `upload-all`, `status`). They are the resources of the
-`ArmadorSupport` target, so the bundle sits beside the executable in a local build and in the release
+`tasks/`, the shared mise task shims (`machine`, `generate`, `release-tag`, `release-all`, `archive`,
+`export`, `validate`, `publish-release`, `testflight`, `upload-all`, `status`). They are the resources of
+the `ArmadorSupport` target, so the bundle sits beside the executable in a local build and in the release
 archive; a binary copied away from its bundle fails with a message listing the folders it looked in.
 
 - **`armador support-write`** (run by the app's `postinstall` hook) writes `.armador/wow.md`, under a
@@ -340,8 +341,7 @@ failure into `nil`.
 ## Project & build
 
 ```bash
-tuist generate --no-open                 # ALWAYS --no-open
-tuist install                            # resolve dependencies
+mise run generate                        # tuist install when needed, tuist generate --no-open, the facts
 mise run build <platform> [Scheme]       # compile-only check; warning policy + output format live in armador
 ```
 
@@ -1886,7 +1886,7 @@ unflagged scope reads `default`.
 DocC commands (`diagrams`, `docs`, `docs --check`, `docs-serve`, `docs-export`, `docs-setup`) are in
 [`docc-documentation.md`](docc-documentation.md); an app's `docs`, `docs-export`, `docs-serve` and
 `docs-setup` tasks shim the armador commands of the same names. `armador modules-graph` runs
-`tuist graph --format png --skip-test-targets --skip-external-dependencies --no-open --path <root>
+`tuist graph --format png --skip-test-targets --skip-external-dependencies --no-open --path <Tuist folder>
 --output-path <modules folder>/<app module>/Sources/<app module>.docc/Resources` (the app module's DocC
 catalog) and renames tuist's `graph.png` to `modules-graph.png` (the argv is ArmadorCore
 `ModulesGraphInvocation`, unit-tested; a tuist failure exits with tuist's code).
@@ -1948,8 +1948,8 @@ mise run status [platform] [--build N --limit K]            # App Store Connect 
   reads. `release-upload-check` runs once before any upload (`UploadCheck`); `--skip-upload-check` skips it.
 - Each task is a thin shim over `armador`; the release logic lives in Swift, not shell
   ([ADR-0022](../decisions/0022-mise-swift-tooling-migration.md)).
-- Gather the facts and generate the workspace first (`mise run generate`, then
-  `tuist generate --no-open`).
+- Gather the facts and generate the workspace first: `mise run generate`, which runs
+  `tuist generate --no-open` itself.
 - **Credentials:** a JSON file holding the key id and issuer id beside its `.p8` key in
   `~/.appstoreconnect/private_keys/`; `ASC_KEY_ID`/`ASC_ISSUER_ID` override it on CI. A macOS App Store
   `.pkg` needs a *Mac Installer Distribution* signing identity, and the tag check and the GitHub Release

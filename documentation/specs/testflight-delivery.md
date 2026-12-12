@@ -12,7 +12,7 @@ flag is listed in [`../reference/commands.md`](../reference/commands.md) § Rele
 A release is **local-first**: the owner, on an Apple Silicon Mac, runs mise tasks in the app's
 checkout. Each task is a one-line shim over `armador`, the command-line tool of this repository: the
 app pins a prebuilt armador release in its `mise.toml`, `mise install` puts it on PATH, and the app's
-`postinstall` hook runs `armador support-write`, which writes the ten shared tasks into the app's
+`postinstall` hook runs `armador support-write`, which writes the shared tasks into the app's
 `mise/tasks`. Destinations, export options and version stamping live in armador's Swift sources, so
 no task carries an `xcodebuild` line.
 
@@ -293,7 +293,7 @@ need signing credentials and a pushed tag, so they are exercised by real release
 ## Re-building a shipped tag
 
 `git checkout <tag>` restores the exact `mise.toml` (armador's pin included) and
-`Tuist/Package.resolved`; then `mise install`, `tuist install`, `tuist generate --no-open`, and the
+`Tuist/Package.resolved`; then `mise install`, `mise run generate`, and the
 single steps from `mise run archive <platform> --build <build> --marketing <marketing>` to
 `mise run testflight <platform>`. Rebuilt artifacts are functionally equivalent, not byte-identical:
 check them by version and behaviour, not by checksum. `release-all` needs `HEAD` at the tag, which a

@@ -189,6 +189,22 @@ workspace holds everything. "The scheme of target X tests the test targets that 
 **Rule:** read what a scheme builds and tests from its `.xcscheme` file (`armador generate` does), never
 infer it from the manifests' dependencies.
 
+### `tuist dump` needs no installed dependencies; `tuist generate` does
+`tuist dump project`, `workspace` and `config` evaluate the manifests alone: on a checkout whose
+`Tuist/Package.swift` dependencies were never installed they answer in about half a second and change
+nothing in the checkout. `tuist generate`, and `tuist graph`, resolve the dependency graph and fail on
+the same checkout until `tuist install` has run. **Rule:** what must work on a fresh checkout reads the
+dump; a generation runs `tuist install` first when `Tuist/Package.swift` exists, as `armador generate`
+does.
+
+### A package manifest with two shapes chosen by an environment variable poisons Tuist's cached graph
+A `Tuist/Package.swift` that declares different products or dependencies depending on an environment
+variable is two manifests behind one file. Tuist caches the graph it resolved, so a run after the
+variable changed can be served the graph of the other shape, and a generation that needs the variable
+breaks under any tool that does not set it. **Rule:** one shape. Tuist maps only the products the app's
+targets use, so declaring every product once costs nothing; a step that must run before generating
+belongs in the app's own `generate` task, which then calls `armador generate`.
+
 ### Tuist 4.213 formats `tuist xcodebuild` output despite `--verbose`
 With Tuist 4.213.0, `tuist xcodebuild build --verbose` still prints formatted output instead of
 `xcodebuild`'s raw lines, and armador's filter reports a successful build as *incomplete*. Tuist 4.217.0

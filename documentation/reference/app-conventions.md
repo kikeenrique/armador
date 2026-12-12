@@ -105,6 +105,9 @@ written exactly `target(name: <property>,` — the property name, then a comma o
 
 All four calls must exist, even in an app with no tests of a kind; the first file (by path) that contains
 a call wins. A missing one fails with `no `target(name: <property>, …)` call declares the test targets`.
+An app that does not declare all four kinds yet, as during a migration, sees `test-matrix` and
+`test-matrix --check` fail with that line, and `check-test-plans` fail as long as a test folder its
+modules hold has no plan (§ 4.1).
 
 **What is read from each call:** its `destinations:` and `deploymentTargets:` arguments. When the call
 does not pass one, the default in the helper's `func target(name: String …` declaration is read: a line,

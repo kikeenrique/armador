@@ -12,7 +12,9 @@ shipowner who fits out a ship and sends it off. The tool directs Apple's machine
 What is done and what is open:
 [`documentation/roadmap/standalone-tool.md`](documentation/roadmap/standalone-tool.md). The design and
 the decisions behind it:
-[`documentation/plans/2026-12-05-extraction-and-shared-wow.md`](documentation/plans/2026-12-05-extraction-and-shared-wow.md).
+[`documentation/plans/2026-12-05-extraction-and-shared-wow.md`](documentation/plans/2026-12-05-extraction-and-shared-wow.md);
+its configuration design is overtaken by the decision records ADR-0074 to ADR-0076 in
+[`documentation/decisions/`](documentation/decisions/).
 
 ## How an app uses it
 
@@ -145,7 +147,7 @@ path is not unit-tested.
 
 ## What a real release run needs
 
-- A generated workspace (`tuist generate --no-open`).
+- The app's facts gathered and its workspace generated (`mise run generate`).
 - App Store Connect credentials: a JSON file holding the key id and issuer id beside its `.p8` key in
   `~/.appstoreconnect/private_keys/`; armador passes the key file to altool. The environment
   variables `ASC_KEY_ID` and `ASC_ISSUER_ID` override it on CI. Dry check:

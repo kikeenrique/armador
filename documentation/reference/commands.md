@@ -1,7 +1,7 @@
 # Commands — the full index
 
 > **Reference — every armador subcommand, grouped by activity, with its form, the flags that matter and
-> one line of purpose.** It also lists the ten mise tasks armador ships to every app and the tasks of
+> one line of purpose.** It also lists the eleven mise tasks armador ships to every app and the tasks of
 > this repository. An app's other tasks are the app's own, and the app's own commands index lists them.
 > `armador <subcommand> --help` is the authoritative list of a subcommand's flags; when one is added or
 > changed, its line here changes in the same commit.
@@ -370,9 +370,10 @@ armador test-matrix [--check] [--document <page>] [--projects <dir>] [--manifest
 
 ## Release — TestFlight delivery
 
-The tag comes first. A release needs a generated workspace (`tuist generate --no-open`); every task
-takes the platform (`ios`, `macos`, `visionos`) as an argument, with no default platform where one is
-required. The ten shared tasks are the mise side; each is one line that runs its subcommand.
+The tag comes first. A release needs the app's facts gathered and its workspace generated
+(`mise run generate`); every task takes the platform (`ios`, `macos`, `visionos`) as an argument, with
+no default platform where one is required. Nine of the shared tasks are the mise side; each is one line
+that runs its subcommand.
 
 ```bash
 mise run release-tag [--build N] [--micro N]           # shared task: armador tag
@@ -410,8 +411,9 @@ armador status [platform] [--build <N>] [--limit <K>]   # App Store Connect proc
   `--skip-upload-check` skips the app's `release-upload-check` task.
 - `archive` and `release-all` take `--xcodebuild`: `via-tuist` (the default) runs `tuist xcodebuild
   archive`, `direct` runs `xcodebuild archive` with the same arguments.
-- `archive`, `export` and `release-all` stop first when `DEVELOPMENT_TEAM` is unset or blank;
-  `release-all` checks it before the release gate and before staged artifacts are cleared.
+- `archive`, `export` and `release-all` stop first when no signing team resolves (`DEVELOPMENT_TEAM`,
+  else `team` in the developer's armador file); `release-all` checks it before the release gate and
+  before staged artifacts are cleared.
 - A failed upload check, a release the gate refuses and a version outside its limits print their
   message and exit 1, without the usage text.
 - `retain --skip-git-hub` writes the manifest, the record and the local tag and does not call `gh`.
