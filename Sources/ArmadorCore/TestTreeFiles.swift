@@ -13,7 +13,8 @@ public enum TestTreeFiles {
     /// The folder that makes a folder under the modules folder a module.
     public static let sourcesFolder = "Sources"
 
-    /// The Tuist helpers folder, relative to the repository root.
+    /// The Tuist helpers folder when the manifests and `Tuist/` sit at the repository root; the commands
+    /// read the one ``TuistManifestPaths/helpersFolder`` gives.
     public static let helpersFolder = "Tuist/ProjectDescriptionHelpers"
 
     /// Whether a folder under the modules folder that holds `folders` is a module. Only a folder with

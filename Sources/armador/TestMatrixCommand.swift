@@ -33,12 +33,17 @@ struct TestMatrixCommand: ParsableCommand {
     """)
     var projects: String?
 
-    @Option(name: .long, help: "The Tuist helpers that declare the test targets, relative to the repo root.")
-    var manifests: String = "Tuist/ProjectDescriptionHelpers"
+    @Option(name: .long, help: """
+    The Tuist helpers that declare the test targets, relative to the repo root (default: \
+    ProjectDescriptionHelpers in the Tuist/ folder found from the gathered Tuist folder upward).
+    """)
+    var manifests: String?
 
     func run() throws {
         let root = ReleaseLayout.fromEnvironment().root
         let context = try FactsAccess.require()
+        let manifestPaths = try FactsAccess.manifestPaths(root: root)
+        let manifests = manifests ?? manifestPaths.helpersFolder
         let projects = projects ?? context.modulesDirectory
         guard let modules = try TestTreeFiles.modules(in: root.appendingPathComponent(projects)) else {
             for line in TestMatrix.missingModulesDirectoryLines(modulesDirectory: projects, isDirectory: false) ?? [] {
@@ -50,7 +55,7 @@ struct TestMatrixCommand: ParsableCommand {
         let sources = try testSources(root: root, projects: projects, modules: modules.keys.sorted())
         let matrix = try TestMatrix(sources: sources.texts,
                                     manifests: TestTreeFiles.swiftFiles(under: manifests, of: root),
-                                    plans: plans(root: root),
+                                    plans: plans(root: root, manifests: manifestPaths),
                                     miseToml: String(contentsOf: root.appendingPathComponent("mise.toml"), encoding: .utf8),
                                     referenceImages: sources.images,
                                     modulesDirectory: projects,
@@ -121,11 +126,13 @@ struct TestMatrixCommand: ParsableCommand {
         return (texts, images)
     }
 
-    /// Every `*.xctestplan` at the repository root, by plan name.
-    private func plans(root: URL) throws -> [String: String] {
+    /// Every `*.xctestplan` in the Tuist folder (the repository root when the manifests sit there), by
+    /// plan name.
+    private func plans(root: URL, manifests: TuistManifestPaths) throws -> [String: String] {
+        let folder = WorkspaceLocation.directoryURL(in: root, directory: manifests.tuistDirectory)
         var plans: [String: String] = [:]
-        for name in try FileManager.default.contentsOfDirectory(atPath: root.path) where name.hasSuffix(".xctestplan") {
-            plans[String(name.dropLast(".xctestplan".count))] = try String(contentsOf: root.appendingPathComponent(name),
+        for name in try FileManager.default.contentsOfDirectory(atPath: folder.path) where name.hasSuffix(".xctestplan") {
+            plans[String(name.dropLast(".xctestplan".count))] = try String(contentsOf: folder.appendingPathComponent(name),
                                                                            encoding: .utf8)
         }
         return plans

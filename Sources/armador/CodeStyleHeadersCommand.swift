@@ -33,9 +33,10 @@ struct CodeStyleHeadersCommand: ParsableCommand {
             ArmadorLog.diagnostics.error("✗ code-style-headers: cannot enter \(root.path)")
             throw ExitCode(1)
         }
+        let defaults = try CodeStyleFixInvocation.defaultPaths(manifests: FactsAccess.manifestPaths(root: root))
         let mismatches: [String]
         do {
-            let (mode, paths) = try CodeStyleHeaders.parse(arguments)
+            let (mode, paths) = try CodeStyleHeaders.parse(arguments, defaults: defaults)
             let formatter = try CodeStyleHeaderFormatter(currentYear: CodeStyleHeaders.currentYear(),
                                                          copyright: ReleaseConfig.copyright())
             mismatches = try CodeStyleHeaders.run(mode: mode, paths: paths, root: root, formatter: formatter)

@@ -21,11 +21,12 @@ struct CheckTestPlansCommand: ParsableCommand {
 
     func run() throws {
         let root = ReleaseLayout.fromEnvironment().root
-        let check = try TestPlanCheck(plans: plans(root: root),
+        let paths = try FactsAccess.manifestPaths(root: root)
+        let check = try TestPlanCheck(plans: plans(root: root, paths: paths),
                                       modules: modules(root: root),
                                       partsFile: try? String(contentsOf: root.appendingPathComponent(TestPlanCheck.partsFileName),
                                                              encoding: .utf8),
-                                      manifests: manifests(root: root),
+                                      manifests: manifests(root: root, paths: paths),
                                       projectName: AppIdentity.projectName)
         let problems = check.problems
         guard problems.isEmpty else {
@@ -40,11 +41,12 @@ struct CheckTestPlansCommand: ParsableCommand {
         )
     }
 
-    /// Each plan of ``TestPlanCheck/planNames`` at the repository root that exists, by name.
-    private func plans(root: URL) throws -> [String: String] {
+    /// Each plan of ``TestPlanCheck/planNames`` in the Tuist folder (the repository root when the
+    /// manifests sit there) that exists, by name.
+    private func plans(root: URL, paths: TuistManifestPaths) throws -> [String: String] {
         var plans: [String: String] = [:]
         for name in TestPlanCheck.planNames {
-            let url = root.appendingPathComponent("\(name).xctestplan")
+            let url = root.appendingPathComponent(paths.testPlan(name))
             if FileManager.default.fileExists(atPath: url.path) {
                 plans[name] = try String(contentsOf: url, encoding: .utf8)
             }
@@ -59,11 +61,12 @@ struct CheckTestPlansCommand: ParsableCommand {
         try TestTreeFiles.folders(in: root.appendingPathComponent(ModulesLocation.directory)) ?? [:]
     }
 
-    /// `Project.swift`, `Tuist.swift` and every Swift file under `Tuist/ProjectDescriptionHelpers`
-    /// that exists, by repository-relative path.
-    private func manifests(root: URL) throws -> [String: String] {
-        var files = try TestTreeFiles.swiftFiles(under: TestTreeFiles.helpersFolder, of: root)
-        for path in ["Project.swift", "Tuist.swift"] {
+    /// Each project's `Project.swift`, `Tuist.swift` and every Swift file under the helpers folder, where
+    /// the gathered facts place them (``TuistManifestPaths/schemeManifestCandidates``), that exists, by
+    /// repository-relative path.
+    private func manifests(root: URL, paths: TuistManifestPaths) throws -> [String: String] {
+        var files = try TestTreeFiles.swiftFiles(under: paths.helpersFolder, of: root)
+        for path in paths.schemeManifestCandidates {
             let url = root.appendingPathComponent(path)
             if FileManager.default.fileExists(atPath: url.path) {
                 files[path] = try String(contentsOf: url, encoding: .utf8)

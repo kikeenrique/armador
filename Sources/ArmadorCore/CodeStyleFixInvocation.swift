@@ -13,22 +13,30 @@ public enum CodeStyleFixInvocation {
     /// The paths fixed when none is given — the same list `code-style-check` verifies.
     public static let defaultPaths = defaultPaths()
 
-    /// The default paths, with the modules folder (`Projects` by default) first.
-    public static func defaultPaths(modulesDirectory: String = ModulesLocation.directory) -> [String] {
-        [modulesDirectory, "Tuist", "Project.swift", "Tuist.swift", "scripts"]
+    /// The default paths, with the modules folder (`Projects` by default) first, then the manifests where
+    /// `manifests` places them (``TuistManifestPaths/codeStyleDefaultPaths(modulesDirectory:)``).
+    public static func defaultPaths(modulesDirectory: String = ModulesLocation.directory,
+                                    manifests: TuistManifestPaths = .rootLayout) -> [String] {
+        manifests.codeStyleDefaultPaths(modulesDirectory: modulesDirectory)
     }
     /// The SwiftFormat configuration, relative to the repo root.
     public static let swiftFormatConfiguration = ".swift-format"
-    /// The directories SwiftFormat never touches, as its `--exclude` list.
-    public static let swiftFormatExclusions = "Tuist/.build,Derived,tmp"
+    /// The directories SwiftFormat never touches, as its `--exclude` list, with a root `Tuist/` folder.
+    public static let swiftFormatExclusions = swiftFormatExclusions(tuistFolder: "Tuist")
 
-    /// `paths`, or the defaults when it is empty.
-    public static func paths(_ arguments: [String]) -> [String] {
-        arguments.isEmpty ? defaultPaths : arguments
+    /// The `--exclude` list for the `Tuist/` folder at `tuistFolder`, whose `.build` holds fetched packages.
+    public static func swiftFormatExclusions(tuistFolder: String) -> String {
+        "\(tuistFolder)/.build,Derived,tmp"
     }
 
-    /// `swiftformat`'s arguments.
-    public static func swiftFormatArguments(paths: [String]) -> [String] {
-        ["--config", swiftFormatConfiguration] + paths + ["--exclude", swiftFormatExclusions, "--cache", "ignore"]
+    /// `paths`, or `defaults` when it is empty.
+    public static func paths(_ arguments: [String], defaults: [String] = defaultPaths) -> [String] {
+        arguments.isEmpty ? defaults : arguments
+    }
+
+    /// `swiftformat`'s arguments, excluding the `.build` of the `Tuist/` folder at `tuistFolder`.
+    public static func swiftFormatArguments(paths: [String], tuistFolder: String = "Tuist") -> [String] {
+        ["--config", swiftFormatConfiguration] + paths
+            + ["--exclude", swiftFormatExclusions(tuistFolder: tuistFolder), "--cache", "ignore"]
     }
 }

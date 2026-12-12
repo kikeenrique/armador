@@ -226,10 +226,13 @@ armador snapshot-record <Module> [--suite <Suite>[/<case>]] [--visionos | --maco
   exits 1.
 - `test-cleanup` sends SIGTERM, waits up to 5 s, then SIGKILLs what is left, touching nothing outside
   this checkout. It exits 0 once it has run and 1 only when the process list cannot be read.
-- `check-test-plans` reads the repository root's test plans, the modules folder (the common parent
-  of the gathered targets' module folders, default `Projects`; a folder in it is a module only when it holds `Sources/`), `TestParts.json` and
-  the Tuist manifests with the helpers' subfolders, and needs no generated project. It prints one `✗`
-  line per broken rule and exits 1, or one `✓` line and exits 0.
+- `check-test-plans` reads the test plans in the Tuist folder (the repository root when the manifests
+  sit there), the modules folder (the common parent of the gathered targets' module folders, default
+  `Projects`; a folder in it is a module only when it holds `Sources/`), `TestParts.json` at the root,
+  and the Tuist manifests where the gathered facts place them: each project's `Project.swift`,
+  `Tuist.swift` in the Tuist folder and beside the `Tuist/` folder, and the helpers with their
+  subfolders in the `Tuist/` folder found from the Tuist folder upward. It needs no generated project.
+  It prints one `✗` line per broken rule and exits 1, or one `✓` line and exits 0.
 - `snapshot-record` never overwrites a reference that was not deleted; to update one, delete the image
   first. Both of its passes run as `armador test` does, `--xcodebuild` default `direct`.
 
@@ -325,9 +328,12 @@ armador clean-scratch [--build|--tmp|--all] [--dry-run] [--keep <NAME>]… [--ro
   `COPYRIGHT_OWNER`, else `copyright_owner` in the app's table of the developer's armador file, else the
   app's Tuist `organizationName`, else `[general] copyright_owner`. The line ends in the notice:
   `COPYRIGHT_NOTICE`, else the app's table, else `[general]`, else `All rights reserved.`.
-- `code-style-fix` defaults to `Projects Tuist Project.swift Tuist.swift scripts`; `markdown-check` to
-  every tracked `*.md` file, and it exits 1 on a finding. `swiftlint-config-check` defaults to
-  `.swiftlint.yml`.
+- `code-style-fix` and `code-style-headers` default to the modules folder, the `Tuist/` folder found
+  from the Tuist folder upward, each project's `Project.swift` outside the modules folder, `Tuist.swift`
+  beside the `Tuist/` folder, and `scripts`: with everything at the root, `Projects Tuist Project.swift
+  Tuist.swift scripts`. SwiftFormat leaves out that `Tuist/` folder's `.build`. `markdown-check`
+  defaults to every tracked `*.md` file, and it exits 1 on a finding. `swiftlint-config-check` defaults
+  to `.swiftlint.yml`.
 - `manifest-check` type-checks `Project.swift`, `Tuist.swift`, `Workspace.swift` when present,
   `Tuist/Package.swift` and `Tuist/ProjectDescriptionHelpers` against the `ProjectDescription` module
   beside the `tuist` executable, with warnings as errors: `tuist generate` hides these warnings.
@@ -362,9 +368,11 @@ armador test-matrix [--check] [--document <page>] [--projects <dir>] [--manifest
   page is named, never created.
 - `test-matrix` writes the generated sections of `documentation/reference/test-matrix.md`, measured from
   the test targets of the modules folder (the gathered one, the same module rule as
-  `check-test-plans`; `--projects` names another) and the Tuist helpers with their subfolders, over the
-  default scheme's platforms; `--check` fails when one drifts. A missing modules folder is named, with
-  the remedy. The rest of that page is hand-written.
+  `check-test-plans`; `--projects` names another), the test plans in the Tuist folder, and the Tuist
+  helpers with their subfolders (`ProjectDescriptionHelpers` in the `Tuist/` folder found from the
+  gathered Tuist folder upward; `--manifests` names another), over the default scheme's platforms;
+  `--check` fails when one drifts. A missing modules folder is named, with the remedy. The rest of that
+  page is hand-written.
 - mmdr, behind `diagrams` and `commands-graph`, panics on `rect rgb()` blocks and deeply nested
   `alt`/`else`.
 

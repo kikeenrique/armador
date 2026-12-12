@@ -529,10 +529,14 @@ Behaviour worth knowing before running them:
   Which group runs which plan on which devices is the app's to pin, with a test of its own. The local
   default stays `mise run test-uitests [--device <device>]`: the whole plan, one device.
 - **`check-test-plans` guards the plans themselves** (`armador check-test-plans`; the app runs it in its
-  own checks, and it needs no generated project). It reads the repository root's `Logic`, `Snapshot`,
-  `Accessibility`, `UITests`, `Contract` and `Showcase` plans, the directories under `Projects/`, the
-  `TestParts.json` when there is one, and `Project.swift`, `Tuist.swift` and
-  `Tuist/ProjectDescriptionHelpers`. It prints one `✗ <problem>` line per broken rule and exits 1, or
+  own checks, and it needs no generated project). It reads the `Logic`, `Snapshot`, `Accessibility`,
+  `UITests`, `Contract` and `Showcase` plans in the Tuist folder (the repository root when the
+  manifests sit there), the directories under `Projects/`, the `TestParts.json` when there is one, and
+  the manifests where the gathered facts place them (`TuistManifestPaths`): each project's
+  `Project.swift`, `Tuist.swift` in the Tuist folder and beside the `Tuist/` folder, and
+  `ProjectDescriptionHelpers` in the `Tuist/` folder found from the Tuist folder upward; with everything
+  at the root, `Project.swift`, `Tuist.swift` and `Tuist/ProjectDescriptionHelpers`. It prints one
+  `✗ <problem>` line per broken rule and exits 1, or
   `✓ test plans: …` and exits 0. The rules (`TestPlanCheck`, ArmadorCore, unit-tested on in-memory
   fixtures): every target the folder convention implies is in exactly one structural plan; no plan selects
   or skips a test by name; every plan enables coverage, is version 1 and names its containers
@@ -1481,10 +1485,13 @@ and the config check fails when that list and the config's keys part. `code-styl
 headers and SwiftFormat; it fixes no SwiftLint finding and no Markdown one. It shims
 `armador code-style-fix`, which moves to the repo root, applies the headers in process (the `--fix`
 mode of `armador code-style-headers`), then runs
-`swiftformat --config .swift-format … --exclude Tuist/.build,Derived,tmp --cache ignore` over the given
-paths or the default surface (`Projects Tuist Project.swift Tuist.swift scripts`); a missing path stops
-the run with exit 1, a SwiftFormat failure with SwiftFormat's code. The paths and the argv are
-ArmadorCore `CodeStyleFixInvocation`, unit-tested.
+`swiftformat --config .swift-format … --exclude <Tuist folder>/.build,Derived,tmp --cache ignore` over
+the given paths or the default surface; a missing path stops the run with exit 1, a SwiftFormat failure
+with SwiftFormat's code. The default surface, which `code-style-headers` shares, follows the gathered
+facts (`TuistManifestPaths`): the modules folder, the `Tuist/` folder found from the Tuist folder
+upward, each project's `Project.swift` outside the modules folder, `Tuist.swift` beside the `Tuist/`
+folder, and `scripts`; with everything at the root, `Projects Tuist Project.swift Tuist.swift scripts`.
+The paths and the argv are ArmadorCore `CodeStyleFixInvocation`, unit-tested.
 
 **The header check** (`armador code-style-headers --check|--fix [paths…]`) gives every Swift file the
 module-aware header (`//`, the file name, the module, `//`, the copyright line, `//`), where the module
@@ -1706,8 +1713,10 @@ diagrams match the task directory, this armador's subcommands and the page, not 
 exist, which platforms each compiles for and which plans run it, and writes the generated sections of
 the app's `reference/test-matrix.md`. It reads only the tree (every `*.swift` file under
 `Projects/<Module>/{Tests,SnapshotTests,AccessibilityTests,UITests}` of each module, a folder that holds
-`Sources/` as for `check-test-plans`, every `*.swift` file under `Tuist/ProjectDescriptionHelpers`
-(subfolders included), the `*.xctestplan` files at the root and `mise.toml`), never a test
+`Sources/` as for `check-test-plans`, every `*.swift` file under the helpers folder, by default
+`ProjectDescriptionHelpers` in the `Tuist/` folder found from the gathered Tuist folder upward
+(`--manifests` names another; subfolders included), the `*.xctestplan` files in the Tuist folder and
+`mise.toml`), never a test
 run, so its numbers are exact and the same on every machine. The logic is pure ArmadorCore,
 unit-tested in `ArmadorCoreTests`; the command reads the files and writes the page. The shapes it needs
 in those files are gathered for an adopter in

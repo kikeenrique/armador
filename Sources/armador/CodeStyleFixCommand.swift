@@ -18,7 +18,10 @@ import ReleaseCore
 struct CodeStyleFixCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "code-style-fix",
-        abstract: "Apply module-aware Swift headers + SwiftFormat (default: Projects Tuist Project.swift Tuist.swift scripts)."
+        abstract: """
+        Apply module-aware Swift headers + SwiftFormat (default: the modules folder, the Tuist/ folder, \
+        each project's Project.swift, Tuist.swift, scripts).
+        """
     )
 
     @Argument(help: "Paths to fix, relative to the repo root.")
@@ -30,7 +33,8 @@ struct CodeStyleFixCommand: AsyncParsableCommand {
             ArmadorLog.diagnostics.error("✗ code-style-fix: cannot enter \(root.path)")
             throw ExitCode(1)
         }
-        let paths = CodeStyleFixInvocation.paths(paths)
+        let manifests = try FactsAccess.manifestPaths(root: root)
+        let paths = CodeStyleFixInvocation.paths(paths, defaults: CodeStyleFixInvocation.defaultPaths(manifests: manifests))
         do {
             let formatter = try CodeStyleHeaderFormatter(currentYear: CodeStyleHeaders.currentYear(),
                                                          copyright: ReleaseConfig.copyright())
@@ -43,7 +47,9 @@ struct CodeStyleFixCommand: AsyncParsableCommand {
             throw ExitCode(1)
         }
         do {
-            try await Shell.run("swiftformat", CodeStyleFixInvocation.swiftFormatArguments(paths: paths))
+            try await Shell.run("swiftformat",
+                                CodeStyleFixInvocation.swiftFormatArguments(paths: paths,
+                                                                            tuistFolder: manifests.tuistFolderPath))
         } catch let error as CommandError {
             ArmadorLog.diagnostics.error("✗ `\(error.executable)` failed (exit \(error.exitCode))")
             throw ExitCode(error.exitCode)

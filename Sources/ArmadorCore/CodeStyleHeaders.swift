@@ -16,13 +16,16 @@ public enum CodeStyleHeaders {
     }
 
     /// The mode and paths in the arguments: the first `--check` / `--fix` is the mode, every other
-    /// argument a path; no path means ``defaultPaths``.
-    public static func parse(_ arguments: [String]) throws(CodeStyleHeaderError) -> (mode: CodeStyleHeaderMode, paths: [String]) {
+    /// argument a path; no path means `defaults` (``defaultPaths`` unless the caller located the
+    /// manifests).
+    public static func parse(_ arguments: [String],
+                             defaults: [String] = defaultPaths) throws(CodeStyleHeaderError)
+        -> (mode: CodeStyleHeaderMode, paths: [String]) {
         guard let mode = arguments.compactMap(CodeStyleHeaderMode.init(rawValue:)).first else {
             throw .missingMode
         }
         let paths = arguments.filter { CodeStyleHeaderMode(rawValue: $0) == nil }
-        return (mode, paths.isEmpty ? defaultPaths : paths)
+        return (mode, paths.isEmpty ? defaults : paths)
     }
 
     /// Checks or fixes every Swift file under `paths` (relative to `root`, or absolute) and returns

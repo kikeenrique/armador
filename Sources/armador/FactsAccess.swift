@@ -63,6 +63,14 @@ enum FactsAccess {
         }
     }
 
+    /// Where the app's Tuist manifests sit under `root`: the Tuist folder and the projects the facts
+    /// record, and the `Tuist/` folder found from the Tuist folder upward.
+    static func manifestPaths(root: URL) throws -> TuistManifestPaths {
+        let facts = try facts()
+        return TuistManifestPaths(facts: facts,
+                                  tuistFolder: TuistFolder.helpersFolder(root: root, tuistDirectory: facts.tuistDirectory))
+    }
+
     /// The gathered facts themselves (schemes, targets), for a command that needs more than the context.
     static func facts() throws -> GatheredFacts {
         try require()
