@@ -18,9 +18,12 @@ those of [`ways-of-working.md`](../ways-of-working.md) § Roadmap item states.
 - [x] **CI's Linux job** (`build-test-linux`): the build and tests, natively on x86_64 Linux in the
   `swift:6.4.0-resolute` container. Its first CI run passed: mise installs the pinned xcsift there, the
   tasks validate, the build has no warnings, 146 + 943 tests pass with the real xcsift on the path.
-- [ ] `owner` **The release workflow run without releasing** (`gh workflow run release.yml --ref main`):
-  it builds, tests and smoke-tests every archive and creates no release. Its first run, and the first
-  build on Linux.
+- [x] **The release workflow run without releasing** (`gh workflow run release.yml --ref main`). Its
+  first run built both Linux archives and failed to find them in its own artifact; with that fixed, the
+  second run passed whole: both Linux binaries run natively on x86_64 and aarch64 runners, the macOS
+  job tests, packages and smoke-tests, and the three archives match their checksums. It creates no
+  release and no tag. Not covered by it: the Developer ID signature and notarization, which happen on
+  the owner's Mac.
 - [ ] `owner` **A second real run in an app, with the local binary**: `machine`, a full `generate`, a
   build and a test run. The first real run worked as far as `generate`, a macOS build and a platform
   refusal, and its five findings are fixed; this run tries the fixes for real. It is also the first run
