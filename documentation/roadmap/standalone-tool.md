@@ -98,13 +98,13 @@ reaching Tuist, `machine`, and `test` on a test plan beside `Workspace.swift` al
   reports the setting, and `armador crashes` reads the app's crash reports, and the simulator
   services' with `--simulator-services`. An erase is not their cause, by the owner's word; what makes
   the services crash is not established.
-- [x] **A light reset before UI tests, the full one for visionOS**, decided: `armador sim-reset
-  <platform>` boots the device if it is off and resets the scheme's app in place (uninstall, privacy
-  grants, keychain) on iOS, and does the shutdown, factory erase and boot on visionOS, where a used
-  device degrades RealityKit input; `--full` and `--light` force either. `erase: true` in a
-  `test-parts` part is the same light reset, and `erase: "device"` the full one. `sim-erase` stays as
-  the explicit full reset, and the shared rules keep an agent from erasing a device unasked. No
-  simulator was touched: neither reset has run on a device.
+- [x] **A light reset before UI tests, the full one for visionOS**, decided:
+  `armador sim-reset <platform>` boots the device if it is off and resets the scheme's app in place
+  (uninstall, privacy grants, keychain) on iOS, and does the shutdown, factory erase and boot on
+  visionOS, where a used device degrades RealityKit input; `--full` and `--light` force either.
+  `erase: true` in a `test-parts` part is the same light reset, and `erase: "device"` the full one.
+  `sim-erase` stays as the explicit full reset, and the shared rules keep an agent from erasing a
+  device unasked. No simulator was touched: neither reset has run on a device.
 - [ ] `blocked` **The apps' UI-test tasks call `sim-reset`** where they call `sim-erase`, each at its
   pin of `v0.1.1`; a test that then turns flaky needed the full reset and gets `--full`.
 - [x] **The release hooks get what armador knows.** The audit hook had to guess its archive. armador
