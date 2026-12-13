@@ -49,7 +49,7 @@ since the last rotation stand at the end until the next close-out rotates them. 
 The second app pinned `0.1.0` and ran it: `mise install`, the generated files, `generate` with the team
 reaching Tuist, `machine`, and `test` on a test plan beside `Workspace.swift` all work.
 
-- [ ] `ci` **`archive` no longer echoes the signing team in clear.** The echoed command and an error show
+- [x] **`archive` no longer echoes the signing team in clear.** The echoed command and an error show
   the team and altool's key and issuer ids as `[REDACTED]` and the home folder as `~`; the program
   receives its arguments unchanged.
 - [ ] `blocked` **xcodebuild prints the signing team in its own output.** The second app's dry-run
@@ -58,24 +58,24 @@ reaching Tuist, `machine`, and `test` on a test plan beside `Workspace.swift` al
   it is confirmed at that app's first archive with `v0.1.1`: the team must appear nowhere.
 - [ ] `owner` **A lone `archive` does not run the `release-archive-audit` hook**; only `release-all`
   does. Whether `archive` runs it too, or prints that the audit is still to run.
-- [ ] `ci` **`archive`, `export` and `release-all` check the Xcode version.** With `XCODE_VERSION` set,
+- [x] **`archive`, `export` and `release-all` check the Xcode version.** With `XCODE_VERSION` set,
   they ask the Xcode at `DEVELOPER_DIR` for its version and stop with `machine`'s line on another one.
-- [ ] `ci` **The generated tasks' descriptions list every option their commands accept**, the
+- [x] **The generated tasks' descriptions list every option their commands accept**, the
   `archive` task's `--micro` included; eight tasks changed.
-- [ ] `ci` **`machine` prints a line for the generated-files check when it passes.**
-- [ ] `ci` **A change in `mise.toml` or a task file prints one note and the command goes on.** A change
+- [x] **`machine` prints a line for the generated-files check when it passes.**
+- [x] **A change in `mise.toml` or a task file prints one note and the command goes on.** A change
   in a Tuist manifest still stops. A facts file written by `0.1.0` is refused once and regenerated.
 - [x] **An app's own step before generating**, decided: no hook. An app keeps its own task that runs
   its step and then `armador generate`.
-- [ ] `ci` **A failed run's `build/TestSummary.md` can grow very large.** A table cell is cut at 400
+- [x] **A failed run's `build/TestSummary.md` can grow very large.** A table cell is cut at 400
   characters and the Failed tests table at 30 rows, each with a line counting what is left out. Warnings
   cannot reach the summary in a run that executes tests (they go to the console and the raw log), so the
   reported 90 KB was most likely another output; the app's file no longer exists to check.
-- [ ] `ci` **`xcode-pin` is optional in the documented `postinstall` hook.** The pages show the same
+- [x] **`xcode-pin` is optional in the documented `postinstall` hook.** The pages show the same
   hook and say so.
-- [ ] `ci` **A log message names a flag that does not exist.** It now names `--skip-github`;
+- [x] **A log message names a flag that does not exist.** It now names `--skip-github`;
   `--skip-git-hub` is still accepted.
-- [ ] `ci` **The scope of `showcase all`.** `all` means the platforms of the scheme; the canvases left
+- [x] **The scope of `showcase all`.** `all` means the platforms of the scheme; the canvases left
   out are named in one line; a canvas named alone for a missing platform is still refused.
 - [x] **The shared rules say release tasks have no default platform**, decided: the rule stands as
   written; `release-all` and `upload-all` taking every platform of the scheme is what "all" says, not a
