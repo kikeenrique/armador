@@ -132,12 +132,17 @@ reaching Tuist, `machine`, and `test` on a test plan beside `Workspace.swift` al
   `copyright_notice` overrides that line. An old header is rewritten once, keeping its year, so an
   app's first run after upgrading changes every file. It replaces an app's own header template, which
   no app set. Not tried in an app.
-- [ ] `ready` **armador uses itself.** Its own repository runs none of what it gives an app: its 654
-  Swift files keep the old header with "All rights reserved." beside the MIT `license`, it has no lint
-  or format configuration, and `markdown-check` and `roadmap` are run by hand. The commands that need
-  gathered facts are to work on a plain Swift package; then armador adopts the headers, the format, the
-  lint and the generated tasks, each as its own commit, and CI enforces them with the binary it builds.
-  The owner accepts the large first change now.
+- [x] **armador uses itself**, the owner's rule: its repository runs what it gives an app. armador
+  works in a repository that is a Swift package (`generate` gathers from `Package.swift`; a command
+  that needs an app stops with one line), and a package receives only the tasks it can run. The
+  repository pins SwiftLint and SwiftFormat, carries the header armador writes on every file, is
+  formatted and lint-clean, has `code-style-check`, `code-style-fix`, `.armador/` and `AGENTS.md`, and
+  runs the check in CI's macOS job.
+- [ ] `ci` **The style check on CI.** `mise run code-style-check` passes locally; the first push shows
+  whether CI's macOS job passes it and whether the Linux job installs the two new tools.
+- [ ] `ready` **Two public signatures the lint clean-up left**, each with the rule disabled at the
+  site: the ten parameters of `GatheredFacts.gather`, to group into a value, and
+  `TuistManifestPaths.init(projectDirectories:)`, whose optional list means the same as an empty one.
 - [x] **The four test kinds in an app that lacks some**, decided: every app has the four kinds, each
   with at least one simple test; armador keeps requiring them and accepts no fewer.
 - [x] **Nothing assumes manifests at the repository root.** The header and category rules recognise a
