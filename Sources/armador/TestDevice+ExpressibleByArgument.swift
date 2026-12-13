@@ -1,8 +1,9 @@
 //
 //  TestDevice+ExpressibleByArgument.swift
-//  Tools
+//  Armador · armador
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  The CLI half of `TestDevice`, for `--device` on `armador test`, `sim-erase` and `sim-prep`. The

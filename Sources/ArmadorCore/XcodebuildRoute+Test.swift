@@ -1,8 +1,9 @@
 //
 //  XcodebuildRoute+Test.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 /// `armador test --xcodebuild direct|via-tuist`: `via-tuist` wraps the same xcodebuild line and uploads

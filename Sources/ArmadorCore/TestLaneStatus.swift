@@ -1,8 +1,9 @@
 //
 //  TestLaneStatus.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 /// The one-word verdict `armador test`'s run summary opens with, taken from the exit code and never

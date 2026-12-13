@@ -1,8 +1,9 @@
 //
 //  StagedArtifact.swift
-//  Tools
+//  Armador · ReleaseCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  The build number each staged `.ipa`/`.pkg` was exported from, kept next to it as `<artifact>.build`.

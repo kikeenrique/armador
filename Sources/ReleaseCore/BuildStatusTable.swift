@@ -1,8 +1,9 @@
 //
 //  BuildStatusTable.swift
-//  Tools
+//  Armador · ReleaseCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  Fixed-width text table for `release status` — pure formatting (no ASC/network), so it's unit-testable

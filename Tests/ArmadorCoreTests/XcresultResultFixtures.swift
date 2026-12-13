@@ -1,8 +1,9 @@
 //
 //  XcresultResultFixtures.swift
-//  Tools
+//  Armador · ArmadorCoreTests
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  `xcresulttool get test-results tests` JSON for the run summary's counts and Failed table, taken from

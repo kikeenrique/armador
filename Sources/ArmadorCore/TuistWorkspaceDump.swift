@@ -1,8 +1,9 @@
 //
 //  TuistWorkspaceDump.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 /// A `Workspace.swift` as `tuist dump workspace --path <dir>` prints it: only the fields armador reads.

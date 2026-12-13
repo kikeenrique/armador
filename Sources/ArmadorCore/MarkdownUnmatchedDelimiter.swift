@@ -1,8 +1,9 @@
 //
 //  MarkdownUnmatchedDelimiter.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 /// A delimiter run (or the part of one) that CommonMark's pass left without a partner.

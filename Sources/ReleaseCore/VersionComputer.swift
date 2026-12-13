@@ -1,8 +1,9 @@
 //
 //  VersionComputer.swift
-//  Tools
+//  Armador · ReleaseCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  Pure computation + validation for the ADR-0002 versioning scheme (see ReleaseVersion). Kept free of

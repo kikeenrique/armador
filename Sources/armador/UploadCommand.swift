@@ -1,8 +1,9 @@
 //
 //  UploadCommand.swift
-//  Tools
+//  Armador · armador
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  The upload step of a release: pushes an already retained `.ipa`/`.pkg` to App Store Connect and

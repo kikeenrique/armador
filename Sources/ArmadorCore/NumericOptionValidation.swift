@@ -1,8 +1,9 @@
 //
 //  NumericOptionValidation.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 /// The rule every numeric `armador test` option follows: a negative value is a typo, and a typo fails

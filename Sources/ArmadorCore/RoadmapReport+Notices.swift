@@ -1,8 +1,9 @@
 //
 //  RoadmapReport+Notices.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  The notices block the board view ends with: a live board past ``RoadmapReport/liveBoardLineBudget``

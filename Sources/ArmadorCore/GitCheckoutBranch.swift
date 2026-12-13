@@ -1,8 +1,9 @@
 //
 //  GitCheckoutBranch.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  The checkout's current branch, read from git's `HEAD` file rather than by running git: `.git/HEAD`

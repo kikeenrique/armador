@@ -1,8 +1,9 @@
 //
 //  SupportBundle.swift
-//  Tools
+//  Armador · ArmadorSupport
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  The support files armador ships beside its binary: the shared way of working (`wow.md`) and the

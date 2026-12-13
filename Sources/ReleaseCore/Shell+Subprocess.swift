@@ -1,8 +1,9 @@
 //
 //  Shell+Subprocess.swift
-//  Tools
+//  Armador · ReleaseCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  The translation between `Shell`'s contract and swift-subprocess, shared by `Shell.run` and

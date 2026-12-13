@@ -1,8 +1,9 @@
 //
 //  XcodebuildOutputBoundaryTests.swift
-//  Tools
+//  Armador · ArmadorCoreTests
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  `XcodebuildOutputBoundary`: xcsift reads xcodebuild's output up to and including its terminal marker and

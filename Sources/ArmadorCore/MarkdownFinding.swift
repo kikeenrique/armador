@@ -1,8 +1,9 @@
 //
 //  MarkdownFinding.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 /// One `markdown-check` finding: the 1-based line, what is wrong, and the line as written.

@@ -1,8 +1,9 @@
 //
 //  Platform.swift
-//  Tools
+//  Armador · ReleaseCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  The three archives the delivery matrix produces (ADR-0002 facet b). iOS is universal

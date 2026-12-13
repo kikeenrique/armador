@@ -1,8 +1,9 @@
 //
 //  ModulesGraphCommand.swift
-//  Tools
+//  Armador · armador
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  `armador modules-graph` — the Tuist product graph as `modules-graph.png` in the DocC catalog of the

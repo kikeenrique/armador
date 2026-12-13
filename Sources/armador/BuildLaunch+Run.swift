@@ -1,8 +1,9 @@
 //
 //  BuildLaunch+Run.swift
-//  Tools
+//  Armador · armador
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  Runs a composed `BuildLaunch`, the one place `build`, `run` and `shot` launch their build, so they

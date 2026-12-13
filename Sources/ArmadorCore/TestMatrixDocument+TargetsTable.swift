@@ -1,8 +1,9 @@
 //
 //  TestMatrixDocument+TargetsTable.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  § *Test targets by kind*: one row per kind of test target and per tag-selecting plan, with the

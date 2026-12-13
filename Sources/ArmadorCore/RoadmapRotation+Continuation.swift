@@ -1,8 +1,9 @@
 //
 //  RoadmapRotation+Continuation.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  A continuation is what a rotation appends to the chunk of a board reopened under the same id:

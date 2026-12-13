@@ -1,8 +1,9 @@
 //
 //  MarkdownListShapeScanner.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 /// List-item lines that do not nest the way they look: `indent`, a line 4+ columns past its item's

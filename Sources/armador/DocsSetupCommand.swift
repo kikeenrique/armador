@@ -1,8 +1,9 @@
 //
 //  DocsSetupCommand.swift
-//  Tools
+//  Armador · armador
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  `armador docs-setup` — the one-time warm-up for faster doc builds: Tuist's binary cache for the

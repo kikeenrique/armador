@@ -1,8 +1,9 @@
 //
 //  MarkdownSpanCheckFiles.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  What `markdown-check` reads: with no argument, every tracked `*.md` file (`git ls-files -z -- '*.md'`,

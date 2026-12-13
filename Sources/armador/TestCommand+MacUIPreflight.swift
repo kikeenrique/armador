@@ -1,8 +1,9 @@
 //
 //  TestCommand+MacUIPreflight.swift
-//  Tools
+//  Armador · armador
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  The macOS UI preflight and the display assertion held through the run (`MacUITestPreflight`;

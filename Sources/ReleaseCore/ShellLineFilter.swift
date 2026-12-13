@@ -1,8 +1,9 @@
 //
 //  ShellLineFilter.swift
-//  Tools
+//  Armador · ReleaseCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  A line-by-line decision on what a consumer gets to read: `Shell.pipe(…lineFilter:)` passes each line of

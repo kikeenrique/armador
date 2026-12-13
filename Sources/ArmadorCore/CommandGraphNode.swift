@@ -1,8 +1,9 @@
 //
 //  CommandGraphNode.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 /// One box of the commands graph: what kind of command it is, and its name.

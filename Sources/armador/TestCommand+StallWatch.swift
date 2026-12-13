@@ -1,8 +1,9 @@
 //
 //  TestCommand+StallWatch.swift
-//  Tools
+//  Armador · armador
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  The stall alert: while the test line runs, the raw log is polled, and a silence of

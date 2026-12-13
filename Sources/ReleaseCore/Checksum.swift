@@ -1,8 +1,9 @@
 //
 //  Checksum.swift
-//  Tools
+//  Armador · ReleaseCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  SHA-256 for the retained artifacts (ADR-0002 facet d). Streams the file in chunks so a multi-hundred-MB

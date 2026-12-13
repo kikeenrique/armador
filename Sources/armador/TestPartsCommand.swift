@@ -1,8 +1,9 @@
 //
 //  TestPartsCommand.swift
-//  Tools
+//  Armador · armador
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  `armador test-parts` — one group of the repository's parts file run at the same time, each part on

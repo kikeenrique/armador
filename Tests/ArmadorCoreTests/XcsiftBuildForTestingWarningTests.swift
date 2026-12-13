@@ -1,8 +1,9 @@
 //
 //  XcsiftBuildForTestingWarningTests.swift
-//  Tools
+//  Armador · ArmadorCoreTests
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  The run record of a build-for-testing run that a warning failed, read through the xcsift on PATH the

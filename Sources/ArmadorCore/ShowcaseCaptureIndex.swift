@@ -1,8 +1,9 @@
 //
 //  ShowcaseCaptureIndex.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 /// The Capture Index table in `documentation/design/current/README.md`, kept current by

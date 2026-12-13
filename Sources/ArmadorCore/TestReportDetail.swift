@@ -1,8 +1,9 @@
 //
 //  TestReportDetail.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 /// How much of each run the test report (``TestReport``) shows. The report moves to the next level only

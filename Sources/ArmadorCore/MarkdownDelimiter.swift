@@ -1,8 +1,9 @@
 //
 //  MarkdownDelimiter.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 /// A run of `*`, `_` or `~~` in a paragraph — a potential emphasis opener or closer.

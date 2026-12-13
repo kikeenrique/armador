@@ -1,8 +1,9 @@
 //
 //  DeveloperSetting+ExpressibleByArgument.swift
-//  Tools
+//  Armador · armador
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  The CLI half of `DeveloperSetting`, so `armador config get` lists the keys. The conformance lives in

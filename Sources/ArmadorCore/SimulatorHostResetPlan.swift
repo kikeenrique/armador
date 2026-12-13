@@ -1,8 +1,9 @@
 //
 //  SimulatorHostResetPlan.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 /// The command sequence behind `armador sim-restart-core`, the owner's hand-run reset of the host-side

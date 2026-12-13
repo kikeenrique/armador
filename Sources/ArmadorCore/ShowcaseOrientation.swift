@@ -1,8 +1,9 @@
 //
 //  ShowcaseOrientation.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 /// The shape of the app's window on a showcase canvas: taller than wide, or wider than tall.

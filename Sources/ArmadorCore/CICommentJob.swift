@@ -1,8 +1,9 @@
 //
 //  CICommentJob.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 /// The CI job one section of the PR comment (``CIComment``) is about: workflow, display name, run

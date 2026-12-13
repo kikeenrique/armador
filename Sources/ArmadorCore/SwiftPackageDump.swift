@@ -1,8 +1,9 @@
 //
 //  SwiftPackageDump.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 /// The part of `swift package dump-package`'s JSON armador reads: the package's name, its targets

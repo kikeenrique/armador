@@ -1,8 +1,9 @@
 //
 //  RoadmapFrontmatter.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  The YAML-ish header of a roadmap board: a first line `---`, `key: value` lines, and a closing

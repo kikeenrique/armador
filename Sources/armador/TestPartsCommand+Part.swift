@@ -1,8 +1,9 @@
 //
 //  TestPartsCommand+Part.swift
-//  Tools
+//  Armador · armador
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  One part of `armador test-parts`: its runs, one after another on its device, each a child

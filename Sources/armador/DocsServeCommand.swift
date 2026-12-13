@@ -1,8 +1,9 @@
 //
 //  DocsServeCommand.swift
-//  Tools
+//  Armador · armador
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  `armador docs-serve` — serves the merged DocC archive locally until Ctrl+C, which the server

@@ -1,8 +1,9 @@
 //
 //  TestCommand+Device.swift
-//  Tools
+//  Armador · armador
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  `--device`: the environment the run resolves its simulator from, the label its files are named by,

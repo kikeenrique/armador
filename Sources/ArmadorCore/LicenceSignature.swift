@@ -1,8 +1,9 @@
 //
 //  LicenceSignature.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 /// How one licence is told apart from its file's opening text: a phrase of its title line, or a group of

@@ -1,8 +1,9 @@
 //
 //  RoadmapDependencyOrder.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  The cross-feature order: "x depends_on d" puts d before x. Kahn's algorithm with the ready set

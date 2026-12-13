@@ -1,8 +1,9 @@
 //
 //  ShowcaseSimulatorEnvironment.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 /// The environment overrides that point the iOS arms at a showcase display's device — for a showcase

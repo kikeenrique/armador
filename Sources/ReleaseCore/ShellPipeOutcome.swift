@@ -1,8 +1,9 @@
 //
 //  ShellPipeOutcome.swift
-//  Tools
+//  Armador · ReleaseCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  How the two children of one `Shell.pipe` ended, whichever way they were joined (an OS pipe, or a line

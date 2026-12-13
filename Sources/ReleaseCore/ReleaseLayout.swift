@@ -1,8 +1,9 @@
 //
 //  ReleaseLayout.swift
-//  Tools
+//  Armador · ReleaseCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  The on-disk conventions the phases share: the ephemeral, gitignored `build/` working dir, the

@@ -1,8 +1,9 @@
 //
 //  TuistConfigDump.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 /// A `Tuist.swift` as `tuist dump config --path <dir>` prints it: only the Xcode versions the app pins.

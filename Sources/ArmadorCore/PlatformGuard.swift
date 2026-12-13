@@ -1,8 +1,9 @@
 //
 //  PlatformGuard.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 /// One `#if … #endif` group of a test source, as `armador test-matrix` sees it.

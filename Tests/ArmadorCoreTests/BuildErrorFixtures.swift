@@ -1,8 +1,9 @@
 //
 //  BuildErrorFixtures.swift
-//  Tools
+//  Armador · ArmadorCoreTests
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 /// A real `errors[]` entry xcsift produced for a visionOS UI-lane build that compiled and failed one

@@ -1,8 +1,9 @@
 //
 //  RoadmapRotation+Text.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  The texts a rotation writes. A chunk is, in order: the board's frontmatter (finished feature only), a title

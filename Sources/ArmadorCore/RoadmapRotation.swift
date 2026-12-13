@@ -1,8 +1,9 @@
 //
 //  RoadmapRotation.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  A rotation at a branch's close-out moves a board's history into a frozen chunk,

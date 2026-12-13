@@ -1,8 +1,9 @@
 //
 //  ToolchainPinCheckXcodeTests.swift
-//  Tools
+//  Armador · ArmadorCoreTests
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  `archive`, `export` and `release-all` run the Xcode half of `armador machine`'s pin check first

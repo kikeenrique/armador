@@ -1,8 +1,9 @@
 //
 //  CICommentSection.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 /// One job's section of the PR comment (``CIComment``): its heading, the status line the overview

@@ -1,8 +1,9 @@
 //
 //  DisplaySleepAssertion.swift
-//  Tools
+//  Armador · armador
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  A power assertion that keeps the display from idling to sleep while a macOS UI-test run drives the

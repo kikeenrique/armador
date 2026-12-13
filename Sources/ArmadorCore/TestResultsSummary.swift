@@ -1,8 +1,9 @@
 //
 //  TestResultsSummary.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  Reads the total test count out of `xcrun xcresulttool get test-results summary` JSON — the 0-test

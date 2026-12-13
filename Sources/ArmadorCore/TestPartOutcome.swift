@@ -1,8 +1,9 @@
 //
 //  TestPartOutcome.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 /// How one run of `armador test-parts` ended: its exit code and wall time, and the group's verdict over

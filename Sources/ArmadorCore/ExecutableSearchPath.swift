@@ -1,8 +1,9 @@
 //
 //  ExecutableSearchPath.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  Whether a program is on `PATH`, answered from the file system rather than by running `which`: the

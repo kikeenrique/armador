@@ -1,8 +1,9 @@
 //
 //  TestMatrixDocument+RunsTable.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  § *What runs where*: per row and platform, the tests that run there out of the tests the row

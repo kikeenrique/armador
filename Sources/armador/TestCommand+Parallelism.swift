@@ -1,8 +1,9 @@
 //
 //  TestCommand+Parallelism.swift
-//  Tools
+//  Armador · armador
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  Whether a run asks xcodebuild for clones, the machine shape it prints, and the pre-boot of a device

@@ -1,8 +1,9 @@
 //
 //  XcsiftActoolWarningTests.swift
-//  Tools
+//  Armador · ArmadorCoreTests
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  The xcsift half of the asset-catalog warning net, run for real (gotchas § *An asset-catalog (actool)

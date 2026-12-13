@@ -1,8 +1,9 @@
 //
 //  SimulatorAppResetPlan.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 /// The in-place reset `armador test-parts` gives a run whose `erase` is `true`: the scheme's apps cleaned

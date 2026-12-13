@@ -1,8 +1,9 @@
 //
 //  DocsExportCommand.swift
-//  Tools
+//  Armador · armador
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  `armador docs-export` — the merged DocC archive as a static site under `documentation/docc/site`;

@@ -1,8 +1,9 @@
 //
 //  GatheredPackageTarget.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 /// One target of a Swift package as `build/armador.json` records it: its name, its kind as

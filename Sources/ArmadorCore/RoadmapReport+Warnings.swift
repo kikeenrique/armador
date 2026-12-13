@@ -1,8 +1,9 @@
 //
 //  RoadmapReport+Warnings.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  The warnings block both views end with: a blank line, `⚠  WARNINGS`, one `  - ` bullet per

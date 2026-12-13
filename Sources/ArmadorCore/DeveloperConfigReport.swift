@@ -1,8 +1,9 @@
 //
 //  DeveloperConfigReport.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 /// What `armador config` prints and writes: each setting with where its value comes from, and the

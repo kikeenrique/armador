@@ -1,8 +1,9 @@
 //
 //  TestInvocationModeTests.swift
-//  Tools
+//  Armador · ArmadorCoreTests
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  The two halves of a split run (`TestBuildMode`): build-for-testing writes an `.xctestproducts`

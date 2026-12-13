@@ -1,8 +1,9 @@
 //
 //  DocsCommand+Check.swift
-//  Tools
+//  Armador · armador
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  `armador docs --check`: each module doc-built in turn with warnings as errors

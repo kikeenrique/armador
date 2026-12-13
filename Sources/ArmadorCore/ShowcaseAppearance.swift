@@ -1,8 +1,9 @@
 //
 //  ShowcaseAppearance.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 /// The system appearance `armador showcase` pins a simulator to before the run.

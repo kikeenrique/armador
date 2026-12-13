@@ -1,8 +1,9 @@
 //
 //  RoadmapReport+Open.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  The `--open` view: every open item of every active board, grouped by state tag in display order,

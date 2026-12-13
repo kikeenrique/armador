@@ -1,8 +1,9 @@
 //
 //  RemoteTags.swift
-//  Tools
+//  Armador · armador
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  The network and process work of `armador deps-outdated`, kept in the executable because it spawns

@@ -1,8 +1,9 @@
 //
 //  MarkdownLinkTargets.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  A line-level reader of Markdown link targets, shared by what rewrites them (a roadmap rotation)

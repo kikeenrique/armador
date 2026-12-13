@@ -1,8 +1,9 @@
 //
 //  MarkdownParagraph.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 /// The inline text of one paragraph, with the source line and column of every scalar.

@@ -1,8 +1,9 @@
 //
 //  DeveloperConfigError.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 /// Why the developer's `config.toml` cannot be read. Each message names the file's line.

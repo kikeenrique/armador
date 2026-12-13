@@ -1,8 +1,9 @@
 //
 //  TestPartsFile+Rules.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  The rules ``TestPartsFile/problems`` checks, one group, part and run at a time. Internal rather than

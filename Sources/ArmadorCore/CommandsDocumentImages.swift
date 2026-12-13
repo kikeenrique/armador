@@ -1,8 +1,9 @@
 //
 //  CommandsDocumentImages.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 /// Whether every section of the commands index shows its own diagram, first, and only its own.

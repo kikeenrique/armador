@@ -1,8 +1,9 @@
 //
 //  ShellCommandWords.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 /// The shell words that are not a program worth drawing, and the ones that only prefix one.

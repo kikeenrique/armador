@@ -1,8 +1,9 @@
 //
 //  GitHubJob.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  A workflow job as the GitHub REST API's run-attempt jobs list returns it — its display name and the

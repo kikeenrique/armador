@@ -1,8 +1,9 @@
 //
 //  ValidateCommand.swift
-//  Tools
+//  Armador · armador
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  Release phase 1c (ADR-0002): validates the app-store artifact against App Store Connect before

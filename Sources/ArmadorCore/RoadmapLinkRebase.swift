@@ -1,8 +1,9 @@
 //
 //  RoadmapLinkRebase.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  Text a rotation moves out of `<board>.md` or `<board>.log.md` lands in `archive/<board>/<id>.md`,

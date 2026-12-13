@@ -1,8 +1,9 @@
 //
 //  ReleaseHookEnvironment.swift
-//  Tools
+//  Armador · ReleaseCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  The variables armador sets for an app's release hook, so the hook is told what it checks instead of

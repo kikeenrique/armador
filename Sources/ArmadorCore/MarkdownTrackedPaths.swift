@@ -1,8 +1,9 @@
 //
 //  MarkdownTrackedPaths.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  What a link may name: a file git tracks, or a folder holding one. The disk is not the answer

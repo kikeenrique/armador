@@ -1,8 +1,9 @@
 //
 //  SupportCheckFailure.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 /// A failed `support-check`: the app's generated files drifted. It is a fault of the checked tree, not of

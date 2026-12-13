@@ -1,8 +1,9 @@
 //
 //  UploadAllCommand.swift
-//  Tools
+//  Armador · armador
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  The upload half of a release, run by `release-all` or by itself to retry: nothing here builds or

@@ -1,8 +1,9 @@
 //
 //  DistributionType.swift
-//  Tools
+//  Armador · ReleaseCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  The opt-in export "menu" (ADR-0002 facet b). One archive per platform is re-exported per requested

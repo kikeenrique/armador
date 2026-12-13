@@ -1,8 +1,9 @@
 //
 //  TestPartsContext.swift
-//  Tools
+//  Armador · armador
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 /// What every part of one `armador test-parts` group shares: how a run's child is started, and the

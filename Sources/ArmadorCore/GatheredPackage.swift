@@ -1,8 +1,9 @@
 //
 //  GatheredPackage.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 /// What `armador generate` gathers from a Swift package's `swift package dump-package`: its name,

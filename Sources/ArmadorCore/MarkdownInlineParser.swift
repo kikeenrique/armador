@@ -1,8 +1,9 @@
 //
 //  MarkdownInlineParser.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  The inline pass over one paragraph: code spans first (a backtick run closes only at the next run

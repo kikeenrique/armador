@@ -1,8 +1,9 @@
 //
 //  MiseTaskScanner.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 /// Scans mise task files into a ``MiseTaskShim``: the `#MISE` headers and, for a shell script, the

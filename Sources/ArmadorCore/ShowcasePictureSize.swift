@@ -1,8 +1,9 @@
 //
 //  ShowcasePictureSize.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 /// The size of a showcase picture in pixels — at 1x, the canvas's size in points.

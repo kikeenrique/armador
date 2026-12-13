@@ -1,8 +1,9 @@
 //
 //  CodeStyleHeaderPrefix.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 /// The lines kept above a file's header — a `#!` line and leading `// swiftlint:` directives — and

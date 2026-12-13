@@ -1,8 +1,9 @@
 //
 //  GenerateCommand.swift
-//  Tools
+//  Armador · armador
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  `armador generate` — the Tuist floor checked, the app's name dumped and its signing team resolved for

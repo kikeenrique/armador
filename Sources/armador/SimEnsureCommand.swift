@@ -1,8 +1,9 @@
 //
 //  SimEnsureCommand.swift
-//  Tools
+//  Armador · armador
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  `armador sim-ensure` — creates this worktree's simulator if missing and prints what it resolved to.

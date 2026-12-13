@@ -1,8 +1,9 @@
 //
 //  XcodebuildRouteTestLineTests.swift
-//  Tools
+//  Armador · ArmadorCoreTests
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  `XcodebuildRoute.teeTestLine` — the one place `armador test` runs `<program> … 2>&1 | tee <raw log>`. On

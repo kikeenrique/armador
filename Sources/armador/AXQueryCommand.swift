@@ -1,8 +1,9 @@
 //
 //  AXQueryCommand.swift
-//  Tools
+//  Armador · armador
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  `armador axquery` — each labelled element's centre and frame as TSV; it runs `manzanero tree`

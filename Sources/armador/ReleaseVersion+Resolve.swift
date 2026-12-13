@@ -1,8 +1,9 @@
 //
 //  ReleaseVersion+Resolve.swift
-//  Tools
+//  Armador · armador
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  The one place a release version reads the clock, so `VersionComputer` stays clock-free and

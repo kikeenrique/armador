@@ -1,8 +1,9 @@
 //
 //  TuistJSONValue.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 /// Any JSON value of a `tuist dump` document, for the few fields whose shape is an encoded Swift enum

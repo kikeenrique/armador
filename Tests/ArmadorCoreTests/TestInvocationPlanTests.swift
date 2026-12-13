@@ -1,8 +1,9 @@
 //
 //  TestInvocationPlanTests.swift
-//  Tools
+//  Armador · ArmadorCoreTests
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  A `-testPlan` run takes its tuning from the plan (ADR-0004): armador writes no parallel, timeout,

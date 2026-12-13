@@ -1,8 +1,9 @@
 //
 //  TestKind.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 /// A kind of test target: one source directory beside a module's `Sources/`, whose name is also the

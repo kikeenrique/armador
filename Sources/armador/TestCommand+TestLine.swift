@@ -1,8 +1,9 @@
 //
 //  TestCommand+TestLine.swift
-//  Tools
+//  Armador · armador
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  The test line itself, `<program> … 2>&1 | tee <raw log>`, run by `XcodebuildRoute.teeTestLine`

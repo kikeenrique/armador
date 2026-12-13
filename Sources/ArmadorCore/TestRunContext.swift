@@ -1,8 +1,9 @@
 //
 //  TestRunContext.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  What a run's record carries that the run's figures do not: which session it belongs to

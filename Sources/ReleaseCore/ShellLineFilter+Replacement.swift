@@ -1,8 +1,9 @@
 //
 //  ShellLineFilter+Replacement.swift
-//  Tools
+//  Armador · ReleaseCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  The default of ``ShellLineFilter/replacement(for:)``: no rewrite. A filter that only admits or refuses

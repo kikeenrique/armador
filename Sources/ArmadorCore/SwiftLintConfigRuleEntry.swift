@@ -1,8 +1,9 @@
 //
 //  SwiftLintConfigRuleEntry.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 /// One rule identifier listed under a rule-list key, with its 1-based position in that list.

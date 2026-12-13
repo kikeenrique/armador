@@ -1,8 +1,9 @@
 //
 //  ArmadorLog.swift
-//  Tools
+//  Armador · ReleaseCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  The two loggers every armador status line goes through, one per stream (``ArmadorLogStream``). Each

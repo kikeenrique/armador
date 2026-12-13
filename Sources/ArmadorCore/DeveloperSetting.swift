@@ -1,8 +1,9 @@
 //
 //  DeveloperSetting.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 /// A key of the developer's `config.toml` (``DeveloperConfig``) and the variable of the environment that

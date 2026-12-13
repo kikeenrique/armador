@@ -1,8 +1,9 @@
 //
 //  VersionState.swift
-//  Tools
+//  Armador · ReleaseCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  A tiny, ephemeral record (`build/release-version.json`) of the version a tag's archives were stamped

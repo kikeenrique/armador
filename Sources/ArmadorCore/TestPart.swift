@@ -1,8 +1,9 @@
 //
 //  TestPart.swift
-//  Tools
+//  Armador · ArmadorCore
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 /// One part of a test-parts group: one of this worktree's simulators and the runs it takes, one after

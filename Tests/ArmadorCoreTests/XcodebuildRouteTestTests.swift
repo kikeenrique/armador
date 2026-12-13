@@ -1,8 +1,9 @@
 //
 //  XcodebuildRouteTestTests.swift
-//  Tools
+//  Armador · ArmadorCoreTests
 //
-//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
 //
 
 //  `armador test --xcodebuild direct|via-tuist` (`XcodebuildRoute`, test side): the default launches the
