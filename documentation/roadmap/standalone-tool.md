@@ -95,9 +95,15 @@ reaching Tuist, `machine`, and `test` on a test plan beside `Workspace.swift` al
   through, not run; the next release's rehearsal confirms it.
 - [x] **The crash dialogs on the owner's desktop** came from the crash reporter's developer mode, which
   shows one for every crashed background process; with the setting removed they stopped. `machine`
-  reports the setting, and `armador crashes` reads the app's crash reports, and the simulator
-  services' with `--simulator-services`. An erase is not their cause, by the owner's word; what makes
-  the services crash is not established.
+  reports the setting. An erase is not their cause, by the owner's word; what makes the services crash
+  is not established.
+- [ ] `blocked` **`armador crashes` relies on manzanero**, decided: reading and grouping crash reports is
+  manzanero's knowledge, and armador keeps only what it alone knows, the bundle identifiers of the
+  scheme's app and extensions. The command today decodes the Mac's reports itself and has a
+  `--simulator-services` option outside its purpose, which is the app in question. It waits on
+  manzanero's answer to the handover: which command and options take several identifiers and a time
+  window, cover an app's Mac build, and report in JSON. Then armador's decoder is deleted, and the
+  command resolves the identifiers and runs manzanero.
 - [x] **A light reset before UI tests, the full one for visionOS**, decided:
   `armador sim-reset <platform>` boots the device if it is off and resets the scheme's app in place
   (uninstall, privacy grants, keychain) on iOS, and does the shutdown, factory erase and boot on
