@@ -147,8 +147,11 @@ reaching Tuist, `machine`, and `test` on a test plan beside `Workspace.swift` al
   repository pins SwiftLint and SwiftFormat, carries the header armador writes on every file, is
   formatted and lint-clean, has `code-style-check`, `code-style-fix`, `.armador/` and `AGENTS.md`, and
   runs the check in CI's macOS job.
-- [ ] `ci` **The style check on CI.** `mise run code-style-check` passes locally; the first push shows
-  whether CI's macOS job passes it and whether the Linux job installs the two new tools.
+- [x] **The style check passes on CI**, and the Linux job installs the two new tools. A fresh
+  checkout lacked two things the owner's Mac had: the gathered facts, which the task now gathers
+  first, and the copyright owner, which CI sets as `COPYRIGHT_OWNER` from the repository's variable,
+  as the decision on the developer's file says. A pull request from a fork gets no repository
+  variable and would stop at the header step.
 - [ ] `ready` **Two public signatures the lint clean-up left**, each with the rule disabled at the
   site: the ten parameters of `GatheredFacts.gather`, to group into a value, and
   `TuistManifestPaths.init(projectDirectories:)`, whose optional list means the same as an empty one.
