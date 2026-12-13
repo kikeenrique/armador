@@ -129,8 +129,7 @@ extension SwiftPackageRepositoryTests {
             "support-check",
             "markdown-check",
             "roadmap",
-            "config",
-            "crashes"
+            "config"
         ])
         func runs(command: String) {
             // Given/When/Then: no line in a package.

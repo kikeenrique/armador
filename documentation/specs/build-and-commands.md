@@ -418,12 +418,12 @@ is every target's folder, then `Package.swift`; SwiftFormat runs with the same `
 excludes `.build,Derived,tmp`.
 
 - **Works on a package:** `generate`, `code-style-headers`, `code-style-fix`, `measures`, `machine`,
-  `support-write`, `support-check`, `markdown-check`, `roadmap`, `config`, `crashes` with `--process` or
-  `--bundle-id`; and `clean-scratch`, `commands-graph`, `deps-outdated`, `swiftlint-config-check`,
-  `xcode-locate`, `xcode-pin` and `help`, which read no project.
+  `support-write`, `support-check`, `markdown-check`, `roadmap`, `config`; and `clean-scratch`,
+  `commands-graph`, `deps-outdated`, `swiftlint-config-check`, `xcode-locate`, `xcode-pin` and `help`,
+  which read no project.
 - **Stops on a package:** every other command: `build`, `test`, `run`, `shot`, `archive`, `export`,
   `validate`, `upload`, `release-all`, `manifest-check`, `check-test-plans`, the `sim-*` and `docs*`
-  commands, `crashes` without `--process` or `--bundle-id`, and the rest.
+  commands, and the rest.
 
 `machine` on a package prints the host's shape, the crash-dialog line, the gathered facts
 (`✓ gathered facts: Swift package <name>`) and the generated-files check; the Xcode and simulator
@@ -669,8 +669,7 @@ Behaviour worth knowing before running them:
   `sim-restart-core` prints one neutral line before it acts, saying it shuts every simulator down.
   Crash dialogs for background processes come from the developer crash-report mode, which
   `armador machine` reports on macOS (`✓ crash dialogs: <mode or unset>`, or a warning naming
-  `defaults delete com.apple.CrashReporter DialogType`; never a failure), and
-  `armador crashes --simulator-services` lists the services that died
+  `defaults delete com.apple.CrashReporter DialogType`; never a failure)
   ([`../reference/commands.md`](../reference/commands.md)).
 - **`test-live` is scheduled, never a gate.** It runs the `Contract` plan (the suites that talk to the
   real service with no fixture behind them) serially, macOS by default. A red is a third-party incident

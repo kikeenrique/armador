@@ -702,7 +702,7 @@ crashing process, background services included; the default mode (the key unset,
 mode's.
 
 **The fix:** `defaults delete com.apple.CrashReporter DialogType` restores the default. `armador machine`
-reports the mode and warns in `developer` mode; `armador crashes --simulator-services` lists what died.
+reports the mode and warns in `developer` mode.
 
 ### The CoreSimulator SERVICE log is the instrument for timing the build→test handoff — and it rotates
 `~/Library/Logs/CoreSimulator/CoreSimulator.log` records xcodebuild's requests of `CoreSimulatorService`

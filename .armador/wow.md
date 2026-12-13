@@ -80,7 +80,7 @@ mise owns every task and every tool pin (`mise.toml`); armador implements the ta
   a reset looks needed, say so and let the owner run it.
 - **Do not shut down, erase or restart a simulator unless the owner asks.** A test run boots the
   checkout's device and leaves it running; the UI lane prepares it with `sim-reset`; `sim-erase` and
-  `sim-restart-core` are repair commands, and `armador crashes` shows the app's crashes.
+  `sim-restart-core` are repair commands.
 - **`.armador/wow.md` and the shared tasks are generated.** Never edit them; a change is made in
   armador and arrives with the next pin bump, in the commit that bumps the pin.
 

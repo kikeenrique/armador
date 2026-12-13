@@ -11,12 +11,12 @@
 /// so no command carries a message of its own.
 public enum SwiftPackageGuard {
     /// The commands that work on a Swift package: those the package's facts serve (`generate`, the
-    /// header and format commands, `measures`, `machine`, the support files, the documents, `config`,
-    /// `crashes` with `--process` or `--bundle-id`), and the ones that read no project at all (the
+    /// header and format commands, `measures`, `machine`, the support files, the documents, `config`),
+    /// and the ones that read no project at all (the
     /// toolchain, scratch, the command graph, the outdated report, the SwiftLint configuration).
     public static let commands: Set<String> = [
         "generate", "code-style-headers", "code-style-fix", "measures", "machine", "support-write",
-        "support-check", "markdown-check", "roadmap", "config", "crashes", "clean-scratch", "commands-graph",
+        "support-check", "markdown-check", "roadmap", "config", "clean-scratch", "commands-graph",
         "deps-outdated", "swiftlint-config-check", "xcode-locate", "xcode-pin", "help"
     ]
 

@@ -22,13 +22,12 @@ enum FactsAccess {
 
     /// The commands that read no app fact, so run without `build/armador.json`: `generate` writes it,
     /// `machine` reports it as one of its checks, `config` applies the app's table only when the facts
-    /// load, `crashes` loads them itself only when no `--bundle-id` / `--process` names the app, and the rest
-    /// work on the toolchain, the support files, the documents or a test record alone.
+    /// load, and the rest work on the toolchain, the support files, the documents or a test record alone.
     static let commandsWithoutFacts: Set<String> = [
         "generate", "config", "machine", "support-write", "support-check", "xcode-locate",
         "xcode-pin", "roadmap", "clean-scratch", "markdown-check", "deps-outdated", "commands-graph",
         "axquery", "manifest-check", "measures", "sim-grant-microphone", "sim-restart-core",
-        "swiftlint-config-check", "test-report", "test-session", "crashes", "help"
+        "swiftlint-config-check", "test-report", "test-session", "help"
     ]
 
     /// The store for this process: the project root, and the file `ARMADOR_FACTS` names when set.
@@ -64,8 +63,7 @@ enum FactsAccess {
     }
 
     /// Stops `command` with ``SwiftPackageGuard``'s line when the repository is a Swift package and the
-    /// command needs an app. A command that serves a package only in some of its forms names the other
-    /// form here (`crashes without --process or --bundle-id`), which is in no list, so it stops.
+    /// command needs an app.
     static func stopUnlessServed(command: String) throws {
         let kind = ProjectKind.detect(root: ReleaseLayout.fromEnvironment().root)
         if let line = SwiftPackageGuard.stopLine(command: command, kind: kind) {

@@ -16,8 +16,8 @@ since the last rotation stand at the end until the next close-out rotates them. 
 ## Next: release v0.1.1
 
 - [ ] `owner` **Release `v0.1.1`**, once the work the owner added to it is in: the header, the
-  manifests' layout and the release hooks (done), a simulator's life and the `crashes` command, and
-  armador using itself. Then the owner pushes, CI confirms, and the owner runs
+  manifests' layout and the release hooks, the reset before UI tests, and armador using itself, all
+  done. The owner pushes, CI confirms, and the owner runs
   `mise run release v0.1.1`, preceded by a rehearsal, which also tries the rehearsal's kept state.
 
 ## After the release, v0.1.0
@@ -97,13 +97,13 @@ reaching Tuist, `machine`, and `test` on a test plan beside `Workspace.swift` al
   shows one for every crashed background process; with the setting removed they stopped. `machine`
   reports the setting. An erase is not their cause, by the owner's word; what makes the services crash
   is not established.
-- [ ] `blocked` **`armador crashes` relies on manzanero**, decided: reading and grouping crash reports is
-  manzanero's knowledge, and armador keeps only what it alone knows, the bundle identifiers of the
-  scheme's app and extensions. The command today decodes the Mac's reports itself and has a
-  `--simulator-services` option outside its purpose, which is the app in question. It waits on
-  manzanero's answer to the handover: which command and options take several identifiers and a time
-  window, cover an app's Mac build, and report in JSON. Then armador's decoder is deleted, and the
-  command resolves the identifiers and runs manzanero.
+- [x] **armador ships no crash-report command**, decided: reading and grouping an app's crash reports
+  is manzanero's knowledge, and the command armador had gained is removed before any release carried
+  it. It was handed over to manzanero's maintainer.
+- [ ] `blocked` **An app's crashes through manzanero.** armador alone knows the bundle identifiers of
+  a scheme's app and extensions. Once manzanero has a command that takes several identifiers and a
+  time window and covers an app's Mac build, armador may resolve the identifiers and run it; whether
+  armador gains that command is decided then.
 - [x] **A light reset before UI tests, the full one for visionOS**, decided:
   `armador sim-reset <platform>` boots the device if it is off and resets the scheme's app in place
   (uninstall, privacy grants, keychain) on iOS, and does the shutdown, factory erase and boot on

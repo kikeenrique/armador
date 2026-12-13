@@ -18,8 +18,7 @@ current, the app's table of the developer's file applies; without them only `[ge
 `machine` (it reports the file as one of its checks), `support-write`, `support-check`, `xcode-locate`,
 `xcode-pin`, `roadmap`, `clean-scratch`, `markdown-check`, `deps-outdated`, `commands-graph`,
 `axquery`, `manifest-check`, `measures`, `sim-grant-microphone`, `sim-restart-core`,
-`swiftlint-config-check`, `test-report`, `test-session` and `crashes` (which loads them itself only when
-no `--bundle-id` / `--process` names the app). The simulator models and `XCODE_VERSION`
+`swiftlint-config-check`, `test-report` and `test-session`. The simulator models and `XCODE_VERSION`
 stay in `mise.toml` `[env]`; every variable, with its default, is in [`environment.md`](environment.md).
 
 The app's platforms are those of the scheme a command works on, the default scheme when none is given:
@@ -171,7 +170,7 @@ armador xcode-locate <version>     # print the developer directory of that exact
   Tuist: it gathers the package's name and targets from `swift package dump-package` and the mise
   tasks, into the same file. `code-style-headers`, `code-style-fix`, `measures`, `machine` (without the
   Xcode, simulator and Tuist checks), `support-write`, `support-check`, `markdown-check`, `roadmap`,
-  `config`, `crashes --process`, and the commands that read no project work there; every other command
+  `config`, and the commands that read no project work there; every other command
   stops with one line saying what it needs and that the repository is a Swift package
   (`../specs/build-and-commands.md` § A repository that is a Swift package). `support-write` and
   `support-check` deliver a package `.armador/wow.md` and only the `generate` and `machine` shims, and
@@ -327,8 +326,6 @@ armador sim-restart-core [--settle <s>]           # shut down every simulator an
 armador sim-logs [ios|visionos|macos] [--udid <u>] [--process <name>] [--subsystem <s>] \
   [--since 30m] [--style ndjson|syslog]           # the app's unified log → tmp/sim-logs/ or tmp/host-logs/
 armador axquery <udid> [label]                    # "<centreX>\t<centreY>\t<label>\t<frame>" in points
-armador crashes [--scheme <s>] [--bundle-id <id>]… [--process <name>]… [--since 24h] [--limit 5] \
-  [--simulator-services] [--json] [--fail-on-crash]  # this Mac's crash reports for the app in play
 ```
 
 - `run` builds the scheme and launches it fresh: on a headless simulator found by the pinned runtime's
@@ -355,20 +352,6 @@ armador crashes [--scheme <s>] [--bundle-id <id>]… [--process <name>]… [--si
 - The shared way of working keeps `sim-erase`, `sim-restart-core` and any simulator shutdown for the
   owner to run, outside the lane's own preparation. `sim-erase` prints no warning; `sim-restart-core`
   prints one line saying it shuts every simulator down.
-- `crashes` reads the `.ips` reports in `~/Library/Logs/DiagnosticReports` and its `Retired` folder
-  (older `.crash` text reports are counted as not read) for the bundle identifiers the scheme installs
-  (its app and the extensions under the app's identifier, from `build/armador.json`; `--scheme` picks
-  another scheme), or for the `--bundle-id` / `--process` values given, which need no facts. It groups
-  the crashes of the `--since` window (`90m`, `24h`, `7d`; default `24h`) by process and signature
-  (exception type, signal and the top symbolicated frame of the faulting thread) and prints, per group,
-  the count, the first and last time, where it ran (this Mac, or a simulator named by the report's
-  platform; a report carries no simulator runtime version), the OS the report names, the path (home as
-  `~`, a simulator's UDID as `<device>`) and the top `--limit` frames, then a totals line, or
-  `no crash of <app> since <time>`. `--simulator-services` also lists the crashes of other processes
-  that ran inside a simulator, the services that die when one shuts down. It exits 0 either way, a
-  report rather than a check; `--fail-on-crash` exits 1 when the app has a crash in the window, for a
-  CI step. Off macOS it says it reads macOS crash reports and exits 0. It has no shared mise task: the
-  shared tasks are steps of every run or release (`machine`), and this is a diagnostic run by hand.
 
 ## Code style & housekeeping
 
