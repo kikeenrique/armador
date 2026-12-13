@@ -18,7 +18,8 @@ current, the app's table of the developer's file applies; without them only `[ge
 `machine` (it reports the file as one of its checks), `support-write`, `support-check`, `xcode-locate`,
 `xcode-pin`, `roadmap`, `clean-scratch`, `markdown-check`, `deps-outdated`, `commands-graph`,
 `axquery`, `manifest-check`, `measures`, `sim-grant-microphone`, `sim-restart-core`,
-`swiftlint-config-check`, `test-report` and `test-session`. The simulator models and `XCODE_VERSION`
+`swiftlint-config-check`, `test-report`, `test-session` and `crashes` (which loads them itself only when
+no `--bundle-id` / `--process` names the app). The simulator models and `XCODE_VERSION`
 stay in `mise.toml` `[env]`; every variable, with its default, is in [`environment.md`](environment.md).
 
 The app's platforms are those of the scheme a command works on, the default scheme when none is given:
@@ -118,7 +119,10 @@ armador xcode-locate <version>     # print the developer directory of that exact
   knows when `build/armador.json` is missing or stale, which it reports as a warning, not a failure).
   `--max-workers <n>` reports the test
   parallelism cap as if `armador test --max-workers <n>` had been passed; `--service-xcode` checks a CI service's own Xcode selection against `XCODE_VERSION`;
-  `--no-pin-check` prints the shape only.
+  `--no-pin-check` prints the shape only. On macOS it also reads the crash-dialog mode
+  (`defaults read com.apple.CrashReporter DialogType`; unset is the default) and prints
+  `✓ crash dialogs: <mode or unset>`, or, in `developer` mode, a warning (never a failure) with the remedy
+  `defaults delete com.apple.CrashReporter DialogType`; `--json` carries it as `crashReporterDialog`.
 - `generate` first checks `tuist version` against the lowest supported Tuist (4.217.0) and stops naming
   the found and the needed version, and the app's `mise.toml` as the place to pin it, when it is lower.
   It then takes the app's name from `tuist dump workspace` (when there is a `Workspace.swift`, else
@@ -233,7 +237,12 @@ armador snapshot-record <Module> [--suite <Suite>[/<case>]] [--visionos | --maco
   Each line of a run is prefixed with `[<label>]`; the exit is the first red run's code, in file order.
   Before any simulator or build starts it checks the `--file` it is given with `check-test-plans`' rules
   for a parts file, whatever the file's name, and on a broken file prints one `✗` line per problem and
-  exits 1.
+  exits 1. A run's `erase` cleans its device first without shutting it down: `true` boots the device,
+  then uninstalls the scheme's app and extensions (`simctl uninstall <device> <bundle id>`), resets their
+  privacy grants (`simctl privacy <device> reset all <bundle id>`) and resets the keychain
+  (`simctl keychain <device> reset`). Other apps' data, system settings, the pasteboard and a changed
+  locale stay. `"device"` keeps the factory reset (shutdown and `simctl erase`, then boot) for a run that
+  truly needs a clean device, and prints a warning first; `false`, the default, leaves the device as it is.
 - `test-cleanup` sends SIGTERM, waits up to 5 s, then SIGKILLs what is left, touching nothing outside
   this checkout. It exits 0 once it has run and 1 only when the process list cannot be read.
 - `check-test-plans` reads the test plans in the Tuist folder (the repository root when the manifests
@@ -300,6 +309,8 @@ armador sim-restart-core [--settle <s>]           # shut down every simulator an
 armador sim-logs [ios|visionos|macos] [--udid <u>] [--process <name>] [--subsystem <s>] \
   [--since 30m] [--style ndjson|syslog]           # the app's unified log → tmp/sim-logs/ or tmp/host-logs/
 armador axquery <udid> [label]                    # "<centreX>\t<centreY>\t<label>\t<frame>" in points
+armador crashes [--scheme <s>] [--bundle-id <id>]… [--process <name>]… [--since 24h] [--limit 5] \
+  [--simulator-services] [--json] [--fail-on-crash]  # this Mac's crash reports for the app in play
 ```
 
 - `run` builds the scheme and launches it fresh: on a headless simulator found by the pinned runtime's
@@ -318,7 +329,23 @@ armador axquery <udid> [label]                    # "<centreX>\t<centreY>\t<labe
 - `sim-logs` passes `--info --debug`. Only `Logger` output is recoverable; `print()` never reaches the
   unified log. A simulator's debug and info lines are not persisted, so the app must still be running.
 - The shared way of working keeps `sim-erase`, `sim-restart-core` and any simulator shutdown for the
-  owner to run.
+  owner to run. armador avoids shutting down, erasing or restarting a simulator: each shutdown kills the
+  system services inside it, and a Mac in developer crash-report mode raises one dialog per service.
+  Both repair commands print a warning line saying so before they act.
+- `crashes` reads the `.ips` reports in `~/Library/Logs/DiagnosticReports` and its `Retired` folder
+  (older `.crash` text reports are counted as not read) for the bundle identifiers the scheme installs
+  (its app and the extensions under the app's identifier, from `build/armador.json`; `--scheme` picks
+  another scheme), or for the `--bundle-id` / `--process` values given, which need no facts. It groups
+  the crashes of the `--since` window (`90m`, `24h`, `7d`; default `24h`) by process and signature
+  (exception type, signal and the top symbolicated frame of the faulting thread) and prints, per group,
+  the count, the first and last time, where it ran (this Mac, or a simulator named by the report's
+  platform; a report carries no simulator runtime version), the OS the report names, the path (home as
+  `~`, a simulator's UDID as `<device>`) and the top `--limit` frames, then a totals line, or
+  `no crash of <app> since <time>`. `--simulator-services` also lists the crashes of other processes
+  that ran inside a simulator, the services that die when one shuts down. It exits 0 either way, a
+  report rather than a check; `--fail-on-crash` exits 1 when the app has a crash in the window, for a
+  CI step. Off macOS it says it reads macOS crash reports and exits 0. It has no shared mise task: the
+  shared tasks are steps of every run or release (`machine`), and this is a diagnostic run by hand.
 
 ## Code style & housekeeping
 

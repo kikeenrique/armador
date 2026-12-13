@@ -38,6 +38,9 @@ public struct MachineShape: Sendable, Codable, Equatable {
     public let developerDirectory: String?
     /// The worker cap for a simulator lane, together with the inputs it was computed from.
     public let workerCap: WorkerCap.Resolution
+    /// The crash-dialog mode, which only `armador machine` reads (through `defaults`, macOS only) and
+    /// sets; nil elsewhere, and then absent from the JSON.
+    public var crashReporterDialog: CrashReporterDialogSetting?
 
     /// The one-line worker rendering `armador test` prints as `▶ machine: …`, e.g.
     /// `workers=2 (perf cores 4 → cap 4, RAM 8 GB → cap 2, override none)`.

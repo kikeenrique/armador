@@ -223,7 +223,10 @@ answers it itself.
 The plan owns the lane's tuning (§ *The plans carry the lane's tuning*):
 
 - **`parallelizable: false` on every UI target** — every test runs serially on the worktree's one device,
-  no clone is created, and no two RealityKit views are ever co-resident.
+  no clone is created, and no two RealityKit views are ever co-resident. A plan with a parallelizable
+  target instead lets xcodebuild create `Clone N of <device>` devices, boot them and delete them on every
+  run, and each clone's shutdown kills its system services (§ *Simulator identity*; `build-and-commands.md`
+  § *Tests*).
 - **Test timeouts on, 120 s default / 300 s maximum allowance** — a test that raises its own
   `executionTimeAllowance` is still capped at 300 s, so a hang is bounded and red.
 - **`diagnosticCollectionPolicy: Never`** and **no test repetition** — a failed test is red on its first
@@ -267,15 +270,23 @@ same wall time, not a faster iPhone run. `armador test-parts <group> --file <par
 - A file names the scheme and its **groups**; a group's **parts** run at the same time, each on one of this
   worktree's simulators (§ *Simulator identity — one device per worktree*), and a part's **runs** go one
   after another on its device.
-- Each run names a plan, a device, a label, whether to erase the device first, and optionally a snapshot
+- Each run names a plan, a device, a label, how to clean the device first (`erase`), and optionally a snapshot
   recording mode and `onlyTesting` selectors that narrow the plan to some targets, classes or methods
   (each forwarded as `-only-testing:<selector>` after the plan). Each is a child
   `armador test ios <scheme> --label <label> --device <device> --without-building --test-products <bundle> -testPlan <plan>`,
   so it writes its own result bundle, log, summary and run record in the current test session, and
   every line it prints is prefixed with `[<label>]`. Runs never compile: runs at once would build into
   one DerivedData.
-- The devices are prepared one after another first (erased when the first run asks, then booted); then the
+- The devices are prepared one after another first (booted, then cleaned when the first run asks); then the
   parts start together. The exit code is the first red run's, in file order; `0` when every run is green.
+- **`erase` resets in place; it does not shut the device down.** A shutdown kills every system service in
+  the simulator, and a Mac in developer crash-report mode raises one dialog per service, so armador
+  avoids it. `erase: true` uninstalls the scheme's app and extensions, resets their privacy grants and
+  resets the keychain, on the booted device. It does not reset what a factory erase did: other apps'
+  data, system settings, the pasteboard and a changed locale stay, and a "dirty" device's degraded
+  RealityKit input (`../reference/gotchas.md`) is not cleared. `erase: "device"` keeps the shutdown and
+  factory erase for a run that truly needs it, with a warning line; existing files with `true` keep
+  working and get the in-place reset.
 - **Rules armador checks before running:** a scheme and at least one group; unique group and part names
   and unique run labels; no two parts of a group on one simulator (a worktree has one per model, so the
   Duo's cover and inner runs go in one part, one after the other); a part has a run and all its runs land

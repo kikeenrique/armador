@@ -39,6 +39,7 @@ struct SimEraseCommand: AsyncParsableCommand {
         // The device belongs to an Xcode's CoreSimulator world, so the erase is issued by the pinned one.
         let (_, toolchainEnvironment) = try ToolchainEnvironment.resolve()
         let environment = try device?.applied(to: toolchainEnvironment) ?? toolchainEnvironment
+        ArmadorLog.diagnostics.warning("\(SimulatorShutdownWarning.line(command: "sim-erase"))")
         try await SimulatorErase.erase(platform: platform, environment: environment)
     }
 }

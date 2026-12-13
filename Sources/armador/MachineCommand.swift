@@ -45,12 +45,20 @@ struct MachineCommand: AsyncParsableCommand {
 
     func run() async throws {
         let environment = ProcessInfo.processInfo.environment
-        let shape = MachineShape.current(environment: environment, maxWorkers: maxWorkers)
+        var shape = MachineShape.current(environment: environment, maxWorkers: maxWorkers)
+        shape.crashReporterDialog = await Self.crashReporterDialog()
         if json {
             // `--json` is for a program to read: a raw `print`, never the logger's timestamped lines.
             try print(shape.jsonReport())
         } else {
             ArmadorLog.output.info("\(shape.humanReadable)")
+            if let dialog = shape.crashReporterDialog {
+                if dialog.showsBackgroundCrashes {
+                    ArmadorLog.diagnostics.warning("\(dialog.line)")
+                } else {
+                    ArmadorLog.output.info("\(dialog.line)")
+                }
+            }
         }
 
         guard !noPinCheck else {
@@ -122,6 +130,20 @@ struct MachineCommand: AsyncParsableCommand {
         guard failures.isEmpty else {
             throw ExitCode(5)
         }
+    }
+
+    /// This Mac's crash-dialog mode; nil off macOS. A failed read is the key being unset, the default.
+    static func crashReporterDialog() async -> CrashReporterDialogSetting? {
+        #if os(macOS)
+            let output = try? await Shell.run("defaults",
+                                              ["read", "com.apple.CrashReporter", "DialogType"],
+                                              echo: false,
+                                              stream: false,
+                                              mergeStandardError: false)
+            return CrashReporterDialogSetting(defaultsOutput: output)
+        #else
+            return nil
+        #endif
     }
 
     /// What `tuist version` prints, nil when it cannot run or prints no version; a missing Tuist is a

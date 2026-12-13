@@ -31,6 +31,7 @@ struct SimRestartCoreCommand: AsyncParsableCommand {
         // `simctl shutdown all` shuts down the devices of whichever Xcode issues it, so it runs under the
         // pinned one.
         _ = try ToolchainEnvironment.resolve()
+        ArmadorLog.diagnostics.warning("\(SimulatorShutdownWarning.line(command: "sim-restart-core"))")
         let plan = SimulatorHostResetPlan(settleSeconds: settle)
         for step in plan.steps {
             do {

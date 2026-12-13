@@ -693,6 +693,18 @@ header says `▶ device: booted before the run (…)` or `▶ device: was alread
 (`TestDeviceBootPolicy`). Clone runs still produce the reports by design; a run that must avoid them is
 `armador test <platform> <App>-Tests -testPlan <Plan> --no-parallel`.
 
+### Crash dialogs flood the desktop when simulators close on a Mac in developer crash-report mode
+**The trap:** a simulator shuts down (a parallel run's clones torn down, `sim-erase`, `sim-restart-core`,
+a hand `simctl shutdown`) and the desktop fills with crash dialogs, one per simulator service. With
+`defaults read com.apple.CrashReporter DialogType` answering `developer`, macOS shows a dialog for every
+crashing process, background services included; the default mode (the key unset, or `crashreport` /
+`basic`) shows them only for apps.
+
+**The fix:** `defaults delete com.apple.CrashReporter DialogType` restores the default. `armador machine`
+reports the mode and warns in `developer` mode; `armador crashes --simulator-services` lists what died.
+armador itself avoids shutting a simulator down: `test-parts`' `erase: true` resets the app in place, and
+only `erase: "device"` and the two repair commands still shut a device down, each with a warning line.
+
 ### The CoreSimulator SERVICE log is the instrument for timing the build→test handoff — and it rotates
 `~/Library/Logs/CoreSimulator/CoreSimulator.log` records xcodebuild's requests of `CoreSimulatorService`
 **with timestamps** — the only place the build→test window shows as events. Grep, in order:

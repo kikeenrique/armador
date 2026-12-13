@@ -55,7 +55,7 @@ struct TestPartsFileTests {
         #expect(parts.groups.map(\.name) == ["devices", "with-pixels"])
         let pixels = try #require(parts.groups.last?.parts.first?.runs.first)
         #expect(pixels == TestPartRun(label: "Pixels", plan: "Pixels", recordSnapshots: "never"))
-        #expect(pixels.device == "iphone" && !pixels.erase)
+        #expect(pixels.device == "iphone" && pixels.erase == .none)
         #expect(parts.groups.first?.runs.map(\.runLabel) == ["UI", "UI-DuoCover", "UI-DuoInner"])
         #expect(parts.problems.isEmpty, "\(parts.problems)")
     }

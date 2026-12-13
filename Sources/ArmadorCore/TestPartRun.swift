@@ -28,8 +28,9 @@ public struct TestPartRun: Decodable, Equatable, Sendable {
     public let plan: String
     /// The `--device` value (a ``TestDevice`` raw value); `iphone` when the file leaves it out.
     public let device: String
-    /// Whether the device is factory-reset and booted again right before this run, as the UI lane does.
-    public let erase: Bool
+    /// How the device is cleaned right before this run: not at all (the default), the app reset in place on
+    /// the booted device (`erase: true`), or a shutdown and factory erase (`erase: "device"`).
+    public let erase: TestPartReset
     /// The run's `--record-snapshots` mode (a ``SnapshotRecordMode`` raw value), or nil for none.
     public let recordSnapshots: String?
     /// The tests the run is narrowed to, each forwarded as `-only-testing:<selector>`
@@ -63,7 +64,7 @@ public struct TestPartRun: Decodable, Equatable, Sendable {
     public init(label: String,
                 plan: String,
                 device: String = TestDevice.iPhone.rawValue,
-                erase: Bool = false,
+                erase: TestPartReset = .none,
                 recordSnapshots: String? = nil,
                 onlyTesting: [String] = []) {
         self.label = label
@@ -74,13 +75,13 @@ public struct TestPartRun: Decodable, Equatable, Sendable {
         self.onlyTesting = onlyTesting
     }
 
-    /// Decodes a run; the optional keys default to the iPhone, false, nil and no selector.
+    /// Decodes a run; the optional keys default to the iPhone, no reset, nil and no selector.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         label = try container.decode(String.self, forKey: .label)
         plan = try container.decode(String.self, forKey: .plan)
         device = try container.decodeIfPresent(String.self, forKey: .device) ?? TestDevice.iPhone.rawValue
-        erase = try container.decodeIfPresent(Bool.self, forKey: .erase) ?? false
+        erase = try container.decodeIfPresent(TestPartReset.self, forKey: .erase) ?? .none
         recordSnapshots = try container.decodeIfPresent(String.self, forKey: .recordSnapshots)
         onlyTesting = try container.decodeIfPresent([String].self, forKey: .onlyTesting) ?? []
     }

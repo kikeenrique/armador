@@ -525,12 +525,15 @@ Behaviour worth knowing before running them:
   - refuses a missing `--test-products` bundle: **runs never compile**, since runs at once would
     build into one DerivedData, so the bundle is built first (`--build-for-testing`, § Build once,
     test elsewhere);
-  - prepares every part's device for its first run **one after another** (`SimulatorErase` first when
-    the run says `erase`, then the bounded boot), so no two simulators boot at once and each run's own
+  - prepares every part's device for its first run **one after another** (the bounded boot, then
+    `SimulatorAppResetPlan` when the run says `erase: true`: `simctl uninstall` and
+    `simctl privacy … reset all` for each bundle identifier the scheme installs, then
+    `simctl keychain … reset`, all on the booted device with no shutdown; only `erase: "device"` runs
+    `SimulatorErase` before the boot, after a `⚠︎` line), so no two simulators boot at once and each run's own
     pre-boot finds its device booted; a device that cannot be prepared (not created on a host without
     its model's runtime, a boot that does not finish) reds every run of its own part without starting
     one, logged `❌ part <name>: device not prepared …`, and the other parts still run; a later run that
-    says `erase` gets its device erased and booted inside its part;
+    says `erase` gets its device prepared the same way inside its part;
   - starts every part together; each run is a child `armador test` (this same binary) whose every
     console line is prefixed `[<label>]` (`TestPartLinePrefix`) and which writes its own
     `build/TestResults-<label>.xcresult`, `xcodebuild-<label>.log`, `TestSummary-<label>.md` and
@@ -576,6 +579,14 @@ Behaviour worth knowing before running them:
   that shutdown leaves simulator daemon crash reports behind. armador never shuts a device down; clone
   runs stay xcodebuild's ([`../reference/gotchas.md`](../reference/gotchas.md) § *Simulator daemon*
   *crash reports (SIGTERM_TIMEOUT)*).
+- **A parallel run creates, boots and deletes clones on every run.** On a simulator platform a run with
+  no `-testPlan` and no option passes `-parallel-testing-enabled YES` and the memory-aware cap; unless
+  that cap resolves to one, xcodebuild clones the device (`Clone N of <device>`), boots the clones and
+  shuts them down and deletes them when the run ends, and each shutdown kills the clones' system
+  services. `--max-workers 0` lets xcodebuild size the clones itself; `--no-parallel` or a cap of one
+  runs direct on the device. A `-testPlan` run with no typed option writes no parallel flag, so the
+  plan's targets decide: a `parallelizable` target gets clones. The default stays parallel, because a
+  serial unit or snapshot lane costs its whole parallel speed-up in wall time.
 - **`sim-restart-core`** shuts down all devices and stops CoreSimulatorService (graceful SIGTERM, never
   `-9`); it quits no GUI, because armador opens none. It is the reset reached for against RealityKit
   **drawable starvation**, whose state is thought to live in the *host* graphics stack (a device erase
@@ -588,6 +599,13 @@ Behaviour worth knowing before running them:
   restarting CoreSimulator, floods the owner's desktop with simulator-service crash pop-ups, so those
   resets are the owner's to run (the shared way of working, `Support/wow.md` § Commands); a lane
   prepares its own device with `sim-erase` / `sim-prep` (§ Simulator boot and preparation).
+  `sim-erase` and `sim-restart-core` print a `⚠︎` line before they act, saying that they shut
+  simulators down and that each stopped service can raise a crash dialog. The pop-ups come from the
+  developer crash-report mode, which `armador machine` reports on macOS
+  (`✓ crash dialogs: <mode or unset>`, or a warning naming
+  `defaults delete com.apple.CrashReporter DialogType`; never a failure), and
+  `armador crashes --simulator-services` lists the services that died
+  ([`../reference/commands.md`](../reference/commands.md)).
 - **`test-live` is scheduled, never a gate.** It runs the `Contract` plan (the suites that talk to the
   real service with no fixture behind them) serially, macOS by default. A red is a third-party incident
   to triage, not a merge to block ([`testing-strategy.md`](testing-strategy.md) § The Contract lane).

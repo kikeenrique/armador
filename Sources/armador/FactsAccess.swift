@@ -27,12 +27,13 @@ enum FactsAccess {
 
     /// The commands that read no app fact, so run without `build/armador.json`: `generate` writes it,
     /// `machine` reports it as one of its checks, `config` applies the app's table only when the facts
-    /// load, and the rest work on the toolchain, the support files, the documents or a test record alone.
+    /// load, `crashes` loads them itself only when no `--bundle-id` / `--process` names the app, and the rest
+    /// work on the toolchain, the support files, the documents or a test record alone.
     static let commandsWithoutFacts: Set<String> = [
         "generate", "config", "machine", "support-write", "support-check", "xcode-locate",
         "xcode-pin", "roadmap", "clean-scratch", "markdown-check", "deps-outdated", "commands-graph",
         "axquery", "manifest-check", "measures", "sim-grant-microphone", "sim-restart-core",
-        "swiftlint-config-check", "test-report", "test-session", "help"
+        "swiftlint-config-check", "test-report", "test-session", "crashes", "help"
     ]
 
     /// Whether the command line (without the program name) runs a command that needs the gathered facts:

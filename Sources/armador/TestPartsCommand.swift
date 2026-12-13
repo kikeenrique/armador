@@ -24,8 +24,9 @@ struct TestPartsCommand: AsyncParsableCommand {
         Every run is a child `armador test ios <scheme> --label <label> --device <device> \
         --without-building --test-products <path> -testPlan <plan>`, so each writes its own \
         build/TestResults-<label>-<device suffix>.xcresult, log, summary and run record in the current \
-        test session. The devices are prepared one after another first (erased when the first run asks, \
-        then booted); then the parts start together, and a part's runs go one after another on its \
+        test session. The devices are prepared one after another first (booted, then the scheme's apps \
+        reset in place when the first run says erase: true, or shut down and erased first for erase: \
+        "device"); then the parts start together, and a part's runs go one after another on its \
         device (the Duo's cover, then its inner display, each child's UI tests setting the hinge). A run \
         with onlyTesting selectors takes only those tests of its plan. Every line a run prints \
         is prefixed with [<label>]. Exit: the first red run's code, in file order; 0 when every run is \
@@ -89,7 +90,10 @@ struct TestPartsCommand: AsyncParsableCommand {
         ArmadorLog.diagnostics.info("▶ parts: \(selected.name) from \(file) — \(summary)")
 
         let (developerDirectory, toolchainEnvironment) = try ToolchainEnvironment.resolve()
-        let devices = TestPartsDevices(developerDirectory: developerDirectory, toolchainEnvironment: toolchainEnvironment)
+        let devices = TestPartsDevices(developerDirectory: developerDirectory,
+                                       toolchainEnvironment: toolchainEnvironment,
+                                       bundleIdentifiers: try FactsAccess.facts()
+                                           .installedBundleIdentifiers(ofScheme: partsFile.scheme))
         let unprepared = await devices.prepareFirstRuns(of: selected.parts)
 
         let context = TestPartsContext(scheme: partsFile.scheme,

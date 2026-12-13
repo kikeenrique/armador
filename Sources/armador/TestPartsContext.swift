@@ -16,6 +16,6 @@ struct TestPartsContext: Sendable {
     let program: String
     /// `armador test`'s subcommand name.
     let subcommand: String
-    /// Erases and boots a run's device when a run after the first asks for it.
+    /// Prepares a run's device again when a run after the first asks for an erase.
     let devices: TestPartsDevices
 }
