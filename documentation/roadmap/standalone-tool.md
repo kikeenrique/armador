@@ -93,17 +93,20 @@ reaching Tuist, `machine`, and `test` on a test plan beside `Workspace.swift` al
 - [ ] `ci` **A rehearsal's kept state is no longer taken for a release's.** The kept state records its
   source (local archive or draft) and a run in the other mode discards it. The notarize task is read
   through, not run; the next release's rehearsal confirms it.
-- [x] **armador avoids closing a simulator**, the owner's rule: a simulator that is shut down, erased
-  or restarted takes its services down, and a Mac in developer crash-report mode shows a dialog for
-  each. Booting one that is off stays allowed. `erase: true` in a `test-parts` part resets the app in
-  place, and `erase: "device"` keeps the shutdown and erase; `sim-erase` and `sim-restart-core` warn
-  first; `machine` reports the crash reporter's dialog setting; the shared rules carry the rule; and
-  `armador crashes` reads the app's crash reports, and the simulator services' with
-  `--simulator-services`. No simulator was touched: `test-parts` and `machine` have not run with it.
-- [ ] `owner` **Two things still close simulators.** An app's own UI-test task runs `sim-erase` before
-  every run, as the testing spec describes it; and a parallel test run has xcodebuild create and delete
-  clones on every run, which is the default for the unit and snapshot lanes and what makes them fast.
-  The owner decides whether the UI lane moves to the in-place reset, and whether clones stay.
+- [x] **The crash dialogs on the owner's desktop** came from the crash reporter's developer mode, which
+  shows one for every crashed background process; with the setting removed they stopped. `machine`
+  reports the setting, and `armador crashes` reads the app's crash reports, and the simulator
+  services' with `--simulator-services`. An erase is not their cause, by the owner's word; what makes
+  the services crash is not established.
+- [x] **A light reset before UI tests, the full one for visionOS**, decided: `armador sim-reset
+  <platform>` boots the device if it is off and resets the scheme's app in place (uninstall, privacy
+  grants, keychain) on iOS, and does the shutdown, factory erase and boot on visionOS, where a used
+  device degrades RealityKit input; `--full` and `--light` force either. `erase: true` in a
+  `test-parts` part is the same light reset, and `erase: "device"` the full one. `sim-erase` stays as
+  the explicit full reset, and the shared rules keep an agent from erasing a device unasked. No
+  simulator was touched: neither reset has run on a device.
+- [ ] `blocked` **The apps' UI-test tasks call `sim-reset`** where they call `sim-erase`, each at its
+  pin of `v0.1.1`; a test that then turns flaky needed the full reset and gets `--full`.
 - [x] **The release hooks get what armador knows.** The audit hook had to guess its archive. armador
   sets `ARMADOR_ARCHIVE_PATH`, `ARMADOR_PLATFORM`, `ARMADOR_SCHEME`, `ARMADOR_MARKETING_VERSION` and
   `ARMADOR_BUILD_NUMBER` for it, and what applies of them for the upload check; the platform stays the
