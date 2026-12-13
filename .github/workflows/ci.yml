@@ -1,10 +1,37 @@
 name: CI
 
+# A push or pull request that changes only documentation-like files starts no run. The filter names
+# what is skipped, so any other path, a new source folder included, runs CI. The order is the logic:
+# GitHub applies the patterns top to bottom and a later one overrides an earlier one, so '**' runs
+# everything, each '!' line then skips a path, and a plain line after them puts a path back.
+#   - documentation/** is skipped, except documentation/reference/environment.md, which
+#     EnvironmentReferenceTests reads and checks against the sources.
+#   - README.md, license, .gitignore and ThirdParty/** are read by neither the build nor the tests
+#     (only `mise run package`, the smoke test and the release workflow read license and ThirdParty/).
+#   - Support/ is never skipped: its files, Support/wow.md included, ship in the binary's support bundle.
+# A skipped run leaves the commit with no check at all, and nothing checks the Markdown on GitHub:
+# `armador markdown-check` needs the built binary and is not a CI step. Both lists must stay the same.
 on:
   push:
     branches: [main]
+    paths:
+      - '**'
+      - '!documentation/**'
+      - '!README.md'
+      - '!license'
+      - '!.gitignore'
+      - '!ThirdParty/**'
+      - 'documentation/reference/environment.md'
   pull_request:
     branches: [main]
+    paths:
+      - '**'
+      - '!documentation/**'
+      - '!README.md'
+      - '!license'
+      - '!.gitignore'
+      - '!ThirdParty/**'
+      - 'documentation/reference/environment.md'
 
 permissions:
   contents: read

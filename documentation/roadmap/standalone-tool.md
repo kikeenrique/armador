@@ -81,12 +81,16 @@ reaching Tuist, `machine`, and `test` on a test plan beside `Workspace.swift` al
   says so in one sentence.
 - [ ] `ready` **A log message names a flag that does not exist.** `Sources/armador/RetainCommand.swift`
   logs `--skip-github`; the flag is `--skip-git-hub`.
-- [ ] `owner` **The shared rules say release tasks have no default platform** ("Release tasks take the
-  platform as an argument. No platform is the default." in `Support/wow.md`), yet `release-all` and
-  `upload-all` default `--platforms` to the default scheme's platforms. Whether the rule or the code
-  changes.
+- [x] **The shared rules say release tasks have no default platform**, decided: the rule stands as
+  written; `release-all` and `upload-all` taking every platform of the scheme is what "all" says, not a
+  default platform. Nothing changes.
 
 ## Can be done now
+
+- [ ] `ci` **CI skips a documentation-only change.** `ci.yml` filters both triggers by path: a change to
+  only `documentation/`, `README.md`, `license`, `.gitignore` or `ThirdParty/` starts no run, while
+  `documentation/reference/environment.md` (read by a test) and `Support/` still run it. A
+  documentation-only push starting no run and a source push starting one confirm it.
 
 - [ ] `ci` **A rehearsal's kept state is no longer taken for a release's.** The kept state records its
   source (local archive or draft) and a run in the other mode discards it. The notarize task is read

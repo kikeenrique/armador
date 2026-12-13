@@ -207,6 +207,13 @@ cancels an older one. Both of its jobs run `mise tasks validate`, `mise run buil
   `mise.toml` publishes no aarch64 Linux build, so mise cannot install it there. The aarch64 Linux binary
   is still run by the release workflow's `linux-run`.
 
+A push or pull request that changes only `documentation/`, `README.md`, `license`, `.gitignore` or
+`ThirdParty/` starts no CI run: neither the build nor the tests read them. Two Markdown files still run
+it: `documentation/reference/environment.md`, which `EnvironmentReferenceTests` checks against the
+sources, and `Support/wow.md`, which ships in the support bundle; every other path runs it too, so a new
+folder is never skipped. A skipped run leaves the commit with no check (the branch has no required
+check), and nothing checks the Markdown on GitHub: `armador markdown-check` needs the built binary.
+
 ## Homebrew formula
 
 The tap `kikeenrique/homebrew-tap` is a separate repository, and `Formula/armador.rb` in it belongs to the
