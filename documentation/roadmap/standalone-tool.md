@@ -43,6 +43,29 @@ since the last rotation stand at the end until the next close-out rotates them. 
   migration. Its layout has no `Workspace.swift`, untried with the scheme files. Until it pins a
   published armador and deletes its copy, each change it makes to that copy is ported here by hand.
 
+## Found by the first real use of `v0.1.0`, for `v0.1.1`
+
+The second app pinned `0.1.0` and ran it: `mise install`, the generated files, `generate` with the team
+reaching Tuist, `machine`, and `test` on a test plan beside `Workspace.swift` all work.
+
+- [ ] `ready` **`archive` and `release-all` do not check the Xcode version.** They require
+  `DEVELOPER_DIR` and print the `XCODE_VERSION` pin beside its path, without checking that the Xcode at
+  that path is the pinned one, so a release can be archived with another Xcode. They run the check
+  `machine` runs, and stop on a mismatch.
+- [ ] `ready` **The generated `archive` task's description omits `--micro`**, which `armador archive`
+  accepts and the `release-tag` description shows.
+- [ ] `ready` **`machine` prints no line for the generated-files check when it passes.**
+- [ ] `owner` **A comment edited in `mise.toml` makes the gathered facts stale**, since the stamp
+  hashes the file, and the next command stops and asks for `mise run generate`. Whether the stamp
+  covers only what is gathered from mise (the tasks and the variables), or stays as it is.
+- [ ] `owner` **An app's own step before generating**, such as making its icons: `armador generate`
+  has no place for it. Whether `generate` runs a fixed-name task when the app defines one, as the
+  release does with its two hooks.
+- [ ] `owner` **A failed run's `build/TestSummary.md` holds every warning**, about 90 KB in that app.
+  Whether the summary keeps warnings out, or caps them.
+- [ ] `owner` **`xcode-pin` in the documented `postinstall` hook** writes into `.env.local`, which an
+  app may hold to be the developer's own file. Whether the hook is documented as optional.
+
 ## Can be done now
 
 - [ ] `ready` **A rehearsal's kept state can be taken for a release's.**
