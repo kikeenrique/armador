@@ -15,9 +15,10 @@ since the last rotation stand at the end until the next close-out rotates them. 
 
 ## Next: release v0.1.1
 
-- [ ] `owner` **Release `v0.1.1`.** The fixes below are local. The owner pushes, CI confirms, and the
-  owner runs `mise run release v0.1.1`, preceded by a rehearsal, which also tries the rehearsal's kept
-  state. The small fixes below go out with it too.
+- [ ] `owner` **Release `v0.1.1`**, once the work the owner added to it is in: the header, the
+  manifests' layout and the release hooks (done), a simulator's life and the `crashes` command, and
+  armador using itself. Then the owner pushes, CI confirms, and the owner runs
+  `mise run release v0.1.1`, preceded by a rehearsal, which also tries the rehearsal's kept state.
 
 ## After the release, v0.1.0
 
@@ -56,8 +57,9 @@ reaching Tuist, `machine`, and `test` on a test plan beside `Workspace.swift` al
   console showed no such lines from xcodebuild (its header never reached the console in armador's piped
   output); the team appeared only in armador's own echo, now redacted. Its raw output was not kept, so
   it is confirmed at that app's first archive with `v0.1.1`: the team must appear nowhere.
-- [ ] `owner` **A lone `archive` does not run the `release-archive-audit` hook**; only `release-all`
-  does. Whether `archive` runs it too, or prints that the audit is still to run.
+- [x] **A lone `archive` says the audit is still to run.** Only `release-all` runs the
+  `release-archive-audit` hook; `archive` run on its own ends with a line naming the task to run when
+  the app defines it. Not tried in an app.
 - [x] **`archive`, `export` and `release-all` check the Xcode version.** With `XCODE_VERSION` set,
   they ask the Xcode at `DEVELOPER_DIR` for its version and stop with `machine`'s line on another one.
 - [x] **The generated tasks' descriptions list every option their commands accept**, the
@@ -99,11 +101,10 @@ reaching Tuist, `machine`, and `test` on a test plan beside `Workspace.swift` al
   "never boot cold, never shut down" is a rule armador must keep (then `test` would refuse or warn on a
   shut-down device, and `erase` in a part would need another way), or an app's habit that armador's
   pre-boot replaces.
-- [ ] `owner` **Release audit hook arguments.** Found: the hook receives only the platform; armador also
-  knows the archive's path, the scheme, the tag and the versions. Adding the archive path as a second
-  argument could break a hook that declares one positional argument, so nothing changed. What remains is
-  the owner's: whether the hook gets more, for example in environment variables, which cannot break a
-  hook.
+- [x] **The release hooks get what armador knows.** The audit hook had to guess its archive. armador
+  sets `ARMADOR_ARCHIVE_PATH`, `ARMADOR_PLATFORM`, `ARMADOR_SCHEME`, `ARMADOR_MARKETING_VERSION` and
+  `ARMADOR_BUILD_NUMBER` for it, and what applies of them for the upload check; the platform stays the
+  one argument. An audit run by hand gets none of them. Not tried in an app.
 - [ ] `ready` **The bundled `lib/` path is unexercised.** The `v0.1.0` macOS binary has no `lib/` and
   its only non-system rpath is `@loader_path`. `package` creates `lib/` and adds `@loader_path/lib`
   before signing only when `swift-stdlib-tool` copies a runtime, which the build did not need so far;
@@ -115,25 +116,33 @@ reaching Tuist, `machine`, and `test` on a test plan beside `Workspace.swift` al
 
 ## Decisions
 
-- [ ] `owner` **The last values an app sets**: `BUILD_ENV`, `DOCC_SKIP_TARGETS` and the simulator
-  models (`SIM_DEVICE_TYPE_IOS` and the like) stay in the app's `mise.toml` until decided.
+- [x] **The last values an app sets**, decided: `DOCC_SKIP_TARGETS` and the simulator models
+  (`SIM_DEVICE_TYPE_IOS` and the like) are the app's choices and stay in its `mise.toml`.
+- [ ] `blocked` **`BUILD_ENV` has no known user.** It is removed if the app armador came from does not
+  need it, checked at that app's migration.
 - [ ] `owner` **The platforms** the plan lists under step 11: tvOS and watchOS (one platform set or
   two, the tvOS test scheme, how a watch app is modelled) and the runtime pin (one, or one per
   platform).
-- [ ] `kept` **The source headers say "All rights reserved"** beside the MIT `license`, by the owner's
-  decision for `0.1.0`.
-- [ ] `owner` **An app's own header template.** The header check finds and replaces only a header of
-  the fixed shape and takes the year from it, so a free Tuist template would be stacked on every run.
-  It needs the template matched as a pattern, its macros as wildcards and the year captured; no app
-  sets a template today.
+- [x] **One header for every app**, decided and done: the file, `<App> · <Module>`, the copyright line
+  with the year and the owner, and a licence line read from the repository's own licence file (the
+  SPDX identifier when recognised, "All rights reserved." only without a licence file).
+  `copyright_notice` overrides that line. An old header is rewritten once, keeping its year, so an
+  app's first run after upgrading changes every file. It replaces an app's own header template, which
+  no app set. Not tried in an app.
+- [ ] `ready` **armador uses itself.** Its own repository runs none of what it gives an app: its 654
+  Swift files keep the old header with "All rights reserved." beside the MIT `license`, it has no lint
+  or format configuration, and `markdown-check` and `roadmap` are run by hand. The commands that need
+  gathered facts are to work on a plain Swift package; then armador adopts the headers, the format, the
+  lint and the generated tasks, each as its own commit, and CI enforces them with the binary it builds.
+  The owner accepts the large first change now.
 - [x] **The four test kinds in an app that lacks some**, decided: every app has the four kinds, each
   with at least one simple test; armador keeps requiring them and accepts no fewer.
-- [ ] `owner` **What still assumes manifests at the repository root.** The code-style default paths, the
-  helpers and plans of `test-matrix` and what `check-test-plans` reads now follow the Tuist folder.
-  Three things remain, each changing behaviour: the header and category rules recognise a manifest only
-  at the top level, so a manifest one level down gets the app's header; `manifest-check` runs without
-  the facts and reads root paths; and the plans of a workspace of several projects are read beside
-  `Workspace.swift`, where the testing spec wants them beside each `Project.swift`.
+- [x] **Nothing assumes manifests at the repository root.** The header and category rules recognise a
+  manifest from the located Tuist folder and the projects' folders; `manifest-check` locates the Tuist
+  folder without the facts and checks each `Project.swift` one level below it; and a test plan is read
+  where the scheme that names it points, its container checked against the gathered projects.
+  `measures` still classifies by the root layout, and a project deeper than one level is not
+  type-checked. Not tried in an app.
 
 ## Later
 
