@@ -7,6 +7,10 @@ includes = ["mise/tasks"]
 # comes first; there is no postinstall build, which would compile cold inside `mise install` on CI,
 # before the build cache is restored.
 _.path = ["{{config_root}}/.build/debug"]
+# The owner the headers' copyright line names, as the `license` file does. An app states it as its
+# project's `organizationName`; a Swift package has no such place, and a fresh checkout (CI) has no
+# developer's file, so the repository states it here.
+COPYRIGHT_OWNER = "Enrique Garcia Alvarez"
 
 [tools]
 # The build-output formatter armador pipes xcodebuild through. Pinned so that the tests which run the
