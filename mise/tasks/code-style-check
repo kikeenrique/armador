@@ -11,6 +11,8 @@
 # list and the config's `custom_rules` keys part.
 set -euo pipefail
 
+# The gathered facts are not tracked, so a fresh checkout has none; gathering a package's is quick.
+armador generate
 armador swiftlint-config-check
 armador code-style-headers --check
 armador markdown-check
