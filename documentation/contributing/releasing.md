@@ -36,7 +36,9 @@ and continues from where it stopped when run again:
    three minutes, runs `mise run release:ci <tag>` on the Mac instead, which builds all three archives
    there. A release that exists already is not waited for.
 4. `mise run release:notarize <tag>`: signs, notarizes and publishes ([below](#the-tasks)).
-5. The Homebrew formula is updated by hand in the tap ([below](#homebrew-formula)).
+
+Nothing in the flow touches the Homebrew tap; the published release is what the tap pulls from
+([below](#homebrew-formula)).
 
 Optionally, before tagging, the whole pipeline can run in CI without creating a release:
 
@@ -206,15 +208,22 @@ cancels an older one. Both of its jobs run `mise tasks validate`, `mise run buil
 
 ## Homebrew formula
 
-The tap `kikeenrique/homebrew-tap` holds `Formula/armador.rb`. It installs the macOS archive whole into
-`libexec/` (binary, support bundle, any `lib/`), links `bin/armador` to it, and puts `license` and
-`ThirdParty/` in `pkgshare`; on Linux it takes the musl archive of the machine's architecture. On macOS
-it requires Apple silicon and Xcode at run time; Linux has neither requirement.
+The tap `kikeenrique/homebrew-tap` is a separate repository, and `Formula/armador.rb` in it belongs to the
+tap: its install steps, checksums and tests are not armador's to maintain. The model is pull, by hand.
+`mise run release` never writes to the tap; once a release is published, the tap's maintainer or the owner
+updates the formula there from the release's assets and `SHA256SUMS`, checks the archive's top-level
+entries against what the formula installs, and commits in the tap. The owner pushes the tap.
 
-After a release is published:
+What armador hands over after publishing: the tag, the asset names, `SHA256SUMS`, and any change in an
+archive's layout.
 
-1. Download its `SHA256SUMS`: `gh release download <tag> --repo kikeenrique/armador --pattern SHA256SUMS`.
-2. In `Formula/armador.rb`, set `version` and the tag in the three URLs, and each `sha256` to the line
-   of its archive. In the draft they are 64 zeros, so it cannot install until they are set.
-3. `brew audit --strict --formula armador`, `brew install --formula ./Formula/armador.rb` and
-   `brew test armador`, then commit in the tap.
+What a release keeps stable for the formula:
+
+- The asset names `armador-<triple>.tar.gz`.
+- The flat top level of each archive: `armador`, `Armador_ArmadorSupport.bundle/`, `license` and
+  `ThirdParty/`, plus `lib/` when the package task bundles Swift runtimes (`package` creates `lib/` and
+  adds the `@loader_path/lib` rpath before signing only when `swift-stdlib-tool` copies something; the
+  `v0.1.0` archive has none).
+
+A file added to or removed from the top level, or a new architecture (for example an x86_64 macOS
+archive), needs a change in the formula, so it is announced to the tap's maintainer with the release.

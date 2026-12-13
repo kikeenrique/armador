@@ -15,9 +15,9 @@ since the last rotation stand at the end until the next close-out rotates them. 
 
 ## After the release, v0.1.0
 
-- [ ] `owner` **The Homebrew formula in the tap**, by hand, in the tap's repository. A draft with
-  placeholder checksums sits uncommitted in the tap's checkout; it is filled from the release's
-  `SHA256SUMS`, which now exists.
+- [ ] `owner` **The Homebrew formula in the tap.** The formula for `0.1.0` exists as a local commit in
+  the tap, not pushed. What remains is the owner's push of the tap, then `brew install` and `brew test`
+  from the installed tap.
 - [x] **The second app's session is told the pin**, with what `v0.1.0` holds and what does not fit that
   app's layout yet.
 
@@ -55,6 +55,11 @@ since the last rotation stand at the end until the next close-out rotates them. 
   also whether the simulator's OS version is read from the app in every case.
 - [ ] `ready` **Release audit hook arguments.** The `release-archive-audit` hook passes only the
   platform; the second app's audit task also takes the products.
+- [ ] `ready` **The bundled `lib/` path is unexercised.** The `v0.1.0` macOS binary has no `lib/` and
+  its only non-system rpath is `@loader_path`. `package` creates `lib/` and adds `@loader_path/lib`
+  before signing only when `swift-stdlib-tool` copies a runtime, which the build did not need so far;
+  that branch has never run for a release. If a macOS archive ever bundles runtimes, check the rpath, the
+  signing of `lib/*.dylib` and the formula's install of `lib/` once.
 - [ ] `ready` **The pin on Linux.** The pin `"github:kikeenrique/armador" = "0.1.0"` is tried on macOS
   arm64 only; on Linux, mise picking the musl archive of the machine's architecture and the binary
   finding its support bundle there are untried.
