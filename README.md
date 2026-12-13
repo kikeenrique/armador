@@ -25,7 +25,10 @@ first, after a checkout and after every manifest or task change. It runs `tuist 
 manifests, the schemes Tuist generated and its mise tasks into the untracked `build/armador.json`: the
 default scheme (the workspace's name, else the project's), each scheme's targets, platforms and bundle
 id, the modules folder, the task names and the organisation name. Every other command reads that file.
-armador needs Tuist 4.217.0 or later; `generate` and `machine` check it.
+armador needs Tuist 4.217.0 or later; `generate` and `machine` check it. A repository that is a plain
+Swift package (a root `Package.swift`, no Tuist manifest) gets the commands that need no app (`generate`
+from `swift package dump-package`, headers, format, measures, the support files); the rest stop with one
+line saying the repository is a Swift package.
 
 What the manifests do not say stays in the `[env]` table of `mise.toml`:
 

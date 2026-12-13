@@ -89,12 +89,13 @@ armador itself reaches the app through its `mise.toml`: `"github:kikeenrique/arm
   `Package.swift` in the Tuist folder, each project's folder and beside `Tuist/`) are `Manifests` and
   count as tooling in `measures`; the rest takes the default scheme's name.
 - **The header and the licence file.** Every Swift file's header names the app and the module
-  (`<App> · <Module>`), the copyright year and owner, and a licence line that follows the licence file at
-  the repository root (`LICENSE`, `LICENCE`, `COPYING`, with or without `.md` or `.txt`, any case): an
-  SPDX identifier for a recognised licence, a pointer to the file otherwise, `All rights reserved.` with
-  none. `copyright_notice` replaces that line. The rules are in
-  `../specs/build-and-commands.md` § Style, docs, housekeeping. The first `code-style-fix` after
-  upgrading armador rewrites every file's header once.
+  (`<App> · <Module>`, or `<App>` alone when the module is the app's name), the copyright year and
+  owner, and a licence line that follows the licence file at the repository root (`LICENSE`,
+  `LICENCE`, `COPYING`, with or without `.md` or `.txt`, any case): an SPDX identifier for a
+  recognised licence, a pointer to the file otherwise, `All rights reserved.` with none.
+  `copyright_notice` replaces that line. The rules are in `../specs/build-and-commands.md` § Style,
+  docs, housekeeping. The first `code-style-fix` after upgrading armador rewrites every file's header
+  once.
 
 ## 2. The Tuist manifests
 

@@ -9,6 +9,7 @@
 //  the `tuist` launches that follow (`TuistTeam`), `tuist install` when `Tuist/Package.swift` exists,
 //  `tuist generate --no-open`, then the facts armador needs gathered from `tuist dump`, the generated
 //  `.xcscheme` files and `mise tasks ls` into `build/armador.json` (`GatheredFacts`, `GenerateInvocation`).
+//  A Swift package (`ProjectKind`) runs no Tuist: `swift package dump-package` and `mise tasks ls` only.
 //
 
 import ArgumentParser
@@ -19,7 +20,10 @@ import ReleaseCore
 struct GenerateCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "generate",
-        abstract: "Run tuist generate, then gather the app's schemes, targets and tasks into build/armador.json."
+        abstract: """
+        Run tuist generate, then gather the app's schemes, targets and tasks into build/armador.json \
+        (a Swift package: its targets and tasks, no Tuist).
+        """
     )
 
     @Flag(name: .long, help: "Skip tuist install and tuist generate; gather the facts again from the workspace on disk.")
@@ -39,6 +43,10 @@ struct GenerateCommand: AsyncParsableCommand {
 
     func run() async throws {
         let root = root.map { URL(fileURLWithPath: $0).standardizedFileURL } ?? ReleaseLayout.fromEnvironment().root
+        if workspaceDir == nil, ProjectKind.detect(root: root) == .swiftPackage {
+            try await generatePackage(root: root)
+            return
+        }
         let tuistDirectory: String
         if let workspaceDir {
             tuistDirectory = TuistPathDump.normalised(workspaceDir) ?? ""
@@ -117,12 +125,7 @@ struct GenerateCommand: AsyncParsableCommand {
             try CheckFailure.stop(GenerateInvocation.missingSchemesLines(tuistDirectory: tuistDirectory,
                                                                          workspaceName: workspaceName))
         }
-        let listing = try await Shell.run("mise", GenerateInvocation.taskListArguments(root: root.path),
-                                          stream: false, mergeStandardError: false)
-        let tasks = try MiseTaskList(json: Data(listing.utf8))
-        // mise prints real paths; a root reached through a symbolic link would otherwise match none.
-        let taskFiles = GatheredFacts.repositoryRelative(tasks.definingFiles, root: root.resolvingSymlinksInPath().path)
-            + GatheredFacts.repositoryRelative(tasks.definingFiles, root: root.path)
+        let (tasks, taskFiles) = try await Self.taskListing(root: root)
         let inputs = GeneratedFactsStamp.inputPaths(root: root,
                                                     tuistDirectory: tuistDirectory,
                                                     projectDirectories: projectDirectories,
@@ -139,6 +142,49 @@ struct GenerateCommand: AsyncParsableCommand {
                                     tasks: tasks.names,
                                     taskFiles: Array(Set(taskFiles)).sorted(),
                                     stamp: stamp)
+    }
+
+    /// A Swift package's facts: no Tuist runs; `swift package dump-package` gives the name and targets,
+    /// `mise tasks ls` the tasks, and the stamp covers `Package.swift`, `Package.resolved`, `mise.toml`
+    /// and the task files (``GeneratedFactsStamp/packageInputPaths(root:taskFiles:fileManager:)``).
+    private func generatePackage(root: URL) async throws {
+        do {
+            let json = try await Shell.run("swift", GenerateInvocation.dumpPackageArguments(root: root.path),
+                                           stream: false, mergeStandardError: false)
+            let dump = try JSONDecoder().decode(SwiftPackageDump.self, from: Data(json.utf8))
+            let (tasks, taskFiles) = try await Self.taskListing(root: root)
+            let inputs = GeneratedFactsStamp.packageInputPaths(root: root, taskFiles: taskFiles)
+            let stamp = GeneratedFactsStamp(contents: GeneratedFactsStamp.contents(of: inputs, root: root),
+                                            miseSide: GeneratedFactsStamp.miseSide(taskFiles: taskFiles))
+            let facts = GatheredFacts.gather(armadorVersion: armadorVersion,
+                                             package: dump,
+                                             tasks: tasks.names,
+                                             taskFiles: Array(Set(taskFiles)).sorted(),
+                                             stamp: stamp)
+            try GeneratedFactsStore(root: root, file: output.map { URL(fileURLWithPath: $0) }).write(facts)
+            ArmadorLog.output.info("Generated: \(output ?? GeneratedFactsStore.relativePath)")
+            let targets = facts.package?.targets.map(\.name).joined(separator: " ") ?? ""
+            ArmadorLog.output.info("  Swift package \(dump.name): \(targets.isEmpty ? "no target" : targets)")
+        } catch let error as CommandError {
+            ArmadorLog.diagnostics.error("✗ `\(error.executable)` failed (exit \(error.exitCode))")
+            throw ExitCode(error.exitCode)
+        } catch let error as DecodingError {
+            ArmadorLog.diagnostics.error(
+                "✗ generate: `swift package dump-package` is not in the shape armador reads: \(error)"
+            )
+            throw ExitCode(1)
+        }
+    }
+
+    /// The repository's mise tasks and the files that define them, repository-relative.
+    private static func taskListing(root: URL) async throws -> (tasks: MiseTaskList, files: [String]) {
+        let listing = try await Shell.run("mise", GenerateInvocation.taskListArguments(root: root.path),
+                                          stream: false, mergeStandardError: false)
+        let tasks = try MiseTaskList(json: Data(listing.utf8))
+        // mise prints real paths; a root reached through a symbolic link would otherwise match none.
+        let files = GatheredFacts.repositoryRelative(tasks.definingFiles, root: root.resolvingSymlinksInPath().path)
+            + GatheredFacts.repositoryRelative(tasks.definingFiles, root: root.path)
+        return (tasks, files)
     }
 
     /// The app's name as the manifests in `tuistURL` give it: the workspace's when `Workspace.swift`

@@ -339,7 +339,8 @@ enum CodeStyleHeadersTests {
     /// The canonical header for `name` in `module` of `app`, dated `year`, with `licenceLine`.
     static func header(_ name: String, _ module: String, _ year: Int, app: String = app,
                        licenceLine: String = CodeStyleLicence.noFileLine) -> String {
-        "//\n//  \(name)\n//  \(app) · \(module)\n//\n//  Copyright © \(year) \(owner)\n//  \(licenceLine)\n//\n"
+        let second = module == app ? app : "\(app) · \(module)"
+        return "//\n//  \(name)\n//  \(second)\n//\n//  Copyright © \(year) \(owner)\n//  \(licenceLine)\n//\n"
     }
 
     /// The header armador wrote before the licence line, with the notice (`nil`: none) after the owner.

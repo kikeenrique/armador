@@ -45,9 +45,19 @@ public enum SwiftFileCategory: String, Codable, Sendable, CaseIterable {
     ///
     /// The manifests are wherever `manifests` locates them (``TuistManifestPaths/isManifest(_:)``), so an
     /// app whose `Workspace.swift` and `Project.swift` sit one folder down still counts them as tooling.
+    ///
+    /// In a Swift package (`package`), a file in a test target's folder is tests, one in any other
+    /// target's folder production, and everything else (`Package.swift` among it) tooling.
     public static func classify(path: String,
                                 modulesDirectory: String = ModulesLocation.directory,
-                                manifests: TuistManifestPaths = .rootLayout) -> SwiftFileCategory {
+                                manifests: TuistManifestPaths = .rootLayout,
+                                package: GatheredPackage? = nil) -> SwiftFileCategory {
+        if let package {
+            guard let target = package.target(containing: path) else {
+                return .tooling
+            }
+            return target.isTest ? .tests : .production
+        }
         let components = path.split(separator: "/").map(String.init)
         let inModules = ModulesLocation.moduleRelativeComponents(parts: components, modulesDirectory: modulesDirectory)
 

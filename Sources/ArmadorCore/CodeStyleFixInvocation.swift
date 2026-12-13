@@ -36,7 +36,18 @@ public enum CodeStyleFixInvocation {
 
     /// `swiftformat`'s arguments, excluding the `.build` of the `Tuist/` folder at `tuistFolder`.
     public static func swiftFormatArguments(paths: [String], tuistFolder: String = "Tuist") -> [String] {
-        ["--config", swiftFormatConfiguration] + paths
-            + ["--exclude", swiftFormatExclusions(tuistFolder: tuistFolder), "--cache", "ignore"]
+        swiftFormatArguments(paths: paths, exclusions: swiftFormatExclusions(tuistFolder: tuistFolder))
+    }
+
+    /// The `--exclude` list of a Swift package, whose fetched packages sit in the root `.build`.
+    public static let packageSwiftFormatExclusions = ".build,Derived,tmp"
+
+    /// `swiftformat`'s arguments for a Swift package, excluding its root `.build`.
+    public static func packageSwiftFormatArguments(paths: [String]) -> [String] {
+        swiftFormatArguments(paths: paths, exclusions: packageSwiftFormatExclusions)
+    }
+
+    static func swiftFormatArguments(paths: [String], exclusions: String) -> [String] {
+        ["--config", swiftFormatConfiguration] + paths + ["--exclude", exclusions, "--cache", "ignore"]
     }
 }

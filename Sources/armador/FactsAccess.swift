@@ -47,6 +47,31 @@ enum FactsAccess {
         return !commandsWithoutFacts.contains(command) && !arguments.contains { helpFlags.contains($0) }
     }
 
+    /// Stops a command a Swift package cannot serve, with ``SwiftPackageGuard``'s one line, exit 1; the
+    /// repository's kind is read from disk (``ProjectKind/detect(root:fileManager:)``), so the line comes
+    /// before any fact is required, even when `build/armador.json` is missing. A help or version request
+    /// always passes.
+    static func guardSwiftPackage(arguments: [String]) throws {
+        guard let command = arguments.first, !command.hasPrefix("-") else {
+            return
+        }
+        let helpFlags: Set<String> = ["-h", "--help", "--version", "--experimental-dump-help"]
+        guard !arguments.contains(where: { helpFlags.contains($0) }) else {
+            return
+        }
+        try stopUnlessServed(command: command)
+    }
+
+    /// Stops `command` with ``SwiftPackageGuard``'s line when the repository is a Swift package and the
+    /// command needs an app. A command that serves a package only in some of its forms names the other
+    /// form here (`crashes without --process or --bundle-id`), which is in no list, so it stops.
+    static func stopUnlessServed(command: String) throws {
+        let kind = ProjectKind.detect(root: ReleaseLayout.fromEnvironment().root)
+        if let line = SwiftPackageGuard.stopLine(command: command, kind: kind) {
+            try CheckFailure.stop([line])
+        }
+    }
+
     /// Installs the loader; nothing is read until a command asks for a fact. The loader runs once per
     /// process, so a mise-side change since the facts were gathered is noted once, on stderr.
     static func install() {

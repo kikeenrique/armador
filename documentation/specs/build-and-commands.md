@@ -389,6 +389,56 @@ exits 1. See gotchas § *xcsift's `--xcbeautify` on RAW xcodebuild output…*.
 `armador build --clean` first runs `xcodebuild clean` of the workspace scheme (§ Configuration, *Nor is
 a warning replayed*).
 
+### A repository that is a Swift package
+
+armador also serves a repository that is a plain Swift package, under the same rules an app gets: no
+exemption, no other configuration. The kind is read from disk (ArmadorCore `ProjectKind`): a Tuist
+manifest that `TuistFolder` locates makes a Tuist app; otherwise a `Package.swift` at the root makes a
+Swift package. Tuist wins when both exist; Tuist's own `Tuist/Package.swift` decides nothing.
+
+`armador generate` on a package runs no Tuist. It reads `swift package --package-path <root> dump-package`
+(`SwiftPackageDump`: the name, each target's name, type and `path:`, the products' names) and
+`mise tasks ls`, and writes the same `build/armador.json` with `"kind": "swift-package"` and a `package`
+object: the name, the products, and each target with its folder, the `path:` set in the manifest else
+SwiftPM's default (`Tests/<name>` for a test target, `Plugins/<name>` for a plugin, `Sources/<name>`
+otherwise). The app's name and default scheme are the package's name; there is no Tuist folder,
+workspace, project or scheme. Both fields are optional, so a file gathered from a Tuist app reads as
+one; no format version rises, since a file gathered by another armador version is gathered again
+anyway. The stamp covers `Package.swift` and `Package.resolved`, which decide the targets, so a change
+there makes the file stale, and `mise.toml` and the task files, which are only noted, as for an app.
+`build/` must be ignored by git in a package as in an app.
+
+A file's module is the target whose folder holds it, the longest folder winning (`GatheredPackage`):
+`Sources/<Target>/…` is `<Target>`, `Tests/<Target>Tests/…` is `<Target>Tests`, a target with
+`path: "Support"` owns `Support/…`. The root `Package.swift` is `Manifests`; anything else is the app's
+name. `measures` counts a test target's files as tests, every other target's as production, the rest
+(`Package.swift` among it) as tooling. The default surface of `code-style-headers` and `code-style-fix`
+is every target's folder, then `Package.swift`; SwiftFormat runs with the same `.swift-format` and
+excludes `.build,Derived,tmp`.
+
+- **Works on a package:** `generate`, `code-style-headers`, `code-style-fix`, `measures`, `machine`,
+  `support-write`, `support-check`, `markdown-check`, `roadmap`, `config`, `crashes` with `--process` or
+  `--bundle-id`; and `clean-scratch`, `commands-graph`, `deps-outdated`, `swiftlint-config-check`,
+  `xcode-locate`, `xcode-pin` and `help`, which read no project.
+- **Stops on a package:** every other command: `build`, `test`, `run`, `shot`, `archive`, `export`,
+  `validate`, `upload`, `release-all`, `manifest-check`, `check-test-plans`, the `sim-*` and `docs*`
+  commands, `crashes` without `--process` or `--bundle-id`, and the rest.
+
+`machine` on a package prints the host's shape, the crash-dialog line, the gathered facts
+(`✓ gathered facts: Swift package <name>`) and the generated-files check; the Xcode and simulator
+runtime pins, the Tuist floor and `BUILD_ENV` are skipped with one line saying the repository is a
+Swift package.
+
+A command that needs an app stops through one guard, before any fact is read (ArmadorCore
+`SwiftPackageGuard`, run from the executable's `main`), with exit 1 and one line:
+
+```text
+✗ <command> needs an app built with Tuist (a scheme, a simulator, an archive or Tuist itself); this repository is a Swift package.
+```
+
+The shared tasks `support-write` delivers stay the same for a package; only `generate` and `machine`
+among them serve one, and the others stop through the guard.
+
 ## Tests
 
 The test tasks are the app's own shims over `armador test`, one per lane; a typical set:
@@ -1562,15 +1612,19 @@ app one generic header:
 ```
 
 `<App>` is the app's name from the gathered facts (the default scheme: the workspace's name, else the
-project's). `<Module>` is `<Module>` for `<modules folder>/<Module>/…` (`Tools` for
-`<modules folder>/tools/…`; the modules folder is the gathered one, `Projects` by default), `Scripts`
-for `scripts/`, `Manifests` for a Tuist manifest, else the app's name. The manifests are located from
-the gathered facts (`TuistManifestPaths`), not assumed at the root: everything under the located
+project's; a Swift package's name). When the module is the app's name itself, the line names it once
+(`//  <App>`), never `<App> · <App>`. `<Module>` is `<Module>` for `<modules folder>/<Module>/…`
+(`Tools` for `<modules folder>/tools/…`; the modules folder is the gathered one, `Projects` by
+default), `Scripts` for `scripts/`, `Manifests` for a Tuist manifest, else the app's name. The
+manifests are located from the gathered facts (`TuistManifestPaths`), not assumed at the root:
+everything under the located
 `Tuist/` folder, and `Workspace.swift`, `Project.swift`, `Tuist.swift` and `Package.swift` in the Tuist
 folder, in each project's folder and beside the `Tuist/` folder, so `Apps/Workspace.swift` and
 `Apps/Example/Project.swift` are manifests in an app whose manifests sit one folder down. A project
 manifest inside a module's folder keeps that module's name. `measures` classifies the same manifests as
-tooling (`SwiftFileCategory`). A header line is never wrapped, however long the names make it.
+tooling (`SwiftFileCategory`). In a Swift package the module is the target whose folder holds the
+file (§ A repository that is a Swift package). A header line is never wrapped, however long the names
+make it.
 
 A `#!` line and leading `// swiftlint:disable|enable` directives stay above the header; every stacked
 Xcode template header is replaced, and a note below it is kept. The year is the old header's copyright

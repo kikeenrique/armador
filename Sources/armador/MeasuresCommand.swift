@@ -91,7 +91,10 @@ struct MeasuresCommand: AsyncParsableCommand {
         if missing > 0 {
             skipped.append("line split: \(missing) tracked file(s) could not be read — counted as 0 lines")
         }
-        return CodeSplit.aggregate(entries)
+        // `measures` needs no facts; a Swift package's are read when present, as its buckets follow its
+        // targets rather than the modules folder.
+        let package = try? FactsAccess.store().load().package
+        return CodeSplit.aggregate(entries, package: package)
     }
 
     // MARK: sitrep

@@ -16,8 +16,9 @@ import Foundation
 import ReleaseCore
 
 extension Armador {
-    /// Replaces ArgumentParser's `main()` only to line-buffer stdout, bootstrap logging, check the
-    /// gathered facts first and, for a command that reads them, install the signing team its `tuist`
+    /// Replaces ArgumentParser's `main()` only to line-buffer stdout, bootstrap logging, stop a command a
+    /// Swift package cannot serve (``FactsAccess/guardSwiftPackage(arguments:)``), check the gathered
+    /// facts first and, for a command that reads them, install the signing team its `tuist`
     /// launches get (``TuistTeam``); parsing, dispatch and error exits are ArgumentParser's `main(_:)` unchanged.
     static func main() async {
         #if canImport(Darwin)
@@ -25,7 +26,13 @@ extension Armador {
         #endif
         ArmadorLog.bootstrap()
         FactsAccess.install()
-        if FactsAccess.needsFacts(arguments: Array(CommandLine.arguments.dropFirst())) {
+        let arguments = Array(CommandLine.arguments.dropFirst())
+        do {
+            try FactsAccess.guardSwiftPackage(arguments: arguments)
+        } catch {
+            exit(withError: error)
+        }
+        if FactsAccess.needsFacts(arguments: arguments) {
             do {
                 try FactsAccess.require()
             } catch {

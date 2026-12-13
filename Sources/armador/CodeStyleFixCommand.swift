@@ -20,7 +20,7 @@ struct CodeStyleFixCommand: AsyncParsableCommand {
         commandName: "code-style-fix",
         abstract: """
         Apply module-aware Swift headers + SwiftFormat (default: the modules folder, the Tuist/ folder, \
-        each project's Project.swift, Tuist.swift, scripts).
+        each project's Project.swift, Tuist.swift, scripts; a Swift package: every target's folder, Package.swift).
         """
     )
 
@@ -34,9 +34,11 @@ struct CodeStyleFixCommand: AsyncParsableCommand {
             throw ExitCode(1)
         }
         let manifests = try FactsAccess.manifestPaths(root: root)
-        let paths = CodeStyleFixInvocation.paths(paths, defaults: CodeStyleFixInvocation.defaultPaths(manifests: manifests))
+        let package = try FactsAccess.facts().package
+        let defaults = package?.codeStyleDefaultPaths ?? CodeStyleFixInvocation.defaultPaths(manifests: manifests)
+        let paths = CodeStyleFixInvocation.paths(paths, defaults: defaults)
         do {
-            let formatter = try ReleaseConfig.headerFormatter(root: root, manifests: manifests)
+            let formatter = try ReleaseConfig.headerFormatter(root: root, manifests: manifests, package: package)
             _ = try CodeStyleHeaders.run(mode: .fix, paths: paths, root: root, formatter: formatter)
         } catch let error as CodeStyleHeaderError {
             FileHandle.standardError.write(Data("\(error.message)\n".utf8))
@@ -46,9 +48,10 @@ struct CodeStyleFixCommand: AsyncParsableCommand {
             throw ExitCode(1)
         }
         do {
-            try await Shell.run("swiftformat",
-                                CodeStyleFixInvocation.swiftFormatArguments(paths: paths,
-                                                                            tuistFolder: manifests.tuistFolderPath))
+            let arguments = package == nil
+                ? CodeStyleFixInvocation.swiftFormatArguments(paths: paths, tuistFolder: manifests.tuistFolderPath)
+                : CodeStyleFixInvocation.packageSwiftFormatArguments(paths: paths)
+            try await Shell.run("swiftformat", arguments)
         } catch let error as CommandError {
             ArmadorLog.diagnostics.error("✗ `\(error.executable)` failed (exit \(error.exitCode))")
             throw ExitCode(error.exitCode)

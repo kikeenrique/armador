@@ -67,22 +67,31 @@ struct MachineCommand: AsyncParsableCommand {
         // Every name armador derives (workspace, schemes, artifacts) comes from the gathered facts. A
         // missing or stale file is reported, not fatal: `machine` runs before `generate` on a fresh
         // checkout, and the runtimes below then fall back to every platform armador knows.
+        let isPackage = ProjectKind.detect(root: ReleaseLayout.fromEnvironment().root) == .swiftPackage
         do {
             let context = try AppContextStore.require()
-            let platforms = context.platforms.map(\.rawValue).joined(separator: " ")
-            ArmadorLog.output.info("✓ gathered facts: default scheme \(context.name) (\(platforms))")
+            if isPackage {
+                ArmadorLog.output.info("✓ gathered facts: Swift package \(context.name)")
+            } else {
+                let platforms = context.platforms.map(\.rawValue).joined(separator: " ")
+                ArmadorLog.output.info("✓ gathered facts: default scheme \(context.name) (\(platforms))")
+            }
         } catch let error as GeneratedFactsError {
             for line in error.lines {
                 ArmadorLog.diagnostics.warning("\(line)")
             }
         }
-        // A malformed `BUILD_ENV` would otherwise throw only at the first `tuist` or `xcodebuild`
-        // launch, minutes into a lane; it is read from `[env]` alone, so it is checked before the
-        // toolchain is asked anything.
-        if let problem = BuildEnvironment.problem(environment: environment) {
-            throw ValidationError(problem.description)
+        if isPackage {
+            ArmadorLog.output.info("\(SwiftPackageGuard.machineSkippedLine)")
+        } else {
+            // A malformed `BUILD_ENV` would otherwise throw only at the first `tuist` or `xcodebuild`
+            // launch, minutes into a lane; it is read from `[env]` alone, so it is checked before the
+            // toolchain is asked anything.
+            if let problem = BuildEnvironment.problem(environment: environment) {
+                throw ValidationError(problem.description)
+            }
+            try await verifyToolchainPin(environment: environment)
         }
-        try await verifyToolchainPin(environment: environment)
         // The way of working and the shared tasks are generated from the pinned armador; a run on
         // hand-edited or stale copies would follow rules and tasks that no version wrote.
         let generated = try SupportCheckCommand.requireCurrent()

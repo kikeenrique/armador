@@ -45,6 +45,12 @@ public enum GenerateInvocation {
         ["dump", manifest.rawValue, "--path", directory]
     }
 
+    /// `swift`'s arguments to print the Swift package at `root` (absolute) as JSON on stdout; read-only,
+    /// it resolves no dependency.
+    public static func dumpPackageArguments(root: String) -> [String] {
+        ["package", "--package-path", root, "dump-package"]
+    }
+
     /// `mise`'s arguments to list the tasks of the repository at `root`, hidden ones included, as JSON.
     public static func taskListArguments(root: String) -> [String] {
         ["-C", root, "tasks", "ls", "--json", "--hidden"]

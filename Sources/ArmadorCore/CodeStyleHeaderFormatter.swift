@@ -26,29 +26,42 @@ public struct CodeStyleHeaderFormatter: Sendable {
     public let manifests: TuistManifestPaths
     /// The folder holding the modules, relative to the repository root.
     public let modulesDirectory: String
+    /// The package's targets when the repository is a Swift package; nil for a Tuist app.
+    public let package: GatheredPackage?
 
     public init(currentYear: Int,
                 copyright: CodeStyleCopyright,
                 appName: String = AppIdentity.name,
                 licence: CodeStyleLicence = .none,
                 manifests: TuistManifestPaths = .rootLayout,
-                modulesDirectory: String = ModulesLocation.directory) {
+                modulesDirectory: String = ModulesLocation.directory,
+                package: GatheredPackage? = nil) {
         self.currentYear = currentYear
         self.copyright = copyright
         self.appName = appName
         self.licence = licence
         self.manifests = manifests
         self.modulesDirectory = modulesDirectory
+        self.package = package
     }
 
     /// The module a repository-relative path belongs to: `<modulesDirectory>/<Module>/…` (`Tools` for
     /// `<modulesDirectory>/tools/…`), `Scripts`, `Manifests` for the Tuist manifests where `manifests`
     /// locates them (``TuistManifestPaths/isManifest(_:)``), else the app's name. A manifest inside a
-    /// module's folder keeps that module's name.
+    /// module's folder keeps that module's name. In a Swift package (`package`), the module is the target
+    /// whose folder holds the file (``GatheredPackage/target(containing:)``), `Manifests` for the root
+    /// `Package.swift`, else the app's name.
     public static func moduleName(relativePath: String,
                                   appName: String = AppIdentity.name,
                                   modulesDirectory: String = ModulesLocation.directory,
-                                  manifests: TuistManifestPaths = .rootLayout) -> String {
+                                  manifests: TuistManifestPaths = .rootLayout,
+                                  package: GatheredPackage? = nil) -> String {
+        if let package {
+            if let target = package.target(containing: relativePath) {
+                return target.name
+            }
+            return relativePath == GatheredPackage.manifest ? "Manifests" : appName
+        }
         let components = relativePath.split(separator: "/").map(String.init)
         let inModules = ModulesLocation.moduleRelativeComponents(parts: components, modulesDirectory: modulesDirectory)
         if let inModules, inModules.count >= 2, let module = inModules.first {
@@ -65,6 +78,12 @@ public struct CodeStyleHeaderFormatter: Sendable {
             return module == "tools" ? "Tools" : module
         }
         return appName
+    }
+
+    /// The header's second line without its `//  `: `<App> · <Module>`, or the name once when the module
+    /// is the app itself, so a file at the app's top level does not repeat it.
+    public static func appAndModule(appName: String, module: String) -> String {
+        module == appName ? appName : "\(appName) · \(module)"
     }
 
     /// Whether the line is a SwiftLint disable or enable directive, which stays above the header.
@@ -89,11 +108,11 @@ public struct CodeStyleHeaderFormatter: Sendable {
         }
 
         let module = Self.moduleName(relativePath: relativePath, appName: appName,
-                                     modulesDirectory: modulesDirectory, manifests: manifests)
+                                     modulesDirectory: modulesDirectory, manifests: manifests, package: package)
         let headerLines = [
             "//",
             "//  \(fileName)",
-            "//  \(appName) · \(module)",
+            "//  \(Self.appAndModule(appName: appName, module: module))",
             "//",
             copyright.line(year: headerYear(in: contents)),
             copyright.licenceLine(for: licence),

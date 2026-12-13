@@ -34,11 +34,12 @@ struct CodeStyleHeadersCommand: ParsableCommand {
             throw ExitCode(1)
         }
         let manifests = try FactsAccess.manifestPaths(root: root)
-        let defaults = CodeStyleFixInvocation.defaultPaths(manifests: manifests)
+        let package = try FactsAccess.facts().package
+        let defaults = package?.codeStyleDefaultPaths ?? CodeStyleFixInvocation.defaultPaths(manifests: manifests)
         let mismatches: [String]
         do {
             let (mode, paths) = try CodeStyleHeaders.parse(arguments, defaults: defaults)
-            let formatter = try ReleaseConfig.headerFormatter(root: root, manifests: manifests)
+            let formatter = try ReleaseConfig.headerFormatter(root: root, manifests: manifests, package: package)
             mismatches = try CodeStyleHeaders.run(mode: mode, paths: paths, root: root, formatter: formatter)
         } catch let error as CodeStyleHeaderError {
             Self.writeStandardError([error.message])

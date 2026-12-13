@@ -73,11 +73,7 @@ public struct GeneratedFactsStore: Sendable {
     public static func freshness(_ facts: GatheredFacts,
                                  root: URL,
                                  fileManager: FileManager = .default) -> GeneratedFactsFreshness {
-        let paths = GeneratedFactsStamp.inputPaths(root: root,
-                                                   tuistDirectory: facts.tuistDirectory,
-                                                   projectDirectories: facts.projects.map(\.path),
-                                                   taskFiles: facts.taskFiles,
-                                                   fileManager: fileManager)
+        let paths = GeneratedFactsStamp.inputPaths(of: facts, root: root, fileManager: fileManager)
         let current = GeneratedFactsStamp(contents: GeneratedFactsStamp.contents(of: paths, root: root),
                                           miseSide: GeneratedFactsStamp.miseSide(taskFiles: facts.taskFiles))
         return facts.stamp.freshness(against: current)

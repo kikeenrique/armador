@@ -159,6 +159,13 @@ armador xcode-locate <version>     # print the developer directory of that exact
   the scheme files already on disk; `--output` writes elsewhere;
   `--root` gathers another checkout and `--workspace-dir` names the Tuist folder when several qualify.
   `ARMADOR_FACTS` points the other commands at a file written with `--output`.
+- In a repository that is a Swift package (a root `Package.swift`, no Tuist manifest), `generate` runs no
+  Tuist: it gathers the package's name and targets from `swift package dump-package` and the mise
+  tasks, into the same file. `code-style-headers`, `code-style-fix`, `measures`, `machine` (without the
+  Xcode, simulator and Tuist checks), `support-write`, `support-check`, `markdown-check`, `roadmap`,
+  `config`, `crashes --process`, and the commands that read no project work there; every other command
+  stops with one line saying what it needs and that the repository is a Swift package
+  (`../specs/build-and-commands.md` § A repository that is a Swift package).
 - `config` (also `config show`) prints the path of the developer's armador file
   (`$XDG_CONFIG_HOME/armador/config.toml`, default `~/.config/armador/config.toml`), whether it exists,
   the app whose `[app.<name>]` table applies (none without a current `build/armador.json`), and each
@@ -365,12 +372,13 @@ armador clean-scratch [--build|--tmp|--all] [--dry-run] [--keep <NAME>]… [--ro
 - `code-style-headers` and `code-style-fix` stop before reading a file when no copyright owner is known:
   `COPYRIGHT_OWNER`, else `copyright_owner` in the app's table of the developer's armador file, else the
   app's Tuist `organizationName`, else `[general] copyright_owner`. The header's second line is
-  `<App> · <Module>`, and the line under the copyright line follows the repository's licence file
-  (`SPDX-License-Identifier: <id> · see the <file> file`, `See the <file> file for the licence.`, or
-  `All rights reserved.` with no file); `COPYRIGHT_NOTICE`, else the app's table, else `[general]`,
-  replaces it when non-blank. The header written before the licence line is read and rewritten keeping
-  its year, so an app's first run after upgrading rewrites every file's header once, and `--check`
-  lists every such file until then.
+  `<App> · <Module>` (the name once when the module is the app's name; in a Swift package the module
+  is the target whose folder holds the file), and the line under the copyright line follows the
+  repository's licence file (`SPDX-License-Identifier: <id> · see the <file> file`,
+  `See the <file> file for the licence.`, or `All rights reserved.` with no file); `COPYRIGHT_NOTICE`,
+  else the app's table, else `[general]`, replaces it when non-blank. The header written before the
+  licence line is read and rewritten keeping its year, so an app's first run after upgrading rewrites
+  every file's header once, and `--check` lists every such file until then.
 - `code-style-fix` and `code-style-headers` default to the modules folder, the `Tuist/` folder found
   from the Tuist folder upward, the `Workspace.swift` when there is one and each project's
   `Project.swift`, both outside the modules folder, `Tuist.swift` beside the `Tuist/` folder, and

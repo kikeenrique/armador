@@ -97,6 +97,7 @@ struct CrashesCommand: AsyncParsableCommand {
         if !bundleIdentifiers.isEmpty || !processes.isEmpty {
             return (bundleIdentifiers, processes)
         }
+        try FactsAccess.stopUnlessServed(command: "crashes without --process or --bundle-id")
         let facts = try FactsAccess.facts()
         let schemeName = scheme ?? facts.defaultScheme
         guard facts.scheme(named: schemeName) != nil else {

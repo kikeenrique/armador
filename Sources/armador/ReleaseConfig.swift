@@ -47,14 +47,17 @@ enum ReleaseConfig {
     /// The Swift header formatter for the repository at `root` whose manifests sit at `manifests`: the
     /// app's name and modules folder from the gathered facts, the ``copyright()``, and the repository's
     /// licence file (``CodeStyleLicence``).
-    static func headerFormatter(root: URL, manifests: TuistManifestPaths) throws -> CodeStyleHeaderFormatter {
+    static func headerFormatter(root: URL,
+                                manifests: TuistManifestPaths,
+                                package: GatheredPackage? = nil) throws -> CodeStyleHeaderFormatter {
         let context = try FactsAccess.require()
         return try CodeStyleHeaderFormatter(currentYear: CodeStyleHeaders.currentYear(),
                                             copyright: copyright(),
                                             appName: context.name,
                                             licence: CodeStyleLicence.read(root: root),
                                             manifests: manifests,
-                                            modulesDirectory: context.modulesDirectory)
+                                            modulesDirectory: context.modulesDirectory,
+                                            package: package)
     }
 
     /// The developer's armador file in `environment`: its path (nil when neither `XDG_CONFIG_HOME` nor
