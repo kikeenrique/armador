@@ -35,7 +35,7 @@ struct UploadCommand: AsyncParsableCommand {
     }
 
     func run() async throws {
-        try await UploadCheck.run(skip: skipUploadCheck)
+        try await UploadCheck.run(skip: skipUploadCheck, platforms: [platform], staged: artifact == nil)
         try await upload()
     }
 

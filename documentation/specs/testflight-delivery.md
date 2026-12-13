@@ -107,7 +107,8 @@ Each step is also a command of its own, run to redo just that step:
 
 - **`mise run archive <platform> [--build N] [--marketing V]`** (`armador archive`) archives one
   platform into Xcode's Organizer folder with the given (or computed) version, and records the version
-  and `HEAD` in `build/release-version.json`.
+  and `HEAD` in `build/release-version.json`. Run alone, it does not run the app's archive audit and
+  ends by saying so (§ App hooks).
 - **`mise run export <platform> <type>`** (`armador export`) runs `xcodebuild -exportArchive` on the
   recorded version's archive with a generated `ExportOptions.plist`, into a fresh export directory;
   moves the product to `build/<app>-<platform>-<type tag>.{ipa,pkg}` (type tags `appstore`,
@@ -190,10 +191,30 @@ when not (`ReleaseHook`). A task that needs fixed arguments passes them to the s
 
 - **`release-archive-audit`** runs as `mise run release-archive-audit <platform>` straight after each
   platform's archive in `release-all`: for example an audit of the archive's intermediates, which the
-  next platform's archive replaces.
+  next platform's archive replaces. A lone `archive` does not run it: when the app defines the task,
+  `archive` ends with one line saying the audit has not run, the command that runs it
+  (`mise run release-archive-audit <platform>`), and that `release-all` runs it by itself
+  (`ReleaseHook.pendingAuditLine`). `release-all` prints no such line.
 - **`release-upload-check`** runs as `mise run release-upload-check` once before anything is uploaded, in
   `upload`, in `upload-all` and so in `release-all`: for example a check that something the build
   needs on a server is in place.
+
+armador tells a hook what it checks through variables set for that process alone
+(`ReleaseHookEnvironment`), never through extra positional arguments, which a task declaring one
+argument would reject. A hook then has no need to guess its inputs (such as the newest archive named
+for the platform), which goes wrong when steps are run by hand:
+
+| Variable | `release-archive-audit` | `release-upload-check` |
+|---|---|---|
+| `ARMADOR_ARCHIVE_PATH` | the `.xcarchive` just written | not set: an upload sends an export |
+| `ARMADOR_PLATFORM` | the platform archived (`ios`, `macos`, `visionos`) | the platform, when one is uploaded |
+| `ARMADOR_SCHEME` | the scheme archived | the scheme |
+| `ARMADOR_MARKETING_VERSION` | the archive's marketing version | the recorded version's, when its build is the one staged |
+| `ARMADOR_BUILD_NUMBER` | the archive's build number | the build every staged artifact records, when they agree |
+
+`upload --artifact <path>` sends a file that is not the staged artifact, so its check gets no build or
+marketing version. A hook run by hand (`mise run release-archive-audit ios`) gets none of these
+variables unless the owner sets them.
 
 A failing hook stops the release. A failed upload check exits 1 with its message on stderr and no usage
 text, since the app's check failed, not the command line. The upload check runs on every upload, since

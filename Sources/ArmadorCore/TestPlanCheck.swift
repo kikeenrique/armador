@@ -40,10 +40,17 @@ public struct TestPlanCheck: Sendable {
     /// The Tuist manifests that could generate a scheme (`Project.swift`, `Tuist.swift`, the helpers),
     /// by repository-relative path.
     public let manifests: [String: String]
-    /// The generated project's file name, `<app>.xcodeproj`, which every plan's container names.
+    /// The generated project's file name, `<app>.xcodeproj`, which every plan's container names when
+    /// ``containers`` is nil.
     public let projectName: String
     /// The modules folder, relative to the repository root, the problems name.
     public let modulesDirectory: String
+    /// Each plan's repository-relative path, by plan name (``TestPlanLocation``); a plan missing here is
+    /// read as sitting at the root.
+    public let planPaths: [String: String]
+    /// Each gathered project's `.xcodeproj`, repository-relative, with its targets' names; nil to require
+    /// the fixed `container:<projectName>` instead.
+    public let containers: [String: Set<String>]?
 
     /// A check over files as read.
     public init(plans: [String: String],
@@ -51,13 +58,17 @@ public struct TestPlanCheck: Sendable {
                 partsFile: String?,
                 manifests: [String: String],
                 projectName: String,
-                modulesDirectory: String = ModulesLocation.directory) {
+                modulesDirectory: String = ModulesLocation.directory,
+                planPaths: [String: String] = [:],
+                containers: [String: Set<String>]? = nil) {
         self.plans = plans
         self.modules = modules
         self.partsFile = partsFile
         self.manifests = manifests
         self.projectName = projectName
         self.modulesDirectory = modulesDirectory
+        self.planPaths = planPaths
+        self.containers = containers
     }
 
     /// Every broken rule, one line each; empty when the repository passes.
@@ -84,7 +95,13 @@ public struct TestPlanCheck: Sendable {
                 continue
             }
             problems += Self.identifierListProblems(plan)
-            problems += Self.optionsAndContainerProblems(plan, projectName: projectName)
+            if let containers {
+                problems += Self.optionsAndContainerProblems(plan,
+                                                             planPath: planPaths[name] ?? name + TestPlanLocation.fileExtension,
+                                                             containers: containers)
+            } else {
+                problems += Self.optionsAndContainerProblems(plan, projectName: projectName)
+            }
             problems += Self.tuningProblems(plan, parallel: name == "Logic")
         }
         if let contract = decoded[Self.contractPlanName] {

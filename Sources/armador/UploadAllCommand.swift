@@ -37,7 +37,7 @@ struct UploadAllCommand: AsyncParsableCommand {
                 "Staged app-store artifacts are not from one build (\(listed)). Re-export them from the same build."
             )
         }
-        try await UploadCheck.run(skip: skipUploadCheck)
+        try await UploadCheck.run(skip: skipUploadCheck, platforms: targets)
         for platform in targets {
             ArmadorLog.output.info("\n── upload \(platform.rawValue) ──")
             try await UploadCommand.parse([platform.rawValue]).upload()

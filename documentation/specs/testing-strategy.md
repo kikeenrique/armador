@@ -85,7 +85,9 @@ manifests where the gathered facts place the Tuist folder, `TestParts.json` at t
 parent of the module folders, `Projects` by default). It asserts that each such target appears in **exactly
 one** structural plan, that the four structural plans are disjoint (a structural plan file may be absent
 only when the convention implies no target for it), that no plan carries a by-name test list, and that
-every plan enables coverage and names every entry's container `container:<app>.xcodeproj`. When a
+every plan enables coverage and names in every entry a container that, read from the plan's own folder,
+is a gathered project's `.xcodeproj` holding that target (with everything at the root,
+`container:<app>.xcodeproj`). When a
 `Contract` plan exists, every entry selects exactly one tag, the same tag throughout, and nothing else, and
 the `Logic` plan skips that tag on every entry; the tag is read from the `Contract` plan itself. When a
 `Showcase` plan exists, it lists only the showcase flow's UI-test target and is the only plan that passes
@@ -109,15 +111,25 @@ their names and scheme references.
    only its `.testPlans` test action; the targets each lane builds come from its plan. Tuist drops a scheme
    only when it has no build target, no test target, no surviving test plan and no file-path executable,
    so a vanished `<app>-Tests` points at behaviour 2 — every plan filtered out — not at the scheme.
-2. **A plan entry's `containerPath` is read from two different directories, which is why the plan files**
-   **live in the Tuist folder.** Tuist resolves `container:<app>.xcodeproj` relative to the
-   MANIFEST directory; a spelling that lands anywhere else matches no graph target, Tuist drops the whole
-   plan and the generated scheme carries no `<TestPlans>` element — with no warning at any step. Xcode's
-   test-plan editor resolves the same string relative to the PLAN FILE's own folder, and shows every
-   target as "(missing)" when nothing is there. No spelling satisfies both from a folder deeper down, so
-   the plans sit beside `Project.swift` and the generated project, the one place the two readings agree.
-   A `.glob(pattern: "*.xctestplan")` in `Project.swift`'s `additionalFiles` keeps them openable from the
+2. **A plan entry's `containerPath` is read from two different directories, which is why a plan file**
+   **sits beside the manifest that lists it.** Tuist resolves `container:<app>.xcodeproj` relative to
+   the MANIFEST directory; a spelling that lands anywhere else matches no graph target, Tuist drops the
+   whole plan and the generated scheme carries no `<TestPlans>` element — with no warning at any step.
+   Xcode's test-plan editor resolves the same string relative to the PLAN FILE's own folder, and shows
+   every target as "(missing)" when nothing is there. No spelling satisfies both when the plan and the
+   manifest sit in different folders, so the habit is to keep each plan beside the manifest that declares
+   its scheme (`Workspace.swift` or a `Project.swift`): the one place the two readings agree. With
+   everything at the root, that is beside `Project.swift` and the generated project. A
+   `.glob(pattern: "*.xctestplan")` in that manifest's `additionalFiles` keeps the plans openable from the
    project navigator without joining any target.
+
+   **Where a plan lives is wherever the scheme that names it points**, not a fixed folder. The generated
+   scheme records each plan as `<TestPlanReference reference = "container:path/Name.xctestplan">`,
+   which Xcode resolves against the folder holding the scheme's container: the `.xcworkspace`'s folder for
+   a scheme in `<Workspace>.xcworkspace/xcshareddata/xcschemes/`, the `.xcodeproj`'s folder for one in
+   `<Project>.xcodeproj/xcshareddata/xcschemes/`. `generate` stores that resolved, repository-relative
+   path in `build/armador.json` (`GatheredScheme.testPlans`), and `check-test-plans` and `test-matrix`
+   read each plan there (`TestPlanLocation`); a plan no scheme names is looked for in the Tuist folder.
 
 Coverage and launch arguments live in each plan's `defaultOptions`: Tuist's `TestAction.testPlans(…)`
 takes neither `options:` nor `arguments:`, by design — a plan owns them.

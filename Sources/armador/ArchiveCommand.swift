@@ -47,6 +47,13 @@ struct ArchiveCommand: AsyncParsableCommand {
     }
 
     func run() async throws {
+        try await archive(fromReleaseAll: false)
+    }
+
+    /// The archive itself. Run alone, it ends by saying that the app's archive audit has not run;
+    /// `release-all` passes `fromReleaseAll` because it runs the audit straight after
+    /// (``ReleaseHook/pendingAuditLine(platform:audit:fromReleaseAll:)``).
+    func archive(fromReleaseAll: Bool) async throws {
         try await XcodePinGate.require()
         let teamID = try ReleaseConfig.teamID()
         let layout = ReleaseLayout.fromEnvironment()
@@ -80,5 +87,9 @@ struct ArchiveCommand: AsyncParsableCommand {
         try VersionState.write(version, commit: commit, layout: layout)
 
         ArmadorLog.output.info("✓ archived \(platform.rawValue): \(version.marketing) (\(version.build)) → \(archiveURL.path)")
+        let audit = try ReleaseHook(task: ReleaseHook.archiveAuditTask, tasks: FactsAccess.require().tasks)
+        if let line = ReleaseHook.pendingAuditLine(platform: platform, audit: audit, fromReleaseAll: fromReleaseAll) {
+            ArmadorLog.output.info("\(line)")
+        }
     }
 }

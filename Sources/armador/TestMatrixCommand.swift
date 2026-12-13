@@ -126,14 +126,22 @@ struct TestMatrixCommand: ParsableCommand {
         return (texts, images)
     }
 
-    /// Every `*.xctestplan` in the Tuist folder (the repository root when the manifests sit there), by
-    /// plan name.
+    /// Every test plan a generated scheme names, read where the scheme places it, and every other
+    /// `*.xctestplan` in the Tuist folder (the repository root when the manifests sit there), by plan name
+    /// (``TestPlanLocation``).
     private func plans(root: URL, manifests: TuistManifestPaths) throws -> [String: String] {
-        let folder = WorkspaceLocation.directoryURL(in: root, directory: manifests.tuistDirectory)
         var plans: [String: String] = [:]
-        for name in try FileManager.default.contentsOfDirectory(atPath: folder.path) where name.hasSuffix(".xctestplan") {
-            plans[String(name.dropLast(".xctestplan".count))] = try String(contentsOf: folder.appendingPathComponent(name),
-                                                                           encoding: .utf8)
+        for (name, path) in TestPlanLocation.paths(facts: try FactsAccess.facts()) {
+            let url = root.appendingPathComponent(path)
+            if FileManager.default.fileExists(atPath: url.path) {
+                plans[name] = try String(contentsOf: url, encoding: .utf8)
+            }
+        }
+        let folder = WorkspaceLocation.directoryURL(in: root, directory: manifests.tuistDirectory)
+        for file in try FileManager.default.contentsOfDirectory(atPath: folder.path) {
+            if let name = TestPlanLocation.name(of: file), plans[name] == nil {
+                plans[name] = try String(contentsOf: folder.appendingPathComponent(file), encoding: .utf8)
+            }
         }
         return plans
     }

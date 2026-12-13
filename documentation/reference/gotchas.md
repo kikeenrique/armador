@@ -299,11 +299,12 @@ Every entry in an `.xctestplan` carries `"containerPath": "container:<App>.xcode
 - **Xcode's test-plan editor resolves it against the plan file's own folder**, and lists every target as
   "(missing)" in red when no `<App>.xcodeproj` sits beside the plan, while `xcodebuild` runs it fine.
 
-The two agree only where the manifest and the plan share a folder, so **the plans live in the Tuist
-folder**, beside `Project.swift` (the repository root, or the folder one level down that holds the
-manifests) — Tuist's own examples do the same, and armador's `test-matrix` and `check-test-plans` read
-them there. A unit test that asserts the spelling and that every entry names an existing target catches a
-rename.
+The two agree only where the manifest and the plan share a folder, so **each plan sits beside the
+manifest that declares its scheme** (`Workspace.swift` or a `Project.swift`) — Tuist's own examples do
+the same. armador's `test-matrix` and `check-test-plans` read each plan where the generated scheme points,
+and `check-test-plans` checks that every entry's container, read from the plan's folder, is a gathered
+project holding that target. A unit test that asserts the spelling and that every entry names an existing
+target catches a rename.
 
 ### `xcodebuild` has NO tag flag — a Swift Testing tag filter is reachable only through a test plan
 `xcodebuild` selects tests only with `-testPlan`, `-only-testing`, `-skip-testing` and

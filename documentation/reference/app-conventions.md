@@ -228,11 +228,12 @@ held back below armador. A `//` or `/* */` comment that names either is not read
 
 ## 4. The test plans
 
-The plans are checked-in `.xctestplan` files at the repository root, beside `Project.swift` and the
-generated project, so one container spelling resolves for both Tuist and Xcode
+The plans are checked-in `.xctestplan` files beside the manifest that declares their scheme: with
+everything at the root, beside `Project.swift` and the generated project, so one container spelling
+resolves for both Tuist and Xcode
 ([`../specs/testing-strategy.md`](../specs/testing-strategy.md) § *The lanes are five test plans on ONE
-scheme*). `check-test-plans` reads the plans by these names; `test-matrix` reads every `*.xctestplan` at
-the root.
+scheme*). `check-test-plans` reads the plans by these names, and `test-matrix` every plan, where the
+generated scheme that names each one points; a plan no scheme names is looked for in the Tuist folder.
 
 ### 4.1 Which plans exist
 
@@ -250,8 +251,9 @@ the root.
 - **Membership (the four structural plans):** every target the folders imply, in exactly one plan; no
   target listed twice; no target the folders do not produce; the four plans disjoint.
 - **No test held back by name:** no `selectedTests` and no `skippedTests` in any entry.
-- **File shape:** `version` 1; `defaultOptions.codeCoverage` `true`; every entry's `containerPath`
-  exactly `container:<app>.xcodeproj` and a non-empty `identifier`.
+- **File shape:** `version` 1; `defaultOptions.codeCoverage` `true`; every entry's `containerPath`,
+  read from the plan's folder, a gathered project's `.xcodeproj` that holds the entry's target (with
+  everything at the root, `container:<app>.xcodeproj`); and a non-empty `identifier`.
 
 ### 4.3 The tuning every plan carries
 

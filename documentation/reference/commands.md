@@ -353,7 +353,10 @@ armador clean-scratch [--build|--tmp|--all] [--dry-run] [--keep <NAME>]… [--ro
   `swiftlint-config-check` defaults to `.swiftlint.yml`.
 - `manifest-check` type-checks `Project.swift`, `Tuist.swift`, `Workspace.swift` when present,
   `Tuist/Package.swift` and `Tuist/ProjectDescriptionHelpers` against the `ProjectDescription` module
-  beside the `tuist` executable, with warnings as errors: `tuist generate` hides these warnings.
+  beside the `tuist` executable, with warnings as errors: `tuist generate` hides these warnings. It needs
+  no gathered facts and runs no Tuist. With the manifests one folder down, it reads `Workspace.swift` and
+  `Project.swift` there, every `Project.swift` one level below that folder, `Tuist.swift` beside the
+  `Tuist/` folder, and the helpers and `Package.swift` of the `Tuist/` folder found from there upward.
 - `measures --record` appends a row to `documentation/reference/code-measures.md` and exits 2 without
   sitrep.
 - `roadmap show` exits 1 on a warning; its notices never change the exit code. `roadmap rotate` edits
@@ -431,6 +434,12 @@ armador status [platform] [--build <N>] [--limit <K>]   # App Store Connect proc
 - The order: `release-tag`, then the owner runs `git push origin <tag>`, then `release-all`, which
   checks the tag, archives, exports and validates each platform, creates the GitHub Release through
   `retain` and uploads through `upload-all`. Each step also runs by itself to redo it.
+- `release-all` runs the app's `release-archive-audit` task after each archive, and `upload` and
+  `upload-all` run its `release-upload-check` task, each with `ARMADOR_ARCHIVE_PATH`, `ARMADOR_PLATFORM`,
+  `ARMADOR_SCHEME`, `ARMADOR_MARKETING_VERSION` and `ARMADOR_BUILD_NUMBER` set where they apply (the
+  upload check gets no archive path). `archive` run by itself does not run the audit: when the app
+  defines it, `archive` ends with one line saying so, with the `mise run release-archive-audit <platform>`
+  that runs it.
 - `--platforms` defaults to the default scheme's platforms, and a platform outside them is refused.
   `--no-upload` stops after the GitHub Release; `--skip-validate` skips altool validation;
   `--skip-upload-check` skips the app's `release-upload-check` task.

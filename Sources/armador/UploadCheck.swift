@@ -21,7 +21,10 @@ enum UploadCheck {
     run. Only when what it checks is known to hold.
     """
 
-    static func run(skip: Bool) async throws {
+    /// Runs the check before `platforms` are uploaded, with the variables that describe the upload
+    /// (``ReleaseHookEnvironment/uploadCheck(platforms:scheme:builds:recorded:)``); `staged` says whether
+    /// the staged app-store artifacts are what is uploaded, so their recorded build applies.
+    static func run(skip: Bool, platforms: [Platform], staged: Bool = true) async throws {
         guard let hook = try ReleaseHook(task: ReleaseHook.uploadCheckTask, tasks: FactsAccess.require().tasks) else {
             return
         }
@@ -32,7 +35,14 @@ enum UploadCheck {
         }
         ArmadorLog.output.info("── upload check: \(name) ──")
         do {
-            try await Shell.run("mise", hook.miseArguments())
+            let layout = ReleaseLayout.fromEnvironment()
+            let environment = ReleaseHookEnvironment.uploadCheck(
+                platforms: platforms,
+                scheme: ReleaseConfig.scheme,
+                builds: staged ? platforms.map { StagedArtifact.build($0, .appStore, layout: layout) } : [],
+                recorded: VersionState.read(layout)
+            )
+            try await Shell.run("mise", hook.miseArguments(), environment: environment)
         } catch {
             try CheckFailure.stop([
                 "The upload check `\(name)` failed (output above). Fix what it reports, or pass "

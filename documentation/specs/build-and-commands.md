@@ -550,8 +550,10 @@ Behaviour worth knowing before running them:
   default stays `mise run test-uitests [--device <device>]`: the whole plan, one device.
 - **`check-test-plans` guards the plans themselves** (`armador check-test-plans`; the app runs it in its
   own checks, and it needs no generated project). It reads the `Logic`, `Snapshot`, `Accessibility`,
-  `UITests`, `Contract` and `Showcase` plans in the Tuist folder (the repository root when the
-  manifests sit there), the directories under `Projects/`, the `TestParts.json` when there is one, and
+  `UITests`, `Contract` and `Showcase` plans where the generated schemes that name them point (the
+  scheme's `container:` reference resolved against the folder of its `.xcworkspace` or `.xcodeproj`, as
+  `build/armador.json` records it; `TestPlanLocation`), a plan no scheme names in the Tuist folder,
+  the directories under `Projects/`, the `TestParts.json` when there is one, and
   the manifests where the gathered facts place them (`TuistManifestPaths`): each project's
   `Project.swift`, `Tuist.swift` in the Tuist folder and beside the `Tuist/` folder, and
   `ProjectDescriptionHelpers` in the `Tuist/` folder found from the Tuist folder upward; with everything
@@ -559,8 +561,9 @@ Behaviour worth knowing before running them:
   `✗ <problem>` line per broken rule and exits 1, or
   `✓ test plans: …` and exits 0. The rules (`TestPlanCheck`, ArmadorCore, unit-tested on in-memory
   fixtures): every target the folder convention implies is in exactly one structural plan; no plan selects
-  or skips a test by name; every plan enables coverage, is version 1 and names its containers
-  `container:<app>.xcodeproj`; every plan carries its lane's tuning; the Contract plan, when there is
+  or skips a test by name; every plan enables coverage, is version 1, and names in each entry a
+  container that, read from the plan's folder, is a gathered project's `.xcodeproj` holding that target;
+  every plan carries its lane's tuning; the Contract plan, when there is
   one, selects one tag and nothing else, and Logic skips that tag; the Showcase plan, when there is one,
   lists only the showcase flow's target and is the only plan passing `-showcaseCaptures YES`; the parts
   file breaks none of `test-parts`' rules; and no manifest generates a `skippedTests` list or builds a
@@ -1614,7 +1617,16 @@ toolchain's `PackageDescription` with its own `swift-tools-version` as the langu
 `xcsift -w -W -E -f toon -q`, which lists each finding with file and line and fails on a warning
 `-warnings-as-errors` does not promote (§ Configuration); a step that prints nothing passes without it,
 because xcsift refuses empty input. After a failed helpers step the other steps are reported as not
-checked. Any failure exits 1. **Where the modules come from:** `PackageDescription` from
+checked. Any failure exits 1. **Where the manifests are found** (`TuistManifestCheckFiles`): without
+gathered facts, since the check must work before a first `generate`, and without running Tuist. The
+Tuist folder is located as `generate` locates it (`TuistFolder.locate`), and the `Tuist/` folder from
+there upward (`TuistFolder.helpersFolder`). With the manifests at the root the files are the ones above.
+With the manifests one folder down, the check reads `Workspace.swift` and `Project.swift` in that folder,
+every `Project.swift` one level below it, `Tuist.swift` beside the `Tuist/` folder, and that folder's
+helpers and `Package.swift`. The workspace's project list is a Swift expression only Tuist evaluates (it
+is what `generate`'s `tuist dump workspace` returns), so the check takes every project one level below
+instead; a project deeper down goes unchecked. A repository whose Tuist folder cannot be located is read
+as the root layout. **Where the modules come from:** `PackageDescription` from
 `xcrun --find swiftc` (`<toolchain>/usr/lib/swift/pm/ManifestAPI`), and `ProjectDescription` from
 beside the `tuist` executable on `PATH`, links resolved, where a Tuist release ships
 `ProjectDescription.framework` and where Tuist itself looks. **Known fragility:** that is Tuist's
@@ -1792,8 +1804,8 @@ the app's `reference/test-matrix.md`. It reads only the tree (every `*.swift` fi
 that holds `Sources/` as for `check-test-plans`, the modules folder being the gathered one (`--projects`
 names another), every `*.swift` file under the helpers folder, by default
 `ProjectDescriptionHelpers` in the `Tuist/` folder found from the gathered Tuist folder upward
-(`--manifests` names another; subfolders included), the `*.xctestplan` files in the Tuist folder and
-`mise.toml`), never a test
+(`--manifests` names another; subfolders included), every test plan a generated scheme names, where
+the scheme points, plus any other `*.xctestplan` file in the Tuist folder, and `mise.toml`), never a test
 run, so its numbers are exact and the same on every machine. The logic is pure ArmadorCore,
 unit-tested in `ArmadorCoreTests`; the command reads the files and writes the page. The shapes it needs
 in those files are gathered for an adopter in
@@ -2030,8 +2042,11 @@ mise run status [platform] [--build N --limit K]            # App Store Connect 
   record's creation time when the same build is retained again.
 - **Two steps only some apps have** are mise tasks of fixed names, run when the app defines them (the
   task list in `build/armador.json`, `ReleaseHook`); absent, they do not run. `release-archive-audit`
-  runs after each archive, with the platform appended, before the next archive can replace what it
-  reads. `release-upload-check` runs once before any upload (`UploadCheck`); `--skip-upload-check` skips it.
+  runs after each archive in `release-all`, with the platform appended, before the next archive can
+  replace what it reads; a lone `archive` does not run it and ends with a line saying so.
+  `release-upload-check` runs once before any upload (`UploadCheck`); `--skip-upload-check` skips it.
+  Both get the `ARMADOR_` variables that describe what they check (`ReleaseHookEnvironment`;
+  [`testflight-delivery.md`](testflight-delivery.md) § App hooks).
 - Each task is a thin shim over `armador`; the release logic lives in Swift, not shell
   ([ADR-0003](../decisions/0003-mise-swift-tooling-migration.md)).
 - Gather the facts and generate the workspace first: `mise run generate`, which runs

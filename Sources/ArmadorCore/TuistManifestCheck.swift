@@ -44,16 +44,18 @@ public struct TuistManifestCheck: Sendable, Equatable {
         }
     }
 
-    /// Where the helper sources live; Tuist builds them into the `ProjectDescriptionHelpers` module.
+    /// Where the helper sources live with everything at the root; Tuist builds them into the
+    /// `ProjectDescriptionHelpers` module. ``TuistManifestCheckFiles`` finds them in any layout.
     public static let helpersDirectory = "Tuist/ProjectDescriptionHelpers"
 
     /// The module Tuist builds the helpers into, which the other manifests import.
     public static let helpersModule = "ProjectDescriptionHelpers"
 
-    /// The top-level manifests Tuist reads, when present.
+    /// The top-level manifests Tuist reads, when present, with everything at the root.
     public static let rootManifestCandidates = ["Project.swift", "Workspace.swift", "Tuist.swift"]
 
-    /// The SwiftPM manifest Tuist reads for the external dependencies, when present.
+    /// The SwiftPM manifest Tuist reads for the external dependencies, when present, with everything at
+    /// the root.
     public static let packageManifestPath = "Tuist/Package.swift"
 
     /// The compile condition Tuist sets when it reads `Tuist/Package.swift` for its `PackageSettings`.
@@ -72,13 +74,16 @@ public struct TuistManifestCheck: Sendable, Equatable {
     /// Where the helpers' module is written for the other manifests to import.
     public let moduleDirectory: String
 
+    /// The folder of helper sources, repository-relative, which names the helpers step.
+    public let helpersFolder: String
+
     /// The helper sources, sorted.
     public let helperFiles: [String]
 
-    /// The top-level manifests present, in ``rootManifestCandidates`` order.
+    /// The top-level manifests present, in ``TuistManifestCheckFiles`` order.
     public let rootManifests: [String]
 
-    /// `Tuist/Package.swift`, when present.
+    /// The `Tuist/` folder's `Package.swift`, when present.
     public let packageManifest: PackageManifest?
 
     /// The compiler runs, helpers first: the other manifests import the module that step writes, so a
@@ -88,7 +93,7 @@ public struct TuistManifestCheck: Sendable, Equatable {
         let helpersImport = hasHelpers ? ["-I", moduleDirectory] : []
         var steps: [Step] = []
         if hasHelpers {
-            steps.append(Step(name: Self.helpersDirectory,
+            steps.append(Step(name: helpersFolder,
                               arguments: common(swiftVersion: "6") + [
                                   "-module-name", Self.helpersModule,
                                   "-parse-as-library",
@@ -117,12 +122,14 @@ public struct TuistManifestCheck: Sendable, Equatable {
     public init(projectDescriptionDirectory: String,
                 packageDescriptionDirectory: String,
                 moduleDirectory: String,
+                helpersFolder: String = TuistManifestCheck.helpersDirectory,
                 helperFiles: [String],
                 rootManifests: [String],
                 packageManifest: PackageManifest?) {
         self.projectDescriptionDirectory = projectDescriptionDirectory
         self.packageDescriptionDirectory = packageDescriptionDirectory
         self.moduleDirectory = moduleDirectory
+        self.helpersFolder = helpersFolder
         self.helperFiles = helperFiles.sorted()
         self.rootManifests = rootManifests
         self.packageManifest = packageManifest

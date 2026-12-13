@@ -22,12 +22,19 @@ struct CheckTestPlansCommand: ParsableCommand {
     func run() throws {
         let root = ReleaseLayout.fromEnvironment().root
         let paths = try FactsAccess.manifestPaths(root: root)
-        let check = try TestPlanCheck(plans: plans(root: root, paths: paths),
+        let facts = try FactsAccess.facts()
+        let located = TestPlanLocation.paths(facts: facts)
+        let planPaths = Dictionary(uniqueKeysWithValues: TestPlanCheck.planNames.map {
+            ($0, TestPlanLocation.path(of: $0, located: located, paths: paths))
+        })
+        let check = try TestPlanCheck(plans: plans(root: root, planPaths: planPaths),
                                       modules: modules(root: root),
                                       partsFile: try? String(contentsOf: root.appendingPathComponent(TestPlanCheck.partsFileName),
                                                              encoding: .utf8),
                                       manifests: manifests(root: root, paths: paths),
-                                      projectName: AppIdentity.projectName)
+                                      projectName: AppIdentity.projectName,
+                                      planPaths: planPaths,
+                                      containers: TestPlanLocation.containers(facts: facts))
         let problems = check.problems
         guard problems.isEmpty else {
             for problem in problems {
@@ -41,12 +48,12 @@ struct CheckTestPlansCommand: ParsableCommand {
         )
     }
 
-    /// Each plan of ``TestPlanCheck/planNames`` in the Tuist folder (the repository root when the
-    /// manifests sit there) that exists, by name.
-    private func plans(root: URL, paths: TuistManifestPaths) throws -> [String: String] {
+    /// Each plan of `planPaths` that exists, by name: where a generated scheme places it, else in the
+    /// Tuist folder (``TestPlanLocation``).
+    private func plans(root: URL, planPaths: [String: String]) throws -> [String: String] {
         var plans: [String: String] = [:]
-        for name in TestPlanCheck.planNames {
-            let url = root.appendingPathComponent(paths.testPlan(name))
+        for (name, path) in planPaths {
+            let url = root.appendingPathComponent(path)
             if FileManager.default.fileExists(atPath: url.path) {
                 plans[name] = try String(contentsOf: url, encoding: .utf8)
             }

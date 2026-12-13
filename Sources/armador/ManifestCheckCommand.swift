@@ -46,8 +46,9 @@ struct ManifestCheckCommand: AsyncParsableCommand {
 
     /// The check for this checkout: Tuist's and the toolchain's modules located, the manifests listed,
     /// and a fresh, empty module directory, so no earlier helpers module can stand in for a failed one.
-    private static func check(moduleDirectory: URL) async throws -> TuistManifestCheck {
+    private static func check(root: URL, moduleDirectory: URL) async throws -> TuistManifestCheck {
         let fileManager = FileManager.default
+        let files = TuistManifestCheckFiles.locate(root: root, fileManager: fileManager)
         let projectDescription = try TuistManifestCheck.projectDescriptionDirectory(
             tuistExecutable: ExecutableSearchPath.locate("tuist", path: ProcessInfo.processInfo.environment["PATH"])
         )
@@ -56,7 +57,7 @@ struct ManifestCheckCommand: AsyncParsableCommand {
         try? fileManager.removeItem(at: moduleDirectory)
         try fileManager.createDirectory(at: moduleDirectory, withIntermediateDirectories: true)
         var package: TuistManifestCheck.PackageManifest?
-        let packagePath = TuistManifestCheck.packageManifestPath
+        let packagePath = files.packageManifestPath
         if let text = try? String(contentsOfFile: packagePath, encoding: .utf8) {
             guard let toolsVersion = TuistManifestCheck.toolsVersion(in: text) else {
                 throw TuistManifestCheckError.toolsVersionMissing(file: packagePath)
@@ -67,15 +68,15 @@ struct ManifestCheckCommand: AsyncParsableCommand {
             projectDescriptionDirectory: projectDescription,
             packageDescriptionDirectory: packageDescription,
             moduleDirectory: moduleDirectory.path,
-            helperFiles: helperFiles(),
-            rootManifests: TuistManifestCheck.rootManifestCandidates.filter { fileManager.fileExists(atPath: $0) },
+            helpersFolder: files.helpersDirectory,
+            helperFiles: helperFiles(in: files.helpersDirectory),
+            rootManifests: files.rootManifests,
             packageManifest: package
         )
     }
 
-    /// Every `*.swift` under the helpers directory, relative to the repo root.
-    private static func helperFiles() -> [String] {
-        let directory = TuistManifestCheck.helpersDirectory
+    /// Every `*.swift` under the helpers `directory`, relative to the repo root.
+    private static func helperFiles(in directory: String) -> [String] {
         guard let enumerator = FileManager.default.enumerator(atPath: directory) else {
             return []
         }
@@ -93,14 +94,15 @@ struct ManifestCheckCommand: AsyncParsableCommand {
         }
         let check: TuistManifestCheck
         do {
-            check = try await Self.check(moduleDirectory: layout.buildDir.appendingPathComponent("manifest-check"))
+            check = try await Self.check(root: root,
+                                         moduleDirectory: layout.buildDir.appendingPathComponent("manifest-check"))
         } catch let error as TuistManifestCheckError {
             ArmadorLog.diagnostics.error("✗ manifest-check: \(error.description)")
             throw ExitCode(1)
         }
         var failed: [String] = []
         for (index, step) in check.steps.enumerated() {
-            if failed.contains(TuistManifestCheck.helpersDirectory) {
+            if failed.contains(check.helpersFolder) {
                 failed.append(step.name)
                 ArmadorLog.diagnostics.error("✗ manifest-check: \(step.name) not checked — it imports the helpers, which failed")
                 continue

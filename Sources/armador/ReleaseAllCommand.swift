@@ -86,10 +86,14 @@ struct ReleaseAllCommand: AsyncParsableCommand {
                 "--marketing", version.marketing,
                 "--xcodebuild=\(route.rawValue)"
             ]
-            try await ArchiveCommand.parse(archiveArguments).run()
+            try await ArchiveCommand.parse(archiveArguments).archive(fromReleaseAll: true)
             // Straight after the archive: an audit may read intermediates the next archive replaces.
             if let audit {
-                try await Shell.run("mise", audit.miseArguments(appending: [platform.rawValue]))
+                let environment = ReleaseHookEnvironment.archiveAudit(archive: layout.archiveURL(platform, version: version),
+                                                                      platform: platform,
+                                                                      scheme: ReleaseConfig.scheme,
+                                                                      version: version)
+                try await Shell.run("mise", audit.miseArguments(appending: [platform.rawValue]), environment: environment)
                 ArmadorLog.output.info("✓ audited \(platform.rawValue) (\(audit.task))")
             }
             // App Store only: ad-hoc and development are single-platform exports, not a release.

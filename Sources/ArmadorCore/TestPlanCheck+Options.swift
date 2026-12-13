@@ -18,14 +18,47 @@ public extension TestPlanCheck {
     }
 
     /// The plan enables coverage, is the version Xcode writes, and spells every container
-    /// `container:<projectName>`.
+    /// `container:<projectName>`: the check for a plan at the root beside the one project, used when the
+    /// gathered projects are not given.
     ///
     /// Coverage lives in `defaultOptions` because `TestAction.testPlans(…)` takes no `options:`, so a
-    /// plan that forgets it silently stops reporting. The plans live at the repository root so the one
-    /// container spelling is right for both readers: Tuist resolves it relative to the manifest and
+    /// plan that forgets it silently stops reporting. A plan beside the manifest that lists it has one
+    /// container spelling right for both readers: Tuist resolves it relative to the manifest and
     /// silently drops a plan it cannot resolve (a green, empty lane), Xcode's editor relative to the
     /// plan file's own folder.
     static func optionsAndContainerProblems(_ plan: TestPlanFile, projectName: String) -> [String] {
+        let container = "container:\(projectName)"
+        return optionsProblems(plan) { entry in
+            entry.containerPath == container ? nil
+                : "\(plan.name).xctestplan spells \(entry.target)'s container as '\(entry.containerPath)', not "
+                + "'\(container)' — Tuist drops a plan whose container it cannot resolve, and the lane then runs nothing"
+        }
+    }
+
+    /// The plan enables coverage, is the version Xcode writes, and each target's container, read from
+    /// the plan's folder at `planPath` (``TestPlanLocation/resolvedContainer(_:planPath:)``), is one of
+    /// the gathered projects' `.xcodeproj` in `containers` and holds that target, so the plan points at
+    /// what the scheme really generates instead of a fixed spelling.
+    static func optionsAndContainerProblems(_ plan: TestPlanFile,
+                                            planPath: String,
+                                            containers: [String: Set<String>]) -> [String] {
+        optionsProblems(plan) { entry in
+            let file = "\(plan.name).xctestplan"
+            guard let container = TestPlanLocation.resolvedContainer(entry.containerPath, planPath: planPath),
+                  let targets = containers[container] else {
+                return "\(file) spells \(entry.target)'s container as '\(entry.containerPath)', which from \(planPath) "
+                    + "names no generated project (\(containers.keys.sorted().joined(separator: ", "))) — "
+                    + "Tuist drops a plan whose container it cannot resolve, and the lane then runs nothing"
+            }
+            return targets.contains(entry.target) ? nil
+                : "\(file) names \(entry.target) in \(container), which has no such target"
+        }
+    }
+
+    /// The options every plan carries whatever its containers: coverage and the format version, then for
+    /// each target the problem `containerProblem` finds, if any, and an empty identifier.
+    private static func optionsProblems(_ plan: TestPlanFile,
+                                        containerProblem: (TestPlanFile.Entry) -> String?) -> [String] {
         var problems: [String] = []
         let file = "\(plan.name).xctestplan"
         if plan.defaultOptions.codeCoverage != true {
@@ -34,11 +67,9 @@ public extension TestPlanCheck {
         if plan.version != 1 {
             problems.append("\(file) is version \(plan.version.map(String.init) ?? "absent"), not 1")
         }
-        let container = "container:\(projectName)"
         for entry in plan.entries {
-            if entry.containerPath != container {
-                problems.append("\(file) spells \(entry.target)'s container as '\(entry.containerPath)', not "
-                    + "'\(container)' — Tuist drops a plan whose container it cannot resolve, and the lane then runs nothing")
+            if let problem = containerProblem(entry) {
+                problems.append(problem)
             }
             if entry.identifier.isEmpty {
                 problems.append("\(file) gives \(entry.target) an empty identifier")
