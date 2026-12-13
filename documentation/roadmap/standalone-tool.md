@@ -83,7 +83,7 @@ reaching Tuist, `machine`, and `test` on a test plan beside `Workspace.swift` al
 
 ## Can be done now
 
-- [ ] `ci` **CI skips a documentation-only change.** `ci.yml` filters both triggers by path: a change to
+- [x] **CI skips a documentation-only change.** `ci.yml` filters both triggers by path: a change to
   only `documentation/`, `README.md`, `license`, `.gitignore` or `ThirdParty/` starts no run, while
   `documentation/reference/environment.md` (read by a test) and `Support/` still run it. A
   documentation-only push starting no run and a source push starting one confirm it.
