@@ -13,6 +13,12 @@ order it is to be done, and on whom each item waits; what is done is in the arch
 since the last rotation stand at the end until the next close-out rotates them. Item states are those of
 [`ways-of-working.md`](../ways-of-working.md) § Roadmap item states.
 
+## Next: release v0.1.1
+
+- [ ] `owner` **Release `v0.1.1`.** The fixes below are local. The owner pushes, CI confirms, and the
+  owner runs `mise run release v0.1.1`, preceded by a rehearsal, which also tries the rehearsal's kept
+  state.
+
 ## After the release, v0.1.0
 
 - [x] **The Homebrew formula in the tap.** The owner pushed the tap; `brew install armador` installs
@@ -48,38 +54,43 @@ since the last rotation stand at the end until the next close-out rotates them. 
 The second app pinned `0.1.0` and ran it: `mise install`, the generated files, `generate` with the team
 reaching Tuist, `machine`, and `test` on a test plan beside `Workspace.swift` all work.
 
-- [ ] `ready` **`archive` echoes the signing team in clear.** The command line it prints before running
-  carries `DEVELOPMENT_TEAM=<the team>` and absolute paths under the home folder, so both land in a
-  terminal and in a CI log. The echoed line shows the team as set, not its value, and the home folder
-  as `~`; the command that runs is unchanged.
+- [ ] `ci` **`archive` no longer echoes the signing team in clear.** The echoed command and an error show
+  the team and altool's key and issuer ids as `[REDACTED]` and the home folder as `~`; the program
+  receives its arguments unchanged.
+- [ ] `ready` **xcodebuild prints the signing team in its own output.** It prints its command line and
+  its command-line build settings, team included, and armador does not filter that. To be observed in a
+  real archive and decided.
 - [ ] `owner` **A lone `archive` does not run the `release-archive-audit` hook**; only `release-all`
   does. Whether `archive` runs it too, or prints that the audit is still to run.
-- [ ] `ready` **`archive` and `release-all` do not check the Xcode version.** They require
-  `DEVELOPER_DIR` and print the `XCODE_VERSION` pin beside its path, without checking that the Xcode at
-  that path is the pinned one, so a release can be archived with another Xcode. They run the check
-  `machine` runs, and stop on a mismatch.
-- [ ] `ready` **The generated `archive` task's description omits `--micro`**, which `armador archive`
-  accepts and the `release-tag` description shows.
-- [ ] `ready` **`machine` prints no line for the generated-files check when it passes.**
-- [ ] `owner` **A comment edited in `mise.toml` makes the gathered facts stale**, since the stamp
-  hashes the file, and the next command stops and asks for `mise run generate`. Whether the stamp
-  covers only what is gathered from mise (the tasks and the variables), or stays as it is.
-- [ ] `owner` **An app's own step before generating**, such as making its icons: `armador generate`
-  has no place for it. Whether `generate` runs a fixed-name task when the app defines one, as the
-  release does with its two hooks.
-- [ ] `owner` **A failed run's `build/TestSummary.md` holds every warning**, about 90 KB in that app.
-  Whether the summary keeps warnings out, or caps them.
-- [ ] `owner` **`xcode-pin` in the documented `postinstall` hook** writes into `.env.local`, which an
-  app may hold to be the developer's own file. Whether the hook is documented as optional.
+- [ ] `ci` **`archive`, `export` and `release-all` check the Xcode version.** With `XCODE_VERSION` set,
+  they ask the Xcode at `DEVELOPER_DIR` for its version and stop with `machine`'s line on another one.
+- [ ] `ci` **The generated tasks' descriptions list every option their commands accept**, the
+  `archive` task's `--micro` included; eight tasks changed.
+- [ ] `ci` **`machine` prints a line for the generated-files check when it passes.**
+- [ ] `ci` **A change in `mise.toml` or a task file prints one note and the command goes on.** A change
+  in a Tuist manifest still stops. A facts file written by `0.1.0` is refused once and regenerated.
+- [x] **An app's own step before generating**, decided: no hook. An app keeps its own task that runs
+  its step and then `armador generate`.
+- [ ] `ready` **A failed run's `build/TestSummary.md` can grow very large**, about 90 KB in that app.
+  Only the Build errors table can carry warnings, and only in build-for-testing mode, capped at 20 rows
+  with messages at full length; the Failed tests table has no row cap and full-length messages. To do:
+  get the file's shape from the app, then cap message length and the failed-tests rows, with a count of
+  what is left out.
+- [ ] `ready` **`xcode-pin` is optional in the documented `postinstall` hook.** It rewrites only its own
+  `DEVELOPER_DIR` line in `.env.local`; an app runs it from the hook or by hand. The documentation
+  says so in one sentence.
+- [ ] `ready` **A log message names a flag that does not exist.** `Sources/armador/RetainCommand.swift`
+  logs `--skip-github`; the flag is `--skip-git-hub`.
+- [ ] `owner` **The shared rules say release tasks have no default platform** ("Release tasks take the
+  platform as an argument. No platform is the default." in `Support/wow.md`), yet `release-all` and
+  `upload-all` default `--platforms` to the default scheme's platforms. Whether the rule or the code
+  changes.
 
 ## Can be done now
 
-- [ ] `ready` **A rehearsal's kept state can be taken for a release's.**
-  `release:notarize --local --no-publish` leaves its signed files under `tmp/dist/<version>/notarize/`;
-  a later real `release:notarize` for the same version reuses them instead of downloading the draft's
-  archives, and stops because `SHA256SUMS` lacks the Linux archives. The fix: the kept state records
-  whether it came from `--local`, and a run in the other mode discards it. Worked around for `0.1.0` by
-  deleting the folder.
+- [ ] `ci` **A rehearsal's kept state is no longer taken for a release's.** The kept state records its
+  source (local archive or draft) and a run in the other mode discards it. The notarize task is read
+  through, not run; the next release's rehearsal confirms it.
 - [ ] `ready` **armador and a simulator's life.** An app's rule is that a test run never boots a
   simulator cold and never shuts one down. Read what armador does today against that rule and report;
   also whether the simulator's OS version is read from the app in every case.
