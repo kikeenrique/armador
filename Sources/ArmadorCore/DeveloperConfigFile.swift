@@ -15,9 +15,6 @@ import Foundation
 /// refused too, a key in a table that does not take it is refused with the table that does, and a table of
 /// the earlier template is refused with what replaces it.
 public struct DeveloperConfigFile: Equatable, Sendable {
-    /// Every value, by table and key; a blank value is kept, and counts as unset where it is read.
-    public let values: [DeveloperConfigSection: [DeveloperSetting: String]]
-
     /// The tables of the earlier template and what replaces each.
     static let retiredTables: [String: String] = [
         "signing": "its `team` is now `team` in `[general]`",
@@ -26,6 +23,9 @@ public struct DeveloperConfigFile: Equatable, Sendable {
         "app_store_connect": "it is no longer used; delete it (the App Store Connect key comes from the "
             + "environment, else Apple's standard key folder)"
     ]
+
+    /// Every value, by table and key; a blank value is kept, and counts as unset where it is read.
+    public let values: [DeveloperConfigSection: [DeveloperSetting: String]]
 
     /// The file `text` holds.
     public init(text: String) throws(DeveloperConfigError) {
@@ -71,15 +71,6 @@ public struct DeveloperConfigFile: Equatable, Sendable {
             values[section, default: [:]][setting] = value
         }
         self.values = values
-    }
-
-    /// The value of `setting` in `section`, trimmed; nil when absent or blank.
-    public func value(_ setting: DeveloperSetting, in section: DeveloperConfigSection) -> String? {
-        guard let value = values[section]?[setting]?.trimmingCharacters(in: .whitespacesAndNewlines),
-              !value.isEmpty else {
-            return nil
-        }
-        return value
     }
 
     /// Whether `text` is a bare TOML key: ASCII letters, digits, `_` and `-`.
@@ -202,5 +193,14 @@ public struct DeveloperConfigFile: Equatable, Sendable {
             index = text.index(after: index)
         }
         return nil
+    }
+
+    /// The value of `setting` in `section`, trimmed; nil when absent or blank.
+    public func value(_ setting: DeveloperSetting, in section: DeveloperConfigSection) -> String? {
+        guard let value = values[section]?[setting]?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !value.isEmpty else {
+            return nil
+        }
+        return value
     }
 }

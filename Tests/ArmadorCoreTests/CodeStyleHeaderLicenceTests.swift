@@ -122,6 +122,14 @@ enum CodeStyleHeaderLicenceTests {
                                                         licence: mit,
                                                         modulesDirectory: "Projects")
 
+        /// Files in each shape a first run starts from.
+        static let firstRunInputs: [String] = [
+            CodeStyleHeadersTests.oldHeader("C.swift", "Kit", 2023) + "\nstruct C {}\n",
+            CodeStyleHeadersTests.oldHeader("C.swift", "Kit", 2023, notice: nil) + "struct C {}\n",
+            "struct C {}",
+            "//\n//  C.swift\n//  Kit\n//\n//  Created by Someone on 3/4/24.\n//\n\nstruct C {}\n"
+        ]
+
         @Test("an old header, with or without a notice, becomes the new one keeping its year and the body",
               arguments: [Optional("All rights reserved."), nil])
         func oldToNew(notice: String?) {
@@ -148,14 +156,6 @@ enum CodeStyleHeaderLicenceTests {
             #expect(Self.formatter.formattedContents(relativePath: "Projects/Kit/Sources/B.swift", contents: contents)
                 == contents)
         }
-
-        /// Files in each shape a first run starts from.
-        static let firstRunInputs: [String] = [
-            CodeStyleHeadersTests.oldHeader("C.swift", "Kit", 2023) + "\nstruct C {}\n",
-            CodeStyleHeadersTests.oldHeader("C.swift", "Kit", 2023, notice: nil) + "struct C {}\n",
-            "struct C {}",
-            "//\n//  C.swift\n//  Kit\n//\n//  Created by Someone on 3/4/24.\n//\n\nstruct C {}\n"
-        ]
 
         @Test("a second run changes nothing, from an old header, a bare file or an Xcode one",
               arguments: firstRunInputs)

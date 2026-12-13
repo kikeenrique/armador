@@ -25,6 +25,28 @@ public struct GatheredTarget: Codable, Equatable, Sendable {
     /// The folders holding the target's sources, repository-relative; empty when the dump gives none.
     public let sourceFolders: [String]
 
+    /// The kind of test this target runs, nil for a target that is no test bundle: `ui_tests` is
+    /// ``TestKind/ui``; `unit_tests` is snapshot or accessibility by ``TestKind/of(target:)``'s name
+    /// suffix, else ``TestKind/unit``.
+    public var testKind: TestKind? {
+        switch product {
+        case "ui_tests":
+            return .ui
+        case "unit_tests":
+            if let kind = TestKind.of(target: name)?.kind, kind == .snapshot || kind == .accessibility {
+                return kind
+            }
+            return .unit
+        default:
+            return nil
+        }
+    }
+
+    /// Whether the target is an app (the product a scheme launches and archives).
+    public var isApp: Bool {
+        product == "app"
+    }
+
     public init(name: String,
                 product: String,
                 bundleId: String? = nil,
@@ -50,27 +72,5 @@ public struct GatheredTarget: Codable, Equatable, Sendable {
                   deploymentTargets: dump.deploymentTargets,
                   sourceFolders: dump.sourceFolders(manifestDirectory: manifestDirectory,
                                                     tuistRootDirectory: tuistRootDirectory))
-    }
-
-    /// The kind of test this target runs, nil for a target that is no test bundle: `ui_tests` is
-    /// ``TestKind/ui``; `unit_tests` is snapshot or accessibility by ``TestKind/of(target:)``'s name
-    /// suffix, else ``TestKind/unit``.
-    public var testKind: TestKind? {
-        switch product {
-        case "ui_tests":
-            return .ui
-        case "unit_tests":
-            if let kind = TestKind.of(target: name)?.kind, kind == .snapshot || kind == .accessibility {
-                return kind
-            }
-            return .unit
-        default:
-            return nil
-        }
-    }
-
-    /// Whether the target is an app (the product a scheme launches and archives).
-    public var isApp: Bool {
-        product == "app"
     }
 }

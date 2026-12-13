@@ -28,6 +28,7 @@ public enum TestTreeFiles {
     /// Each folder directly under `directory`, with the names of the folders it holds, hidden ones left
     /// out; `nil` when `directory` is no folder.
     public static func folders(in directory: URL, fileManager: FileManager = .default) throws -> [String: Set<String>]? {
+        // swiftlint:disable:previous discouraged_optional_collection - nil (no folder) is not empty (an empty folder)
         guard isDirectory(directory, fileManager: fileManager) else {
             return nil
         }
@@ -41,6 +42,7 @@ public enum TestTreeFiles {
     /// The modules under `directory`: the folders of ``folders(in:fileManager:)`` that ``isModule(folders:)``
     /// accepts; `nil` when `directory` is no folder.
     public static func modules(in directory: URL, fileManager: FileManager = .default) throws -> [String: Set<String>]? {
+        // swiftlint:disable:previous discouraged_optional_collection - nil (no folder) is not empty (no module)
         try folders(in: directory, fileManager: fileManager)?.filter { isModule(folders: $0.value) }
     }
 

@@ -9,6 +9,10 @@
 /// A `Workspace.swift` as `tuist dump workspace --path <dir>` prints it: only the fields armador reads.
 /// Its schemes are not among them: the generated `.xcscheme` files are what xcodebuild runs.
 public struct TuistWorkspaceDump: Decodable, Equatable, Sendable {
+    private enum CodingKeys: String, CodingKey {
+        case name, projects
+    }
+
     public let name: String
     /// The projects the workspace lists, as written in the manifest.
     public let projects: [TuistPathDump]
@@ -16,10 +20,6 @@ public struct TuistWorkspaceDump: Decodable, Equatable, Sendable {
     public init(name: String, projects: [TuistPathDump] = []) {
         self.name = name
         self.projects = projects
-    }
-
-    private enum CodingKeys: String, CodingKey {
-        case name, projects
     }
 
     public init(from decoder: any Decoder) throws {

@@ -35,6 +35,18 @@ public struct CrashReport: Sendable, Equatable {
     /// The faulting thread's frames, top first: the symbol, else `<image> + <offset>`.
     public let frames: [String]
 
+    /// The first frame that has a symbol, else the first frame, else "no frame": the part of the
+    /// signature that tells two crashes of one process apart.
+    public var topFrame: String {
+        frames.first { !$0.contains(" + ") } ?? frames.first ?? "no frame"
+    }
+
+    /// The exception type, the signal and the top frame, which group crashes of one process.
+    public var signature: String {
+        let signalPart = signal.isEmpty ? "" : " (\(signal))"
+        return "\(exceptionType)\(signalPart) at \(topFrame)"
+    }
+
     public init(process: String,
                 bundleIdentifier: String?,
                 date: Date,
@@ -53,17 +65,5 @@ public struct CrashReport: Sendable, Equatable {
         self.location = location
         self.displayPath = displayPath
         self.frames = frames
-    }
-
-    /// The first frame that has a symbol, else the first frame, else "no frame": the part of the
-    /// signature that tells two crashes of one process apart.
-    public var topFrame: String {
-        frames.first { !$0.contains(" + ") } ?? frames.first ?? "no frame"
-    }
-
-    /// The exception type, the signal and the top frame, which group crashes of one process.
-    public var signature: String {
-        let signalPart = signal.isEmpty ? "" : " (\(signal))"
-        return "\(exceptionType)\(signalPart) at \(topFrame)"
     }
 }

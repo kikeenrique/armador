@@ -19,6 +19,7 @@ struct TestPlanCheckContractTests {
     private static let tag = TestPlanFixtures.tag
 
     private func logic(_ entries: [[String: Any]]? = nil) throws -> TestPlanFile {
+        // swiftlint:disable:previous discouraged_optional_collection - nil (the passing entries) is not empty (no entry)
         try Fixtures.plan("Logic", entries: entries ?? [
             Fixtures.entry("FeatureTests", parallel: true, skippedTags: [Self.tag]),
             Fixtures.entry("ApplicationTests", parallel: true, skippedTags: [Self.tag])

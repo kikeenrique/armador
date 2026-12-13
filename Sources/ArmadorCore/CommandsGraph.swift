@@ -79,6 +79,7 @@ public struct CommandsGraph: Sendable {
     /// read. Neither mode creates the page, because it is hand-maintained: the lines name the missing
     /// path and what the page must hold before a diagram can be drawn.
     public static func missingDocumentLines(document: String, documentText: String?) -> [String]? {
+        // swiftlint:disable:previous discouraged_optional_collection - nil (nothing stops) is not empty (stop with no line)
         guard documentText == nil else {
             return nil
         }
@@ -94,6 +95,7 @@ public struct CommandsGraph: Sendable {
     /// it exists as a directory. Neither mode creates it: the lines name the missing path and what it
     /// must hold for a task to be drawn.
     public static func missingTasksDirectoryLines(tasksDirectory: String, isDirectory: Bool) -> [String]? {
+        // swiftlint:disable:previous discouraged_optional_collection - nil (nothing stops) is not empty (stop with no line)
         guard !isDirectory else {
             return nil
         }

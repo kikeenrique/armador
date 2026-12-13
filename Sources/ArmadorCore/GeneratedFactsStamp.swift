@@ -48,15 +48,6 @@ public struct GeneratedFactsStamp: Codable, Equatable, Sendable {
         Set(taskFiles + ["mise.toml"])
     }
 
-    /// How `current` (the stamp of the inputs read now) compares with this stamp: a Tuist-side
-    /// difference is ``GeneratedFactsFreshness/stale`` whatever the mise side says.
-    public func freshness(against current: GeneratedFactsStamp) -> GeneratedFactsFreshness {
-        if tuistDigest != current.tuistDigest {
-            return .stale
-        }
-        return miseDigest == current.miseDigest ? .current : .miseChanged
-    }
-
     /// The SHA-256 over `paths` (sorted) and their bytes in `contents`.
     static func digest(of paths: [String], in contents: [String: Data]) -> String {
         var data = Data()
@@ -102,6 +93,7 @@ public struct GeneratedFactsStamp: Codable, Equatable, Sendable {
                 }
             }
             if let data = fileManager.contents(atPath: root.appendingPathComponent(tuist + "/Package.swift").path) {
+                // swiftlint:disable:next optional_data_string_conversion - lossy on purpose: a stray invalid byte must not hide the literal paths
                 paths += localPackagePaths(packageManifest: String(decoding: data, as: UTF8.self)).compactMap {
                     TuistPathDump(pathString: $0 + "/Package.swift", type: "relativeToManifest")
                         .repositoryRelative(manifestDirectory: tuist, tuistRootDirectory: tuist)
@@ -149,5 +141,14 @@ public struct GeneratedFactsStamp: Codable, Equatable, Sendable {
             contents[path] = try? Data(contentsOf: root.appendingPathComponent(path))
         }
         return contents
+    }
+
+    /// How `current` (the stamp of the inputs read now) compares with this stamp: a Tuist-side
+    /// difference is ``GeneratedFactsFreshness/stale`` whatever the mise side says.
+    public func freshness(against current: GeneratedFactsStamp) -> GeneratedFactsFreshness {
+        if tuistDigest != current.tuistDigest {
+            return .stale
+        }
+        return miseDigest == current.miseDigest ? .current : .miseChanged
     }
 }

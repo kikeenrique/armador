@@ -17,6 +17,15 @@ import ReleaseCore
 /// device the UDID names still derives from `mise.toml` `[env]`. See `specs/build-and-commands.md`
 /// § Hard rules.
 public enum BuildDestination {
+    /// The architecture armador runs on, as a `-destination` names it: `arm64` or `x86_64`.
+    public static var hostArchitecture: String {
+        #if arch(x86_64)
+            "x86_64"
+        #else
+            "arm64"
+        #endif
+    }
+
     /// The mise `[env]` variable holding a platform's build destination, or nil for a platform whose
     /// destination is composed from the resolved simulator UDID instead (iOS / visionOS).
     public static func environmentVariable(for platform: Platform) -> String? {
@@ -36,15 +45,6 @@ public enum BuildDestination {
             return nil
         }
         return "platform=\(heading) Simulator,id=\(udid)"
-    }
-
-    /// The architecture armador runs on, as a `-destination` names it: `arm64` or `x86_64`.
-    public static var hostArchitecture: String {
-        #if arch(x86_64)
-            "x86_64"
-        #else
-            "arm64"
-        #endif
     }
 
     /// The macOS destination used when `DEST_MACOS` is unset or empty: the host Mac's architecture.

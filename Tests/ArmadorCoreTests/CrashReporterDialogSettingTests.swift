@@ -53,7 +53,7 @@ struct CrashReporterDialogSettingTests {
         let data = try encoder.encode(setting)
 
         // Then: both keys present, and the value survives the round trip.
-        #expect(String(decoding: data, as: UTF8.self) == #"{"dialogType":"unset","showsBackgroundCrashes":false}"#)
+        #expect(String(data: data, encoding: .utf8) == #"{"dialogType":"unset","showsBackgroundCrashes":false}"#)
         #expect(try JSONDecoder().decode(CrashReporterDialogSetting.self, from: data) == setting)
     }
 }

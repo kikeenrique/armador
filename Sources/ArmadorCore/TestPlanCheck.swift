@@ -52,25 +52,7 @@ public struct TestPlanCheck: Sendable {
     /// Each gathered project's `.xcodeproj`, repository-relative, with its targets' names; nil to require
     /// the fixed `container:<projectName>` instead.
     public let containers: [String: Set<String>]?
-
-    /// A check over files as read.
-    public init(plans: [String: String],
-                modules: [String: Set<String>],
-                partsFile: String?,
-                manifests: [String: String],
-                projectName: String,
-                modulesDirectory: String = ModulesLocation.directory,
-                planPaths: [String: String] = [:],
-                containers: [String: Set<String>]? = nil) {
-        self.plans = plans
-        self.modules = modules
-        self.partsFile = partsFile
-        self.manifests = manifests
-        self.projectName = projectName
-        self.modulesDirectory = modulesDirectory
-        self.planPaths = planPaths
-        self.containers = containers
-    }
+    // swiftlint:disable:previous discouraged_optional_collection - nil (the fixed container) is not empty (no project)
 
     /// Every broken rule, one line each; empty when the repository passes.
     public var problems: [String] {
@@ -122,5 +104,25 @@ public struct TestPlanCheck: Sendable {
         problems += Self.partsFileProblems(partsFile)
         problems += Self.manifestProblems(manifests)
         return problems
+    }
+
+    /// A check over files as read.
+    public init(plans: [String: String],
+                modules: [String: Set<String>],
+                partsFile: String?,
+                manifests: [String: String],
+                projectName: String,
+                modulesDirectory: String = ModulesLocation.directory,
+                planPaths: [String: String] = [:],
+                // swiftlint:disable:next discouraged_optional_collection - nil (the fixed container) is not empty (no project)
+                containers: [String: Set<String>]? = nil) {
+        self.plans = plans
+        self.modules = modules
+        self.partsFile = partsFile
+        self.manifests = manifests
+        self.projectName = projectName
+        self.modulesDirectory = modulesDirectory
+        self.planPaths = planPaths
+        self.containers = containers
     }
 }

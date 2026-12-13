@@ -18,17 +18,6 @@ public struct TuistPathDump: Decodable, Equatable, Sendable {
         self.type = type
     }
 
-    /// The path relative to the repository root, given the manifest's folder and the Tuist root's folder
-    /// (both repository-relative, empty for the root itself), with `.` and `..` resolved; nil for an
-    /// absolute path or one that climbs above the repository root.
-    public func repositoryRelative(manifestDirectory: String, tuistRootDirectory: String) -> String? {
-        if pathString.hasPrefix("/") || type == "absolute" {
-            return nil
-        }
-        let base = type == "relativeToRoot" ? tuistRootDirectory : manifestDirectory
-        return Self.normalised(base.isEmpty ? pathString : base + "/" + pathString)
-    }
-
     /// `path` with empty and `.` components dropped and each `..` removing the component before it; nil
     /// when a `..` has nothing left to remove.
     public static func normalised(_ path: String) -> String? {
@@ -43,5 +32,16 @@ public struct TuistPathDump: Decodable, Equatable, Sendable {
             }
         }
         return parts.joined(separator: "/")
+    }
+
+    /// The path relative to the repository root, given the manifest's folder and the Tuist root's folder
+    /// (both repository-relative, empty for the root itself), with `.` and `..` resolved; nil for an
+    /// absolute path or one that climbs above the repository root.
+    public func repositoryRelative(manifestDirectory: String, tuistRootDirectory: String) -> String? {
+        if pathString.hasPrefix("/") || type == "absolute" {
+            return nil
+        }
+        let base = type == "relativeToRoot" ? tuistRootDirectory : manifestDirectory
+        return Self.normalised(base.isEmpty ? pathString : base + "/" + pathString)
     }
 }

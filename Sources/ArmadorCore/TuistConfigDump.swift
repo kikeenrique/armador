@@ -8,16 +8,16 @@
 
 /// A `Tuist.swift` as `tuist dump config --path <dir>` prints it: only the Xcode versions the app pins.
 public struct TuistConfigDump: Decodable, Equatable, Sendable {
+    private enum CodingKeys: String, CodingKey {
+        case project, compatibleXcodeVersions
+    }
+
     /// The pinned Xcode versions in one line (`exact 26.0`, `list 26.0, 26.1`); nil when every Xcode
     /// is compatible (`all`) or the field is absent.
     public let compatibleXcodeVersions: String?
 
     public init(compatibleXcodeVersions: String? = nil) {
         self.compatibleXcodeVersions = compatibleXcodeVersions
-    }
-
-    private enum CodingKeys: String, CodingKey {
-        case project, compatibleXcodeVersions
     }
 
     public init(from decoder: any Decoder) throws {

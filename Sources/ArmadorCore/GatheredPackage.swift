@@ -18,6 +18,13 @@ public struct GatheredPackage: Codable, Equatable, Sendable {
     /// The products' names, in the manifest's order.
     public let products: [String]
 
+    /// What `code-style-fix` and `code-style-headers` read when no path is given: every target's folder,
+    /// each once in the manifest's order, then `Package.swift`.
+    public var codeStyleDefaultPaths: [String] {
+        var seen: Set<String> = []
+        return (targets.map(\.path) + [Self.manifest]).filter { seen.insert($0).inserted }
+    }
+
     public init(name: String, targets: [GatheredPackageTarget], products: [String]) {
         self.name = name
         self.targets = targets
@@ -35,12 +42,5 @@ public struct GatheredPackage: Codable, Equatable, Sendable {
     /// target nested in another's folder keeps its own files.
     public func target(containing path: String) -> GatheredPackageTarget? {
         targets.filter { $0.contains(path) }.max { $0.path.count < $1.path.count }
-    }
-
-    /// What `code-style-fix` and `code-style-headers` read when no path is given: every target's folder,
-    /// each once in the manifest's order, then `Package.swift`.
-    public var codeStyleDefaultPaths: [String] {
-        var seen: Set<String> = []
-        return (targets.map(\.path) + [Self.manifest]).filter { seen.insert($0).inserted }
     }
 }

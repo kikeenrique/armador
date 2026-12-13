@@ -50,11 +50,12 @@ public enum SupportSync {
     /// a file an earlier armador listed is ever a candidate; an app's own task never is.
     private static func obsolete(_ files: [GeneratedFile], root: URL, fileManager: FileManager) -> [String] {
         let manifest = root.appendingPathComponent(SupportFiles.manifestPath)
-        guard let data = fileManager.contents(atPath: manifest.path) else {
+        guard let data = fileManager.contents(atPath: manifest.path),
+              let text = String(data: data, encoding: .utf8) else {
             return []
         }
         let current = Set(files.map(\.relativePath))
-        return SupportFiles.manifestPaths(String(decoding: data, as: UTF8.self))
+        return SupportFiles.manifestPaths(text)
             .filter { !current.contains($0) && fileManager.fileExists(atPath: root.appendingPathComponent($0).path) }
             .sorted()
     }

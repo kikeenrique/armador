@@ -21,11 +21,6 @@ public struct SupportDrift: Equatable, Sendable {
     public let relativePath: String
     public let kind: Kind
 
-    public init(relativePath: String, kind: Kind) {
-        self.relativePath = relativePath
-        self.kind = kind
-    }
-
     /// One line for the report.
     public var line: String {
         switch kind {
@@ -38,5 +33,10 @@ public struct SupportDrift: Equatable, Sendable {
         case .obsolete:
             "\(relativePath) is no longer shipped by this armador and should be removed"
         }
+    }
+
+    public init(relativePath: String, kind: Kind) {
+        self.relativePath = relativePath
+        self.kind = kind
     }
 }

@@ -22,12 +22,18 @@ public struct CrashDigest: Sendable, Equatable, Encodable {
     public let appCrashes: [CrashGroup]
     /// Other processes' crash groups inside a simulator; nil when not asked for.
     public let simulatorServices: [CrashGroup]?
+    // swiftlint:disable:previous discouraged_optional_collection - encoded report: nil (not asked for) is not empty (none found)
     /// The `.ips` reports read in the window.
     public let reportsRead: Int
     /// The `.ips` files that were not a readable report.
     public let unreadable: Int
     /// The older `.crash` text reports, counted, not read.
     public let notRead: Int
+
+    /// The number of the app's crashes in the window.
+    public var appCrashCount: Int {
+        appCrashes.map(\.count).reduce(0, +)
+    }
 
     /// The digest of `reports` (already in the window) for the app named by `bundleIdentifiers` and
     /// `processes`.
@@ -55,9 +61,35 @@ public struct CrashDigest: Sendable, Equatable, Encodable {
         self.notRead = notRead
     }
 
-    /// The number of the app's crashes in the window.
-    public var appCrashCount: Int {
-        appCrashes.map(\.count).reduce(0, +)
+    /// The groups of `reports` by process and signature, the most crashes first, then by process name.
+    private static func groups(_ reports: [CrashReport], frameLimit: Int) -> [CrashGroup] {
+        Dictionary(grouping: reports) { "\($0.process)\u{0}\($0.signature)" }
+            .values
+            .map { CrashGroup(reports: $0, frameLimit: frameLimit) }
+            .sorted { ($0.count, $1.process, $1.signature) > ($1.count, $0.process, $0.signature) }
+    }
+
+    /// One group's lines: the heading, where and on which OS it ran, the path, and the frames.
+    private static func lines(of group: CrashGroup, mark: String, time: DateFormatter) -> [String] {
+        let span = group.count == 1
+            ? time.string(from: group.last)
+            : "\(time.string(from: group.first)) → \(time.string(from: group.last))"
+        var lines = [
+            "\(mark) \(group.process) — \(group.signature) ×\(group.count), \(span)",
+            "    ran on: \(group.ranOn.joined(separator: ", ")); OS: \(group.osVersions.joined(separator: ", "))",
+            "    path: \(group.path)"
+        ]
+        lines += group.frames.enumerated().map { "    \($0.offset) \($0.element)" }
+        return lines
+    }
+
+    /// The `yyyy-MM-dd HH:mm` formatter in `timeZone`.
+    private static func formatter(timeZone: TimeZone) -> DateFormatter {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = timeZone
+        formatter.dateFormat = "yyyy-MM-dd HH:mm"
+        return formatter
     }
 
     /// The human report, one line each, times in `timeZone`.
@@ -90,36 +122,5 @@ public struct CrashDigest: Sendable, Equatable, Encodable {
         encoder.dateEncodingStrategy = .iso8601
         // JSONEncoder emits UTF-8, so the `{}` fallback is unreachable.
         return try String(bytes: encoder.encode(self), encoding: .utf8) ?? "{}"
-    }
-
-    /// The groups of `reports` by process and signature, the most crashes first, then by process name.
-    private static func groups(_ reports: [CrashReport], frameLimit: Int) -> [CrashGroup] {
-        Dictionary(grouping: reports) { "\($0.process)\u{0}\($0.signature)" }
-            .values
-            .map { CrashGroup(reports: $0, frameLimit: frameLimit) }
-            .sorted { ($0.count, $1.process, $1.signature) > ($1.count, $0.process, $0.signature) }
-    }
-
-    /// One group's lines: the heading, where and on which OS it ran, the path, and the frames.
-    private static func lines(of group: CrashGroup, mark: String, time: DateFormatter) -> [String] {
-        let span = group.count == 1
-            ? time.string(from: group.last)
-            : "\(time.string(from: group.first)) → \(time.string(from: group.last))"
-        var lines = [
-            "\(mark) \(group.process) — \(group.signature) ×\(group.count), \(span)",
-            "    ran on: \(group.ranOn.joined(separator: ", ")); OS: \(group.osVersions.joined(separator: ", "))",
-            "    path: \(group.path)"
-        ]
-        lines += group.frames.enumerated().map { "    \($0.offset) \($0.element)" }
-        return lines
-    }
-
-    /// The `yyyy-MM-dd HH:mm` formatter in `timeZone`.
-    private static func formatter(timeZone: TimeZone) -> DateFormatter {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = timeZone
-        formatter.dateFormat = "yyyy-MM-dd HH:mm"
-        return formatter
     }
 }

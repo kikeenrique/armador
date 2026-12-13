@@ -12,6 +12,43 @@ import Foundation
 /// Hand-written `.xcscheme` documents in the shape Tuist generates, for the scheme-reading suites:
 /// one per kind of scheme a project with no declared scheme gets.
 enum SchemeFileFixtures {
+    /// The app target's own scheme: it builds and archives the app, runs it, and tests nothing.
+    static let app = scheme(entries: [entry("ExampleApp")], runnable: "ExampleApp")
+
+    /// The scheme named `Example`, after no target: the tests of `ExampleApp` grouped by name.
+    static let tests = scheme(entries: [
+        entry("ExampleKitTests", archiving: false),
+        entry("ExampleUITests", archiving: false)
+    ],
+    testables: [
+        testable("ExampleKitTests"),
+        testable("ExampleKitSnapshotTests"),
+        testable("ExampleUITests"),
+        testable("ExampleSkippedTests", skipped: true)
+    ],
+    testPlans: ["Plans/Unit.xctestplan"])
+
+    /// The framework's own scheme: it builds the framework and tests nothing.
+    static let kit = scheme(entries: [entry("ExampleKit")])
+
+    /// The watch app's own scheme.
+    static let watch = scheme(entries: [entry("ExampleWatch")])
+
+    /// The workspace scheme over every target.
+    static let workspace = scheme(entries: ["ExampleApp", "ExampleKit", "ExampleWatch"].map { entry($0) },
+                                  testables: [
+                                      testable("ExampleKitTests"),
+                                      testable("ExampleKitSnapshotTests"),
+                                      testable("ExampleUITests")
+                                  ])
+
+    /// The project's schemes as `armador generate` reads them, the project at the root.
+    static var projectSchemes: [GatheredScheme] {
+        [("Example", tests), ("ExampleApp", app), ("ExampleKit", kit), ("ExampleWatch", watch)].compactMap { name, data in
+            XcodeSchemeFile.parse(data).map { GatheredScheme(name: name, file: $0, containerDirectory: "") }
+        }
+    }
+
     /// One build action entry.
     static func entry(_ target: String, archiving: Bool = true) -> String {
         """
@@ -81,43 +118,6 @@ enum SchemeFileFixtures {
         </Scheme>
         """
         return Data(text.utf8)
-    }
-
-    /// The app target's own scheme: it builds and archives the app, runs it, and tests nothing.
-    static let app = scheme(entries: [entry("ExampleApp")], runnable: "ExampleApp")
-
-    /// The scheme named `Example`, after no target: the tests of `ExampleApp` grouped by name.
-    static let tests = scheme(entries: [
-        entry("ExampleKitTests", archiving: false),
-        entry("ExampleUITests", archiving: false)
-    ],
-    testables: [
-        testable("ExampleKitTests"),
-        testable("ExampleKitSnapshotTests"),
-        testable("ExampleUITests"),
-        testable("ExampleSkippedTests", skipped: true)
-    ],
-    testPlans: ["Plans/Unit.xctestplan"])
-
-    /// The framework's own scheme: it builds the framework and tests nothing.
-    static let kit = scheme(entries: [entry("ExampleKit")])
-
-    /// The watch app's own scheme.
-    static let watch = scheme(entries: [entry("ExampleWatch")])
-
-    /// The workspace scheme over every target.
-    static let workspace = scheme(entries: ["ExampleApp", "ExampleKit", "ExampleWatch"].map { entry($0) },
-                                  testables: [
-                                      testable("ExampleKitTests"),
-                                      testable("ExampleKitSnapshotTests"),
-                                      testable("ExampleUITests")
-                                  ])
-
-    /// The project's schemes as `armador generate` reads them, the project at the root.
-    static var projectSchemes: [GatheredScheme] {
-        [("Example", tests), ("ExampleApp", app), ("ExampleKit", kit), ("ExampleWatch", watch)].compactMap { name, data in
-            XcodeSchemeFile.parse(data).map { GatheredScheme(name: name, file: $0, containerDirectory: "") }
-        }
     }
 
     /// The workspace's scheme as `armador generate` reads it.

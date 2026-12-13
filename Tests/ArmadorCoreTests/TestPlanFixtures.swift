@@ -17,6 +17,51 @@ enum TestPlanFixtures {
     static let container = "container:ExampleApp.xcodeproj"
     static let tag = ".integrationContract"
 
+    /// `Projects/`: two modules and a folder without `Sources/`, which the convention ignores.
+    static let modules: [String: Set<String>] = [
+        "Feature": ["Sources", "Tests", "SnapshotTests"],
+        "Application": ["Sources", "Tests", "AccessibilityTests", "UITests"],
+        "tools": ["Tests"]
+    ]
+
+    /// A parts file that breaks none of `TestPartsFile`'s rules.
+    static let partsFile = """
+    { "scheme": "ExampleApp-Tests", "groups": [
+      { "name": "ui", "parts": [ { "name": "phone", "runs": [ { "label": "UI", "plan": "UITests", "erase": true } ] } ] }
+    ] }
+    """
+
+    /// The Showcase plan's passing configurations: each orientation repeats the switch beside its own
+    /// orientation, `Window` passes nothing.
+    static var showcaseConfigurations: [[String: Any]] {
+        [
+            configuration("Portrait", options: ["commandLineArgumentEntries": [
+                ["argument": TestPlanCheck.showcaseSwitch], ["argument": "-showcaseOrientation portrait"]
+            ]]),
+            configuration("Landscape", options: ["commandLineArgumentEntries": [
+                ["argument": TestPlanCheck.showcaseSwitch], ["argument": "-showcaseOrientation landscape"]
+            ]]),
+            configuration("Window")
+        ]
+    }
+
+    /// The six plan files of a repository that passes every rule, by plan name.
+    static var passingPlans: [String: String] {
+        [
+            "Logic": json(entries: [
+                entry("FeatureTests", parallel: true, skippedTags: [tag]),
+                entry("ApplicationTests", parallel: true, skippedTags: [tag])
+            ]),
+            "Snapshot": json(entries: [entry("FeatureSnapshotTests")]),
+            "Accessibility": json(entries: [entry("ApplicationAccessibilityTests")]),
+            "UITests": json(entries: [entry("ApplicationUITests")]),
+            "Contract": json(entries: [entry("FeatureTests", selectedTags: [tag])]),
+            "Showcase": json(entries: [entry("ApplicationUITests")],
+                             options: options(arguments: [TestPlanCheck.showcaseSwitch]),
+                             configurations: showcaseConfigurations)
+        ]
+    }
+
     /// One `testTargets` entry; every key left at its passing value unless given.
     static func entry(_ target: String,
                       parallel: Bool? = false,
@@ -83,7 +128,7 @@ enum TestPlanFixtures {
             "version": version
         ]
         let data = (try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys])) ?? Data()
-        return String(decoding: data, as: UTF8.self)
+        return String(data: data, encoding: .utf8) ?? ""
     }
 
     /// The plan `name` built from the same arguments as ``json(entries:options:configurations:version:)``.
@@ -95,51 +140,6 @@ enum TestPlanFixtures {
         try TestPlanFile(name: name,
                          json: json(entries: entries, options: options, configurations: configurations, version: version))
     }
-
-    /// The Showcase plan's passing configurations: each orientation repeats the switch beside its own
-    /// orientation, `Window` passes nothing.
-    static var showcaseConfigurations: [[String: Any]] {
-        [
-            configuration("Portrait", options: ["commandLineArgumentEntries": [
-                ["argument": TestPlanCheck.showcaseSwitch], ["argument": "-showcaseOrientation portrait"]
-            ]]),
-            configuration("Landscape", options: ["commandLineArgumentEntries": [
-                ["argument": TestPlanCheck.showcaseSwitch], ["argument": "-showcaseOrientation landscape"]
-            ]]),
-            configuration("Window")
-        ]
-    }
-
-    /// `Projects/`: two modules and a folder without `Sources/`, which the convention ignores.
-    static let modules: [String: Set<String>] = [
-        "Feature": ["Sources", "Tests", "SnapshotTests"],
-        "Application": ["Sources", "Tests", "AccessibilityTests", "UITests"],
-        "tools": ["Tests"]
-    ]
-
-    /// The six plan files of a repository that passes every rule, by plan name.
-    static var passingPlans: [String: String] {
-        [
-            "Logic": json(entries: [
-                entry("FeatureTests", parallel: true, skippedTags: [tag]),
-                entry("ApplicationTests", parallel: true, skippedTags: [tag])
-            ]),
-            "Snapshot": json(entries: [entry("FeatureSnapshotTests")]),
-            "Accessibility": json(entries: [entry("ApplicationAccessibilityTests")]),
-            "UITests": json(entries: [entry("ApplicationUITests")]),
-            "Contract": json(entries: [entry("FeatureTests", selectedTags: [tag])]),
-            "Showcase": json(entries: [entry("ApplicationUITests")],
-                             options: options(arguments: [TestPlanCheck.showcaseSwitch]),
-                             configurations: showcaseConfigurations)
-        ]
-    }
-
-    /// A parts file that breaks none of `TestPartsFile`'s rules.
-    static let partsFile = """
-    { "scheme": "ExampleApp-Tests", "groups": [
-      { "name": "ui", "parts": [ { "name": "phone", "runs": [ { "label": "UI", "plan": "UITests", "erase": true } ] } ] }
-    ] }
-    """
 
     /// The passing repository, with `plans` replacing the passing plan texts.
     static func check(plans: [String: String] = passingPlans,

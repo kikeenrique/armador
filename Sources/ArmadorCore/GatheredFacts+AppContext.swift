@@ -35,6 +35,7 @@ extension GatheredFacts {
     /// folders with fewer than three components (`Sources`, `App/Sources`) name no module and are left
     /// out; with none left, ``AppContext/placeholder``'s folder.
     public var modulesDirectory: String {
+        // swiftlint:disable:next discouraged_optional_collection - compactMap drops a nil (no module); an empty list would stay
         let parents = allTargets.flatMap(\.sourceFolders).compactMap { folder -> [Substring]? in
             let parts = folder.split(separator: "/")
             return parts.count >= 3 ? Array(parts.dropLast(2)) : nil

@@ -12,10 +12,6 @@ public struct SupportCheckFailure: Error, Equatable, Sendable {
     /// Every drifted file, in the order ``SupportSync/drift(_:root:fileManager:)`` found them.
     public let drift: [SupportDrift]
 
-    public init(drift: [SupportDrift]) {
-        self.drift = drift
-    }
-
     /// The lines printed on stderr: one per drifted file, then the remedy.
     public var lines: [String] {
         SupportSync.failureLines(drift)
@@ -24,5 +20,9 @@ public struct SupportCheckFailure: Error, Equatable, Sendable {
     /// The process exit code, the one every other check exits with.
     public var exitCode: Int32 {
         1
+    }
+
+    public init(drift: [SupportDrift]) {
+        self.drift = drift
     }
 }

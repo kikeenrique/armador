@@ -19,12 +19,6 @@ public enum ModulesGraphInvocation {
     /// The DocC resources directory the picture is written to, relative to the repo root.
     public static let outputDirectory = outputDirectory()
 
-    /// The app module's (the default scheme's app target) DocC resources directory inside `modulesDirectory`.
-    public static func outputDirectory(modulesDirectory: String = ModulesLocation.directory,
-                                       appModule: String = AppIdentity.moduleName) -> String {
-        "\(modulesDirectory)/\(appModule)/Sources/\(appModule).docc/Resources"
-    }
-
     /// The file `tuist graph` writes inside the output directory.
     public static let generatedFile = "graph.png"
     /// The name the picture is kept under.
@@ -33,6 +27,12 @@ public enum ModulesGraphInvocation {
     /// The output picture, relative to the repo root.
     public static var outputPath: String {
         outputDirectory + "/" + outputFile
+    }
+
+    /// The app module's (the default scheme's app target) DocC resources directory inside `modulesDirectory`.
+    public static func outputDirectory(modulesDirectory: String = ModulesLocation.directory,
+                                       appModule: String = AppIdentity.moduleName) -> String {
+        "\(modulesDirectory)/\(appModule)/Sources/\(appModule).docc/Resources"
     }
 
     /// `tuist`'s arguments for the project at `projectPath`, writing into `outputDirectory` (both as

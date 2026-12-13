@@ -46,6 +46,11 @@ public struct GatheredFacts: Codable, Equatable, Sendable {
     /// The package's name and targets, for a Swift package only.
     public let package: GatheredPackage?
 
+    /// What the repository is: ``kind``, a Tuist app when the file records none.
+    public var projectKind: ProjectKind {
+        kind ?? .tuistApp
+    }
+
     public init(armadorVersion: String,
                 stamp: GeneratedFactsStamp,
                 tuistDirectory: String,
@@ -76,11 +81,6 @@ public struct GatheredFacts: Codable, Equatable, Sendable {
         self.taskFiles = taskFiles
         self.kind = kind
         self.package = package
-    }
-
-    /// What the repository is: ``kind``, a Tuist app when the file records none.
-    public var projectKind: ProjectKind {
-        kind ?? .tuistApp
     }
 
     /// Whether the app defines a mise task named `name`.

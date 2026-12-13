@@ -142,6 +142,7 @@ public struct TestMatrix: Sendable {
     /// The lines that stop the command when the modules folder is absent; `nil` when `isDirectory` says
     /// it exists as a folder. The lines name the folder and the variable that moves it.
     public static func missingModulesDirectoryLines(modulesDirectory: String, isDirectory: Bool) -> [String]? {
+        // swiftlint:disable:previous discouraged_optional_collection - nil (nothing stops) is not empty (stop with no line)
         guard !isDirectory else {
             return nil
         }

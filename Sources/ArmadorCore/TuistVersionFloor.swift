@@ -60,6 +60,7 @@ public enum TuistVersionFloor {
     }
 
     private static func numbers(_ version: String) -> [Int]? {
+        // swiftlint:disable:previous discouraged_optional_collection - nil marks a version that does not parse
         let core = version.split { $0 == "-" || $0 == "+" || $0 == " " }.first ?? ""
         let parts = core.split(separator: ".").map { Int($0) }
         guard !parts.isEmpty, parts.allSatisfy({ $0 != nil }) else {

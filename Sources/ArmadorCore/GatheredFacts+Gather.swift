@@ -7,6 +7,7 @@
 //
 
 extension GatheredFacts {
+    // swiftlint:disable function_parameter_count - public ArmadorCore signature: grouping the inputs is owed
     /// The facts of decoded dumps: `workspace` when there is a `Workspace.swift`, `config` when there
     /// is a `Tuist.swift`, and each project with its folder (repository-relative), in the workspace's
     /// order; with the schemes read from the generated workspace and from each project (keyed by its
@@ -46,6 +47,8 @@ extension GatheredFacts {
                              tasks: Array(Set(tasks)).sorted(),
                              taskFiles: taskFiles)
     }
+
+    // swiftlint:enable function_parameter_count
 
     /// The name of the `.xcworkspace` Tuist generates in the Tuist folder, which is also the default
     /// scheme: the workspace's name, else the first project's; empty with neither.

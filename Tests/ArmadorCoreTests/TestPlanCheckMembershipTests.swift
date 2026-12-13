@@ -15,6 +15,10 @@ import Testing
 struct TestPlanCheckMembershipTests {
     private typealias Fixtures = TestPlanFixtures
 
+    private var expected: [String: Set<String>] {
+        TestPlanCheck.expectedTargets(modules: Fixtures.modules)
+    }
+
     /// The four structural plans of the passing repository, with `replacing` swapped in.
     private func plans(replacing name: String, with entries: [[String: Any]]) throws -> [String: TestPlanFile] {
         var plans: [String: TestPlanFile] = [:]
@@ -23,10 +27,6 @@ struct TestPlanCheckMembershipTests {
         }
         plans[name] = try Fixtures.plan(name, entries: entries)
         return plans
-    }
-
-    private var expected: [String: Set<String>] {
-        TestPlanCheck.expectedTargets(modules: Fixtures.modules)
     }
 
     @Test("the convention maps each test folder of a module with Sources/ to its lane's target name")

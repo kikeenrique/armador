@@ -15,6 +15,11 @@ import Foundation
 /// every simulator that closes floods the desktop with one dialog per service it stopped. It is a warning,
 /// never a failure: the mode changes nothing a lane builds or tests.
 public struct CrashReporterDialogSetting: Sendable, Codable, Equatable {
+    private enum CodingKeys: String, CodingKey {
+        case dialogType
+        case showsBackgroundCrashes
+    }
+
     /// The mode that shows a dialog for background processes too.
     public static let developerMode = "developer"
     /// The command that returns the Mac to the default mode.
@@ -44,9 +49,10 @@ public struct CrashReporterDialogSetting: Sendable, Codable, Equatable {
         dialogType = trimmed.isEmpty ? nil : trimmed
     }
 
-    private enum CodingKeys: String, CodingKey {
-        case dialogType
-        case showsBackgroundCrashes
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let value = try container.decode(String.self, forKey: .dialogType)
+        dialogType = value == "unset" ? nil : value
     }
 
     /// `dialogType` is `"unset"` rather than absent, so a reader of the JSON need not know the default.
@@ -54,11 +60,5 @@ public struct CrashReporterDialogSetting: Sendable, Codable, Equatable {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(dialogType ?? "unset", forKey: .dialogType)
         try container.encode(showsBackgroundCrashes, forKey: .showsBackgroundCrashes)
-    }
-
-    public init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        let value = try container.decode(String.self, forKey: .dialogType)
-        dialogType = value == "unset" ? nil : value
     }
 }

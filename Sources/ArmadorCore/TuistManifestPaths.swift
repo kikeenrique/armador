@@ -14,6 +14,12 @@ import ReleaseCore
 /// the located folders come in as values. With everything at the root, every path is the root-relative
 /// name armador has always read (``rootLayout``).
 public struct TuistManifestPaths: Equatable, Sendable {
+    /// The file names Tuist reads as manifests when they sit in a manifest folder (``isManifest(_:)``).
+    public static let manifestNames: Set<String> = ["Workspace.swift", "Project.swift", "Tuist.swift", "Package.swift"]
+
+    /// Everything at the repository root, with a `Tuist/` folder there.
+    public static let rootLayout = TuistManifestPaths()
+
     /// The folder holding `Workspace.swift` or `Project.swift`; empty for the root.
     public let tuistDirectory: String
     /// The `Tuist/` folder serving the manifests; nil when there is none.
@@ -23,39 +29,6 @@ public struct TuistManifestPaths: Equatable, Sendable {
     public let projectDirectories: [String]
     /// Whether a `Workspace.swift` sits in the Tuist folder.
     public let hasWorkspace: Bool
-
-    /// The file names Tuist reads as manifests when they sit in a manifest folder (``isManifest(_:)``).
-    public static let manifestNames: Set<String> = ["Workspace.swift", "Project.swift", "Tuist.swift", "Package.swift"]
-
-    /// The paths of manifests in `tuistDirectory`, served by `tuistFolder`, for the projects in
-    /// `projectDirectories` (the one at `tuistDirectory` when nil or empty), with a `Workspace.swift` there
-    /// when `hasWorkspace`.
-    public init(tuistDirectory: String = "",
-                tuistFolder: String? = "Tuist",
-                projectDirectories: [String]? = nil,
-                hasWorkspace: Bool = false) {
-        self.tuistDirectory = tuistDirectory
-        self.tuistFolder = tuistFolder
-        let projects = projectDirectories ?? []
-        self.projectDirectories = projects.isEmpty ? [tuistDirectory] : projects
-        self.hasWorkspace = hasWorkspace
-    }
-
-    /// The paths of the gathered `facts`, served by `tuistFolder` (found from `facts.tuistDirectory`).
-    public init(facts: GatheredFacts, tuistFolder: String?) {
-        self.init(tuistDirectory: facts.tuistDirectory,
-                  tuistFolder: tuistFolder,
-                  projectDirectories: facts.projects.map(\.path),
-                  hasWorkspace: facts.workspaceName != nil)
-    }
-
-    /// Everything at the repository root, with a `Tuist/` folder there.
-    public static let rootLayout = TuistManifestPaths()
-
-    /// `name` inside `directory`; `name` alone for the root.
-    static func path(_ name: String, in directory: String) -> String {
-        directory.isEmpty ? name : directory + "/" + name
-    }
 
     /// The `Tuist/` folder, else where it would sit in the Tuist folder, so a missing one is still named.
     public var tuistFolderPath: String {
@@ -85,6 +58,49 @@ public struct TuistManifestPaths: Equatable, Sendable {
         return Set([tuistDirectory, beside] + projectDirectories)
     }
 
+    /// Each project's `Project.swift`, in project order.
+    public var projectManifests: [String] {
+        projectDirectories.map { Self.path("Project.swift", in: $0) }
+    }
+
+    /// The manifests that could generate a scheme, to read when present: a `Project.swift` in the Tuist
+    /// folder, each project's, and `Tuist.swift` both in the Tuist folder and beside the `Tuist/`
+    /// folder. Each once, in that order; the helpers are read as a folder (``helpersFolder``).
+    public var schemeManifestCandidates: [String] {
+        let all = [Self.path("Project.swift", in: tuistDirectory)] + projectManifests
+            + [Self.path("Tuist.swift", in: tuistDirectory), configManifest]
+        var seen: Set<String> = []
+        return all.filter { seen.insert($0).inserted }
+    }
+
+    /// The paths of manifests in `tuistDirectory`, served by `tuistFolder`, for the projects in
+    /// `projectDirectories` (the one at `tuistDirectory` when nil or empty), with a `Workspace.swift` there
+    /// when `hasWorkspace`.
+    public init(tuistDirectory: String = "",
+                tuistFolder: String? = "Tuist",
+                // swiftlint:disable:next discouraged_optional_collection - public ArmadorCore signature, kept as is
+                projectDirectories: [String]? = nil,
+                hasWorkspace: Bool = false) {
+        self.tuistDirectory = tuistDirectory
+        self.tuistFolder = tuistFolder
+        let projects = projectDirectories ?? []
+        self.projectDirectories = projects.isEmpty ? [tuistDirectory] : projects
+        self.hasWorkspace = hasWorkspace
+    }
+
+    /// The paths of the gathered `facts`, served by `tuistFolder` (found from `facts.tuistDirectory`).
+    public init(facts: GatheredFacts, tuistFolder: String?) {
+        self.init(tuistDirectory: facts.tuistDirectory,
+                  tuistFolder: tuistFolder,
+                  projectDirectories: facts.projects.map(\.path),
+                  hasWorkspace: facts.workspaceName != nil)
+    }
+
+    /// `name` inside `directory`; `name` alone for the root.
+    static func path(_ name: String, in directory: String) -> String {
+        directory.isEmpty ? name : directory + "/" + name
+    }
+
     /// Whether the repository-relative `path` is a Tuist manifest: anything under the `Tuist/` folder, or
     /// one of ``manifestNames`` in a manifest folder. With ``rootLayout``, that is `Tuist/…` and those
     /// names at the root.
@@ -99,24 +115,9 @@ public struct TuistManifestPaths: Equatable, Sendable {
         return manifestFolders.contains(parts.dropLast().joined(separator: "/"))
     }
 
-    /// Each project's `Project.swift`, in project order.
-    public var projectManifests: [String] {
-        projectDirectories.map { Self.path("Project.swift", in: $0) }
-    }
-
     /// The test plan `name` (`<name>.xctestplan`), in the Tuist folder beside the manifests that list it.
     public func testPlan(_ name: String) -> String {
         Self.path(name + ".xctestplan", in: tuistDirectory)
-    }
-
-    /// The manifests that could generate a scheme, to read when present: a `Project.swift` in the Tuist
-    /// folder, each project's, and `Tuist.swift` both in the Tuist folder and beside the `Tuist/`
-    /// folder. Each once, in that order; the helpers are read as a folder (``helpersFolder``).
-    public var schemeManifestCandidates: [String] {
-        let all = [Self.path("Project.swift", in: tuistDirectory)] + projectManifests
-            + [Self.path("Tuist.swift", in: tuistDirectory), configManifest]
-        var seen: Set<String> = []
-        return all.filter { seen.insert($0).inserted }
     }
 
     /// What `code-style-fix` and `code-style-headers` read when no path is given: the modules folder,

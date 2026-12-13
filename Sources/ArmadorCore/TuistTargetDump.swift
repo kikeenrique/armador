@@ -9,6 +9,10 @@
 /// One target of a `tuist dump project` document: only the fields armador reads. Every other key, and
 /// every key a later Tuist adds, is ignored.
 public struct TuistTargetDump: Decodable, Equatable, Sendable {
+    private enum CodingKeys: String, CodingKey {
+        case name, product, bundleId, destinations, deploymentTargets, sources, buildableFolders
+    }
+
     public let name: String
     /// Tuist's product name: `app`, `framework`, `unit_tests`, `ui_tests`, `app_extension`, …
     public let product: String
@@ -38,10 +42,6 @@ public struct TuistTargetDump: Decodable, Equatable, Sendable {
         self.buildableFolders = buildableFolders
     }
 
-    private enum CodingKeys: String, CodingKey {
-        case name, product, bundleId, destinations, deploymentTargets, sources, buildableFolders
-    }
-
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         name = try container.decode(String.self, forKey: .name)
@@ -54,26 +54,6 @@ public struct TuistTargetDump: Decodable, Equatable, Sendable {
         sourceGlobs = Self.paths(in: sources, under: "glob")
         let folders = try container.decodeIfPresent(TuistJSONValue.self, forKey: .buildableFolders) ?? .null
         buildableFolders = Self.paths(in: folders, under: nil)
-    }
-
-    /// The folders that hold the target's sources, repository-relative: each glob cut before its first
-    /// wildcard component (`Sources/**` → `Sources`), then each buildable folder; each once, in order.
-    public func sourceFolders(manifestDirectory: String, tuistRootDirectory: String) -> [String] {
-        let globFolders = sourceGlobs.map { glob in
-            let parts = glob.pathString.split(separator: "/", omittingEmptySubsequences: false)
-            var fixed = Array(parts.prefix { !$0.contains("*") && !$0.contains("{") && !$0.contains("?") })
-            // A glob naming one file (`Sources/App.swift`) gives that file's folder, not the file.
-            if fixed.count == parts.count, fixed.last?.contains(".") == true {
-                fixed.removeLast()
-            }
-            return TuistPathDump(pathString: fixed.joined(separator: "/"), type: glob.type)
-        }
-        var seen: Set<String> = []
-        return (globFolders + buildableFolders)
-            .compactMap {
-                $0.repositoryRelative(manifestDirectory: manifestDirectory, tuistRootDirectory: tuistRootDirectory)
-            }
-            .filter { seen.insert($0).inserted }
     }
 
     /// Every `{"pathString": …}` object inside `value`; with `key`, only those held under that key, so a
@@ -96,5 +76,25 @@ public struct TuistTargetDump: Decodable, Equatable, Sendable {
         default:
             return []
         }
+    }
+
+    /// The folders that hold the target's sources, repository-relative: each glob cut before its first
+    /// wildcard component (`Sources/**` → `Sources`), then each buildable folder; each once, in order.
+    public func sourceFolders(manifestDirectory: String, tuistRootDirectory: String) -> [String] {
+        let globFolders = sourceGlobs.map { glob in
+            let parts = glob.pathString.split(separator: "/", omittingEmptySubsequences: false)
+            var fixed = Array(parts.prefix { !$0.contains("*") && !$0.contains("{") && !$0.contains("?") })
+            // A glob naming one file (`Sources/App.swift`) gives that file's folder, not the file.
+            if fixed.count == parts.count, fixed.last?.contains(".") == true {
+                fixed.removeLast()
+            }
+            return TuistPathDump(pathString: fixed.joined(separator: "/"), type: glob.type)
+        }
+        var seen: Set<String> = []
+        return (globFolders + buildableFolders)
+            .compactMap {
+                $0.repositoryRelative(manifestDirectory: manifestDirectory, tuistRootDirectory: tuistRootDirectory)
+            }
+            .filter { seen.insert($0).inserted }
     }
 }

@@ -9,6 +9,11 @@
 /// A `Project.swift` as `tuist dump project --path <dir>` prints it: only the fields armador reads.
 /// Every other key, and every key a later Tuist adds, is ignored.
 public struct TuistProjectDump: Decodable, Equatable, Sendable {
+    /// The manifest's schemes are not read: the generated `.xcscheme` files are what xcodebuild runs.
+    private enum CodingKeys: String, CodingKey {
+        case name, organizationName, fileHeaderTemplate, targets
+    }
+
     public let name: String
     public let organizationName: String?
     /// The file header template when the manifest sets one as text.
@@ -27,11 +32,6 @@ public struct TuistProjectDump: Decodable, Equatable, Sendable {
         self.fileHeaderTemplate = fileHeaderTemplate
         self.fileHeaderTemplateFile = fileHeaderTemplateFile
         self.targets = targets
-    }
-
-    /// The manifest's schemes are not read: the generated `.xcscheme` files are what xcodebuild runs.
-    private enum CodingKeys: String, CodingKey {
-        case name, organizationName, fileHeaderTemplate, targets
     }
 
     public init(from decoder: any Decoder) throws {

@@ -16,6 +16,11 @@ public struct GatheredPackageTarget: Codable, Equatable, Sendable {
     /// The target's folder, repository-relative, without a trailing slash.
     public let path: String
 
+    /// Whether the target holds tests, which the category rules count as tests (``SwiftFileCategory``).
+    public var isTest: Bool {
+        type == "test"
+    }
+
     public init(name: String, type: String, path: String) {
         self.name = name
         self.type = type
@@ -44,11 +49,6 @@ public struct GatheredPackageTarget: Codable, Equatable, Sendable {
             "Sources"
         }
         self.init(name: dump.name, type: dump.type, path: declared ?? defaultFolder + "/" + dump.name)
-    }
-
-    /// Whether the target holds tests, which the category rules count as tests (``SwiftFileCategory``).
-    public var isTest: Bool {
-        type == "test"
     }
 
     /// Whether the repository-relative `path` lies in the target's folder.

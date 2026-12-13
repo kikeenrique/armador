@@ -23,18 +23,6 @@ public struct ShowcaseCanvasSelection: Sendable, Equatable {
     /// The scheme whose platforms decided, for the log line.
     public let scheme: String
 
-    public init(argument: String, scheme: String, declared: [Platform]) {
-        let selected = ShowcaseCanvas.selection(argument)
-        self.scheme = scheme
-        guard argument == "all" else {
-            canvases = selected
-            leftOut = []
-            return
-        }
-        canvases = selected.filter { declared.contains($0.platform) }
-        leftOut = selected.filter { !declared.contains($0.platform) }
-    }
-
     /// `↷ showcase all: left out macos — scheme 'App' does not build for macos`, or `nil` when nothing
     /// was left out.
     public var leftOutLine: String? {
@@ -48,5 +36,17 @@ public struct ShowcaseCanvasSelection: Sendable, Equatable {
         let names = leftOut.map(\.rawValue).joined(separator: ", ")
         let missing = platforms.map(\.rawValue).joined(separator: ", ")
         return "↷ showcase all: left out \(names) — scheme '\(scheme)' does not build for \(missing)"
+    }
+
+    public init(argument: String, scheme: String, declared: [Platform]) {
+        let selected = ShowcaseCanvas.selection(argument)
+        self.scheme = scheme
+        guard argument == "all" else {
+            canvases = selected
+            leftOut = []
+            return
+        }
+        canvases = selected.filter { declared.contains($0.platform) }
+        leftOut = selected.filter { !declared.contains($0.platform) }
     }
 }

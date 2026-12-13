@@ -12,31 +12,6 @@ import Testing
 
 @Suite("A repository that is a Swift package")
 struct SwiftPackageRepositoryTests {
-    /// A package shaped like a CLI: two libraries, an executable, a target with its own folder, tests.
-    static let dump = SwiftPackageDump(
-        name: "Tool",
-        targets: [
-            .init(name: "ToolCore", type: "regular"),
-            .init(name: "Tool", type: "executable"),
-            .init(name: "ToolSupport", type: "regular", path: "Support"),
-            .init(name: "ToolCoreTests", type: "test")
-        ],
-        products: [.init(name: "tool")]
-    )
-
-    static let package = GatheredPackage(dump)
-
-    /// A fresh folder under the temporary directory holding `files` (path → text).
-    private func repository(_ files: [String: String]) throws -> URL {
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent("armador-package-\(UUID().uuidString)")
-        for (path, text) in files {
-            let url = root.appendingPathComponent(path)
-            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try Data(text.utf8).write(to: url)
-        }
-        return root
-    }
-
     @Suite("the project kind")
     struct Kind {
         @Test("a Tuist manifest wins, a root Package.swift alone is a package, neither is no kind",
@@ -164,7 +139,7 @@ struct SwiftPackageRepositoryTests {
                                       defaultScheme: "Example",
                                       tasks: [],
                                       taskFiles: [])
-            let text = try String(decoding: ArmadorJSON.data(facts), as: UTF8.self)
+            let text = try #require(String(data: ArmadorJSON.data(facts), encoding: .utf8))
 
             // When: it is decoded.
             let decoded = try ArmadorJSON.decoder().decode(GatheredFacts.self, from: Data(text.utf8))
@@ -212,135 +187,28 @@ struct SwiftPackageRepositoryTests {
         }
     }
 
-    @Suite("headers, categories and code style in a package")
-    struct CodeStyle {
-        @Test("a file's module is its target's; Package.swift is a manifest; anything else the app's",
-              arguments: [
-                  ("Sources/ToolCore/X.swift", "ToolCore"),
-                  ("Tests/ToolCoreTests/Sub/X.swift", "ToolCoreTests"),
-                  ("Support/Bundle.swift", "ToolSupport"),
-                  ("Package.swift", "Manifests"),
-                  ("Scripts/x.swift", "Tool")
-              ])
-        func module(path: String, module: String) {
-            // Given/When/Then: the module follows the target folders.
-            #expect(CodeStyleHeaderFormatter.moduleName(relativePath: path,
-                                                        appName: "Tool",
-                                                        package: SwiftPackageRepositoryTests.package) == module)
+    /// A package shaped like a CLI: two libraries, an executable, a target with its own folder, tests.
+    static let dump = SwiftPackageDump(
+        name: "Tool",
+        targets: [
+            .init(name: "ToolCore", type: "regular"),
+            .init(name: "Tool", type: "executable"),
+            .init(name: "ToolSupport", type: "regular", path: "Support"),
+            .init(name: "ToolCoreTests", type: "test")
+        ],
+        products: [.init(name: "tool")]
+    )
+
+    static let package = GatheredPackage(dump)
+
+    /// A fresh folder under the temporary directory holding `files` (path → text).
+    private func repository(_ files: [String: String]) throws -> URL {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("armador-package-\(UUID().uuidString)")
+        for (path, text) in files {
+            let url = root.appendingPathComponent(path)
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data(text.utf8).write(to: url)
         }
-
-        @Test("the second line names the app once when the module is the app itself")
-        func secondLine() throws {
-            // Given: a formatter for the package, whose executable target has the app's name.
-            let formatter = try CodeStyleHeaderFormatter(currentYear: 2031,
-                                                         copyright: CodeStyleCopyright(owner: "Example Owner", notice: nil),
-                                                         appName: "Tool",
-                                                         package: SwiftPackageRepositoryTests.package)
-
-            // When: a file of that target and one of a library are formatted.
-            let top = formatter.formattedContents(relativePath: "Sources/Tool/main.swift", contents: "print(1)\n")
-            let library = formatter.formattedContents(relativePath: "Sources/ToolCore/A.swift", contents: "let a = 1\n")
-
-            // Then: `Tool`, not `Tool · Tool`; and `Tool · ToolCore`.
-            #expect(top.components(separatedBy: "\n")[2] == "//  Tool")
-            #expect(library.components(separatedBy: "\n")[2] == "//  Tool · ToolCore")
-        }
-
-        @Test("in a Tuist app, a file at the top level also names the app once")
-        func tuistTopLevel() {
-            // Given/When/Then: the module equal to the app's name collapses; another module does not.
-            #expect(CodeStyleHeaderFormatter.appAndModule(appName: "Example", module: "Example") == "Example")
-            #expect(CodeStyleHeaderFormatter.appAndModule(appName: "Example", module: "Kit") == "Example · Kit")
-        }
-
-        @Test("test targets are tests, other targets production, the rest tooling",
-              arguments: [
-                  ("Sources/ToolCore/X.swift", SwiftFileCategory.production),
-                  ("Support/Bundle.swift", .production),
-                  ("Tests/ToolCoreTests/X.swift", .tests),
-                  ("Package.swift", .tooling),
-                  ("Scripts/x.swift", .tooling)
-              ])
-        func category(path: String, category: SwiftFileCategory) {
-            // Given/When/Then: the bucket follows the target's kind.
-            #expect(SwiftFileCategory.classify(path: path, package: SwiftPackageRepositoryTests.package) == category)
-        }
-
-        @Test("the line split totals by the package's targets")
-        func split() {
-            // Given: one file in each bucket.
-            let entries = [("Sources/Tool/main.swift", 10), ("Tests/ToolCoreTests/A.swift", 20), ("Package.swift", 5)]
-
-            // When: they are aggregated for the package.
-            let totals = CodeSplit.aggregate(entries.map { (path: $0.0, lines: $0.1) },
-                                             package: SwiftPackageRepositoryTests.package)
-
-            // Then: one file per bucket, with its lines.
-            #expect(totals[.production] == CodeSplit(files: 1, lines: 10))
-            #expect(totals[.tests] == CodeSplit(files: 1, lines: 20))
-            #expect(totals[.tooling] == CodeSplit(files: 1, lines: 5))
-        }
-
-        @Test("SwiftFormat in a package excludes the root .build; dump-package reads the root")
-        func invocations() {
-            // Given/When/Then: the argv of each program.
-            #expect(CodeStyleFixInvocation.packageSwiftFormatArguments(paths: ["Sources/Tool", "Package.swift"])
-                == [
-                    "--config",
-                    ".swift-format",
-                    "Sources/Tool",
-                    "Package.swift",
-                    "--exclude",
-                    ".build,Derived,tmp",
-                    "--cache",
-                    "ignore"
-                ])
-            #expect(GenerateInvocation.dumpPackageArguments(root: "/repo")
-                == ["package", "--package-path", "/repo", "dump-package"])
-        }
-    }
-
-    @Suite("the guard")
-    struct Guard {
-        @Test("a command that needs an app stops in a package with one line", arguments: [
-            "archive",
-            "test",
-            "build",
-            "manifest-check",
-            "sim-ensure"
-        ])
-        func stops(command: String) {
-            // Given/When: the command in a Swift package.
-            let line = SwiftPackageGuard.stopLine(command: command, kind: .swiftPackage)
-
-            // Then: the line names the command and the repository's kind.
-            #expect(line == "✗ \(command) needs an app built with Tuist (a scheme, a simulator, an archive or "
-                + "Tuist itself); this repository is a Swift package.")
-        }
-
-        @Test("a command a package serves runs", arguments: [
-            "generate",
-            "code-style-headers",
-            "code-style-fix",
-            "measures",
-            "machine",
-            "support-write",
-            "support-check",
-            "markdown-check",
-            "roadmap",
-            "config",
-            "crashes"
-        ])
-        func runs(command: String) {
-            // Given/When/Then: no line in a package.
-            #expect(SwiftPackageGuard.stopLine(command: command, kind: .swiftPackage) == nil)
-        }
-
-        @Test("in a Tuist app or a repository of no kind, nothing stops")
-        func otherKinds() {
-            // Given/When/Then: the guard speaks only for a Swift package.
-            #expect(SwiftPackageGuard.stopLine(command: "archive", kind: .tuistApp) == nil)
-            #expect(SwiftPackageGuard.stopLine(command: "archive", kind: nil) == nil)
-        }
+        return root
     }
 }

@@ -12,6 +12,13 @@ import Testing
 
 @Suite("BuildDestination")
 struct BuildDestinationTests {
+    /// One case of the macOS fallback: the environment, the host's architecture, the destination expected.
+    struct MacFallbackCase: Sendable {
+        let environment: [String: String]
+        let architecture: String
+        let expected: String
+    }
+
     @Test("only macOS reads its destination from a mise [env] variable")
     func environmentVariables() {
         // Given/When: each platform's variable. Then: macOS has one; the simulators have none.
@@ -61,18 +68,18 @@ struct BuildDestinationTests {
     }
 
     @Test("a missing or empty DEST_MACOS falls back to the host Mac's architecture", arguments: [
-        ([:], "arm64", "platform=macOS,arch=arm64"),
-        (["DEST_MACOS": ""], "x86_64", "platform=macOS,arch=x86_64")
-    ] as [([String: String], String, String)])
-    func missingDefaults(environment: [String: String], architecture: String, expected: String) throws {
+        MacFallbackCase(environment: [:], architecture: "arm64", expected: "platform=macOS,arch=arm64"),
+        MacFallbackCase(environment: ["DEST_MACOS": ""], architecture: "x86_64", expected: "platform=macOS,arch=x86_64")
+    ])
+    func missingDefaults(fallback: MacFallbackCase) throws {
         // Given: no usable DEST_MACOS on a host of `architecture`. When: resolving macOS.
         let destination = try BuildDestination.resolve(.macOS,
                                                        simulatorUDID: nil,
-                                                       environment: environment,
-                                                       hostArchitecture: architecture)
+                                                       environment: fallback.environment,
+                                                       hostArchitecture: fallback.architecture)
 
         // Then: the host's own destination.
-        #expect(destination == expected)
+        #expect(destination == fallback.expected)
     }
 
     @Test("the host architecture is one a macOS destination names")

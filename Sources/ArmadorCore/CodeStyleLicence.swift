@@ -33,6 +33,18 @@ public enum CodeStyleLicence: Equatable, Sendable {
     /// A longer read would let a file that quotes another licence further down match it.
     static let openingLength = 2000
 
+    /// The text of the header's licence line, without the comment marker.
+    public var line: String {
+        switch self {
+        case let .recognised(identifier, fileName):
+            "SPDX-License-Identifier: \(identifier) · see the \(fileName) file"
+        case let .unrecognised(fileName):
+            "See the \(fileName) file for the licence."
+        case .none:
+            Self.noFileLine
+        }
+    }
+
     /// The licence of the file `fileName` (nil: none) whose text is `text` (nil: unreadable).
     public init(fileName: String?, text: String?) {
         guard let fileName else {
@@ -68,18 +80,6 @@ public enum CodeStyleLicence: Equatable, Sendable {
     /// `text` lowercased, with every run of whitespace made one space.
     static func normalised(_ text: String) -> String {
         text.lowercased().split(whereSeparator: \.isWhitespace).joined(separator: " ")
-    }
-
-    /// The text of the header's licence line, without the comment marker.
-    public var line: String {
-        switch self {
-        case let .recognised(identifier, fileName):
-            "SPDX-License-Identifier: \(identifier) · see the \(fileName) file"
-        case let .unrecognised(fileName):
-            "See the \(fileName) file for the licence."
-        case .none:
-            Self.noFileLine
-        }
     }
 
     /// The licence of the repository at `root`: its first licence file (``fileName(among:)``), read as UTF-8.

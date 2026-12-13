@@ -171,7 +171,7 @@ struct GatheredFactsTests {
         let facts = try facts(projects: [("", project())])
 
         // When: the facts are encoded as the file is written.
-        let text = try String(decoding: ArmadorJSON.data(facts), as: UTF8.self)
+        let text = try #require(String(data: ArmadorJSON.data(facts), encoding: .utf8))
 
         // Then: the value is not in it, and the version and stamp are.
         #expect(!text.contains("SECRET"))

@@ -14,6 +14,12 @@ public struct GeneratedFactsStore: Sendable {
     /// The file's path, repository-relative.
     public static let relativePath = "build/armador.json"
 
+    /// The note printed when only the mise side changed since the file was gathered.
+    public static let miseChangedNote = """
+    ⚠︎ mise.toml or a task file changed since \(relativePath) was gathered; run `mise run generate` \
+    if a task or a variable changed
+    """
+
     /// The repository root the inputs hang from.
     public let root: URL
     /// The file itself: `build/armador.json` under ``root`` unless another path is given.
@@ -24,18 +30,23 @@ public struct GeneratedFactsStore: Sendable {
         self.file = file ?? root.appendingPathComponent(Self.relativePath)
     }
 
+    /// How the inputs `facts` was gathered from compare with its stamp under `root`. A helper file
+    /// added or removed since changes the input list, so it counts too.
+    public static func freshness(_ facts: GatheredFacts,
+                                 root: URL,
+                                 fileManager: FileManager = .default) -> GeneratedFactsFreshness {
+        let paths = GeneratedFactsStamp.inputPaths(of: facts, root: root, fileManager: fileManager)
+        let current = GeneratedFactsStamp(contents: GeneratedFactsStamp.contents(of: paths, root: root),
+                                          miseSide: GeneratedFactsStamp.miseSide(taskFiles: facts.taskFiles))
+        return facts.stamp.freshness(against: current)
+    }
+
     /// Replaces the file atomically, so a reader never sees half a document.
     public func write(_ facts: GatheredFacts) throws {
         try FileManager.default.createDirectory(at: file.deletingLastPathComponent(),
                                                 withIntermediateDirectories: true)
         try ArmadorJSON.data(facts).write(to: file, options: .atomic)
     }
-
-    /// The note printed when only the mise side changed since the file was gathered.
-    public static let miseChangedNote = """
-    ⚠︎ mise.toml or a task file changed since \(relativePath) was gathered; run `mise run generate` \
-    if a task or a variable changed
-    """
 
     /// The facts, when the file exists, decodes, was gathered by `armadorVersion` and the Tuist side
     /// of its inputs under ``root`` still hashes to its stamp; else the error saying which. A file
@@ -67,16 +78,5 @@ public struct GeneratedFactsStore: Sendable {
             throw .stale(path: shown)
         }
         return facts
-    }
-
-    /// How the inputs `facts` was gathered from compare with its stamp under `root`. A helper file
-    /// added or removed since changes the input list, so it counts too.
-    public static func freshness(_ facts: GatheredFacts,
-                                 root: URL,
-                                 fileManager: FileManager = .default) -> GeneratedFactsFreshness {
-        let paths = GeneratedFactsStamp.inputPaths(of: facts, root: root, fileManager: fileManager)
-        let current = GeneratedFactsStamp(contents: GeneratedFactsStamp.contents(of: paths, root: root),
-                                          miseSide: GeneratedFactsStamp.miseSide(taskFiles: facts.taskFiles))
-        return facts.stamp.freshness(against: current)
     }
 }

@@ -46,7 +46,7 @@ extension CrashReport {
                            frames: faultingFrames(body))
     }
 
-    /// The date of a metadata `timestamp` (`2026-01-02 03:04:05.67 +0100`): the fraction is dropped, so
+    /// The date of a metadata `timestamp` (`yyyy-MM-dd HH:mm:ss.SS ±hhmm`): the fraction is dropped, so
     /// any number of its digits reads.
     static func date(fromTimestamp stamp: String) -> Date? {
         let fields = stamp.split(separator: " ")

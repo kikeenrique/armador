@@ -28,12 +28,8 @@ public struct MiseTaskList: Equatable, Sendable {
             self.global = global
         }
 
-        private enum CodingKeys: String, CodingKey {
-            case name, file, source, global
-        }
-
         public init(from decoder: any Decoder) throws {
-            let container = try decoder.container(keyedBy: CodingKeys.self)
+            let container = try decoder.container(keyedBy: TaskCodingKeys.self)
             name = try container.decode(String.self, forKey: .name)
             file = try container.decodeIfPresent(String.self, forKey: .file)
             source = try container.decodeIfPresent(String.self, forKey: .source)
@@ -41,8 +37,23 @@ public struct MiseTaskList: Equatable, Sendable {
         }
     }
 
+    /// The keys of one ``Task`` in `mise tasks ls --json`.
+    private enum TaskCodingKeys: String, CodingKey {
+        case name, file, source, global
+    }
+
     /// The app's tasks: global ones left out, since another developer's machine lacks them.
     public let tasks: [Task]
+
+    /// The task names, sorted, each once.
+    public var names: [String] {
+        Array(Set(tasks.map(\.name))).sorted()
+    }
+
+    /// The files that define the tasks (scripts and config files), as absolute paths, sorted, each once.
+    public var definingFiles: [String] {
+        Array(Set(tasks.flatMap { [$0.file, $0.source].compactMap(\.self) })).sorted()
+    }
 
     public init(tasks: [Task]) {
         self.tasks = tasks.filter { !$0.global }
@@ -53,18 +64,8 @@ public struct MiseTaskList: Equatable, Sendable {
         try self.init(tasks: JSONDecoder().decode([Task].self, from: json))
     }
 
-    /// The task names, sorted, each once.
-    public var names: [String] {
-        Array(Set(tasks.map(\.name))).sorted()
-    }
-
     /// Whether the app defines a task named `name`.
     public func defines(_ name: String) -> Bool {
         tasks.contains { $0.name == name }
-    }
-
-    /// The files that define the tasks (scripts and config files), as absolute paths, sorted, each once.
-    public var definingFiles: [String] {
-        Array(Set(tasks.flatMap { [$0.file, $0.source].compactMap(\.self) })).sorted()
     }
 }

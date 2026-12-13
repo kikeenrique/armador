@@ -13,6 +13,12 @@ import Testing
 
 @Suite("AppLocator")
 struct AppLocatorTests {
+    private let context = AppContext(name: "Sample",
+                                     schemeBundleIdentifiers: [
+                                         "Sample": "com.example.sample",
+                                         "FeatureSample3DExample": "com.example.3d"
+                                     ])
+
     @Test("the settings query addresses the SAME container the build used (workspace, scheme, destination)")
     func buildSettingsArguments() throws {
         // Given: the invocation `armador run` builds with — the workspace is pinned on every platform.
@@ -73,12 +79,6 @@ struct AppLocatorTests {
             == "/DerivedData/ExampleApp/Build/Products/Debug-xrsimulator")
         #expect(AppLocator.builtProductsDir(fromBuildSettings: "no settings here") == nil)
     }
-
-    private let context = AppContext(name: "Sample",
-                                     schemeBundleIdentifiers: [
-                                         "Sample": "com.example.sample",
-                                         "FeatureSample3DExample": "com.example.3d"
-                                     ])
 
     @Test("bundle ids resolve from the app each scheme builds, as the gathered facts record it")
     func bundleResolution() throws {
