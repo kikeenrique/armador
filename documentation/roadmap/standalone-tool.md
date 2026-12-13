@@ -17,7 +17,7 @@ since the last rotation stand at the end until the next close-out rotates them. 
 
 - [ ] `owner` **Release `v0.1.1`.** The fixes below are local. The owner pushes, CI confirms, and the
   owner runs `mise run release v0.1.1`, preceded by a rehearsal, which also tries the rehearsal's kept
-  state.
+  state. The small fixes below go out with it too.
 
 ## After the release, v0.1.0
 
@@ -30,13 +30,8 @@ since the last rotation stand at the end until the next close-out rotates them. 
 
 ## A second real run in an app
 
-- [ ] `owner` **A second real run in an app, with the local binary**: `machine`, a full `generate`, a
-  build and a test run. The first real run worked as far as `generate`, a macOS build and a platform
-  refusal, and its five findings are fixed; this run tries the fixes for real. It is also the first run
-  of the developer's file, of the team handed to Tuist, of `tuist install` inside `generate`, of the
-  Tuist version check, and of the paths that follow the Tuist folder (the code-style defaults,
-  `test-matrix` and `check-test-plans`), all changed since the first run. The owner runs it, or gives
-  the word.
+- [x] **A second real run in an app, with the local binary**, closed by the owner: the second app's
+  switch did more, with the published binary (`generate`, `machine`, a test run, a release dry run).
 
 ## Adoption
 
@@ -57,9 +52,10 @@ reaching Tuist, `machine`, and `test` on a test plan beside `Workspace.swift` al
 - [ ] `ci` **`archive` no longer echoes the signing team in clear.** The echoed command and an error show
   the team and altool's key and issuer ids as `[REDACTED]` and the home folder as `~`; the program
   receives its arguments unchanged.
-- [ ] `ready` **xcodebuild prints the signing team in its own output.** It prints its command line and
-  its command-line build settings, team included, and armador does not filter that. To be observed in a
-  real archive and decided.
+- [ ] `blocked` **xcodebuild prints the signing team in its own output.** The second app's dry-run
+  console showed no such lines from xcodebuild (its header never reached the console in armador's piped
+  output); the team appeared only in armador's own echo, now redacted. Its raw output was not kept, so
+  it is confirmed at that app's first archive with `v0.1.1`: the team must appear nowhere.
 - [ ] `owner` **A lone `archive` does not run the `release-archive-audit` hook**; only `release-all`
   does. Whether `archive` runs it too, or prints that the audit is still to run.
 - [ ] `ci` **`archive`, `export` and `release-all` check the Xcode version.** With `XCODE_VERSION` set,
@@ -71,16 +67,16 @@ reaching Tuist, `machine`, and `test` on a test plan beside `Workspace.swift` al
   in a Tuist manifest still stops. A facts file written by `0.1.0` is refused once and regenerated.
 - [x] **An app's own step before generating**, decided: no hook. An app keeps its own task that runs
   its step and then `armador generate`.
-- [ ] `ready` **A failed run's `build/TestSummary.md` can grow very large**, about 90 KB in that app.
-  Only the Build errors table can carry warnings, and only in build-for-testing mode, capped at 20 rows
-  with messages at full length; the Failed tests table has no row cap and full-length messages. To do:
-  get the file's shape from the app, then cap message length and the failed-tests rows, with a count of
-  what is left out.
-- [ ] `ready` **`xcode-pin` is optional in the documented `postinstall` hook.** It rewrites only its own
-  `DEVELOPER_DIR` line in `.env.local`; an app runs it from the hook or by hand. The documentation
-  says so in one sentence.
-- [ ] `ready` **A log message names a flag that does not exist.** `Sources/armador/RetainCommand.swift`
-  logs `--skip-github`; the flag is `--skip-git-hub`.
+- [ ] `ci` **A failed run's `build/TestSummary.md` can grow very large.** A table cell is cut at 400
+  characters and the Failed tests table at 30 rows, each with a line counting what is left out. Warnings
+  cannot reach the summary in a run that executes tests (they go to the console and the raw log), so the
+  reported 90 KB was most likely another output; the app's file no longer exists to check.
+- [ ] `ci` **`xcode-pin` is optional in the documented `postinstall` hook.** The pages show the same
+  hook and say so.
+- [ ] `ci` **A log message names a flag that does not exist.** It now names `--skip-github`;
+  `--skip-git-hub` is still accepted.
+- [ ] `ci` **The scope of `showcase all`.** `all` means the platforms of the scheme; the canvases left
+  out are named in one line; a canvas named alone for a missing platform is still refused.
 - [x] **The shared rules say release tasks have no default platform**, decided: the rule stands as
   written; `release-all` and `upload-all` taking every platform of the scheme is what "all" says, not a
   default platform. Nothing changes.
@@ -95,11 +91,19 @@ reaching Tuist, `machine`, and `test` on a test plan beside `Workspace.swift` al
 - [ ] `ci` **A rehearsal's kept state is no longer taken for a release's.** The kept state records its
   source (local archive or draft) and a run in the other mode discards it. The notarize task is read
   through, not run; the next release's rehearsal confirms it.
-- [ ] `ready` **armador and a simulator's life.** An app's rule is that a test run never boots a
-  simulator cold and never shuts one down. Read what armador does today against that rule and report;
-  also whether the simulator's OS version is read from the app in every case.
-- [ ] `ready` **Release audit hook arguments.** The `release-archive-audit` hook passes only the
-  platform; the second app's audit task also takes the products.
+- [ ] `owner` **armador and a simulator's life.** Found: `test` boots the worktree's device before
+  xcodebuild when the run does not use parallel clones, a cold boot when the device is shut down; it
+  never shuts a device down. `test-parts` shuts down and erases a device when a part asks for `erase`,
+  and boots it. `showcase` boots as `test` does. Nothing deletes a device. `SIM_OS_VERSION` always comes
+  from the environment, with no fallback and no fixed version. What remains is the owner's: whether
+  "never boot cold, never shut down" is a rule armador must keep (then `test` would refuse or warn on a
+  shut-down device, and `erase` in a part would need another way), or an app's habit that armador's
+  pre-boot replaces.
+- [ ] `owner` **Release audit hook arguments.** Found: the hook receives only the platform; armador also
+  knows the archive's path, the scheme, the tag and the versions. Adding the archive path as a second
+  argument could break a hook that declares one positional argument, so nothing changed. What remains is
+  the owner's: whether the hook gets more, for example in environment variables, which cannot break a
+  hook.
 - [ ] `ready` **The bundled `lib/` path is unexercised.** The `v0.1.0` macOS binary has no `lib/` and
   its only non-system rpath is `@loader_path`. `package` creates `lib/` and adds `@loader_path/lib`
   before signing only when `swift-stdlib-tool` copies a runtime, which the build did not need so far;
@@ -118,14 +122,12 @@ reaching Tuist, `machine`, and `test` on a test plan beside `Workspace.swift` al
   platform).
 - [ ] `kept` **The source headers say "All rights reserved"** beside the MIT `license`, by the owner's
   decision for `0.1.0`.
-- [ ] `owner` **The scope of `showcase all`.** It runs every canvas, also those of a platform the app
-  does not have, and reports them as failed. Whether `all` means the app's platforms only.
 - [ ] `owner` **An app's own header template.** The header check finds and replaces only a header of
   the fixed shape and takes the year from it, so a free Tuist template would be stacked on every run.
   It needs the template matched as a pattern, its macros as wildcards and the year captured; no app
   sets a template today.
-- [ ] `owner` **The four test kinds in an app that lacks some**: whether such an app adds them, as
-  decided so far, or armador accepts fewer.
+- [x] **The four test kinds in an app that lacks some**, decided: every app has the four kinds, each
+  with at least one simple test; armador keeps requiring them and accepts no fewer.
 - [ ] `owner` **What still assumes manifests at the repository root.** The code-style default paths, the
   helpers and plans of `test-matrix` and what `check-test-plans` reads now follow the Tuist folder.
   Three things remain, each changing behaviour: the header and category rules recognise a manifest only
