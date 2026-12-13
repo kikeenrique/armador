@@ -71,8 +71,12 @@ jobs:
       - run: mise tasks validate
       - run: mise run build
       # The style gate, with the armador just built (mise.toml puts .build/debug on PATH). macOS only:
-      # its steps read no platform code, and once is enough.
+      # its steps read no platform code, and once is enough. The header check needs the copyright
+      # owner, which a developer's armador file gives on a Mac; CI has no such file and sets the
+      # variable, from the repository's variable of the same name.
       - run: mise run code-style-check
+        env:
+          COPYRIGHT_OWNER: ${{ vars.COPYRIGHT_OWNER }}
       - run: mise run test
 
   build-test-linux:
