@@ -15,14 +15,14 @@ Names such as `ExampleApp`, `<App>` and `<Module>` stand for the app armador run
 Source globs resolve at *generate* time, and neither `armador build` nor `armador test` regenerates. A new
 file (a new `*Tests.swift`, say) is not in its target until `tuist generate --no-open` runs: the lane stays
 green, `passed_tests` does not grow, and the new test is absent from `build/TestResults-<suite>.xcresult`.
-**Rule:** after adding or removing a file, `tuist generate --no-open` before the build or lane, and check
+**Rule:** after adding or removing a file, `mise run generate` before the build or lane, and check
 that the passed count went up. Editing an existing file needs no regenerate.
 
 ### `tuist xcodebuild build` can build against a STALE generated project after a manifest / new-file change
 `tuist xcodebuild build` builds whatever project `tuist generate` last wrote. After a `Tuist/**` manifest
 edit — a build setting, an `[sdk=…]` override, a `destinations` change — the change is not in the project
 yet, and the build passes without exercising it (both arms of an `#if` compile).
-**Rule:** `tuist generate --no-open` first, then build.
+**Rule:** `mise run generate` first, then build.
 
 ### A config-level `SWIFT_ACTIVE_COMPILATION_CONDITIONS` OVERRIDES the base-level one (doesn't merge)
 A configuration-level setting replaces the same key in `baseSettings`; the two never concatenate. When
@@ -234,8 +234,8 @@ found"* — a zero-warnings break. **Rule:** a test-only external a bundle impor
 `tuist cache` rewrites the workspace for its own build (Tuist's module-cache guide: *"any CI steps that
 need the workspace should run `tuist generate` first"*), and the rewritten one has no test scheme. Right
 after a warm a lane fails in a second with *"The workspace named "<App>" does not contain a scheme named
-"<App>-Tests"."* — nothing in the manifest is wrong. **Rule:** `tuist generate --no-open` after every warm,
-before any lane.
+"<App>-Tests"."* — nothing in the manifest is wrong. **Rule:** `mise run generate` (which runs
+`tuist generate --no-open`) after every warm, before any lane.
 
 ### Under `--cache-profile all-possible` a module's own scheme has no module in it — DocC fails with "Supported platforms … is empty"
 `tuist generate --cache-profile all-possible` swaps every framework of the project for its cached
@@ -274,7 +274,7 @@ binary cache skips compiling, never testing, so it is safe to use meanwhile.
 Tuist's focus mode keeps the named targets as source, their dependencies as binaries, and prunes
 everything else — test-plan entries included — so a lane there stays green over a fraction of the plan,
 and a bare `tuist generate <Module>` has no app or test scheme at all. Focus mode is for editing; **a lane
-runs in a normally generated workspace** (`tuist generate --no-open`).
+runs in a normally generated workspace** (`mise run generate`).
 
 ### A lint rule that only Xcode reports means the build phase ran a SwiftLint other than the mise pin
 A bare `swiftlint` in a build phase resolves against Xcode's PATH (typically Homebrew's), while every other
@@ -291,17 +291,19 @@ nothing, which a wrong `containerPath` does (next entry). **Rule:** run
 `xcodebuild -showTestPlans -scheme <App>-Tests` and check the plans resolve before suspecting the scheme.
 Never add a build action to anchor it: the scheme would survive with every plan inside it gone.
 
-### A test plan's `containerPath` is resolved from TWO different directories — which is why the plans sit at the repo root
+### A test plan's `containerPath` is resolved from TWO different directories — which is why the plans sit beside the manifest
 Every entry in an `.xctestplan` carries `"containerPath": "container:<App>.xcodeproj"`, read two ways:
-- **Tuist resolves it against the manifest directory** (the repository root), drops every plan entry whose
+- **Tuist resolves it against the manifest directory** (the Tuist folder), drops every plan entry whose
   container misses, drops a plan with no entry left, and then writes no `<TestPlans>` at all — so
   `-testPlan <Name>` fails "unknown test plan" for a plan on disk and in the manifest, with no warning.
 - **Xcode's test-plan editor resolves it against the plan file's own folder**, and lists every target as
   "(missing)" in red when no `<App>.xcodeproj` sits beside the plan, while `xcodebuild` runs it fine.
 
-The two agree only where the manifest and the plan share a folder, so **the plans live at the repository
-root**, beside `Project.swift` — Tuist's own examples do the same. A unit test that asserts the spelling
-and that every entry names an existing target catches a rename.
+The two agree only where the manifest and the plan share a folder, so **the plans live in the Tuist
+folder**, beside `Project.swift` (the repository root, or the folder one level down that holds the
+manifests) — Tuist's own examples do the same, and armador's `test-matrix` and `check-test-plans` read
+them there. A unit test that asserts the spelling and that every entry names an existing target catches a
+rename.
 
 ### `xcodebuild` has NO tag flag — a Swift Testing tag filter is reachable only through a test plan
 `xcodebuild` selects tests only with `-testPlan`, `-only-testing`, `-skip-testing` and
@@ -378,9 +380,9 @@ the test names, which is the cheapest way to confirm the bundle belongs to the r
 ## mise, SwiftPM and armador itself
 
 ### A running shell keeps the `.env.local` values mise's hook last exported — edit the file or move the Xcode pin mid-session and a bare `tuist` there runs stale (no handle; or the old Xcode's binaries)
-`.env.local` (`TUIST_FULL_HANDLE`, `DEVELOPMENT_TEAM`, `DEVELOPER_DIR`) is loaded by `mise.toml`'s
-`[env] _.file`. `mise run` and `mise exec` read it on every call; a running shell — an agent tool's session
-shell included — holds what mise's hook last exported. After an edit, a bare `tuist` there runs with the
+`.env.local` (`TUIST_FULL_HANDLE`, `DEVELOPER_DIR`) is loaded by `mise.toml`'s `[env] _.file`.
+`mise run` and `mise exec` read it on every call; a running shell — an agent tool's session shell
+included — holds what mise's hook last exported. After an edit, a bare `tuist` there runs with the
 old values, and a missing handle fails silently: the Tuist manifest receives `nil`, and the remote cache
 is never consulted. **The tell:** `0 remote hits` on a machine that should have the handle — check
 `printenv TUIST_FULL_HANDLE` in that shell before suspecting the server. **Rule:** after editing
@@ -397,7 +399,7 @@ to a compatible module: '<Package>'"* … *"SDK does not match"*. It is not a ca
 toolchain (§ *Tuist's binary-cache hash includes the Xcode/Swift version*), and `tuist hash cache` gives
 the same package different hashes under the two pins. `armador` called bare, outside `mise run` /
 `mise exec`, reads the same stale environment and reports the old pin. **Rule:** after a pin move,
-generate with `mise exec -- tuist generate --no-open` (or from a fresh shell), and run `armador` only
+generate with `mise run generate` (or from a fresh shell), and run `armador` only
 through mise.
 
 ### A Tuist handle with no login makes `tuist generate` FAIL — it does not fall back to a local-only generate
@@ -563,6 +565,28 @@ and never counts. Download an artifact before deleting it; a 410 means no copy e
 sends them: PR workflows silently never fire. **Fix** (UI-side): enable pull-request events on the
 repository's codemagic.io webhook and check its Recent Deliveries. Editing `codemagic.yaml` never fixes
 it — PR builds read the yaml from the source branch.
+
+### `actions/upload-artifact` keeps the folders after the path's first wildcard — the consumer finds `<x>/file`, not `file`
+An upload of `path: a/*/file` stores the hierarchy from the first wildcard on, so the artifact holds
+`<x>/file` for each match, and `actions/download-artifact` recreates that folder under its own `path`. A
+consumer that expects the file at the top of the download finds nothing. armador's release workflow
+uploads `tmp/dist/*/armador-*-unknown-linux-musl.tar.gz`, so the artifact carries the `<version>/` folder:
+`linux-run` reads `dist/<version>/…`, and the macOS job extracts into `tmp/dist` to land the archives in
+`tmp/dist/<version>/`. **Rule:** every consumer of an artifact whose path holds a wildcard expects the
+folder that wildcard matched.
+
+### The official Swift container image has neither curl nor wget — `jdx/mise-action` cannot fetch mise
+A job that runs in the `swift:<version>-<distribution>` image fails in the `jdx/mise-action` step: the
+action downloads mise with curl or wget, and the image carries neither. **Rule:** install one before the
+action (armador's Linux CI job runs `apt-get install -y --no-install-recommends curl zstd`; zstd lets
+`actions/cache` use its usual compression).
+
+### A tool pinned through mise's `github:` backend installs only where its release publishes an asset for the platform
+mise's `github:` backend installs a tool from the release assets of the pinned version, so on a platform
+with no matching asset `mise install` fails, and so does every task that needs the tool. The xcsift pinned
+in armador's `mise.toml` publishes no aarch64 Linux asset, so armador's Linux CI job runs on x86_64 only;
+the release workflow's `linux-run` still runs the aarch64 binary, which needs no mise tool. **Rule:**
+before adding a CI platform, check that every `github:` pin publishes an asset for it.
 
 ---
 

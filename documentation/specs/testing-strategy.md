@@ -21,8 +21,9 @@ new test target joins its plan in the same change, are the shared way of working
 ### The lanes are five test plans on ONE scheme
 
 **A lane is an Xcode test plan, not a scheme name.** One scheme, `<app>-Tests`, carries five
-checked-in plans at the repository root, beside `Project.swift` and the generated `<app>.xcodeproj`
-(see the `containerPath` behaviour below); every task and every CI step picks its lane with
+checked-in plans in the Tuist folder (the repository root, or the folder one level down that holds the
+manifests), beside `Project.swift` and the generated `<app>.xcodeproj` (see the `containerPath` behaviour
+below); every task and every CI step picks its lane with
 `xcodebuild -testPlan <Name>`. Xcode's own primitives carry the test strategy; Tuist and armador are
 enablers, not the place the strategy lives
 ([ADR-0004](../decisions/0004-xcode-primitives-carry-the-test-strategy.md)).
@@ -76,11 +77,12 @@ change:
 
 **The membership guard (`armador check-test-plans`).** It is an armador command the app runs in its own
 checks, not a test in a module's target, because it must run without a generated project (a fresh checkout
-has no `project.pbxproj`). It reads the repository at the root armador works in, prints one `✗` line per
-broken rule and exits 1, or one `✓` line and exits 0. Its source of truth is the **folder convention** the
-app's Tuist helpers encode: a `Tests/`, `SnapshotTests/`, `AccessibilityTests/` or `UITests/` directory
-under a `Projects/<Module>/` that holds `Sources/` (the modules folder: the common parent of the
-module folders, `Projects` by default). It asserts that each such target appears in **exactly
+has no `project.pbxproj`). It reads the repository at the root armador works in (the plans and the
+manifests where the gathered facts place the Tuist folder, `TestParts.json` at the root), prints one
+`✗` line per broken rule and exits 1, or one `✓` line and exits 0. Its source of truth is the **folder**
+**convention** the app's Tuist helpers encode: a `Tests/`, `SnapshotTests/`, `AccessibilityTests/` or
+`UITests/` directory under a `Projects/<Module>/` that holds `Sources/` (the modules folder: the common
+parent of the module folders, `Projects` by default). It asserts that each such target appears in **exactly
 one** structural plan, that the four structural plans are disjoint (a structural plan file may be absent
 only when the convention implies no target for it), that no plan carries a by-name test list, and that
 every plan enables coverage and names every entry's container `container:<app>.xcodeproj`. When a
@@ -108,7 +110,7 @@ their names and scheme references.
    only when it has no build target, no test target, no surviving test plan and no file-path executable,
    so a vanished `<app>-Tests` points at behaviour 2 — every plan filtered out — not at the scheme.
 2. **A plan entry's `containerPath` is read from two different directories, which is why the plan files**
-   **live at the repository root.** Tuist resolves `container:<app>.xcodeproj` relative to the
+   **live in the Tuist folder.** Tuist resolves `container:<app>.xcodeproj` relative to the
    MANIFEST directory; a spelling that lands anywhere else matches no graph target, Tuist drops the whole
    plan and the generated scheme carries no `<TestPlans>` element — with no warning at any step. Xcode's
    test-plan editor resolves the same string relative to the PLAN FILE's own folder, and shows every
@@ -341,9 +343,10 @@ written to stand alone — no "above" or "below".
 **The test matrix.** `armador test-matrix` measures the tests from the source tree — never from a run —
 into the generated sections of the app's test-matrix page (`documentation/reference/test-matrix.md` by
 default; `--document`, `--projects` and `--manifests` move the inputs). It reads the module test sources
-under `Projects/`, the Tuist helpers that declare the test targets, the checked-in plans (their targets and
-tag filters), `mise.toml` and the reference images. `--check` writes nothing and fails when the page's
-generated sections differ from a fresh measurement.
+under the modules folder the gathered facts give (`Projects` by default), the Tuist helpers that declare
+the test targets (in the `Tuist/` folder found from the Tuist folder upward), the checked-in plans in the
+Tuist folder (their targets and tag filters), `mise.toml` and the reference images. `--check` writes
+nothing and fails when the page's generated sections differ from a fresh measurement.
 
 ## Recording is a mode, never a suite
 

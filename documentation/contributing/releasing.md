@@ -29,8 +29,8 @@ and continues from where it stopped when run again:
 
 1. `check:secrets` and `check:identifiers` over every commit since the previous release tag (the first
    commit for the first release); a finding stops the release before anything is written.
-2. Sets `armadorVersion` to the version and commits it ("Set the version to <version>") unless it is set
-   already; creates the tag, or reuses it when it points at HEAD (a tag is never moved); pushes `main`
+2. Sets `armadorVersion` to the version and commits it ("chore — the version is <version>") unless it is
+   set already; creates the tag, or reuses it when it points at HEAD (a tag is never moved); pushes `main`
    and the tag in one atomic push.
 3. Waits for the release workflow the tag started and for its draft release. When no run appears within
    three minutes, runs `mise run release:ci <tag>` on the Mac instead, which builds all three archives
@@ -44,7 +44,12 @@ Optionally, before tagging, the whole pipeline can run in CI without creating a 
 gh workflow run release.yml --ref main
 ```
 
-The archives then come back as the workflow artifact `release-dist`.
+Outside a checkout, `gh` needs the repository named:
+`gh workflow run release.yml --ref main --repo kikeenrique/armador`. The archives then come back as the
+workflow artifact `release-dist`. The dispatched
+run covers every job of [the workflows](#the-workflows): both Linux binaries run natively on the x86_64
+and aarch64 runners, and the macOS job tests, packages and smoke-tests. It does not sign or notarize;
+[rehearsing the signature](#rehearsing-the-signature-and-notarization) covers that part on the Mac.
 
 ## The tasks
 
@@ -105,6 +110,28 @@ notarization and for Gatekeeper's assessment. A run that stops says so; **runnin
 continues**. Packing, checking and uploading are repeated, which is harmless; a release already published
 counts as done only if it carries the same `SHA256SUMS`. A notarization that ends `Invalid` or `Rejected`
 stops with its log; after fixing the cause, `--restart` discards the kept state and starts from signing.
+
+### Rehearsing the signature and notarization
+
+Before a release, the signing and notarization run on a locally built archive without touching GitHub:
+
+```sh
+mise run package
+mise run release:notarize v<version> --local --no-publish
+```
+
+It signs the archive `package` left in `tmp/dist/<version>/` with the Developer ID, submits it, waits for
+`Accepted` and for Gatekeeper's "Notarized Developer ID", repacks it and runs `smoke-test` on it, and
+changes no release, tag or remote. For 0.1.0 the rehearsal passed: the notary service accepted the
+submission and Gatekeeper reported "Notarized Developer ID".
+
+**After a rehearsal, delete `tmp/dist/<version>/`.** The rehearsal leaves its signed files in
+`tmp/dist/<version>/notarize/`, and a later real `release:notarize` for the same version (also the one
+`mise run release` calls) finds them still validly signed, reuses them, and skips the download of the
+draft's archives. It then rewrites `SHA256SUMS` from the archives present, which are only the local macOS
+one, and stops with "SHA256SUMS lacks …": the release needs all three. `release:notarize <tag> --restart`
+also avoids this: it removes `notarize/`, so the run downloads the draft, which first deletes the local
+archives and `SHA256SUMS`. `release:ci` empties `notarize/` too, but only when it runs on the Mac.
 
 ## One-time setup
 

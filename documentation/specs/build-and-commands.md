@@ -1497,8 +1497,10 @@ The paths and the argv are ArmadorCore `CodeStyleFixInvocation`, unit-tested.
 
 **The header check** (`armador code-style-headers --check|--fix [paths…]`) gives every Swift file the
 module-aware header (`//`, the file name, the module, `//`, the copyright line, `//`), where the module
-is `Projects/<Module>/…` (`Tools` for `Projects/tools/…`), `Scripts` for `scripts/`, `Manifests` for
-the Tuist manifests, else the app's name. A `#!` line and leading `// swiftlint:disable|enable`
+is `<Module>` for `<modules folder>/<Module>/…` (`Tools` for `<modules folder>/tools/…`; the modules
+folder is the gathered one, `Projects` by default), `Scripts` for `scripts/`, `Manifests` for
+`Tuist/`, `Project.swift` and `Tuist.swift` at the repository root (manifests one level down are not
+recognised and get the app's name), else the app's name. A `#!` line and leading `// swiftlint:disable|enable`
 directives stay above it; every stacked Xcode template header is replaced, and a note below it is kept.
 The year is the old header's copyright year, else its *Created by … on d/m/yy* year, else the current
 one. The copyright line is `//  Copyright © <year> <owner>. <notice>`, the owner is `COPYRIGHT_OWNER`,
@@ -1714,8 +1716,9 @@ diagrams match the task directory, this armador's subcommands and the page, not 
 **The test matrix** (`armador test-matrix`, shimmed as `mise run test-matrix`) measures which tests
 exist, which platforms each compiles for and which plans run it, and writes the generated sections of
 the app's `reference/test-matrix.md`. It reads only the tree (every `*.swift` file under
-`Projects/<Module>/{Tests,SnapshotTests,AccessibilityTests,UITests}` of each module, a folder that holds
-`Sources/` as for `check-test-plans`, every `*.swift` file under the helpers folder, by default
+`<modules folder>/<Module>/{Tests,SnapshotTests,AccessibilityTests,UITests}` of each module, a folder
+that holds `Sources/` as for `check-test-plans`, the modules folder being the gathered one (`--projects`
+names another), every `*.swift` file under the helpers folder, by default
 `ProjectDescriptionHelpers` in the `Tuist/` folder found from the gathered Tuist folder upward
 (`--manifests` names another; subfolders included), the `*.xctestplan` files in the Tuist folder and
 `mise.toml`), never a test
