@@ -27,7 +27,8 @@ struct ShowcaseCommand: AsyncParsableCommand {
         (mise.toml [env]) — for the iPhone Duo, the flow sets the display with `XCUIDevice.hinge` \
         and every flow turns its device with `XCUIDevice.orientation` after launch — pins the system appearance \
         (--appearance, light unless typed) and overrides the status bar for the run. `all` runs every \
-        canvas in turn and keeps going past a failed one. The pre-orientation names iphone, duo-cover, \
+        canvas of a platform the default scheme builds for, in turn, and keeps going past a failed one; \
+        it names the canvases it leaves out. The pre-orientation names iphone, duo-cover, \
         duo-inner and ipad are deprecated aliases: each prints its new name and runs it.
         """
     )
@@ -62,7 +63,8 @@ struct ShowcaseCommand: AsyncParsableCommand {
             let names = ShowcaseCanvas.allCases.map(\.rawValue).joined(separator: ", ")
             throw ValidationError("unknown canvas '\(canvas)' — use one of \(names), or all")
         }
-        // One named canvas only: `all` keeps running every canvas and reports the ones that fail.
+        // One named canvas only: `all` leaves out the canvases of a platform the scheme lacks
+        // (`ShowcaseCanvasSelection`) and reports the ones that fail.
         if canvas != "all", let named = ShowcaseCanvas.selection(canvas).first {
             try named.platform.requireDeclared()
         }
@@ -72,7 +74,12 @@ struct ShowcaseCommand: AsyncParsableCommand {
     }
 
     func run() async throws {
-        let canvases = ShowcaseCanvas.selection(canvas)
+        let (scheme, declared) = try ReleaseCore.Platform.declared()
+        let selection = ShowcaseCanvasSelection(argument: canvas, scheme: scheme, declared: declared)
+        if let line = selection.leftOutLine {
+            ArmadorLog.output.info("\(line)")
+        }
+        let canvases = selection.canvases
         if let replacement = ShowcaseCanvas.deprecatedAlias(canvas) {
             ArmadorLog.diagnostics.warning("""
             ⚠︎ canvas '\(canvas)' is deprecated: orientation is part of the canvas now — running \

@@ -132,8 +132,17 @@ resolves the `v0.1.0` tag of the GitHub release):
 not yet on Linux.
 
 The app runs `armador support-write` from the `postinstall` hook of its `mise.toml`, so the files are
-written right after the install; it tracks them, and imports the way of working from its `AGENTS.md` with
-the line `@.armador/wow.md`. The files are never edited in the app: a change is made here and arrives
+written right after the install (`[hooks]` needs mise's `experimental` setting):
+
+```toml
+[hooks]
+postinstall = "armador xcode-pin && armador support-write"
+```
+
+`xcode-pin` is optional in the hook: it rewrites only its own `DEVELOPER_DIR` line in the untracked
+`.env.local`, and an app that treats that file as hand-written leaves it out and runs `armador xcode-pin`
+by hand instead. The app tracks the support files, and imports the way of working from its `AGENTS.md`
+with the line `@.armador/wow.md`. The files are never edited in the app: a change is made here and arrives
 with the next pin bump.
 
 ## Build and test

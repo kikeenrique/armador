@@ -29,11 +29,12 @@ they are given), and `test`, `archive`, `export`, `validate`, `upload`, `status`
 `sim-ensure`, `sim-prep`, `sim-erase`, `sim-logs` (its default `ios` included) and `snapshot-record` (the
 iOS slice by default, `--visionos`, `--macos`) for the default scheme. `test-parts` runs on iOS only, so
 an app without iOS has it refused; `showcase` refuses a named canvas on such a platform, while `all`
-still runs every canvas.
+leaves that platform's canvases out and names them in one line, never as failed.
 
 An app runs armador through mise tasks, never by calling the binary from a shell. Eleven of those tasks are
 shared: they are armador's support files (`Support/tasks/`), written into the app's `mise/tasks` by
-`armador support-write` from the app's `postinstall` hook, and never edited there. The rules for
+`armador support-write` from the app's `postinstall` hook
+(`postinstall = "armador xcode-pin && armador support-write"`), and never edited there. The rules for
 running commands are in the shared way of working (`Support/wow.md`); the behaviour behind them is in
 [`../specs/build-and-commands.md`](../specs/build-and-commands.md).
 
@@ -170,7 +171,9 @@ armador xcode-locate <version>     # print the developer directory of that exact
 - `support-write` runs from the app's `postinstall` hook and reports only what changed. A tracked
   `.armador/files` lists every generated file, so a file an earlier armador wrote and this one no
   longer ships is removed; only listed paths are ever removed.
-- `xcode-pin` runs at `mise install`. `xcode-locate 27.0` does not match `27.0.1`.
+- `xcode-pin` runs at `mise install`, from the `postinstall` hook. It is optional there: it rewrites
+  only its own `DEVELOPER_DIR` line in the untracked `.env.local`, and an app that treats that file as
+  hand-written runs `armador xcode-pin` by hand instead. `xcode-locate 27.0` does not match `27.0.1`.
 
 ### armador output
 
@@ -306,6 +309,7 @@ armador axquery <udid> [label]                    # "<centreX>\t<centreY>\t<labe
 - `showcase` runs the app's Showcase UI flow on one canvas (`iphone-portrait`, `iphone-landscape`,
   `ipad-portrait`, `ipad-landscape`, `duo-cover-portrait`, `duo-cover-landscape`, `duo-inner-landscape`,
   `duo-inner-portrait`, `macos`, or `all`) and writes its screenshots to `documentation/design/current/`.
+  `all` runs the canvases of the default scheme's platforms and names the ones it leaves out.
   A Duo canvas passes its display as `--device`; the flow sets the hinge with `XCUIDevice.hinge` and
   turns every device with `XCUIDevice.orientation` itself, so armador drives no simulator from outside.
 - `axquery` runs `manzanero tree` on the simulator and prints each labelled element's centre and
@@ -411,7 +415,7 @@ armador release-all [tag] [--platforms <list>] [--xcodebuild via-tuist|direct] [
 armador archive <platform> [--micro <n>] [--build <N>] [--marketing <V>] [--xcodebuild via-tuist|direct]
 armador export <platform> app-store|ad-hoc|development|developer-id   # re-sign the archive for a type
 armador validate <platform> [--artifact <path>]   # altool --validate-app on the app-store artifact
-armador retain [tag] [--draft] [--skip-git-hub]   # artifacts + dSYMs + manifest → the tag's GitHub Release
+armador retain [tag] [--draft] [--skip-github]   # artifacts + dSYMs + manifest → the tag's GitHub Release
 armador upload <platform> [--artifact <path>] [--skip-upload-check]   # altool --upload-package
 armador upload-all [--platforms <list>] [--skip-upload-check]   # every platform's app-store artifact
 armador status [platform] [--build <N>] [--limit <K>]   # App Store Connect processing state
@@ -433,7 +437,8 @@ armador status [platform] [--build <N>] [--limit <K>]   # App Store Connect proc
   home folder as `~`.
 - A failed upload check, a release the gate refuses and a version outside its limits print their
   message and exit 1, without the usage text.
-- `retain --skip-git-hub` writes the manifest, the record and the local tag and does not call `gh`.
+- `retain --skip-github` writes the manifest, the record and the local tag and does not call `gh`;
+  `--skip-git-hub`, the spelling ArgumentParser derived before the flag was named, is still accepted.
 
 → [`../specs/testflight-delivery.md`](../specs/testflight-delivery.md), and its § Authentication for the
 App Store Connect key.

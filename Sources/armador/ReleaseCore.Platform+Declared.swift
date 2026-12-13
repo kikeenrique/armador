@@ -17,11 +17,21 @@ extension ReleaseCore.Platform {
     /// comes before any generate, build, simulator or network work. `Platform`'s `ExpressibleByArgument`
     /// cannot check it: a failed conversion there reports only "invalid value", losing the message.
     func requireDeclared(scheme: String? = nil) throws {
+        let (name, declared) = try Self.declared(scheme: scheme)
+        do throws(AppPlatformsError) {
+            _ = try AppPlatforms.require([self], scheme: name, declared: declared)
+        } catch {
+            throw ValidationError(error.description)
+        }
+    }
+
+    /// The platforms `scheme` (the default scheme when nil) builds for, from the same gathered facts
+    /// ``requireDeclared(scheme:)`` reads, with the scheme's resolved name; throws as it does.
+    static func declared(scheme: String? = nil) throws -> (scheme: String, platforms: [ReleaseCore.Platform]) {
         let context = try FactsAccess.require()
         let name = scheme ?? context.name
         do throws(AppPlatformsError) {
-            let declared = try AppPlatforms.platforms(ofScheme: name, in: context)
-            _ = try AppPlatforms.require([self], scheme: name, declared: declared)
+            return try (name, AppPlatforms.platforms(ofScheme: name, in: context))
         } catch {
             throw ValidationError(error.description)
         }

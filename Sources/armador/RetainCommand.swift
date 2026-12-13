@@ -30,7 +30,10 @@ struct RetainCommand: AsyncParsableCommand {
     @Flag(name: .long, inversion: .prefixedNo, help: "Create the GitHub Release as a draft (default: no, published).")
     var draft = false
 
-    @Flag(name: .long, help: "Build the manifest + record but skip the `gh release` call (dry run).")
+    /// Named explicitly because the property's derived spelling splits the brand, `--skip-git-hub`; that
+    /// spelling stays accepted so an existing caller does not break.
+    @Flag(name: [.customLong("skip-github"), .customLong("skip-git-hub")],
+          help: "Build the manifest + record but skip the `gh release` call (dry run).")
     var skipGitHub = false
 
     func run() async throws {

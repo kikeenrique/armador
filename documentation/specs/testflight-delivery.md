@@ -179,8 +179,8 @@ existing tag's target, else `HEAD`.
 `retain` makes sure the local annotated tag exists at that commit, creating it when it is missing and
 stopping when it points at another commit. It then checks, through `gh` as the gate does, that GitHub
 has the tag with the same tag object, and runs `gh release create <tag> --verify-tag`, so the Release
-attaches to the pushed tag and never creates one. `--skip-git-hub` writes the manifest, the record
-and the local tag and stops before `gh`.
+attaches to the pushed tag and never creates one. `--skip-github` writes the manifest, the record
+and the local tag and stops before `gh`; the older spelling `--skip-git-hub` is still accepted.
 
 ## App hooks
 

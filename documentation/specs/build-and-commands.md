@@ -140,7 +140,9 @@ postinstall = "armador xcode-pin && armador support-write"
 ```
 
 (`[hooks]` needs mise's `experimental` setting.) The hook pins the Xcode (§ *The Xcode pin*) and writes
-the support files (§ *The support files*).
+the support files (§ *The support files*). `xcode-pin` is optional there: it rewrites only its own
+`DEVELOPER_DIR` line in the untracked `.env.local`, and an app that treats that file as hand-written
+leaves it out of the hook and runs `armador xcode-pin` by hand instead.
 
 - **`mise install` is the bootstrap.** A task run before it fails with `command not found: armador`,
   the honest message; the task shims carry no per-task guard.
@@ -225,7 +227,8 @@ inherited from the machine. The **version** is pinned in `mise.toml` `[env]` (`X
 `SIM_OS_VERSION`); the **path** is derived once per machine and lives in the untracked `.env.local`,
 because the same Xcode sits at a different path on every machine.
 
-- **`armador xcode-pin`** (run by the `postinstall` hook) resolves `XCODE_VERSION` and writes
+- **`armador xcode-pin`** (run by the `postinstall` hook, or by hand where the app leaves it out of the
+  hook) resolves `XCODE_VERSION` and writes
   `DEVELOPER_DIR=<path>` into `.env.local`, which `[env] _.file` loads into every `mise run` and
   `mise exec` (an already-running activated shell keeps the values mise's hook last exported —
   § Configuration). The rewrite is minimal and idempotent: it replaces an existing uncommented
@@ -1126,7 +1129,14 @@ near-allowance line, and the paths of the run record and the summary (sample in
   - Failed table: `| Test | Message | Location | Duration |`: the test as `Target.Class method`, its
     first `Failure Message` (`(+N more)` when several; a retried or parameterized test's messages are
     collected from its `Repetition` / `Arguments` children, duplicates once), that message's
-    repository-relative `sourceLocation`, and `durationInSeconds` (`< 0.1 s` below a tenth).
+    repository-relative `sourceLocation`, and `durationInSeconds` (`< 0.1 s` below a tenth). The first
+    30 rows are tabled, then a `+N more — the full list is in …` line naming the `.xcresult` (the raw
+    log for the fallback); the heading counts them all.
+  - **Every table cell is bounded**: a cell over 400 characters keeps its first 399 and ends in `…`,
+    cut at a character, never a byte, and the table closes with an
+    `N messages cut at 400 characters — the whole text is in …` line naming the `.xcresult` (the raw
+    log for the build errors and the fallback). A normal assertion message stays whole; a dumped value
+    is cut. The bundle and the log keep everything; only the Markdown is bounded.
   - **Fallback, marked.** When the bundle is missing or unreadable (a failed compile writes none; a
     killed run leaves one with no `Info.plist`), the counts and the Failed table are xcsift's, each
     followed by `(from the log — result bundle unreadable)`, and no expected-failure claim is made. With
@@ -1251,8 +1261,10 @@ An app wraps these in its own tasks (a run task per platform, a screenshot task,
 - **`showcase <canvas>`** (`armador showcase`) photographs the shipped app in its canonical states on
   one canvas: `iphone-portrait`, `iphone-landscape`, `ipad-portrait`, `ipad-landscape`,
   `duo-cover-portrait`, `duo-cover-landscape`, `duo-inner-landscape`, `duo-inner-portrait`, `macos`, or
-  `all` (each in turn, past a failed one; exit 1 names the failed ones). It is a lane, not a tool: the
-  app's `ShowcaseUITests` flow runs through the same `armador test` chokepoint as every lane
+  `all` (each canvas of a platform the default scheme builds for, in turn, past a failed one; exit 1
+  names the failed ones; one line names the canvases left out and the platforms the scheme lacks, and
+  they count as neither run nor failed). It is a lane, not a tool: the app's `ShowcaseUITests` flow
+  runs through the same `armador test` chokepoint as every lane
   (`-testPlan Showcase`, `-only-test-configuration <Portrait|Landscape|Window>`, `-only-testing:` the
   class, label `Showcase-<canvas>`), and the pictures are its `XCTAttachment`s. The pre-orientation
   names `iphone`, `duo-cover`, `duo-inner` and `ipad` are deprecated aliases: each prints its
@@ -1996,7 +2008,8 @@ mise run status [platform] [--build N --limit K]            # App Store Connect 
   `release-all --platforms`: every command that takes one platform, `status` only when given one, the
   default platform of `sim-logs` and `snapshot-record` included. `test-parts` is refused for an app
   without iOS, its only platform; `showcase` refuses one named canvas on such a platform, and `all`
-  still runs every canvas. A scheme the facts do not know stops the command with its own message.
+  leaves that platform's canvases out, naming them in one line. A scheme the facts do not know stops
+  the command with its own message.
 
 ## Configuration
 

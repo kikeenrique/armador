@@ -25,6 +25,15 @@ public struct TestRunSummary: Sendable, Equatable {
     /// break, and a cascade after them is noise on a run page. The count of the rest is stated.
     public static let buildErrorLimit = 20
 
+    /// At most this many failed tests are tabled — past a few dozen the run page stops being an index
+    /// and the step summary grows without bound. The count of the rest is stated.
+    public static let failedTestLimit = 30
+
+    /// At most this many characters of a table cell are kept — enough for a whole assertion message, while
+    /// a dumped value or a stack of notes cannot swell the summary. A cut cell ends in an ellipsis and the
+    /// table states how many were cut.
+    public static let cellCharacterLimit = 400
+
     /// How a section taken from xcsift's reading of the raw log is marked.
     static let xcsiftSourceNote = "from xcsift's reading of the raw log"
 
@@ -86,11 +95,29 @@ public struct TestRunSummary: Sendable, Equatable {
         self.context = context
     }
 
-    /// A table cell: pipes escaped and line breaks flattened, so a message cannot break the table.
+    /// A table cell: cut to ``cellCharacterLimit`` characters, pipes escaped and line breaks flattened, so a
+    /// message can neither break the table nor swell it. The cut counts characters, never bytes, so it never
+    /// splits one.
     static func cell(_ text: String) -> String {
-        text.replacingOccurrences(of: "|", with: "\\|")
+        let kept = isCut(text) ? String(text.prefix(cellCharacterLimit - 1)) + "…" : text
+        return kept.replacingOccurrences(of: "|", with: "\\|")
             .replacingOccurrences(of: "\r", with: " ")
             .replacingOccurrences(of: "\n", with: " ")
+    }
+
+    /// `true` when ``cell(_:)`` cuts the text.
+    static func isCut(_ text: String) -> Bool {
+        text.count > cellCharacterLimit
+    }
+
+    /// The line under a table whose cells ``cell(_:)`` cut, naming where the whole text is; empty when none was.
+    static func cutNoteLines(_ texts: [String], wholeIn place: String) -> [String] {
+        let cut = texts.filter(isCut).count
+        guard cut > 0 else {
+            return []
+        }
+        let subject = cut == 1 ? "1 message cut" : "\(cut) messages cut"
+        return ["", "\(subject) at \(cellCharacterLimit) characters — the whole text is in \(place)"]
     }
 
     /// `Projects/Module/Tests/X.swift:42` — the root stripped when it prefixes the path. Shared by the

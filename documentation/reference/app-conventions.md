@@ -16,8 +16,10 @@ that remain (defaults, where each is read) are listed once, in
 
 armador itself reaches the app through its `mise.toml`: `"github:kikeenrique/armador" = "0.1.0"` in
 `[tools]` (the version without the `v`), then `mise install`. The `postinstall` hook runs
-`armador support-write`; [the README](../../README.md#support-files-the-way-of-working-and-the-shared-tasks)
-has the full lines.
+`armador xcode-pin && armador support-write`. `xcode-pin` is optional there: it rewrites only its own
+`DEVELOPER_DIR` line in the untracked `.env.local`, and an app that treats that file as hand-written runs
+`armador xcode-pin` by hand instead;
+[the README](../../README.md#support-files-the-way-of-working-and-the-shared-tasks) has the full lines.
 
 ## 1. The folder layout
 

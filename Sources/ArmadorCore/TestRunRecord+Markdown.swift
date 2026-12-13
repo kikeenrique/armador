@@ -130,7 +130,13 @@ extension TestRunRecord {
             ? "**Failed tests (\(failures.count))**"
             : "**Failed tests (\(failures.count))** \(TestRunResults.logFallbackNote)"
         let header = ["| Test | Message | Location | Duration |", "|---|---|---|---|"]
-        return [heading, ""] + header + failures.map(failureRow) + [""]
+        let shown = Array(failures.prefix(TestRunSummary.failedTestLimit))
+        let rest = failures.count - shown.count
+        let whole = source == .bundle ? "the `.xcresult`" : "the raw log"
+        return [heading, ""] + header + shown.map(failureRow)
+            + TestRunSummary.cutNoteLines(shown.flatMap(failureCells), wholeIn: whole)
+            + (rest > 0 ? ["", "+\(rest) more — the full list is in \(whole)"] : [])
+            + [""]
     }
 
     /// The tests whose only issues were expected — never failures.
@@ -164,15 +170,20 @@ extension TestRunRecord {
                 let place = TestRunSummary.location(file: error.file, line: error.line, repositoryRoot: "")
                 return "| \(TestRunSummary.cell(error.message)) | \(TestRunSummary.cell(place)) |"
             }
+            + TestRunSummary.cutNoteLines(shown.map(\.message), wholeIn: "the raw log")
             + (rest > 0 ? ["", "+\(rest) more — the full list is in the raw log"] : [])
             + [""]
     }
 
     /// One Failed-table row: the first message with how many more the test had, its location, its duration.
     static func failureRow(_ failure: Failure) -> String {
+        "| " + failureCells(failure).map(TestRunSummary.cell).joined(separator: " | ") + " |"
+    }
+
+    /// A Failed-table row's cells before ``TestRunSummary/cell(_:)``: test, message, location, duration.
+    static func failureCells(_ failure: Failure) -> [String] {
         let message = failure.message + (failure.moreMessages > 0 ? " (+\(failure.moreMessages) more)" : "")
         let place = TestRunSummary.location(file: failure.file, line: failure.line, repositoryRoot: "")
-        let cells = [failure.test, message, place, TestRunResults.durationText(failure.seconds)]
-        return "| " + cells.map(TestRunSummary.cell).joined(separator: " | ") + " |"
+        return [failure.test, message, place, TestRunResults.durationText(failure.seconds)]
     }
 }
