@@ -133,6 +133,57 @@ struct SupportFilesTests {
         #expect(files[1] == GeneratedFile(relativePath: "mise/tasks/machine", contents: "#!/bin/sh\narmador machine\n", isExecutable: true))
     }
 
+    @Test("a Swift package receives the way of working and only the shims it can run")
+    func packageReceivesItsShims() throws {
+        // Given: a support folder with a shim a package can run and one the guard stops there.
+        let scratch = try Self.makeScratch()
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        let support = try Self.makeSupport(in: scratch)
+
+        // When: the files are read for each kind.
+        let app = try SupportFiles.generatedFiles(supportDirectory: support, kind: .tuistApp)
+        let package = try SupportFiles.generatedFiles(supportDirectory: support, kind: .swiftPackage)
+
+        // Then: the app gets both shims, the package only `machine`, and each list names what it got.
+        #expect(app.map(\.relativePath)
+            == [".armador/wow.md", "mise/tasks/machine", "mise/tasks/release-tag", ".armador/files"])
+        #expect(package.map(\.relativePath) == [".armador/wow.md", "mise/tasks/machine", ".armador/files"])
+        #expect(package[2].contents == ".armador/files\n.armador/wow.md\nmise/tasks/machine\n")
+        #expect(package[0] == app[0])
+    }
+
+    @Test("an app's task list is every shim; a package's is the shims of packageTasks, sorted")
+    func tasksForKind() {
+        // Given: shim names in no order.
+        let available = ["status", "machine", "archive", "generate"]
+
+        // When/Then: the app keeps them all, the package keeps the two it can run.
+        #expect(SupportFiles.tasks(for: .tuistApp, available: available) == ["archive", "generate", "machine", "status"])
+        #expect(SupportFiles.tasks(for: .swiftPackage, available: available) == ["generate", "machine"])
+    }
+
+    @Test("an app that became a package loses the shims a package cannot run on the next write; its own task stays")
+    func appTurnedPackageDropsShims() throws {
+        // Given: a root written as an app, with a task of its own.
+        let scratch = try Self.makeScratch()
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        let support = try Self.makeSupport(in: scratch)
+        let root = scratch.appendingPathComponent("app")
+        try SupportSync.write(SupportFiles.generatedFiles(supportDirectory: support, kind: .tuistApp), root: root)
+        let own = root.appendingPathComponent("mise/tasks/app-only")
+        try "#!/bin/sh\n".write(to: own, atomically: true, encoding: .utf8)
+
+        // When: the files are written for a package.
+        let package = try SupportFiles.generatedFiles(supportDirectory: support, kind: .swiftPackage)
+        let result = try SupportSync.write(package, root: root)
+
+        // Then: the shim the guard would stop is removed through the list, and nothing else.
+        #expect(result.removed == ["mise/tasks/release-tag"])
+        #expect(result.written == [".armador/files"])
+        #expect(FileManager.default.fileExists(atPath: own.path))
+        #expect(SupportSync.drift(package, root: root).isEmpty)
+    }
+
     // MARK: - The writer and the check
 
     @Test("writing fills an empty app, a second write changes nothing, and the check then passes")
@@ -291,5 +342,26 @@ struct SupportFilesTests {
             #expect(shim.contents.hasSuffix(" \"$@\"\n"), "\(shim.relativePath)")
             #expect(shim.contents.contains("\narmador "), "\(shim.relativePath)")
         }
+    }
+
+    @Test("a package receives exactly the shipped shims whose armador command the package guard lets run")
+    func packageTasksFollowTheGuard() throws {
+        // Given: every shipped shim and the armador command it runs.
+        let files = try SupportFiles.generatedFiles(supportDirectory: SupportBundle.moduleResourceDirectory)
+        let shims = files.filter { $0.relativePath.hasPrefix(SupportFiles.tasksDirectory + "/") }
+        let runnable = try shims.filter { shim in
+            let line = try #require(shim.contents.split(separator: "\n").first { $0.hasPrefix("armador ") })
+            let command = String(line.split(separator: " ")[1])
+            return SwiftPackageGuard.commands.contains(command)
+        }
+
+        // When: the shims a package receives are listed.
+        let package = try SupportFiles.generatedFiles(supportDirectory: SupportBundle.moduleResourceDirectory,
+                                                      kind: .swiftPackage)
+
+        // Then: they are the runnable ones, and the way of working goes to both kinds.
+        #expect(Set(runnable.map(\.relativePath)) == Set(SupportFiles.packageTasks.map { "mise/tasks/\($0)" }))
+        #expect(package.map(\.relativePath)
+            == [SupportFiles.wowPath, "mise/tasks/generate", "mise/tasks/machine", SupportFiles.manifestPath])
     }
 }

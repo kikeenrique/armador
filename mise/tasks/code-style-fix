@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+#MISE dir = "{{ config_root }}"
+#MISE description = "Apply the module-aware Swift headers, then SwiftFormat: mise run code-style-fix [paths…]"
+#MISE depends = ["build"]
+# As in an app: `armador code-style-fix` (the one this checkout builds) rewrites the headers and runs
+# SwiftFormat over the given paths, else the targets' folders and Package.swift. It fixes no SwiftLint
+# finding; code-style-check reports those.
+set -euo pipefail
+
+armador code-style-fix "$@"

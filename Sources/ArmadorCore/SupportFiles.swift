@@ -9,7 +9,8 @@ import Foundation
 
 /// What armador writes into an app, read from a support folder (`wow.md` and `tasks/`).
 ///
-/// The files are fully determined by the support folder, so by the armador version an app pins: the
+/// The files are fully determined by the support folder and the repository's kind, so by the armador
+/// version an app pins: the
 /// way of working goes to a tracked `.armador/wow.md` under a "generated" header, and each task shim
 /// goes to `mise/tasks/` unchanged.
 public enum SupportFiles {
@@ -28,18 +29,34 @@ public enum SupportFiles {
 
     """
 
-    /// Every file to write: the way of working, the shims sorted by name, then the list of them all.
+    /// The shims a Swift package receives: those whose armador command ``SwiftPackageGuard`` lets run on
+    /// a package. Every other shim would only stop through the guard, so it is not delivered.
+    public static let packageTasks: Set<String> = ["generate", "machine"]
+
+    /// The shims, out of `available`, that a repository of `kind` receives, sorted: every one for a Tuist
+    /// app, ``packageTasks`` for a Swift package.
+    public static func tasks(for kind: ProjectKind, available: [String]) -> [String] {
+        switch kind {
+        case .tuistApp:
+            available.sorted()
+        case .swiftPackage:
+            available.filter(packageTasks.contains).sorted()
+        }
+    }
+
+    /// Every file to write for a repository of `kind`: the way of working, the shims it receives sorted
+    /// by name, then the list of them all.
     public static func generatedFiles(supportDirectory: URL,
+                                      kind: ProjectKind = .tuistApp,
                                       fileManager: FileManager = .default) throws -> [GeneratedFile] {
         let wow = try String(contentsOf: supportDirectory.appendingPathComponent(SupportBundleLocator.wowFileName),
                              encoding: .utf8)
         var files = [GeneratedFile(relativePath: wowPath, contents: wowHeader + "\n" + wow, isExecutable: false)]
 
         let tasks = supportDirectory.appendingPathComponent("tasks", isDirectory: true)
-        let names = ((try? fileManager.contentsOfDirectory(atPath: tasks.path)) ?? [])
+        let available = ((try? fileManager.contentsOfDirectory(atPath: tasks.path)) ?? [])
             .filter { !$0.hasPrefix(".") }
-            .sorted()
-        for name in names {
+        for name in Self.tasks(for: kind, available: available) {
             let contents = try String(contentsOf: tasks.appendingPathComponent(name), encoding: .utf8)
             files.append(GeneratedFile(relativePath: "\(tasksDirectory)/\(name)", contents: contents, isExecutable: true))
         }

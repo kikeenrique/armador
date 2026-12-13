@@ -19,14 +19,16 @@ enum SupportCommandContext {
         ReleaseLayout.fromEnvironment().root
     }
 
-    /// The generated files of this armador. Fails with the folder it expected when the bundle is not
-    /// beside the binary.
+    /// The generated files of this armador for the root's kind: a Swift package receives only the shims
+    /// it can run, and a repository of no known kind is served as an app. Fails with the folder it
+    /// expected when the bundle is not beside the binary.
     static func generatedFiles() throws -> [GeneratedFile] {
         let executable = Bundle.main.executableURL ?? URL(fileURLWithPath: CommandLine.arguments[0])
+        let kind = ProjectKind.detect(root: root) ?? .tuistApp
         do {
             let directory = try SupportBundleLocator.resourceDirectory(bundleName: SupportBundle.name,
                                                                        executable: executable)
-            return try SupportFiles.generatedFiles(supportDirectory: directory)
+            return try SupportFiles.generatedFiles(supportDirectory: directory, kind: kind)
         } catch let error as SupportBundleError {
             throw ValidationError(error.description)
         }

@@ -1,0 +1,207 @@
+opt_in_rules:
+  - array_init
+  - attributes
+  - balanced_xctest_lifecycle
+  - block_based_kvo
+  - closure_end_indentation
+  - closure_spacing
+  - collection_alignment
+  - conditional_returns_on_newline
+  - contains_over_filter_count
+  - contains_over_filter_is_empty
+  - contains_over_first_not_nil
+  - contains_over_range_nil_comparison
+  - cyclomatic_complexity
+  - deployment_target
+  - discarded_notification_center_observer
+  - discouraged_direct_init
+#  - discouraged_none_name
+  # object_literal is obsolete in the pinned SwiftLint; use the supported replacement.
+  - discouraged_object_literal
+  - discouraged_optional_collection
+  - empty_collection_literal
+  - empty_count
+  - empty_string
+  - empty_xctest_method
+  - enum_case_associated_values_count
+#  - explicit_init
+#  - extension_access_modifier
+  - fallthrough # means avoid_fallthrough
+  - fatal_error_message
+  # file_header stays out of SwiftLint because `armador code-style-headers` owns
+  # module-aware headers before SwiftFormat runs.
+  - file_name
+  # Keep default ordering. Prefer code fixes; use narrow file-level disables only for
+  # aggregate files or test infrastructure where needed.
+  - file_types_order
+  - first_where
+#  - force_cast
+#  - force_try
+  - flatmap_over_map_reduce
+  - force_unwrapping
+#  - function_parameter_count # default
+  - ibinspectable_in_extension
+  - identical_operands
+  - joined_default_parameter
+  - last_where
+  - legacy_cggeometry_functions
+  - legacy_multiple
+  - legacy_random
+  - literal_expression_end_indentation
+  - lower_acl_than_parent
+  - modifier_order
+  - multiline_arguments
+  - multiline_function_chains
+  - multiline_parameters
+#  - notification_center_detachment # default
+  - nslocalizedstring_key
+  - number_separator
+  - operator_usage_whitespace
+  - overridden_super_call
+  - override_in_extension
+  - pattern_matching_keywords
+  - prefer_self_type_over_type_of_self
+  - private_action
+  - private_outlet
+  - prohibited_interface_builder
+  - prohibited_super_call
+#  - quick_discouraged_call
+#  - quick_discouraged_focused_test
+#  - quick_discouraged_pending_test
+  - reduce_into
+  - redundant_nil_coalescing
+  - redundant_type_annotation
+  - return_arrow_whitespace
+  - single_test_class
+  - sorted_first_last
+#  - sorted_imports
+  - statement_position
+  - static_operator
+  - strong_iboutlet
+  - switch_case_on_newline
+  - test_case_accessibility
+#  - toggle_bool
+  - trailing_closure
+  # Keep default ordering so declaration layout follows SwiftLint's model.
+  - type_contents_order
+#  - unavailable_function
+  - unneeded_parentheses_in_closure_argument
+  - unowned_variable_capture
+  - untyped_error_in_catch
+  - vertical_parameter_alignment_on_call
+  - vertical_whitespace_closing_braces
+  - vertical_whitespace_opening_braces
+  - xct_specific_matcher
+  - yoda_condition
+
+# rules that have both warning and error levels, can set just the warning level
+# implicitly
+# Match SwiftFormat's --maxwidth to prevent formatter/linter disagreement. Comments,
+# URLs, and interpolated strings are ignored because wrapping those usually hurts clarity.
+line_length:
+  warning: 130
+  ignores_comments: true
+  ignores_urls: true
+  ignores_interpolated_strings: true
+
+# Keep these as warnings, with budgets high enough that SwiftLint reports meaningful
+# outliers instead of turning a clean-up into a bulk split.
+file_length:
+  warning: 900
+
+function_body_length:
+- 100
+
+cyclomatic_complexity:
+- 15
+
+# Only require digit grouping for longer literals; short test constants are easier to
+# read without forced separators.
+number_separator:
+  minimum_length: 6
+
+type_name:
+  max_length: 90
+  allowed_symbols: [_]
+
+identifier_name:
+  min_length: 2
+  max_length: 60
+
+# Mechanical enforcement of the way-of-working rules that a regex can actually decide
+# (.armador/wow.md). `code-style-check` names each of them in its `--only-rule` pass over
+# Package.swift, and `armador swiftlint-config-check` fails when that list and these keys part.
+custom_rules:
+  no_machine_local_paths:
+    name: No machine-local paths
+    message: >-
+      .armador/wow.md § Working agreements, *No machine-local or account-specific values in a tracked file* —
+      an absolute /Users/<name>/ path is specific to one developer's machine. Use a relative path, or
+      resolve it at runtime.
+    regex: '/Users/[a-zA-Z0-9._-]+/'
+    severity: error
+
+  banned_vocabulary_seam:
+    name: Banned vocabulary — "seam"
+    message: >-
+      Plain names, not jargon codenames — do not use the word "seam" in prose. Name the concrete thing:
+      hook, injection point, override point, test entry point, or launch flag.
+    regex: '(?i)\bseams?\b'
+    match_kinds:
+      - comment
+      - doccomment
+    severity: error
+
+  # Informal board ids and dates in comments. Three alternatives: a letter id plus 1–3 digits as a
+  # whole word (`B4`, `P96`, `T2`, `J17`, `VP7`), with a lookbehind so the colour space `Display P3`
+  # is not one; ANY prefixed id with a dash and an optional capital (`TC-129`, `CO-11`, `CR-B4`,
+  # `EH-02`) unless its prefix is on the lookahead's allow-list — the formal ids
+  # (`ADR`/`FEAT`/`FIX`/`TASK`) and external standards (`SE-0461`, `HTTP-200`, `IEEE-754`, `BCP-47`,
+  # `ISO-8601`, `UTF-8`, `SHA-256`, `WGS-84`, `RFC-…`, `CVE-…`); an ISO date. `\b` keeps a letter
+  # inside a longer word (`iPhone16`, `0xB4`, `P3x`) out. Comments only, so a string literal is data.
+  no_work_ids_in_comments:
+    name: No informal work ids or dates in comments
+    message: >-
+      .armador/wow.md § Working agreements, *No dates and no work ids* — no informal board id (B4, P96,
+      TC-129…) and no date in a comment. Say the why in plain words; history goes in the commit
+      message. Formal ADR/FEAT/FIX/TASK ids are fine as pointers.
+    regex: '(?<!Display )\b(?:B|P|T|J|VP)\d{1,3}\b|\b(?!(?:ADR|FEAT|FIX|TASK|SE|HTTP|IEEE|BCP|ISO|UTF|SHA|WGS|RFC|CVE)-)[A-Z]{2,5}-[A-Z]?\d+\b|\b20\d\d-\d\d-\d\d\b'
+    match_kinds:
+      - comment
+      - doccomment
+    severity: error
+
+  # How it decides: SwiftFormat enforces 4-space indentation, so a `struct|enum|class|actor|
+  # protocol` keyword at COLUMN 0 is a top-level declaration and anything nested (a member type,
+  # a `#if` platform arm) is indented. The pattern matches a file containing TWO column-0
+  # declarations. `extension` and `typealias` are deliberately absent from the keyword set — they
+  # do not count.
+  #
+  # Known blind spot: the regex cannot tell code from text, so a type keyword at column 0 inside a
+  # `/* */` block comment or an unindented multi-line string literal false-positives. Fix such a
+  # file with `// swiftlint:disable:next one_entity_per_file`, or indent the literal.
+  #
+  # No `match_kinds:` filter here on purpose: SwiftLint applies a kind filter to the WHOLE matched
+  # range, and this match spans two entire declarations, so no kind set can ever be satisfied —
+  # measured, `match_kinds: [keyword]` drops the rule to zero findings.
+  one_entity_per_file:
+    name: One entity per file
+    message: >-
+      One entity per file — a struct/enum/class/actor/protocol never rides along in another type's
+      file. Move the extra declaration to its own file, named after it. (Exception: a test target,
+      whose private fixtures belong to the test.)
+    regex: '(?m)^(?:@\w+(?:\([^)]*\))?[ \t]+|(?:public|internal|private|fileprivate|package|final|open|indirect|nonisolated)[ \t]+)*(?:struct|enum|class|actor|protocol)[ \t]+\w+[\s\S]*?^(?:@\w+(?:\([^)]*\))?[ \t]+|(?:public|internal|private|fileprivate|package|final|open|indirect|nonisolated)[ \t]+)*(?:struct|enum|class|actor|protocol)[ \t]+\w+'
+    excluded:
+      # Scope — every test target is exempt; a test's private fixtures belong to the test.
+      - ".*/Tests/.*"
+    severity: error
+
+excluded:
+  # SwiftPM's build products and fetched dependency checkouts.
+  - .build
+  # The release and packaging output, and the gathered facts.
+  - build
+  # The project scratch folder — logs, probes and downloaded artefacts.
+  - tmp
+  # Third-party licence texts and notices, not code of this package.
+  - ThirdParty

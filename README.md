@@ -156,6 +156,10 @@ with the next pin bump.
 mise install        # the pinned tools
 mise run build      # swift build; warnings are errors
 mise run test       # swift test
+mise run code-style-check    # headers, Markdown, the board, the generated files, SwiftFormat, SwiftLint
+mise run code-style-fix      # rewrite the headers, then SwiftFormat (no SwiftLint fix)
+mise run generate            # the shared shim: this package's facts into build/armador.json
+mise run machine             # the shared shim: this host's shape and the generated-files check
 mise run linux      # compile the whole package for Linux (Static Linux SDK), from a Mac
 mise run check:secrets       # secret scan of the commits to be pushed (--all: whole history)
 mise run check:identifiers   # no machine or account identifier in them
@@ -163,6 +167,12 @@ mise run package             # the macOS release archive, under tmp/dist/<versio
 mise run package-linux-musl  # the two static Linux archives
 mise run smoke-test          # unpack each archive as an installer would and run it
 ```
+
+armador uses itself under the rules an app gets: this repository is a Swift package, so
+`support-write` delivers it the way of working and the `generate` and `machine` shims, and its own
+`code-style-check` and `code-style-fix` tasks run the `armador` it has just built, which `mise.toml`
+puts first on PATH (`.build/debug`); `mise run build` therefore comes before the shims. SwiftFormat
+reads `.swift-format` and SwiftLint `.swiftlint.yml`, both at the root.
 
 armador's own release (not an app's) is one task the owner runs, `mise run release <tag>`; see
 [`documentation/contributing/releasing.md`](documentation/contributing/releasing.md).

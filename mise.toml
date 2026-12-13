@@ -1,7 +1,17 @@
 [task_config]
 includes = ["mise/tasks"]
 
+[env]
+# The shared task shims (`generate`, `machine`) call plain `armador`: here it is the one this checkout
+# builds, so every check exercises the code at HEAD rather than a pinned release. `mise run build`
+# comes first; there is no postinstall build, which would compile cold inside `mise install` on CI,
+# before the build cache is restored.
+_.path = ["{{config_root}}/.build/debug"]
+
 [tools]
 # The build-output formatter armador pipes xcodebuild through. Pinned so that the tests which run the
 # real xcsift (XcsiftActoolWarningTests) check the version an app would get.
 "github:ldomaradzki/xcsift" = "1.7.4"
+# The style tools `code-style-check` and `code-style-fix` run, at the versions the apps pin.
+swiftlint = "0.65.1"
+swiftformat = "0.64.3"

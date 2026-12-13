@@ -69,6 +69,8 @@ armador's own tasks, run in this repository only.
 ```bash
 mise run build                       # swift build; warnings are errors
 mise run test                        # swift test
+mise run code-style-check            # the style gate: headers, Markdown, SwiftFormat, SwiftLint…
+mise run code-style-fix [paths…]     # armador code-style-fix: the headers, then SwiftFormat
 mise run linux                       # compile the whole package for Linux on a Mac (Static Linux SDK)
 mise run check:secrets [--all | --since <revision>]       # Gitleaks over the commits to push
 mise run check:identifiers [--all | --since <revision>]   # no machine or account identifier in them
@@ -84,6 +86,11 @@ mise run release:notarize <tag> [--local] [--no-publish] [--restart]   # Develop
 - `test` reads no app's files (an app checks its test plans, test-parts file and Tuist manifests with
   `armador check-test-plans`); it runs the suites that run the real xcsift only when it is on PATH, and
   skips them otherwise.
+- `code-style-check` and `code-style-fix` are this repository's own tasks, in the shape of an app's
+  (`specs/build-and-commands.md` § A repository that is a Swift package). Both depend on `build` and run
+  the `armador` it builds, which `mise.toml` puts first on PATH; SwiftLint reads `.swiftlint.yml` and
+  SwiftFormat `.swift-format`, at the root. `generate` and `machine` below are the shared shims
+  `support-write` delivers here too.
 - `linux` is a compile check: its product is a static musl binary that does not run on the Mac. It
   needs a one-time setup per machine (a swift.org toolchain matching the installed Xcode's Swift and
   its Static Linux SDK), named in the task's header. A warning fails it.
@@ -165,7 +172,9 @@ armador xcode-locate <version>     # print the developer directory of that exact
   Xcode, simulator and Tuist checks), `support-write`, `support-check`, `markdown-check`, `roadmap`,
   `config`, `crashes --process`, and the commands that read no project work there; every other command
   stops with one line saying what it needs and that the repository is a Swift package
-  (`../specs/build-and-commands.md` § A repository that is a Swift package).
+  (`../specs/build-and-commands.md` § A repository that is a Swift package). `support-write` and
+  `support-check` deliver a package `.armador/wow.md` and only the `generate` and `machine` shims, and
+  remove a listed shim it no longer receives.
 - `config` (also `config show`) prints the path of the developer's armador file
   (`$XDG_CONFIG_HOME/armador/config.toml`, default `~/.config/armador/config.toml`), whether it exists,
   the app whose `[app.<name>]` table applies (none without a current `build/armador.json`), and each

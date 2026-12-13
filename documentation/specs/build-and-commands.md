@@ -162,7 +162,8 @@ the `ArmadorSupport` target, so the bundle sits beside the executable in a local
 archive; a binary copied away from its bundle fails with a message listing the folders it looked in.
 
 - **`armador support-write`** (run by the app's `postinstall` hook) writes `.armador/wow.md`, under a
-  "generated" header, and the shims into `mise/tasks`, and reports only what changed. A tracked
+  "generated" header, and the shims into `mise/tasks`, and reports only what changed. A Swift package
+  receives only `generate` and `machine` (§ A repository that is a Swift package). A tracked
   `.armador/files` lists every generated file; a file an earlier armador listed and this one no longer
   ships is removed on the next write. Only listed paths are ever removed, so an app's own task never is.
 - **`armador support-check`** fails when one of those files is missing, edited, not executable or left
@@ -436,8 +437,24 @@ A command that needs an app stops through one guard, before any fact is read (Ar
 ✗ <command> needs an app built with Tuist (a scheme, a simulator, an archive or Tuist itself); this repository is a Swift package.
 ```
 
-The shared tasks `support-write` delivers stay the same for a package; only `generate` and `machine`
-among them serve one, and the others stop through the guard.
+**The delivered subset.** `support-write` and `support-check` read the kind (`ProjectKind.detect`; a
+repository of no known kind is served as an app) and deliver to a package `.armador/wow.md` and only
+the shims whose armador command the guard lets run there: `generate` and `machine`
+(`SupportFiles.packageTasks`, `SupportFiles.tasks(for:available:)`). The other nine (`archive`,
+`export`, `validate`, `release-tag`, `release-all`, `publish-release`, `testflight`, `upload-all`,
+`status`) would only stop through the guard, so they are not written. `.armador/files` lists what was
+delivered, and a shim an earlier write listed and this kind no longer receives is removed by the same
+rule that removes one armador no longer ships; `machine`'s generated-files check follows the same
+subset. A unit test holds the subset to the guard: the shipped shims whose command
+`SwiftPackageGuard.commands` allows are exactly `packageTasks`.
+
+**The style tools.** As in an app, SwiftLint runs in the repository's own `code-style-check` task, not
+in armador: `code-style-fix` applies the headers and SwiftFormat and fixes no SwiftLint finding. The
+task runs `armador swiftlint-config-check`, the header check, `markdown-check`, `roadmap`,
+`support-check`, `swiftformat --lint` over the same surface and exclusions as `code-style-fix`, then
+SwiftLint `--strict --force-exclude` with `.swiftlint.yml` in the same two passes: the full rule set
+over the targets' folders, and the custom rules, each named with `--only-rule`, over `Package.swift`,
+the package's manifest. armador's own repository is such a package (README § Build and test).
 
 ## Tests
 

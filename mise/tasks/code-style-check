@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+#MISE dir = "{{ config_root }}"
+#MISE description = "Gate the style: SwiftLint config, headers, Markdown, the board, the generated files, SwiftFormat, SwiftLint"
+#MISE depends = ["build"]
+# The steps an app's own code-style-check runs, cheapest first, each failing the task on a finding
+# (specs/build-and-commands.md § Style, docs, housekeeping), with the `armador` this checkout builds
+# (mise.toml puts .build/debug first on PATH). The surface is code-style-fix's default for a package:
+# the targets' folders and Package.swift. SwiftLint runs twice, as in an app: the full rule set over
+# the targets' folders, then the custom rules alone over the manifest. Naming the `custom_rules`
+# group to `--only-rule` selects nothing, so each custom rule is named, and `armador swiftlint-config-check` fails when this
+# list and the config's `custom_rules` keys part.
+set -euo pipefail
+
+armador swiftlint-config-check
+armador code-style-headers --check
+armador markdown-check
+armador roadmap
+armador support-check
+swiftformat --config .swift-format Sources Tests Support Package.swift --exclude .build,Derived,tmp --cache ignore --lint
+swiftlint lint --strict --quiet --config .swiftlint.yml --force-exclude Sources Tests Support
+swiftlint lint --strict --quiet --config .swiftlint.yml --force-exclude \
+  --only-rule no_machine_local_paths \
+  --only-rule banned_vocabulary_seam \
+  --only-rule no_work_ids_in_comments \
+  --only-rule one_entity_per_file \
+  Package.swift
