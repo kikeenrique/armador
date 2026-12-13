@@ -15,9 +15,10 @@ since the last rotation stand at the end until the next close-out rotates them. 
 
 ## After the release, v0.1.0
 
-- [ ] `owner` **The Homebrew formula in the tap.** The formula for `0.1.0` exists as a local commit in
-  the tap, not pushed. What remains is the owner's push of the tap, then `brew install` and `brew test`
-  from the installed tap.
+- [x] **The Homebrew formula in the tap.** The owner pushed the tap; `brew install armador` installs
+  `0.1.0` from it and `brew test armador` passes: the version, `support-write` and `support-check`
+  through the `bin/` link. A machine that also has armador through mise runs the mise one by name, since
+  mise's shims come first in the path.
 - [x] **The second app's session is told the pin**, with what `v0.1.0` holds and what does not fit that
   app's layout yet.
 
