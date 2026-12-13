@@ -68,6 +68,11 @@ public enum SupportSync {
         }
     }
 
+    /// The line of a passed check, in the `✓ <check>: <detail>` form of `armador machine`'s other checks.
+    public static func passLine(_ files: [GeneratedFile]) -> String {
+        "✓ generated files: \(files.count) current, as the pinned armador writes them"
+    }
+
     /// The lines of a failed check: one per drifted file, then the remedy.
     public static func failureLines(_ drift: [SupportDrift]) -> [String] {
         ["✗ \(drift.count) generated file(s) are not what the pinned armador writes:"]

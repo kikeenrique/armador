@@ -37,8 +37,10 @@ struct GeneratedFactsStoreTests {
                                     projectSchemes: [:],
                                     tasks: ["build"],
                                     taskFiles: ["mise/tasks/build"],
-                                    stamp: GeneratedFactsStamp(contents: GeneratedFactsStamp.contents(of: inputs,
-                                                                                                      root: root)))
+                                    stamp: GeneratedFactsStamp(
+                                        contents: GeneratedFactsStamp.contents(of: inputs, root: root),
+                                        miseSide: GeneratedFactsStamp.miseSide(taskFiles: ["mise/tasks/build"])
+                                    ))
     }
 
     @Test("The stamp's inputs are the manifests, the helpers, mise.toml and the task files that exist")
@@ -106,16 +108,41 @@ struct GeneratedFactsStoreTests {
         #expect(GeneratedFactsStamp.localPackagePaths(packageManifest: text) == ["../Local", "Vendor/Kit"])
     }
 
-    @Test("A stamp matches the same contents and no other")
+    @Test("A stamp is current for the same contents and stale for any other Tuist side")
     func stampMatches() {
-        // Given: a stamp of two files.
-        let stamp = GeneratedFactsStamp(contents: ["a": Data("1".utf8), "b": Data("2".utf8)])
+        // Given: a stamp of two Tuist-side files.
+        let stamp = GeneratedFactsStamp(contents: ["a": Data("1".utf8), "b": Data("2".utf8)], miseSide: [])
+        let freshness = { (contents: [String: Data]) in
+            stamp.freshness(against: GeneratedFactsStamp(contents: contents, miseSide: []))
+        }
 
-        // When / Then: equal contents match; an edit, a new file or a moved byte do not.
-        #expect(stamp.matches(["b": Data("2".utf8), "a": Data("1".utf8)]))
-        #expect(!stamp.matches(["a": Data("1".utf8), "b": Data("3".utf8)]))
-        #expect(!stamp.matches(["a": Data("1".utf8), "b": Data("2".utf8), "c": Data()]))
-        #expect(!stamp.matches(["a": Data("12".utf8), "b": Data()]))
+        // When / Then: equal contents are current; an edit, a new file or a moved byte are stale.
+        #expect(freshness(["b": Data("2".utf8), "a": Data("1".utf8)]) == .current)
+        #expect(freshness(["a": Data("1".utf8), "b": Data("3".utf8)]) == .stale)
+        #expect(freshness(["a": Data("1".utf8), "b": Data("2".utf8), "c": Data()]) == .stale)
+        #expect(freshness(["a": Data("12".utf8), "b": Data()]) == .stale)
+    }
+
+    @Test("Only the mise side changed is a note; a Tuist side changed is stale, with or without the mise side",
+          arguments: [
+              ("let project", "[env]", "#!/bin/sh", GeneratedFactsFreshness.current),
+              ("let project", "# a comment\n[env]", "#!/bin/sh", .miseChanged),
+              ("let project", "[env]", "#!/bin/zsh", .miseChanged),
+              ("let edited", "[env]", "#!/bin/sh", .stale),
+              ("let edited", "# a comment\n[env]", "#!/bin/zsh", .stale)
+          ])
+    func sides(project: String, mise: String, task: String, expected: GeneratedFactsFreshness) {
+        // Given: a stamp of a manifest, `mise.toml` and a task file, the last two on the mise side.
+        let miseSide = GeneratedFactsStamp.miseSide(taskFiles: ["mise/tasks/build"])
+        let gathered = ["Project.swift": "let project", "mise.toml": "[env]", "mise/tasks/build": "#!/bin/sh"]
+        let stamp = GeneratedFactsStamp(contents: gathered.mapValues { Data($0.utf8) }, miseSide: miseSide)
+
+        // When: the inputs read now are compared with it.
+        let current = ["Project.swift": project, "mise.toml": mise, "mise/tasks/build": task]
+        let now = GeneratedFactsStamp(contents: current.mapValues { Data($0.utf8) }, miseSide: miseSide)
+
+        // Then: the verdict depends on which side differs.
+        #expect(stamp.freshness(against: now) == expected)
     }
 
     @Test("A written file loads back while its inputs are unchanged")
@@ -144,8 +171,8 @@ struct GeneratedFactsStoreTests {
         #expect(GeneratedFactsError.missing(path: "build/armador.json").lines.last?.contains("mise run generate") == true)
     }
 
-    @Test("An edited manifest, helper or task file makes the file stale", arguments: [
-        "Project.swift", "Tuist/ProjectDescriptionHelpers/Module.swift", "mise/tasks/build", "mise.toml"
+    @Test("An edited manifest or helper makes the file stale", arguments: [
+        "Project.swift", "Tuist/ProjectDescriptionHelpers/Module.swift"
     ])
     func stale(edited: String) throws {
         // Given: facts written from the repository.
@@ -158,6 +185,59 @@ struct GeneratedFactsStoreTests {
 
         // Then: loading reports the file stale.
         #expect(throws: GeneratedFactsError.stale(path: "build/armador.json")) { try store.load() }
+    }
+
+    @Test("An edited mise.toml or task file loads the facts and calls back with the note", arguments: [
+        "mise/tasks/build", "mise.toml"
+    ])
+    func miseChanged(edited: String) throws {
+        // Given: facts written from the repository.
+        let root = try repository()
+        let store = GeneratedFactsStore(root: root)
+        let facts = gathered(root: root)
+        try store.write(facts)
+
+        // When: one mise-side input changes and the facts are loaded.
+        try Data("changed".utf8).write(to: root.appendingPathComponent(edited))
+        var notes: [String] = []
+        let loaded = try store.load(onMiseChange: { notes.append($0) })
+
+        // Then: the facts are the ones gathered, and the note was given once.
+        #expect(loaded == facts)
+        #expect(notes == [GeneratedFactsStore.miseChangedNote])
+        #expect(notes.first?.contains("mise run generate") == true)
+    }
+
+    @Test("Unchanged inputs give no note")
+    func noNote() throws {
+        // Given: facts written from the repository.
+        let root = try repository()
+        let store = GeneratedFactsStore(root: root)
+        try store.write(gathered(root: root))
+
+        // When: they are loaded with nothing changed.
+        var notes: [String] = []
+        _ = try store.load(onMiseChange: { notes.append($0) })
+
+        // Then: no note.
+        #expect(notes.isEmpty)
+    }
+
+    @Test("A file whose stamp has one combined hash, as 0.1.0 wrote it, is not a document this armador reads")
+    func combinedStamp() throws {
+        // Given: facts written, then their stamp put back in the one-hash shape.
+        let root = try repository()
+        let store = GeneratedFactsStore(root: root)
+        try store.write(gathered(root: root))
+        var document = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: store.file)) as? [String: Any])
+        document["stamp"] = ["inputs": ["mise.toml"], "digest": "0000"]
+        try JSONSerialization.data(withJSONObject: document).write(to: store.file)
+
+        // When / Then: loading reports it unreadable, whose lines end with the remedy.
+        #expect(throws: GeneratedFactsError.unreadable(path: "build/armador.json",
+                                                       reason: "it is not a document this armador writes")) {
+            try store.load()
+        }
     }
 
     @Test("A new helper file makes the file stale too")

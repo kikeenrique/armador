@@ -13,7 +13,7 @@ import Testing
 struct TuistManifestPathsTests {
     /// Facts whose manifests sit in `tuistDirectory`, with one project in each of `projectPaths`.
     private func facts(tuistDirectory: String, projectPaths: [String]) -> GatheredFacts {
-        GatheredFacts(armadorVersion: "1.0.0", stamp: GeneratedFactsStamp(contents: [:]),
+        GatheredFacts(armadorVersion: "1.0.0", stamp: GeneratedFactsStamp(contents: [:], miseSide: []),
                       tuistDirectory: tuistDirectory, workspaceName: projectPaths.count > 1 ? "Example" : nil,
                       workspaceSchemes: [],
                       projects: projectPaths.map { GatheredProject(name: "Example", path: $0) },

@@ -14,7 +14,8 @@ public enum GeneratedFactsError: Error, Equatable, Sendable {
     case unreadable(path: String, reason: String)
     /// The file was gathered by another armador version.
     case otherVersion(path: String, gathered: String, running: String)
-    /// A manifest, `mise.toml` or a task file changed since the file was gathered.
+    /// A Tuist manifest, helper or package file changed since the file was gathered (a change on the
+    /// mise side alone is a note: ``GeneratedFactsFreshness/miseChanged``).
     case stale(path: String)
 
     /// The remedy every message ends with.
@@ -30,7 +31,7 @@ public enum GeneratedFactsError: Error, Equatable, Sendable {
         case let .otherVersion(path, gathered, running):
             "✗ \(path) was gathered by armador \(gathered); this is armador \(running)."
         case let .stale(path):
-            "✗ \(path) is stale: a Tuist manifest, `mise.toml` or a task file changed since it was gathered."
+            "✗ \(path) is stale: a Tuist manifest, helper or package file changed since it was gathered."
         }
         return [fault, Self.remedy]
     }

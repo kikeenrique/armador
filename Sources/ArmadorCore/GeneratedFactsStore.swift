@@ -30,10 +30,20 @@ public struct GeneratedFactsStore: Sendable {
         try ArmadorJSON.data(facts).write(to: file, options: .atomic)
     }
 
-    /// The facts, when the file exists, decodes, was gathered by `armadorVersion` and its inputs under
-    /// ``root`` still hash to its stamp; else the error saying which.
+    /// The note printed when only the mise side changed since the file was gathered.
+    public static let miseChangedNote = """
+    ⚠︎ mise.toml or a task file changed since \(relativePath) was gathered; run `mise run generate` \
+    if a task or a variable changed
+    """
+
+    /// The facts, when the file exists, decodes, was gathered by `armadorVersion` and the Tuist side
+    /// of its inputs under ``root`` still hashes to its stamp; else the error saying which. A file
+    /// written by an armador whose stamp had one combined hash does not decode, and is reported as not
+    /// a document this armador writes. When only the mise side changed, the facts load and
+    /// `onMiseChange` is called with ``miseChangedNote``.
     public func load(armadorVersion: String = ArmadorCore.armadorVersion,
-                     fileManager: FileManager = .default) throws(GeneratedFactsError) -> GatheredFacts {
+                     fileManager: FileManager = .default,
+                     onMiseChange: (String) -> Void = { _ in }) throws(GeneratedFactsError) -> GatheredFacts {
         let shown = file.path.hasPrefix(root.path + "/") ? Self.relativePath : file.path
         guard let data = fileManager.contents(atPath: file.path) else {
             throw .missing(path: shown)
@@ -47,20 +57,29 @@ public struct GeneratedFactsStore: Sendable {
         guard facts.armadorVersion == armadorVersion else {
             throw .otherVersion(path: shown, gathered: facts.armadorVersion, running: armadorVersion)
         }
-        guard Self.isCurrent(facts, root: root, fileManager: fileManager) else {
+        switch Self.freshness(facts, root: root, fileManager: fileManager) {
+        case .current:
+            break
+        case .miseChanged:
+            onMiseChange(Self.miseChangedNote)
+        case .stale:
             throw .stale(path: shown)
         }
         return facts
     }
 
-    /// Whether the inputs `facts` was gathered from still hash to its stamp under `root`. A helper file
+    /// How the inputs `facts` was gathered from compare with its stamp under `root`. A helper file
     /// added or removed since changes the input list, so it counts too.
-    public static func isCurrent(_ facts: GatheredFacts, root: URL, fileManager: FileManager = .default) -> Bool {
+    public static func freshness(_ facts: GatheredFacts,
+                                 root: URL,
+                                 fileManager: FileManager = .default) -> GeneratedFactsFreshness {
         let paths = GeneratedFactsStamp.inputPaths(root: root,
                                                    tuistDirectory: facts.tuistDirectory,
                                                    projectDirectories: facts.projects.map(\.path),
                                                    taskFiles: facts.taskFiles,
                                                    fileManager: fileManager)
-        return facts.stamp.matches(GeneratedFactsStamp.contents(of: paths, root: root))
+        let current = GeneratedFactsStamp(contents: GeneratedFactsStamp.contents(of: paths, root: root),
+                                          miseSide: GeneratedFactsStamp.miseSide(taskFiles: facts.taskFiles))
+        return facts.stamp.freshness(against: current)
     }
 }

@@ -25,7 +25,8 @@ extension Shell {
     /// - Both `first` and `second` inherit this process's environment, plus ``BuildEnvironment``'s
     ///   pairs for whichever of them is `tuist` or `xcodebuild`, and ``TuistLaunchEnvironment``'s
     ///   variables for a `tuist`.
-    /// - `echo` logs `→ <first> … | <second> …` through `ArmadorLog.diagnostics` first.
+    /// - `echo` logs `→ <first> … | <second> …` through `ArmadorLog.diagnostics` first, shown through
+    ///   ``CommandEchoRedaction``.
     /// - A program that cannot be launched counts as exiting 127 (not found) or 126 (not runnable), as
     ///   `env` reports them; the launch error's text goes to this process's stderr.
     /// - A `lineFilter` puts this process between the two: it reads `first`'s output, and `second` reads
@@ -39,7 +40,7 @@ extension Shell {
                             lineFilter: (any ShellLineFilter)? = nil,
                             echo: Bool = true) async throws -> String {
         if echo {
-            let line = "→ \(first) \(firstArguments.joined(separator: " ")) | \(second) \(secondArguments.joined(separator: " "))"
+            let line = "→ \(CommandEchoRedaction.line(first, firstArguments)) | \(CommandEchoRedaction.line(second, secondArguments))"
             ArmadorLog.diagnostics.info("\(line)")
         }
 

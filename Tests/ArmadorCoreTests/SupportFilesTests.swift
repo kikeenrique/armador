@@ -210,9 +210,11 @@ struct SupportFilesTests {
         #expect(failure?.lines.first == "✗ 1 generated file(s) are not what the pinned armador writes:")
         #expect(failure?.exitCode == 1)
 
-        // When: the files are written again. Then: the requirement holds.
+        // When: the files are written again. Then: the requirement holds, and `machine` has a passing line
+        // in the form of its other checks.
         try SupportSync.write(files, root: root)
         try SupportSync.requireCurrent(files, root: root)
+        #expect(SupportSync.passLine(files) == "✓ generated files: \(files.count) current, as the pinned armador writes them")
     }
 
     @Test("an app's own task beside the shared ones is left alone")

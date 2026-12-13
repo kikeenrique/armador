@@ -22,7 +22,9 @@ extension Shell {
     ///   `tuist` or `xcodebuild` launch also gets ``BuildEnvironment``'s pairs, under `environment`, and
     ///   a `tuist` launch ``TuistLaunchEnvironment``'s variables under both.
     /// - `echo` logs `→ <command>` through `ArmadorLog.diagnostics` first: the program and its arguments,
-    ///   never the environment, so a variable's value (the signing team) stays out of the log.
+    ///   never the environment, so a variable's value (the signing team) stays out of the log. The
+    ///   arguments are shown through ``CommandEchoRedaction``: a team or key value as `[REDACTED]`, the
+    ///   home folder as `~`; the program receives them unchanged.
     /// - `stream` copies the captured output to this process's stderr live, so long builds aren't
     ///   silent; `false` captures only — for output that is *data* to parse, not progress to watch
     ///   (`manzanero tree` JSON), so it doesn't flood the console.
@@ -50,7 +52,7 @@ extension Shell {
                            inputLineFilter: (any ShellLineFilter)? = nil,
                            timeout: TimeInterval? = nil) async throws -> String {
         if echo {
-            ArmadorLog.diagnostics.info("→ \(executable) \(arguments.joined(separator: " "))")
+            ArmadorLog.diagnostics.info("→ \(CommandEchoRedaction.line(executable, arguments))")
         }
         let configuration = try Configuration(
             executable: Self.executable(for: executable),

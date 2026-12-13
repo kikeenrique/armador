@@ -12,7 +12,7 @@ import Testing
 
 @Suite("GatheredFacts")
 struct GatheredFactsTests {
-    private let stamp = GeneratedFactsStamp(contents: ["Project.swift": Data("let project".utf8)])
+    private let stamp = GeneratedFactsStamp(contents: ["Project.swift": Data("let project".utf8)], miseSide: [])
 
     private func project() throws -> TuistProjectDump {
         try JSONDecoder().decode(TuistProjectDump.self, from: Data(TuistDumpDecodingTests.projectJSON.utf8))
@@ -173,6 +173,6 @@ struct GatheredFactsTests {
         // Then: the value is not in it, and the version and stamp are.
         #expect(!text.contains("SECRET"))
         #expect(text.contains("\"armadorVersion\" : \"1.0.0\""))
-        #expect(text.contains(stamp.digest))
+        #expect(text.contains(stamp.tuistDigest))
     }
 }

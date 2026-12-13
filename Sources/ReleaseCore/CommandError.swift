@@ -18,8 +18,14 @@ public struct CommandError: Error, CustomStringConvertible {
     /// from "it failed" (a boot wait that never finishes is reported as a timeout, with the device's state).
     public let timedOutAfter: TimeInterval?
 
+    /// The command as a log shows it — ``CommandEchoRedaction`` applied, like the `→` echo;
+    /// ``arguments`` keeps what was run.
+    public var shownCommand: String {
+        CommandEchoRedaction.line(executable, arguments)
+    }
+
     public var description: String {
-        let command = "`\(executable) \(arguments.joined(separator: " "))`"
+        let command = "`\(shownCommand)`"
         if let timedOutAfter {
             return "\(command) was stopped after its \(Int(timedOutAfter.rounded())) s bound (exit \(exitCode))\n\(output)"
         }

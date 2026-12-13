@@ -28,7 +28,8 @@ struct AppContextFactsTests {
         let workspace = GatheredScheme(name: "Example-Workspace", buildTargets: targets.map(\.name))
         let project = GatheredProject(name: "Example", path: "", organizationName: "Example Ltd", targets: targets,
                                       schemes: schemes)
-        return GatheredFacts(armadorVersion: "1.0.0", stamp: GeneratedFactsStamp(contents: [:]), tuistDirectory: "",
+        return GatheredFacts(armadorVersion: "1.0.0", stamp: GeneratedFactsStamp(contents: [:], miseSide: []),
+                             tuistDirectory: "",
                              workspaceName: nil, workspaceSchemes: [workspace], projects: [project],
                              organizationName: "Example Ltd", fileHeaderTemplate: nil, fileHeaderTemplateFile: nil,
                              compatibleXcodeVersions: nil, defaultScheme: "Example",

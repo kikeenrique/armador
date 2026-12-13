@@ -57,6 +57,9 @@ struct ReleaseAllCommand: AsyncParsableCommand {
 
     func run() async throws {
         let targets = try Self.parsePlatforms(platforms)
+        // Each archive and export checks the pinned Xcode too; checked here first so a mismatch stops
+        // the release before the gate asks GitHub anything.
+        try await XcodePinGate.require()
         // Each archive and export checks the team too; checked here as well so a missing one stops the
         // release before the gate asks GitHub anything and before staged artifacts are cleared.
         _ = try ReleaseConfig.teamID()

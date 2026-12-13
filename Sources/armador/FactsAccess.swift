@@ -11,6 +11,7 @@
 
 import ArmadorCore
 import Foundation
+import Logging
 import ReleaseCore
 
 enum FactsAccess {
@@ -45,10 +46,11 @@ enum FactsAccess {
         return !commandsWithoutFacts.contains(command) && !arguments.contains { helpFlags.contains($0) }
     }
 
-    /// Installs the loader; nothing is read until a command asks for a fact.
+    /// Installs the loader; nothing is read until a command asks for a fact. The loader runs once per
+    /// process, so a mise-side change since the facts were gathered is noted once, on stderr.
     static func install() {
         AppContextStore.install {
-            try store().load().appContext
+            try store().load(onMiseChange: { ArmadorLog.diagnostics.warning("\($0)") }).appContext
         }
     }
 

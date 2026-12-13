@@ -36,6 +36,7 @@ struct ExportCommand: AsyncParsableCommand {
                 "\(type.rawValue) is not available for \(platform.rawValue) (see ADR-0002 platform × type matrix)."
             )
         }
+        try await XcodePinGate.require()
         let teamID = try ReleaseConfig.teamID()
 
         let layout = ReleaseLayout.fromEnvironment()

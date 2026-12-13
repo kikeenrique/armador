@@ -77,7 +77,8 @@ struct MachineCommand: AsyncParsableCommand {
         try await verifyToolchainPin(environment: environment)
         // The way of working and the shared tasks are generated from the pinned armador; a run on
         // hand-edited or stale copies would follow rules and tasks that no version wrote.
-        try SupportCheckCommand.requireCurrent()
+        let generated = try SupportCheckCommand.requireCurrent()
+        ArmadorLog.diagnostics.info("\(SupportSync.passLine(generated))")
     }
 
     /// Checks `XCODE_VERSION` / `SIM_OS_VERSION` against the toolchain that answers and exits 5 on any
@@ -96,13 +97,7 @@ struct MachineCommand: AsyncParsableCommand {
                 .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         )
 
-        // By absolute path: through PATH this would verify whichever xcodebuild the shell found.
-        let xcodebuild = "\(developerDirectory.path)/\(DeveloperDirectory.probeRelativePath)"
-        let versionOutput = try await Shell.run(xcodebuild,
-                                                ["-version"],
-                                                environment: developerDirectory.environmentOverride,
-                                                echo: false,
-                                                stream: false)
+        let versionOutput = try await XcodePinGate.versionOutput(of: developerDirectory)
 
         let missingRuntimes = try await missingRuntimeHeadings(pinnedRuntimeVersion: pins.runtimeVersion,
                                                                developerDirectory: developerDirectory)

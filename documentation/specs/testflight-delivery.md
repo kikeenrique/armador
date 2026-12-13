@@ -263,7 +263,9 @@ developer's file, so armador hands them the team: every `tuist` it starts (`inst
 facts, or in `generate`, which may run before they exist, from a first `tuist dump workspace` (else
 `dump project`) run without the variable. A `TUIST_DEVELOPMENT_TEAM` already set and not blank is left as
 it is; with no team anywhere nothing is set and nothing fails, since package work and lanes that sign
-nothing need none. The value is never shown: armador echoes a command's arguments, not its environment.
+nothing need none. The value is never shown: armador echoes a command's arguments, not its environment,
+and the `DEVELOPMENT_TEAM=` argument `archive` passes is echoed as `DEVELOPMENT_TEAM=[REDACTED]`
+(build-and-commands.md § armador's `Shell`).
 The app does not derive the variable in `mise.toml`, and a `tuist generate` run by hand outside armador
 gets no team. An app whose manifests set the team writes the
 team only on the targets that sign at build time (the app, example and host apps, test bundles and

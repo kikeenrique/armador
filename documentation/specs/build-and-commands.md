@@ -32,7 +32,10 @@ short rules; this file is the full surface. Test *strategy* (what to test, the r
   `build/armador.json`, stamped with armador's version and the inputs' state. It stops first when
   `tuist version` is below the lowest supported Tuist, 4.217.0. Every command that needs
   the app reads that file; a missing, unreadable, stale or other-version file stops the command with exit
-  1 and the line to run (`FactsAccess`, `GeneratedFactsError`). `ARMADOR_FACTS` names another file. A
+  1 and the line to run (`FactsAccess`, `GeneratedFactsError`). Stale means a Tuist input changed: the
+  stamp hashes the Tuist side and the mise side (`mise.toml`, the task files) apart, and a change on the
+  mise side alone prints one `⚠︎` note on stderr and goes on with the facts as gathered
+  (`GeneratedFactsFreshness`). `ARMADOR_FACTS` names another file. A
   handful of commands that need no app (`generate`, `machine`, the support and Xcode
   pin commands, among others) never read it.
 
@@ -253,6 +256,11 @@ because the same Xcode sits at a different path on every machine.
   `xcode-select` shell-out; `xcode-pin` and `xcode-locate` are the subcommands that do not read
   `DEVELOPER_DIR` first, because it is what they produce
   ([ADR-0007](../decisions/0007-armador-has-no-xcode-fallback.md)).
+- **A release is built by the pinned Xcode.** `archive`, `export` and `release-all` run the Xcode half of
+  `machine`'s pin check before any work (`XcodePinGate`, `ToolchainPinCheck.xcodeFailure`): with
+  `XCODE_VERSION` set they print the `▶ xcode:` line, run `xcodebuild -version` from `DEVELOPER_DIR` by
+  absolute path, and on another version stop with exit 5 and `machine`'s own
+  `✗ Xcode version: XCODE_VERSION pins …` line. Without `XCODE_VERSION` they check nothing.
 - **One accepted gap.** A second Xcode of the same version installed after the pin was written is not
   noticed until the next `mise install`: ambiguity is refused when the pin is generated, not when it is
   read. The pinned path still names a real Xcode of the right version.
@@ -337,6 +345,15 @@ failure into `nil`.
   wording.
 - **A grandchild is not waited for**: the read ends once the child has exited and the pipe is drained,
   so output a grandchild writes after that is lost.
+- **The echo shows no account value.** `echo: true` (the default) logs `→ <program> <arguments>` on
+  stderr before the launch: the arguments, never the environment. The shown line, and a
+  `CommandError`'s description, go through `CommandEchoRedaction` (ReleaseCore): a `DEVELOPMENT_TEAM=`
+  or `TUIST_DEVELOPMENT_TEAM=` argument shows `[REDACTED]` as its value, the argument after `--api-key`
+  or `--api-issuer` shows `[REDACTED]`, and the home folder at the start of a path shows as `~`. A name
+  matched only in part (`MY_DEVELOPMENT_TEAM=`, a scheme that contains the team's characters) and a
+  home-like prefix of another path are shown as given. The program receives every argument unchanged.
+  What the child prints is not rewritten: `xcodebuild archive` repeats its own command line and its
+  command-line build settings, team included, in its output, which streams to the console as it is.
 
 ## Project & build
 
@@ -970,7 +987,9 @@ literally. `armador release-all --xcodebuild <route>` passes the route to every 
 archive has no xcsift step, so the routes differ only in the program: Tuist formats the console output
 and reports the run; direct prints xcodebuild's raw output. Both name the same workspace, signing
 arguments and version settings. **Not verified** with a real signed archive through `direct` (unit
-tests only; armador has no dry-run mode).
+tests only; armador has no dry-run mode). Before anything else both check the pinned Xcode
+(§ *The Xcode pin*, *A release is built by the pinned Xcode*), and the echoed archive line shows
+`DEVELOPMENT_TEAM=[REDACTED]` and `~` for the home folder (§ *armador's `Shell`*).
 
 ### Build once, test elsewhere
 

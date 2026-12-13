@@ -19,14 +19,17 @@ struct SupportCheckCommand: ParsableCommand {
         abstract: "Fail when .armador/wow.md or a shared mise task differs from this armador's support files."
     )
 
-    /// Writes one line per drifted file on stderr and exits 1 (``CheckFailure``), or returns.
-    static func requireCurrent() throws {
+    /// Writes one line per drifted file on stderr and exits 1 (``CheckFailure``), or returns the files
+    /// checked.
+    @discardableResult
+    static func requireCurrent() throws -> [GeneratedFile] {
         let files = try SupportCommandContext.generatedFiles()
         do {
             try SupportSync.requireCurrent(files, root: SupportCommandContext.root)
         } catch {
             try CheckFailure.stop(error.lines)
         }
+        return files
     }
 
     func run() throws {

@@ -9,22 +9,55 @@ import Foundation
 import ReleaseCore
 
 /// What `build/armador.json` was gathered from: the repository-relative input files and one SHA-256
-/// over their contents. A tree whose inputs hash differently, or that gained or lost an input, no
-/// longer matches.
+/// over each of their two sides. The Tuist side (manifests, helpers, packages) decides the schemes and
+/// targets, so a difference there makes the file stale; the mise side (`mise.toml`, the task files)
+/// only adds the task names, so a difference there is a note (``GeneratedFactsFreshness``). A side
+/// that gained or lost an input hashes differently too.
 public struct GeneratedFactsStamp: Codable, Equatable, Sendable {
     /// The input files, repository-relative, sorted.
     public let inputs: [String]
-    /// The SHA-256 over every input's path and contents.
-    public let digest: String
+    /// The inputs on the mise side, a subset of ``inputs``, sorted.
+    public let miseInputs: [String]
+    /// The SHA-256 over every Tuist-side input's path and contents.
+    public let tuistDigest: String
+    /// The SHA-256 over every mise-side input's path and contents.
+    public let miseDigest: String
 
-    public init(inputs: [String], digest: String) {
+    public init(inputs: [String], miseInputs: [String], tuistDigest: String, miseDigest: String) {
         self.inputs = inputs
-        self.digest = digest
+        self.miseInputs = miseInputs
+        self.tuistDigest = tuistDigest
+        self.miseDigest = miseDigest
     }
 
-    /// The stamp of `contents` (repository-relative path → bytes; a missing file is absent).
-    public init(contents: [String: Data]) {
+    /// The stamp of `contents` (repository-relative path → bytes; a missing file is absent), each path in
+    /// `miseSide` hashed on the mise side and every other one on the Tuist side.
+    public init(contents: [String: Data], miseSide: Set<String>) {
         let paths = contents.keys.sorted()
+        let mise = paths.filter { miseSide.contains($0) }
+        let tuist = paths.filter { !miseSide.contains($0) }
+        self.init(inputs: paths,
+                  miseInputs: mise,
+                  tuistDigest: Self.digest(of: tuist, in: contents),
+                  miseDigest: Self.digest(of: mise, in: contents))
+    }
+
+    /// The paths hashed on the mise side: `mise.toml` and the files that define the tasks.
+    public static func miseSide(taskFiles: [String]) -> Set<String> {
+        Set(taskFiles + ["mise.toml"])
+    }
+
+    /// How `current` (the stamp of the inputs read now) compares with this stamp: a Tuist-side
+    /// difference is ``GeneratedFactsFreshness/stale`` whatever the mise side says.
+    public func freshness(against current: GeneratedFactsStamp) -> GeneratedFactsFreshness {
+        if tuistDigest != current.tuistDigest {
+            return .stale
+        }
+        return miseDigest == current.miseDigest ? .current : .miseChanged
+    }
+
+    /// The SHA-256 over `paths` (sorted) and their bytes in `contents`.
+    static func digest(of paths: [String], in contents: [String: Data]) -> String {
         var data = Data()
         for path in paths {
             // Path, NUL, length, NUL, bytes: no two different trees can join into the same stream.
@@ -32,12 +65,7 @@ public struct GeneratedFactsStamp: Codable, Equatable, Sendable {
             data.append(Data("\(path)\u{0}\(bytes.count)\u{0}".utf8))
             data.append(bytes)
         }
-        self.init(inputs: paths, digest: Checksum.sha256(of: data))
-    }
-
-    /// Whether `current` (the inputs' contents read now) is what this stamp was made from.
-    public func matches(_ current: [String: Data]) -> Bool {
-        self == GeneratedFactsStamp(contents: current)
+        return Checksum.sha256(of: data)
     }
 
     /// The manifest inputs of the Tuist folder `tuistDirectory` (repository-relative, empty for the

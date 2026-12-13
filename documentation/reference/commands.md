@@ -109,7 +109,8 @@ armador xcode-locate <version>     # print the developer directory of that exact
 ```
 
 - `machine` prints the host's shape, verifies the toolchain pin (Xcode and simulator runtimes) and the
-  lowest supported Tuist (`tuist version` at least 4.217.0), and runs `support-check`. It is the first
+  lowest supported Tuist (`tuist version` at least 4.217.0), and runs `support-check`, each passing
+  check printing its own `✓` line (`✓ generated files: <n> current, …` for the last). It is the first
   step of every test run and every release. A pin that drifted, or a lower or missing Tuist, exits 5;
   a generated file that differs exits 1, here and in `support-check`, without the usage text. The
   simulator runtimes it requires are those of the default scheme's platforms (every platform armador
@@ -135,17 +136,21 @@ armador xcode-locate <version>     # print the developer directory of that exact
   workspace with no scheme file stops the command with the remedy `mise run generate`. The file holds
   the projects, their targets (product, bundle id, destinations, deployment targets, source folders) and
   generated schemes, the workspace's schemes, the default scheme (the workspace's name, else the
-  project's), the task names, armador's version and a stamp: one SHA-256 over every manifest,
-  `mise.toml`, task file and file of the `Tuist/` folder Tuist uses (the first one from the Tuist folder
-  up to the repository root: every `ProjectDescriptionHelpers` file, `Package.swift`, `Package.resolved`,
-  `Tuist.swift` and `Config.swift`, and the `Package.swift` of each local package `Tuist/Package.swift`
-  names by a literal `.package(path: "…")`). The generated scheme files are not stamped: they are
-  untracked output. It holds no team, key or path outside the repository.
-  A reader refuses a missing file, one another armador gathered, and one whose
-  inputs changed since, and says to run `mise run generate`. The Tuist folder is the repository root
-  when it holds a `Workspace.swift` or `Project.swift`, else the one folder one level down that does
-  (hidden folders, `build`, `tmp`, `Derived` and `Tuist` are not searched); none or several stop the
-  command naming what was found. `--gather-only` skips `tuist install` and `tuist generate` and reads
+  project's), the task names, armador's version and a stamp: two SHA-256 digests, one over the Tuist
+  side (every manifest and file of the `Tuist/` folder Tuist uses: the first one from the Tuist folder
+  up to the repository root, with every `ProjectDescriptionHelpers` file, `Package.swift`,
+  `Package.resolved`, `Tuist.swift` and `Config.swift`, and the `Package.swift` of each local package
+  `Tuist/Package.swift` names by a literal `.package(path: "…")`), one over the mise side (`mise.toml`
+  and the task files). The generated scheme files are not stamped: they are untracked output. It holds
+  no team, key or path outside the repository.
+  A reader refuses a missing file, one another armador gathered (or whose stamp has the single digest
+  armador 0.1.0 wrote), and one whose Tuist side changed since, and says to run `mise run generate`. A
+  change on the mise side alone does not stop the command: it prints one note on stderr
+  (`⚠︎ mise.toml or a task file changed since build/armador.json was gathered; …`) and goes on with the
+  facts as gathered, since such an edit (a comment, a tool version) rarely changes a fact. The Tuist
+  folder is the repository root when it holds a `Workspace.swift` or `Project.swift`, else the one
+  folder one level down that does (hidden folders, `build`, `tmp`, `Derived` and `Tuist` are not
+  searched); none or several stop the command naming what was found. `--gather-only` skips `tuist install` and `tuist generate` and reads
   the scheme files already on disk; `--output` writes elsewhere;
   `--root` gathers another checkout and `--workspace-dir` names the Tuist folder when several qualify.
   `ARMADOR_FACTS` points the other commands at a file written with `--output`.
@@ -422,7 +427,10 @@ armador status [platform] [--build <N>] [--limit <K>]   # App Store Connect proc
   `tuist xcodebuild archive`, `direct` runs `xcodebuild archive` with the same arguments.
 - `archive`, `export` and `release-all` stop first when no signing team resolves (`DEVELOPMENT_TEAM`,
   else `team` in the developer's armador file); `release-all` checks it before the release gate and
-  before staged artifacts are cleared.
+  before staged artifacts are cleared. Before that, with `XCODE_VERSION` set, they stop (exit 5, with
+  `machine`'s message) when the Xcode under `DEVELOPER_DIR` is another version. The echoed command line
+  shows the team as `DEVELOPMENT_TEAM=[REDACTED]`, altool's key and issuer ids as `[REDACTED]`, and the
+  home folder as `~`.
 - A failed upload check, a release the gate refuses and a version outside its limits print their
   message and exit 1, without the usage text.
 - `retain --skip-git-hub` writes the manifest, the record and the local tag and does not call `gh`.

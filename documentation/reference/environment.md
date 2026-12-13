@@ -32,7 +32,7 @@ stays here is what the manifests do not say: the toolchain, the simulators and t
 
 | Variable | Meaning | Default | Read by | In depth |
 |---|---|---|---|---|
-| `XCODE_VERSION` | The one Xcode pin; `DEVELOPER_DIR` is derived from it | required by `xcode-pin` and `machine`; elsewhere only names the pin in the `▶ xcode:` line | `DeveloperDirectory`, `xcode-pin`, `machine`; `deps-outdated` reads it from `mise.toml` text | B&C § The Xcode pin |
+| `XCODE_VERSION` | The one Xcode pin; `DEVELOPER_DIR` is derived from it | required by `xcode-pin` and `machine`; when set, `archive`, `export` and `release-all` stop (exit 5) unless the Xcode under `DEVELOPER_DIR` is that version; elsewhere only names the pin in the `▶ xcode:` line | `DeveloperDirectory`, `xcode-pin`, `machine`, `XcodePinGate` (`archive`, `export`, `release-all`); `deps-outdated` reads it from `mise.toml` text | B&C § The Xcode pin |
 | `SIM_OS_VERSION` | The iOS and visionOS simulator runtime version | required for a simulator platform; `test-matrix` requires it only when the default scheme's platforms have one | `SimulatorList.target`, `machine`; `test-matrix` and `deps-outdated` read it from `mise.toml` text | B&C § Hard rules; TS § Simulator identity |
 | `SIM_DEVICE_IOS` | This checkout's iOS simulator name, `<model> (<WORKTREE_TAG>)` in `mise.toml` | required for iOS | `SimulatorList.target` (`SimulatorEnsure`: build, run, shot, test, `sim-*`) | B&C § Hard rules; TS § Simulator identity |
 | `SIM_DEVICE_VISIONOS` | This checkout's visionOS simulator name | required for visionOS | `SimulatorList.target` | B&C § Hard rules; TS § Simulator identity |

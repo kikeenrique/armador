@@ -47,6 +47,7 @@ struct ArchiveCommand: AsyncParsableCommand {
     }
 
     func run() async throws {
+        try await XcodePinGate.require()
         let teamID = try ReleaseConfig.teamID()
         let layout = ReleaseLayout.fromEnvironment()
         let resolved = ReleaseVersion.resolve(micro: micro, buildOverride: build)

@@ -34,7 +34,7 @@ struct DocsSetupCommand: AsyncParsableCommand {
             ArmadorLog.output.info("\(DocsSetupInvocation.generateLine)")
             try await Shell.run("tuist", DocsSetupInvocation.generateArguments())
         } catch let error as CommandError {
-            ArmadorLog.diagnostics.error("✗ `tuist \(error.arguments.joined(separator: " "))` failed (exit \(error.exitCode))")
+            ArmadorLog.diagnostics.error("✗ `\(error.shownCommand)` failed (exit \(error.exitCode))")
             throw ExitCode(error.exitCode)
         }
         ArmadorLog.output.info("\(DocsSetupInvocation.doneLine)")

@@ -75,7 +75,8 @@ struct GenerateCommand: AsyncParsableCommand {
                 ArmadorLog.diagnostics.warning("⚠︎ no scheme is named \(facts.defaultScheme)")
             }
         } catch let error as CommandError {
-            ArmadorLog.diagnostics.error("✗ `\(error.arguments.joined(separator: " "))` failed (exit \(error.exitCode))")
+            let shown = CommandEchoRedaction.redacted(error.arguments).joined(separator: " ")
+            ArmadorLog.diagnostics.error("✗ `\(shown)` failed (exit \(error.exitCode))")
             throw ExitCode(error.exitCode)
         } catch let error as DecodingError {
             ArmadorLog.diagnostics.error("✗ generate: a dump is not in the shape armador reads: \(error)")
@@ -126,7 +127,8 @@ struct GenerateCommand: AsyncParsableCommand {
                                                     tuistDirectory: tuistDirectory,
                                                     projectDirectories: projectDirectories,
                                                     taskFiles: taskFiles)
-        let stamp = GeneratedFactsStamp(contents: GeneratedFactsStamp.contents(of: inputs, root: root))
+        let stamp = GeneratedFactsStamp(contents: GeneratedFactsStamp.contents(of: inputs, root: root),
+                                        miseSide: GeneratedFactsStamp.miseSide(taskFiles: taskFiles))
         return GatheredFacts.gather(armadorVersion: armadorVersion,
                                     tuistDirectory: tuistDirectory,
                                     workspace: workspace,
