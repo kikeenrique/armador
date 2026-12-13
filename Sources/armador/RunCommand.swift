@@ -27,7 +27,7 @@ struct RunCommand: AsyncParsableCommand {
     @Argument(help: "Scheme to build + launch (default: \(ReleaseConfig.scheme)).")
     var scheme: String = ReleaseConfig.scheme
 
-    @Option(name: .long, help: "Bundle id to launch (default: resolved from the scheme's mise [env] var).")
+    @Option(name: .long, help: "Bundle id to launch (default: the scheme's app's, as gathered into build/armador.json).")
     var bundleId: String?
 
     /// How the build reaches xcodebuild (``XcodebuildRoute``) — `via-tuist` unless typed.

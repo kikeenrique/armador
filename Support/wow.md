@@ -26,7 +26,9 @@ Three rules about this file itself:
 - **No machine-local or account-specific values in a tracked file**: no team ids, key ids, issuer
   UUIDs, key filenames, absolute home-directory paths or device identifiers, in code, comments or
   docs. Show the shape with a placeholder (`<key_id>`, `<udid>`). Account values come from the
-  untracked `.env.local`, or from the CI service's variables and secrets.
+  developer's armador file (`~/.config/armador/config.toml`) or from the environment, where a CI
+  service puts its variables and secrets; the untracked `.env.local` holds what is per checkout or
+  per machine, such as `DEVELOPER_DIR`.
 - **Use what the platform supports.** When an official framework or API does the job, use it. When
   none does, do not build a custom mechanism straight away: lay out the alternatives with their pros
   and cons, and let the owner decide.

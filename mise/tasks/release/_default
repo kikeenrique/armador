@@ -80,4 +80,4 @@ fi
 
 # 4. Developer ID signing, notarization and publication, on this Mac only.
 mise run release:notarize "$tag"
-echo "Released $tag. Update the Homebrew formula: documentation/contributing/releasing.md#homebrew-formula."
+echo "Released $tag. Hand it over to the Homebrew tap's maintainer, who updates the formula: documentation/contributing/releasing.md#homebrew-formula."

@@ -35,7 +35,7 @@ struct ShotCommand: AsyncParsableCommand {
     @Option(name: .long, help: "Seconds to wait after launch before capturing (renders need to settle).")
     var settle: UInt32 = 12
 
-    @Option(name: .long, help: "Bundle id to launch (default: resolved from the scheme's mise [env] var).")
+    @Option(name: .long, help: "Bundle id to launch (default: the scheme's app's, as gathered into build/armador.json).")
     var bundleId: String?
 
     /// How the build reaches xcodebuild (``XcodebuildRoute``) — `via-tuist` unless typed.

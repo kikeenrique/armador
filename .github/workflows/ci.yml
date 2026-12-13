@@ -46,10 +46,11 @@ jobs:
 
   build-test-linux:
     # The same tasks, built and tested natively on Linux, where the cross-compiled release binaries run:
-    # the release workflow only runs those binaries, and only for a tag. The official Swift image
-    # carries the toolchain; its tag is the release workflow's ARMADOR_LINUX_TOOLCHAIN on the runner's
-    # Ubuntu, and the two move together. x86_64 only: the xcsift pinned in mise.toml publishes no
-    # aarch64 Linux build, so mise cannot install it on an Arm runner.
+    # the release workflow only runs those binaries, and only for a tag or a manual dispatch. The
+    # official Swift image carries the toolchain; its tag is the release workflow's
+    # ARMADOR_LINUX_TOOLCHAIN on the runner's Ubuntu, and the two move together. x86_64 only: the
+    # xcsift pinned in mise.toml publishes no aarch64 Linux build, so mise cannot install it on an Arm
+    # runner.
     runs-on: ubuntu-26.04
     container: swift:6.4.0-resolute
     steps:

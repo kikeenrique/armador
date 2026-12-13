@@ -20,7 +20,8 @@
 # Every step that talks to Apple or GitHub can fail or time out, so what each step achieved is kept in
 # tmp/dist/<version>/notarize/ and a rerun goes on from there: the signed files are reused, never signed
 # again; a submission is asked about by its identifier, never sent again; Gatekeeper is polled again.
-# --restart discards that state.
+# --restart discards that state; so does a run in the other mode (with or without --local) than the run
+# that kept it.
 set -euo pipefail
 
 tag="$usage_version"
@@ -66,7 +67,27 @@ payload="$state/payload"
 binary="$payload/armador"
 mkdir -p "$directory"
 [ "${usage_restart:-false}" = "true" ] && rm -rf "$state"
+# The kept state belongs to the archive it was made from, recorded in $state/source: a --local rehearsal
+# signs the locally built archive, a release the draft's. Reused across modes, a rehearsal's signed files
+# would let a release skip the draft's download and stop with an incomplete SHA256SUMS, so state from
+# the other mode, or with no record, is discarded as --restart discards it. The draft branch below then
+# also deletes the locally built archives before it downloads.
+origin=draft
+[ "$local_archive" = "true" ] && origin=local
+recorded=$(cat "$state/source" 2>/dev/null || true)
+describe() {
+  case "$1" in
+    local) echo "a --local run" ;;
+    draft) echo "a run on the draft release" ;;
+    *) echo "a run that did not record its source" ;;
+  esac
+}
+if [ -n "$(ls -A "$state" 2>/dev/null)" ] && [ "$recorded" != "$origin" ]; then
+  echo "Discarding the state kept in $state: it comes from $(describe "$recorded"), and this is $(describe "$origin")."
+  rm -rf "$state"
+fi
 mkdir -p "$state"
+echo "$origin" > "$state/source"
 
 # A step that talks to Apple or GitHub, tried three times with a growing pause before the run stops; a
 # rerun then continues from the kept state.

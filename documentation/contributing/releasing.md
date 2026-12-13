@@ -127,13 +127,14 @@ It signs the archive `package` left in `tmp/dist/<version>/` with the Developer 
 changes no release, tag or remote. For 0.1.0 the rehearsal passed: the notary service accepted the
 submission and Gatekeeper reported "Notarized Developer ID".
 
-**After a rehearsal, delete `tmp/dist/<version>/`.** The rehearsal leaves its signed files in
-`tmp/dist/<version>/notarize/`, and a later real `release:notarize` for the same version (also the one
-`mise run release` calls) finds them still validly signed, reuses them, and skips the download of the
-draft's archives. It then rewrites `SHA256SUMS` from the archives present, which are only the local macOS
-one, and stops with "SHA256SUMS lacks …": the release needs all three. `release:notarize <tag> --restart`
-also avoids this: it removes `notarize/`, so the run downloads the draft, which first deletes the local
-archives and `SHA256SUMS`. `release:ci` empties `notarize/` too, but only when it runs on the Mac.
+**A rehearsal's state is discarded by the next run in the other mode.** The kept state in
+`tmp/dist/<version>/notarize/` records which archive it was made from, in `notarize/source` (`local` or
+`draft`). A real `release:notarize` for the same version (also the one `mise run release` calls) that
+finds a rehearsal's state, or state with no record, discards it as `--restart` does and says so in one
+line; it then downloads the draft, which first deletes the locally built archives and `SHA256SUMS`. A
+`--local` run discards a draft's state the same way. Deleting `tmp/dist/<version>/` after a rehearsal is
+not needed. A `--local` run signs whatever macOS archive is in `tmp/dist/<version>/`, so
+`mise run package` comes first, as above.
 
 ## One-time setup
 
