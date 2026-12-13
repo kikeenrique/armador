@@ -158,51 +158,55 @@ enum CodeStyleHeadersTests {
             #expect(message.contains("organizationName") && message.contains("COPYRIGHT_OWNER"))
         }
 
-        @Test("an owner alone gives exactly today's line, with the default notice")
+        @Test("an owner alone gives the copyright line without a notice; a blank notice is unset")
         func ownerAlone() throws {
             // Given: only the owner; a blank COPYRIGHT_NOTICE counts as unset.
-            let unset = try CodeStyleCopyright.resolve(organizationName: " Enrique Garcia Alvarez ", environment: [:])
+            let unset = try CodeStyleCopyright.resolve(organizationName: " Example Owner ", environment: [:])
             let blank = try CodeStyleCopyright.resolve(organizationName: nil,
-                                                       environment: ["COPYRIGHT_OWNER": "Enrique Garcia Alvarez",
+                                                       environment: ["COPYRIGHT_OWNER": "Example Owner",
                                                                      "COPYRIGHT_NOTICE": " "])
 
-            // When/Then: the line is byte-identical to the one armador wrote before it was configurable.
-            #expect(unset.line(year: 2026) == "//  Copyright © 2026 Enrique Garcia Alvarez. All rights reserved.")
+            // When/Then: the line names the year and the owner alone, and neither carries a notice.
+            #expect(unset.line(year: 2026) == "//  Copyright © 2026 Example Owner")
+            #expect(unset.notice == nil)
             #expect(blank == unset)
         }
 
-        @Test("a custom owner and a custom notice reach the written header")
+        @Test("a notice replaces the licence line verbatim, whatever the licence file says")
         func customOwnerAndNotice() throws {
-            // Given: a formatter for another owner with its own notice, and a bare file.
+            // Given: a formatter for another owner with its own notice, in a repository with an MIT licence.
             let copyright = try CodeStyleCopyright.resolve(organizationName: "Example Studio",
                                                            environment: ["COPYRIGHT_NOTICE": "Licensed under MIT."])
-            let formatter = CodeStyleHeaderFormatter(currentYear: 2031, copyright: copyright)
+            let formatter = CodeStyleHeaderFormatter(currentYear: 2031, copyright: copyright, appName: "Example",
+                                                     licence: .recognised(identifier: "MIT", fileName: "LICENSE"),
+                                                     modulesDirectory: "Projects")
 
-            // When: the file is formatted.
+            // When: a bare file is formatted.
             let formatted = formatter.formattedContents(relativePath: "Projects/Kit/Sources/E.swift",
                                                         contents: "struct E {}\n")
 
-            // Then: the copyright line carries both.
-            #expect(formatted == "//\n//  E.swift\n//  Kit\n//\n//  Copyright © 2031 Example Studio. Licensed under MIT.\n//\n"
-                + "\nstruct E {}\n")
+            // Then: the copyright line names the owner, and the notice stands in for the licence line.
+            #expect(formatted == "//\n//  E.swift\n//  Example · Kit\n//\n//  Copyright © 2031 Example Studio\n"
+                + "//  Licensed under MIT.\n//\n\nstruct E {}\n")
         }
 
         @Test("a header naming another owner is a mismatch, its year kept when fixed")
         func otherOwnerIsStale() {
             // Given: a file whose header names the fixture owner, and a formatter for a custom owner.
             let contents = CodeStyleHeadersTests.header("F.swift", "Kit", 2025) + "\nstruct F {}\n"
-            let formatter = CodeStyleHeaderFormatter(currentYear: 2031,
-                                                     copyright: CodeStyleHeadersTests.copyright(owner: "Example Studio"))
+            let studio = CodeStyleHeadersTests.copyright(owner: "Example Studio")
+            let formatter = CodeStyleHeaderFormatter(currentYear: 2031, copyright: studio,
+                                                     appName: CodeStyleHeadersTests.app, modulesDirectory: "Projects")
 
             // When: it is formatted.
             let formatted = formatter.formattedContents(relativePath: "Projects/Kit/Sources/F.swift", contents: contents)
 
             // Then: the owner is replaced and the year stays.
-            #expect(formatted == "//\n//  F.swift\n//  Kit\n//\n//  Copyright © 2025 Example Studio. All rights reserved.\n//\n"
-                + "\nstruct F {}\n")
+            #expect(formatted == "//\n//  F.swift\n//  Example · Kit\n//\n//  Copyright © 2025 Example Studio\n"
+                + "//  All rights reserved.\n//\n\nstruct F {}\n")
         }
 
-        @Test("an owner that ends in a period gets no second one")
+        @Test("an owner that ends in a period keeps it, and nothing follows it on the line")
         func ownerEndingInPeriod() throws {
             // Given: an owner whose name closes with a period.
             let copyright = try CodeStyleCopyright(owner: "Example Inc.")
@@ -210,8 +214,8 @@ enum CodeStyleHeadersTests {
             // When: the line is built.
             let line = copyright.line(year: 2031)
 
-            // Then: one period stands between the owner and the notice.
-            #expect(line == "//  Copyright © 2031 Example Inc. All rights reserved.")
+            // Then: the owner's own period ends the line.
+            #expect(line == "//  Copyright © 2031 Example Inc.")
         }
     }
 
@@ -315,20 +319,33 @@ enum CodeStyleHeadersTests {
     }
 
     /// The owner the fixtures' headers name, passed explicitly so no test reads the process environment.
-    static let owner = "Enrique Garcia Alvarez"
+    static let owner = "Example Owner"
 
-    static let formatter = CodeStyleHeaderFormatter(currentYear: 2031, copyright: copyright(owner: owner))
+    /// The app the fixtures' headers name.
+    static let app = "Example"
+
+    /// A formatter for the fixture owner and app, in a repository with no licence file.
+    static let formatter = CodeStyleHeaderFormatter(currentYear: 2031, copyright: copyright(owner: owner),
+                                                    appName: app, modulesDirectory: "Projects")
 
     /// A copyright for fixture values, which are never blank.
-    static func copyright(owner: String, notice: String = CodeStyleCopyright.defaultNotice) -> CodeStyleCopyright {
+    static func copyright(owner: String, notice: String? = nil) -> CodeStyleCopyright {
         guard let copyright = try? CodeStyleCopyright(owner: owner, notice: notice) else {
             preconditionFailure("fixture owner must not be blank")
         }
         return copyright
     }
 
-    /// The canonical header for `name` in `module`, dated `year`.
-    static func header(_ name: String, _ module: String, _ year: Int) -> String {
-        "//\n//  \(name)\n//  \(module)\n//\n//  Copyright © \(year) \(owner). All rights reserved.\n//\n"
+    /// The canonical header for `name` in `module` of `app`, dated `year`, with `licenceLine`.
+    static func header(_ name: String, _ module: String, _ year: Int, app: String = app,
+                       licenceLine: String = CodeStyleLicence.noFileLine) -> String {
+        "//\n//  \(name)\n//  \(app) · \(module)\n//\n//  Copyright © \(year) \(owner)\n//  \(licenceLine)\n//\n"
+    }
+
+    /// The header armador wrote before the licence line, with the notice (`nil`: none) after the owner.
+    static func oldHeader(_ name: String, _ module: String, _ year: Int, notice: String? = "All rights reserved.")
+        -> String {
+        let copyrightLine = notice.map { "Copyright © \(year) \(owner). \($0)" } ?? "Copyright © \(year) \(owner)."
+        return "//\n//  \(name)\n//  \(module)\n//\n//  \(copyrightLine)\n//\n"
     }
 }

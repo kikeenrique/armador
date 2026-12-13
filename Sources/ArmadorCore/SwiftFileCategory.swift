@@ -42,11 +42,19 @@ public enum SwiftFileCategory: String, Codable, Sendable, CaseIterable {
     /// > Important: `Projects/TestsCoreKit/Sources/**` classifies as **production** — by path it is a
     /// > module's `Sources/`, and by target kind it genuinely is a framework the test targets link.
     /// > It is test *infrastructure*, not tests, and this rule deliberately does not special-case it.
-    public static func classify(path: String, modulesDirectory: String = ModulesLocation.directory) -> SwiftFileCategory {
+    ///
+    /// The manifests are wherever `manifests` locates them (``TuistManifestPaths/isManifest(_:)``), so an
+    /// app whose `Workspace.swift` and `Project.swift` sit one folder down still counts them as tooling.
+    public static func classify(path: String,
+                                modulesDirectory: String = ModulesLocation.directory,
+                                manifests: TuistManifestPaths = .rootLayout) -> SwiftFileCategory {
         let components = path.split(separator: "/").map(String.init)
         let inModules = ModulesLocation.moduleRelativeComponents(parts: components, modulesDirectory: modulesDirectory)
 
         if let inModules, inModules.first == "tools" {
+            return .tooling
+        }
+        if manifests.isManifest(path) {
             return .tooling
         }
         if components.first == "Tuist" || components.first == "scripts" {

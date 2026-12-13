@@ -63,13 +63,35 @@ struct TuistManifestPathsTests {
         let outside = paths.codeStyleDefaultPaths(modulesDirectory: "Projects")
         let inside = paths.codeStyleDefaultPaths(modulesDirectory: "Apps/Kit")
 
-        // Then: both manifests are read for the scheme check; the style defaults skip the one already read.
+        // Then: both manifests are read for the scheme check; the style defaults add the workspace and
+        // skip the one already read.
         #expect(paths.projectManifests == ["Apps/Example/Project.swift", "Apps/Kit/Project.swift"])
+        #expect(paths.workspaceManifest == "Apps/Workspace.swift")
         #expect(paths.schemeManifestCandidates == ["Apps/Project.swift", "Apps/Example/Project.swift",
                                                    "Apps/Kit/Project.swift", "Apps/Tuist.swift", "Tuist.swift"])
-        #expect(outside == ["Projects", "Tuist", "Apps/Example/Project.swift", "Apps/Kit/Project.swift",
-                            "Tuist.swift", "scripts"])
-        #expect(inside == ["Apps/Kit", "Tuist", "Apps/Example/Project.swift", "Tuist.swift", "scripts"])
+        #expect(outside == ["Projects", "Tuist", "Apps/Workspace.swift", "Apps/Example/Project.swift",
+                            "Apps/Kit/Project.swift", "Tuist.swift", "scripts"])
+        #expect(inside == ["Apps/Kit", "Tuist", "Apps/Workspace.swift", "Apps/Example/Project.swift", "Tuist.swift",
+                           "scripts"])
+    }
+
+    @Test("The manifests are the Tuist folder's contents and the manifest names in the located folders")
+    func isManifest() {
+        // Given: the root layout, and a workspace in `Apps` of two projects with `Tuist/` at the root.
+        let root = TuistManifestPaths.rootLayout
+        let workspace = facts(tuistDirectory: "Apps", projectPaths: ["Apps/Example", "Apps/Kit"])
+        let located = TuistManifestPaths(facts: workspace, tuistFolder: "Tuist")
+
+        // When/Then: the root names and `Tuist/` at the root; each located manifest one level down.
+        #expect(["Project.swift", "Tuist.swift", "Workspace.swift", "Package.swift", "Tuist/Package.swift",
+                 "Tuist/ProjectDescriptionHelpers/Module.swift"].allSatisfy(root.isManifest))
+        #expect(!root.isManifest("Apps/Project.swift"))
+        #expect(!root.isManifest("Projects/Kit/Sources/Project.swift"))
+        #expect(["Apps/Workspace.swift", "Apps/Example/Project.swift", "Apps/Kit/Project.swift",
+                 "Apps/Kit/Package.swift", "Tuist.swift", "Tuist/ProjectDescriptionHelpers/Module.swift"]
+            .allSatisfy(located.isManifest))
+        #expect(!located.isManifest("Apps/Example/Sources/App.swift"))
+        #expect(!located.isManifest("Apps/Example/Workspace/Project.swift"))
     }
 
     @Test("Without a Tuist/ folder, it is named where it would sit in the Tuist folder")

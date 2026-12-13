@@ -16,29 +16,53 @@ import ReleaseCore
 public struct CodeStyleHeaderFormatter: Sendable {
     /// The year a file without a dated header gets.
     public let currentYear: Int
-    /// The owner and notice the copyright line carries, from the app's configuration.
+    /// The owner, and the notice that may replace the licence line, from the app's configuration.
     public let copyright: CodeStyleCopyright
+    /// The app's name, the second line's first part: the workspace's name, else the project's.
+    public let appName: String
+    /// The repository's licence file, which the licence line names unless the notice replaces it.
+    public let licence: CodeStyleLicence
+    /// Where the Tuist manifests sit, whose files are the `Manifests` module.
+    public let manifests: TuistManifestPaths
+    /// The folder holding the modules, relative to the repository root.
+    public let modulesDirectory: String
 
-    public init(currentYear: Int, copyright: CodeStyleCopyright) {
+    public init(currentYear: Int,
+                copyright: CodeStyleCopyright,
+                appName: String = AppIdentity.name,
+                licence: CodeStyleLicence = .none,
+                manifests: TuistManifestPaths = .rootLayout,
+                modulesDirectory: String = ModulesLocation.directory) {
         self.currentYear = currentYear
         self.copyright = copyright
+        self.appName = appName
+        self.licence = licence
+        self.manifests = manifests
+        self.modulesDirectory = modulesDirectory
     }
 
     /// The module a repository-relative path belongs to: `<modulesDirectory>/<Module>/…` (`Tools` for
-    /// `<modulesDirectory>/tools/…`), `Scripts`, `Manifests` for the Tuist manifests, else the app's name.
+    /// `<modulesDirectory>/tools/…`), `Scripts`, `Manifests` for the Tuist manifests where `manifests`
+    /// locates them (``TuistManifestPaths/isManifest(_:)``), else the app's name. A manifest inside a
+    /// module's folder keeps that module's name.
     public static func moduleName(relativePath: String,
                                   appName: String = AppIdentity.name,
-                                  modulesDirectory: String = ModulesLocation.directory) -> String {
+                                  modulesDirectory: String = ModulesLocation.directory,
+                                  manifests: TuistManifestPaths = .rootLayout) -> String {
         let components = relativePath.split(separator: "/").map(String.init)
-        if let module = ModulesLocation.moduleRelativeComponents(parts: components, modulesDirectory: modulesDirectory)?
-            .first {
+        let inModules = ModulesLocation.moduleRelativeComponents(parts: components, modulesDirectory: modulesDirectory)
+        if let inModules, inModules.count >= 2, let module = inModules.first {
             return module == "tools" ? "Tools" : module
         }
         if components.first == "scripts" {
             return "Scripts"
         }
-        if components.first == "Tuist" || components.first == "Project.swift" || components.first == "Tuist.swift" {
+        if manifests.isManifest(relativePath) || components.first == "Tuist"
+            || components == ["Project.swift"] || components == ["Tuist.swift"] {
             return "Manifests"
+        }
+        if let module = inModules?.first {
+            return module == "tools" ? "Tools" : module
         }
         return appName
     }
@@ -64,12 +88,15 @@ public struct CodeStyleHeaderFormatter: Sendable {
             remainingLines.removeFirst()
         }
 
+        let module = Self.moduleName(relativePath: relativePath, appName: appName,
+                                     modulesDirectory: modulesDirectory, manifests: manifests)
         let headerLines = [
             "//",
             "//  \(fileName)",
-            "//  \(Self.moduleName(relativePath: relativePath))",
+            "//  \(appName) · \(module)",
             "//",
             copyright.line(year: headerYear(in: contents)),
+            copyright.licenceLine(for: licence),
             "//"
         ]
 
@@ -144,6 +171,21 @@ public struct CodeStyleHeaderFormatter: Sendable {
         if metadataEnd < lines.count, lines[metadataEnd].trimmingCharacters(in: .whitespaces) == "//" {
             return metadataEnd + 1
         }
+        if metadataLine.hasPrefix("//  Copyright "), let licenceEnd = licenceLineEnd(in: lines, start: metadataEnd) {
+            return licenceEnd
+        }
         return metadataEnd
+    }
+
+    /// The end of the current header's licence line and closing `//` when they start at `start`: a
+    /// non-blank comment line directly followed by `//`. Only a line under the copyright line counts, so
+    /// an Xcode `Created by` header, whose line under it is not a licence, reads as before.
+    func licenceLineEnd(in lines: [String], start: Int) -> Int? {
+        guard start + 1 < lines.count,
+              lines[start].trimmingCharacters(in: .whitespaces).hasPrefix("//  "),
+              lines[start + 1].trimmingCharacters(in: .whitespaces) == "//" else {
+            return nil
+        }
+        return start + 2
     }
 }

@@ -45,6 +45,25 @@ struct SwiftFileCategoryTests {
         #expect(SwiftFileCategory.classify(path: path) == expected, "\(path)")
     }
 
+    @Test("manifests one level down are tooling, from the located paths", arguments: [
+        ("Apps/Workspace.swift", SwiftFileCategory.tooling),
+        ("Apps/Example/Project.swift", SwiftFileCategory.tooling),
+        ("Apps/Kit/Project.swift", SwiftFileCategory.tooling),
+        ("Tuist.swift", SwiftFileCategory.tooling),
+        ("Tuist/ProjectDescriptionHelpers/Module.swift", SwiftFileCategory.tooling),
+        ("Apps/Example/Sources/App.swift", SwiftFileCategory.production),
+        ("Apps/Example/Tests/AppTests.swift", SwiftFileCategory.tests)
+    ])
+    func oneLevelDown(path: String, expected: SwiftFileCategory) {
+        // Given: `Tuist/` at the root, and a workspace in `Apps` of two projects that are also the modules.
+        let manifests = TuistManifestPaths(tuistDirectory: "Apps", tuistFolder: "Tuist",
+                                           projectDirectories: ["Apps/Example", "Apps/Kit"], hasWorkspace: true)
+
+        // When/Then: the manifests are tooling and the modules' code keeps its bucket.
+        #expect(SwiftFileCategory.classify(path: path, modulesDirectory: "Apps", manifests: manifests) == expected,
+                "\(path)")
+    }
+
     @Test("the tool package wins over the module rule, Sources and Tests alike")
     func toolsBeatTheModuleRule() {
         // Given: two paths that would read production/tests under the module rule.

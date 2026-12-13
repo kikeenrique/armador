@@ -93,7 +93,9 @@ unknown table or key, and a table of the earlier template (`[signing]`, `[copyri
 - copyright owner: `COPYRIGHT_OWNER`, then `[app.<name>] copyright_owner`, then the app's Tuist
   `organizationName`, then `[general] copyright_owner`;
 - copyright notice: `COPYRIGHT_NOTICE`, then `[app.<name>] copyright_notice`, then
-  `[general] copyright_notice`, then `All rights reserved.`;
+  `[general] copyright_notice`; a set notice replaces the header's licence line verbatim, and unset, the
+  line follows the repository's licence file (`SPDX-License-Identifier: <id> · see the <file> file`,
+  `See the <file> file for the licence.`, or `All rights reserved.` with no file);
 - release values: `ARMADOR_SIGN_IDENTITY` and `ARMADOR_NOTARY_PROFILE`, then `[armador]`.
 
 The app's table applies when `build/armador.json` is current; without it only `[general]` does, except in
@@ -110,7 +112,7 @@ folder.
 | `XDG_CONFIG_HOME` | The folder holding the developer's armador file, `armador/config.toml` | `~/.config` | `DeveloperConfig` (`config`, `archive`, `export`, `release-all`, `code-style-headers`, `code-style-fix`) | `commands.md` § Setup & support files |
 | `DEVELOPMENT_TEAM` | The signing team, passed to every archive and into `ExportOptions.plist`, and to the app's manifests as `TUIST_DEVELOPMENT_TEAM`; overrides `team` of the armador file, and is how CI sets it | required by `archive`, `export` and `release-all` (from the variable or the file) | `DeveloperConfig`, `SigningTeamError` (ReleaseCore), `ReleaseConfig` (`archive`, `export`, `release-all`) | TF § Signing team |
 | `COPYRIGHT_OWNER` | The name in the Swift file header's copyright line; overrides the armador file and the app's Tuist `organizationName` | none: with no owner anywhere, the header commands stop | `CodeStyleCopyright`, `DeveloperConfig` (`code-style-headers`, `code-style-fix`) | B&C § Style, docs, housekeeping |
-| `COPYRIGHT_NOTICE` | The sentence after the owner in that line; overrides `copyright_notice` of the armador file | `All rights reserved.` | `CodeStyleCopyright`, `DeveloperConfig` | B&C § Style, docs, housekeeping |
+| `COPYRIGHT_NOTICE` | Replaces the Swift file header's licence line verbatim; overrides `copyright_notice` of the armador file | unset: the line follows the repository's licence file | `CodeStyleCopyright`, `DeveloperConfig` (`code-style-headers`, `code-style-fix`) | B&C § Style, docs, housekeeping |
 | `ARMADOR_SIGN_IDENTITY` | armador's own release: the Developer ID Application certificate's SHA-1 hash or full name; overrides `[armador] sign_identity` | required by the release tasks (from the variable or the file) | `DeveloperConfig` (`config`); this repository's `release`, `release:notarize` | [`contributing/releasing.md`](../contributing/releasing.md) § One-time setup |
 | `ARMADOR_NOTARY_PROFILE` | armador's own release: the `notarytool` keychain profile's name; overrides `[armador] notary_profile` | required by the release tasks (from the variable or the file) | `DeveloperConfig` (`config`); this repository's `release`, `release:notarize` | [`contributing/releasing.md`](../contributing/releasing.md) § One-time setup |
 | `ASC_KEY_ID` | App Store Connect API key id; with `ASC_ISSUER_ID` it wins over the key file | the key JSON's key id | `ASCCredentials` (`validate`, `upload`, `status`) | TF § Authentication |

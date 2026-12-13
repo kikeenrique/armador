@@ -84,8 +84,17 @@ armador itself reaches the app through its `mise.toml`: `"github:kikeenrique/arm
 - **Special folder names.** `<modules folder>/tools/` counts as tooling (`measures`) and takes the header
   module `Tools` (`code-style-headers`); a module's `Testing/`, `Example/` and `AccessibilityHost/`
   folders count as test code in `measures`. A header's module is the first folder under the modules
-  folder; files under `scripts/` are `Scripts`, `Tuist/`, `Project.swift` and `Tuist.swift` are
-  `Manifests`, the rest the default scheme's name.
+  folder; files under `scripts/` are `Scripts`; the Tuist manifests where the gathered facts place them
+  (everything under the `Tuist/` folder, and `Workspace.swift`, `Project.swift`, `Tuist.swift` and
+  `Package.swift` in the Tuist folder, each project's folder and beside `Tuist/`) are `Manifests` and
+  count as tooling in `measures`; the rest takes the default scheme's name.
+- **The header and the licence file.** Every Swift file's header names the app and the module
+  (`<App> · <Module>`), the copyright year and owner, and a licence line that follows the licence file at
+  the repository root (`LICENSE`, `LICENCE`, `COPYING`, with or without `.md` or `.txt`, any case): an
+  SPDX identifier for a recognised licence, a pointer to the file otherwise, `All rights reserved.` with
+  none. `copyright_notice` replaces that line. The rules are in
+  `../specs/build-and-commands.md` § Style, docs, housekeeping. The first `code-style-fix` after
+  upgrading armador rewrites every file's header once.
 
 ## 2. The Tuist manifests
 

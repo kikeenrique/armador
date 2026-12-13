@@ -44,6 +44,19 @@ enum ReleaseConfig {
                                               app: context.name)
     }
 
+    /// The Swift header formatter for the repository at `root` whose manifests sit at `manifests`: the
+    /// app's name and modules folder from the gathered facts, the ``copyright()``, and the repository's
+    /// licence file (``CodeStyleLicence``).
+    static func headerFormatter(root: URL, manifests: TuistManifestPaths) throws -> CodeStyleHeaderFormatter {
+        let context = try FactsAccess.require()
+        return try CodeStyleHeaderFormatter(currentYear: CodeStyleHeaders.currentYear(),
+                                            copyright: copyright(),
+                                            appName: context.name,
+                                            licence: CodeStyleLicence.read(root: root),
+                                            manifests: manifests,
+                                            modulesDirectory: context.modulesDirectory)
+    }
+
     /// The developer's armador file in `environment`: its path (nil when neither `XDG_CONFIG_HOME` nor
     /// `HOME` is set) and its contents (nil when it does not exist, as on CI). A file that does not read
     /// stops the command with the message naming its line.

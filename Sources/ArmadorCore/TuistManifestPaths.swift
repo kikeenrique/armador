@@ -20,21 +20,32 @@ public struct TuistManifestPaths: Equatable, Sendable {
     /// Each project's folder, empty for the root: the workspace's projects in its order, or the one at
     /// the Tuist folder.
     public let projectDirectories: [String]
+    /// Whether a `Workspace.swift` sits in the Tuist folder.
+    public let hasWorkspace: Bool
+
+    /// The file names Tuist reads as manifests when they sit in a manifest folder (``isManifest(_:)``).
+    public static let manifestNames: Set<String> = ["Workspace.swift", "Project.swift", "Tuist.swift", "Package.swift"]
 
     /// The paths of manifests in `tuistDirectory`, served by `tuistFolder`, for the projects in
-    /// `projectDirectories` (the one at `tuistDirectory` when nil or empty).
-    public init(tuistDirectory: String = "", tuistFolder: String? = "Tuist", projectDirectories: [String]? = nil) {
+    /// `projectDirectories` (the one at `tuistDirectory` when nil or empty), with a `Workspace.swift` there
+    /// when `hasWorkspace`.
+    public init(tuistDirectory: String = "",
+                tuistFolder: String? = "Tuist",
+                projectDirectories: [String]? = nil,
+                hasWorkspace: Bool = false) {
         self.tuistDirectory = tuistDirectory
         self.tuistFolder = tuistFolder
         let projects = projectDirectories ?? []
         self.projectDirectories = projects.isEmpty ? [tuistDirectory] : projects
+        self.hasWorkspace = hasWorkspace
     }
 
     /// The paths of the gathered `facts`, served by `tuistFolder` (found from `facts.tuistDirectory`).
     public init(facts: GatheredFacts, tuistFolder: String?) {
         self.init(tuistDirectory: facts.tuistDirectory,
                   tuistFolder: tuistFolder,
-                  projectDirectories: facts.projects.map(\.path))
+                  projectDirectories: facts.projects.map(\.path),
+                  hasWorkspace: facts.workspaceName != nil)
     }
 
     /// Everything at the repository root, with a `Tuist/` folder there.
@@ -61,6 +72,32 @@ public struct TuistManifestPaths: Equatable, Sendable {
         return Self.path("Tuist.swift", in: beside)
     }
 
+    /// The `Workspace.swift` in the Tuist folder, nil when there is none.
+    public var workspaceManifest: String? {
+        hasWorkspace ? Self.path("Workspace.swift", in: tuistDirectory) : nil
+    }
+
+    /// The folders whose ``manifestNames`` are manifests: the Tuist folder, each project's, and the one
+    /// holding the `Tuist/` folder (where `Tuist.swift` sits).
+    var manifestFolders: Set<String> {
+        let beside = tuistFolderPath.split(separator: "/").dropLast().joined(separator: "/")
+        return Set([tuistDirectory, beside] + projectDirectories)
+    }
+
+    /// Whether the repository-relative `path` is a Tuist manifest: anything under the `Tuist/` folder, or
+    /// one of ``manifestNames`` in a manifest folder. With ``rootLayout``, that is `Tuist/…` and those
+    /// names at the root.
+    public func isManifest(_ path: String) -> Bool {
+        if path.hasPrefix(tuistFolderPath + "/") {
+            return true
+        }
+        let parts = path.split(separator: "/", omittingEmptySubsequences: true).map(String.init)
+        guard let name = parts.last, Self.manifestNames.contains(name) else {
+            return false
+        }
+        return manifestFolders.contains(parts.dropLast().joined(separator: "/"))
+    }
+
     /// Each project's `Project.swift`, in project order.
     public var projectManifests: [String] {
         projectDirectories.map { Self.path("Project.swift", in: $0) }
@@ -82,10 +119,10 @@ public struct TuistManifestPaths: Equatable, Sendable {
     }
 
     /// What `code-style-fix` and `code-style-headers` read when no path is given: the modules folder,
-    /// the `Tuist/` folder, each project's `Project.swift` outside the modules folder (those inside it
-    /// are already read with it), `Tuist.swift`, then `scripts`.
+    /// the `Tuist/` folder, the `Workspace.swift` when there is one, each project's `Project.swift`, both
+    /// outside the modules folder (those inside it are already read with it), `Tuist.swift`, then `scripts`.
     public func codeStyleDefaultPaths(modulesDirectory: String = ModulesLocation.directory) -> [String] {
-        let manifests = projectManifests.filter {
+        let manifests = ([workspaceManifest].compactMap(\.self) + projectManifests).filter {
             ModulesLocation.moduleRelativeComponents($0, modulesDirectory: modulesDirectory) == nil
         }
         let all = [modulesDirectory, tuistFolderPath] + manifests + [configManifest, "scripts"]

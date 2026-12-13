@@ -168,16 +168,16 @@ struct DeveloperConfigTests {
         ])
     }
 
-    @Test("Without a file the report shows what is unset and the default notice")
+    @Test("Without a file the report shows what is unset, the notice deferring to the licence file")
     func reportWithoutFile() {
         // Given / When: no file, no facts.
         let lines = DeveloperConfigReport.lines(environment: [:], file: nil, app: nil, organizationName: nil)
 
-        // Then: everything unset but the notice's default.
+        // Then: everything unset; the unset notice says the licence line follows the licence file.
         #expect(lines == [
             "team: unset",
             "copyright_owner: unset",
-            "copyright_notice: All rights reserved. (default)",
+            "copyright_notice: unset (the licence line follows the repository's licence file)",
             "sign_identity: unset",
             "notary_profile: unset"
         ])

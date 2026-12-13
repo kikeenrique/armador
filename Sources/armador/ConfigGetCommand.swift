@@ -8,6 +8,7 @@
 import ArgumentParser
 import ArmadorCore
 import Foundation
+import ReleaseCore
 
 /// `armador config get <key>` — one resolved setting of the developer, alone on stdout, so a shell task
 /// reads the armador file through it; unset is exit 1 with the reason on stderr.
@@ -29,7 +30,9 @@ struct ConfigGetCommand: ParsableCommand {
         if let resolved {
             print(resolved.value)
         } else if key == .copyrightNotice {
-            print(CodeStyleCopyright.defaultNotice)
+            // Unset, the header's licence line follows the repository's licence file, so that line is
+            // the value in effect.
+            print(CodeStyleLicence.read(root: ReleaseLayout.fromEnvironment().root).line)
         } else {
             let section = key.isArmadorOnly ? "[armador]" : "[general] or [app.<name>]"
             try CheckFailure.stop([

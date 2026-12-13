@@ -159,15 +159,16 @@ armador xcode-locate <version>     # print the developer directory of that exact
   (`$XDG_CONFIG_HOME/armador/config.toml`, default `~/.config/armador/config.toml`), whether it exists,
   the app whose `[app.<name>]` table applies (none without a current `build/armador.json`), and each
   setting with its source: the environment, the app section, the general section, the armador section,
-  the app's `organizationName`, the default (the notice) or unset. The team, sign identity and notary
+  the app's `organizationName`, or unset (an unset notice says the licence line follows the licence
+  file). The team, sign identity and notary
   profile print as `set`, never their value. `--init` writes a commented template, `[general]` with its
   keys empty, an `[app.<name>]` example commented out and `[armador]` with `sign_identity` and
   `notary_profile` empty (armador's own release only), when the file is missing, and refuses to
-  overwrite one. `config get <key>` prints the resolved value of `team`, `copyright_owner`, `copyright_notice`
-  (its default when unset), `sign_identity` or `notary_profile` and nothing else; unset is exit 1 with
-  the reason on stderr. A file that does not read stops every command that reads it, naming the line.
-  The file's shape and the precedence are in [`environment.md`](environment.md) § The developer's
-  armador file.
+  overwrite one. `config get <key>` prints the resolved value of `team`, `copyright_owner`,
+  `copyright_notice` (unset: the licence line the repository's licence file gives), `sign_identity` or
+  `notary_profile` and nothing else; unset is exit 1 with the reason on stderr. A file that does not
+  read stops every command that reads it, naming the line. The file's shape and the precedence are in
+  [`environment.md`](environment.md) § The developer's armador file.
 - `support-write` runs from the app's `postinstall` hook and reports only what changed. A tracked
   `.armador/files` lists every generated file, so a file an earlier armador wrote and this one no
   longer ships is removed; only listed paths are ever removed.
@@ -336,12 +337,18 @@ armador clean-scratch [--build|--tmp|--all] [--dry-run] [--keep <NAME>]… [--ro
 
 - `code-style-headers` and `code-style-fix` stop before reading a file when no copyright owner is known:
   `COPYRIGHT_OWNER`, else `copyright_owner` in the app's table of the developer's armador file, else the
-  app's Tuist `organizationName`, else `[general] copyright_owner`. The line ends in the notice:
-  `COPYRIGHT_NOTICE`, else the app's table, else `[general]`, else `All rights reserved.`.
+  app's Tuist `organizationName`, else `[general] copyright_owner`. The header's second line is
+  `<App> · <Module>`, and the line under the copyright line follows the repository's licence file
+  (`SPDX-License-Identifier: <id> · see the <file> file`, `See the <file> file for the licence.`, or
+  `All rights reserved.` with no file); `COPYRIGHT_NOTICE`, else the app's table, else `[general]`,
+  replaces it when non-blank. The header written before the licence line is read and rewritten keeping
+  its year, so an app's first run after upgrading rewrites every file's header once, and `--check`
+  lists every such file until then.
 - `code-style-fix` and `code-style-headers` default to the modules folder, the `Tuist/` folder found
-  from the Tuist folder upward, each project's `Project.swift` outside the modules folder, `Tuist.swift`
-  beside the `Tuist/` folder, and `scripts`: with everything at the root,
-  `Projects Tuist Project.swift Tuist.swift scripts`. SwiftFormat leaves out that `Tuist/` folder's `.build`.
+  from the Tuist folder upward, the `Workspace.swift` when there is one and each project's
+  `Project.swift`, both outside the modules folder, `Tuist.swift` beside the `Tuist/` folder, and
+  `scripts`: with everything at the root and no workspace, `Projects Tuist Project.swift Tuist.swift scripts`.
+  SwiftFormat leaves out that `Tuist/` folder's `.build`.
   `markdown-check` defaults to every tracked `*.md` file, and it exits 1 on a finding.
   `swiftlint-config-check` defaults to `.swiftlint.yml`.
 - `manifest-check` type-checks `Project.swift`, `Tuist.swift`, `Workspace.swift` when present,

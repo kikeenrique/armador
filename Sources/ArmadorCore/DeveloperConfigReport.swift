@@ -22,7 +22,8 @@ public enum DeveloperConfigReport {
     # The name in the Swift file header's copyright line (COPYRIGHT_OWNER wins, then an app's table, then
     # the app's Tuist organizationName).
     copyright_owner = ""
-    # The sentence after the owner; unset is "All rights reserved." (COPYRIGHT_NOTICE wins).
+    # Replaces the header's licence line verbatim; unset, the line follows the repository's licence file
+    # (COPYRIGHT_NOTICE wins).
     copyright_notice = ""
 
     # One app's values, over [general]. The name is the app's default scheme, quoted when a bare key
@@ -53,7 +54,7 @@ public enum DeveloperConfigReport {
                                                    organizationName: organizationName)
             guard let resolved else {
                 return setting == .copyrightNotice
-                    ? "\(setting.key): \(CodeStyleCopyright.defaultNotice) (default)"
+                    ? "\(setting.key): unset (the licence line follows the repository's licence file)"
                     : "\(setting.key): unset"
             }
             return "\(setting.key): \(setting.isSecret ? "set" : resolved.value) (\(resolved.source))"

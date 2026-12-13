@@ -43,6 +43,8 @@ The variables `DEVELOPMENT_TEAM`, `COPYRIGHT_OWNER` and `COPYRIGHT_NOTICE` overr
 has no such file, sets them in its own variables. armador hands the team to the app's Tuist manifests as
 `TUIST_DEVELOPMENT_TEAM` for every `tuist` it starts, so no app derives it. The app's Tuist
 `organizationName` serves as the copyright owner when neither the variable nor the app's table names one.
+The Swift file header's licence line follows the licence file at the app's repository root unless the
+notice replaces it.
 The App Store Connect key lives in its standard folder, `~/.appstoreconnect/private_keys/`, or in the
 `ASC_*` variables.
 

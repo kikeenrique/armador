@@ -36,8 +36,7 @@ struct CodeStyleFixCommand: AsyncParsableCommand {
         let manifests = try FactsAccess.manifestPaths(root: root)
         let paths = CodeStyleFixInvocation.paths(paths, defaults: CodeStyleFixInvocation.defaultPaths(manifests: manifests))
         do {
-            let formatter = try CodeStyleHeaderFormatter(currentYear: CodeStyleHeaders.currentYear(),
-                                                         copyright: ReleaseConfig.copyright())
+            let formatter = try ReleaseConfig.headerFormatter(root: root, manifests: manifests)
             _ = try CodeStyleHeaders.run(mode: .fix, paths: paths, root: root, formatter: formatter)
         } catch let error as CodeStyleHeaderError {
             FileHandle.standardError.write(Data("\(error.message)\n".utf8))

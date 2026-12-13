@@ -1522,27 +1522,68 @@ mode of `armador code-style-headers`), then runs
 the given paths or the default surface; a missing path stops the run with exit 1, a SwiftFormat failure
 with SwiftFormat's code. The default surface, which `code-style-headers` shares, follows the gathered
 facts (`TuistManifestPaths`): the modules folder, the `Tuist/` folder found from the Tuist folder
-upward, each project's `Project.swift` outside the modules folder, `Tuist.swift` beside the `Tuist/`
-folder, and `scripts`; with everything at the root, `Projects Tuist Project.swift Tuist.swift scripts`.
-The paths and the argv are ArmadorCore `CodeStyleFixInvocation`, unit-tested.
+upward, the `Workspace.swift` when the facts gathered one and each project's `Project.swift`, both
+outside the modules folder, `Tuist.swift` beside the `Tuist/` folder, and `scripts`; with everything at
+the root and no workspace, `Projects Tuist Project.swift Tuist.swift scripts`. The paths and the argv
+are ArmadorCore `CodeStyleFixInvocation`, unit-tested.
 
-**The header check** (`armador code-style-headers --check|--fix [paths…]`) gives every Swift file the
-module-aware header (`//`, the file name, the module, `//`, the copyright line, `//`), where the module
-is `<Module>` for `<modules folder>/<Module>/…` (`Tools` for `<modules folder>/tools/…`; the modules
-folder is the gathered one, `Projects` by default), `Scripts` for `scripts/`, `Manifests` for
-`Tuist/`, `Project.swift` and `Tuist.swift` at the repository root (manifests one level down are not
-recognised and get the app's name), else the app's name. A `#!` line and leading `// swiftlint:disable|enable`
-directives stay above it; every stacked Xcode template header is replaced, and a note below it is kept.
-The year is the old header's copyright year, else its *Created by … on d/m/yy* year, else the current
-one. The copyright line is `//  Copyright © <year> <owner>. <notice>`, the owner is `COPYRIGHT_OWNER`,
-else `copyright_owner` in the app's table of the developer's armador file, else the project's
-`organizationName` (gathered), else `[general] copyright_owner`, with no default; the notice is
-`COPYRIGHT_NOTICE`, else the app's table, else `[general]`, default `All rights reserved.` (blank counts
-as unset everywhere; `../reference/environment.md` § The developer's armador file). With no owner,
-`code-style-headers` and `code-style-fix` stop with exit 1 and a message naming the three places, before
-any file is read or written, so no header is written or accepted with an empty or placeholder owner (ArmadorCore
-`CodeStyleCopyright`). A header naming another owner or notice is a mismatch. Hidden entries and anything under a `.build`, `Derived` or `tmp` directory are skipped; symbolic
-links to directories are not followed. `--check` prints, raw on stderr,
+**The header check** (`armador code-style-headers --check|--fix [paths…]`) gives every Swift file of an
+app one generic header:
+
+```text
+//
+//  <File>.swift
+//  <App> · <Module>
+//
+//  Copyright © <year> <owner>
+//  <licence line>
+//
+```
+
+`<App>` is the app's name from the gathered facts (the default scheme: the workspace's name, else the
+project's). `<Module>` is `<Module>` for `<modules folder>/<Module>/…` (`Tools` for
+`<modules folder>/tools/…`; the modules folder is the gathered one, `Projects` by default), `Scripts`
+for `scripts/`, `Manifests` for a Tuist manifest, else the app's name. The manifests are located from
+the gathered facts (`TuistManifestPaths`), not assumed at the root: everything under the located
+`Tuist/` folder, and `Workspace.swift`, `Project.swift`, `Tuist.swift` and `Package.swift` in the Tuist
+folder, in each project's folder and beside the `Tuist/` folder, so `Apps/Workspace.swift` and
+`Apps/Example/Project.swift` are manifests in an app whose manifests sit one folder down. A project
+manifest inside a module's folder keeps that module's name. `measures` classifies the same manifests as
+tooling (`SwiftFileCategory`). A header line is never wrapped, however long the names make it.
+
+A `#!` line and leading `// swiftlint:disable|enable` directives stay above the header; every stacked
+Xcode template header is replaced, and a note below it is kept. The year is the old header's copyright
+year, else its *Created by … on d/m/yy* year, else the current one; a year already in a header is never
+updated. The owner is `COPYRIGHT_OWNER`, else `copyright_owner` in the app's table of the developer's
+armador file, else the project's `organizationName` (gathered), else `[general] copyright_owner`, with no
+default. With no owner, `code-style-headers` and `code-style-fix` stop with exit 1 and a message naming
+the three places, before any file is read or written, so no header is written or accepted with an empty
+or placeholder owner (ArmadorCore `CodeStyleCopyright`).
+
+The licence line follows the repository's own licence file, so a header cannot contradict the licence
+(ArmadorCore `CodeStyleLicence`). The file is the first of `LICENSE`, `LICENSE.md`, `LICENSE.txt`,
+`LICENCE`, `LICENCE.md`, `LICENCE.txt`, `COPYING`, `COPYING.md`, `COPYING.txt` at the repository root,
+matched without regard to case (`license` counts). Its title line and first paragraphs (the first 2000
+characters) are matched against a small table (`LicenceSignature`): MIT, Apache-2.0, BSD-2-Clause,
+BSD-3-Clause, MPL-2.0, GPL-3.0, LGPL-3.0, ISC and Unlicense.
+
+| Repository | Licence line |
+|------------|--------------|
+| A recognised licence file | `SPDX-License-Identifier: <id> · see the <file name> file` |
+| A licence file not recognised | `See the <file name> file for the licence.` |
+| No licence file | `All rights reserved.` |
+
+`COPYRIGHT_NOTICE`, else the app's table's `copyright_notice`, else `[general]`'s, overrides the licence
+line: a non-blank value replaces it verbatim; blank or unset derives the line from the licence file
+(`../reference/environment.md` § The developer's armador file).
+
+The formatter reads the header armador wrote before the licence line (the five-line body whose
+copyright line is `Copyright © <year> <owner>.`, with or without a notice after it) and the current
+one, and rewrites the old shape to the new keeping its year; a file already in the current shape is left
+byte-identical, and a second run changes nothing. An app's first run after upgrading therefore rewrites
+every Swift file's header once, and until then `--check` lists every file. A header naming another app,
+owner or licence line is a mismatch. Hidden entries and anything under a `.build`, `Derived` or `tmp`
+directory are skipped; symbolic links to directories are not followed. `--check` prints, raw on stderr,
 `Code style headers need updating:`, one `  - <path>` line per file and the `mise run code-style-fix`
 advice, and exits 1; so do a missing mode and a missing path. The mode and paths are read by hand (the
 first `--check`/`--fix` is the mode). Logic: ArmadorCore `CodeStyleHeaderFormatter` /
