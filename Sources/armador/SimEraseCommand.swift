@@ -12,10 +12,11 @@ import Foundation
 import Logging
 import ReleaseCore
 
-/// `armador sim-erase` — factory-resets the worktree's simulator, which `test-uitests` runs first:
-/// accumulated state degrades RealityKit orbit input, and clones inherit the source device's state
+/// `armador sim-erase` — the explicit full reset of the worktree's simulator, run when a caller asks for
+/// it; `armador sim-reset` is the lane's preparation and runs the same erase for visionOS, where
+/// accumulated state degrades RealityKit orbit input and clones inherit the source device's state
 /// (reference/gotchas.md § A "dirty" local sim degrades RealityKit orbit input to near-dead). The erase
-/// itself is ``SimulatorErase``, which `test-parts` shares.
+/// itself is ``SimulatorErase``, which `sim-reset` and `test-parts` share.
 struct SimEraseCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "sim-erase",
@@ -40,7 +41,6 @@ struct SimEraseCommand: AsyncParsableCommand {
         // The device belongs to an Xcode's CoreSimulator world, so the erase is issued by the pinned one.
         let (_, toolchainEnvironment) = try ToolchainEnvironment.resolve()
         let environment = try device?.applied(to: toolchainEnvironment) ?? toolchainEnvironment
-        ArmadorLog.diagnostics.warning("\(SimulatorShutdownWarning.line(command: "sim-erase"))")
         try await SimulatorErase.erase(platform: platform, environment: environment)
     }
 }

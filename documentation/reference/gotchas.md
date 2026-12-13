@@ -683,9 +683,10 @@ reason is in xcodebuild's `simctl diagnose` output in the `.xcresult` staging di
 
 ### Simulator daemon crash reports (SIGTERM_TIMEOUT) pile up when xcodebuild shuts down a device it booted
 **The trap:** `~/Library/Logs/DiagnosticReports` fills with `SIGTERM_TIMEOUT` reports from simulator
-daemons, and simulator-service crash dialogs pop up. Every simulator *shutdown* kills daemons past their
-SIGTERM deadline — xcodebuild shutting down a device it had to boot itself, a parallel run tearing down
-its `Clone N of <device>` clones, a hand `simctl shutdown`, `sim-restart-core`, `sim-erase`.
+daemons. A simulator *shutdown* can kill daemons past their SIGTERM deadline — xcodebuild shutting down a
+device it had to boot itself, a parallel run tearing down its `Clone N of <device>` clones, a hand
+`simctl shutdown`, `sim-restart-core`. Whether a crash report raises a dialog is the crash reporter's
+mode (§ *Crash dialogs for background processes on a Mac in developer crash-report mode*).
 
 **The rule: a direct run must find its device booted, and nothing shuts it down.** `armador test` boots
 the destination before any direct run (`--no-parallel` or a worker cap of one) and leaves it booted; its
@@ -693,17 +694,15 @@ header says `▶ device: booted before the run (…)` or `▶ device: was alread
 (`TestDeviceBootPolicy`). Clone runs still produce the reports by design; a run that must avoid them is
 `armador test <platform> <App>-Tests -testPlan <Plan> --no-parallel`.
 
-### Crash dialogs flood the desktop when simulators close on a Mac in developer crash-report mode
-**The trap:** a simulator shuts down (a parallel run's clones torn down, `sim-erase`, `sim-restart-core`,
-a hand `simctl shutdown`) and the desktop fills with crash dialogs, one per simulator service. With
+### Crash dialogs for background processes on a Mac in developer crash-report mode
+**The trap:** the desktop fills with crash dialogs, simulator services among them. With
 `defaults read com.apple.CrashReporter DialogType` answering `developer`, macOS shows a dialog for every
 crashing process, background services included; the default mode (the key unset, or `crashreport` /
-`basic`) shows them only for apps.
+`basic`) shows them only for apps. What makes the services crash is not established; the dialogs are the
+mode's.
 
 **The fix:** `defaults delete com.apple.CrashReporter DialogType` restores the default. `armador machine`
 reports the mode and warns in `developer` mode; `armador crashes --simulator-services` lists what died.
-armador itself avoids shutting a simulator down: `test-parts`' `erase: true` resets the app in place, and
-only `erase: "device"` and the two repair commands still shut a device down, each with a warning line.
 
 ### The CoreSimulator SERVICE log is the instrument for timing the build→test handoff — and it rotates
 `~/Library/Logs/CoreSimulator/CoreSimulator.log` records xcodebuild's requests of `CoreSimulatorService`
@@ -722,10 +721,12 @@ failed; find the clone's UDID with `xcrun simctl --set ~/Library/Developer/XCTes
 presenting while the orbit camera moves, or a test that passed in isolation goes red — while the same
 build passes on a fresh device. It is accumulated simulator state, not a regression.
 
-**The rule:** rerun after `armador sim-erase <platform>` (the source device clones inherit from) and
-`armador sim-prep`, which an app's UI-test task runs before every run. A session never erases or resets a
-simulator by hand outside that task; when the host graphics stack itself has stalled, erasing is not
-enough, and a person decides on `sim-restart-core`.
+**The rule:** rerun after a full reset of the device (the source device clones inherit from) and
+`armador sim-prep`: an app's UI-test task runs `armador sim-reset <platform>`, the full reset on visionOS,
+and `armador sim-erase <platform>` or `sim-reset --full` gives it on another platform. The light reset,
+iOS's default, does not clear this state. A session never erases or resets a simulator by hand outside
+that task; when the host graphics stack itself has stalled, erasing is not enough, and a person decides on
+`sim-restart-core`.
 
 ### `UIPasteboard.general` blocks indefinitely on a freshly cloned headless simulator
 **The trap:** a test that touches `UIPasteboard.general` (read or write) passes locally and hangs on CI —
@@ -753,8 +754,8 @@ persists across launches. Where the prompt lives:
 - **macOS:** no reset exists (`XCUIProtectedResource.location` is iOS-family only).
 
 ### After an erase and boot, the iPhone Duo can refuse to switch displays
-**The trap:** right after a UI-test lane's `sim-erase` + `sim-prep`, `axe hinge` can set the angle and
-still never switch the active display, so AXe gives up after its 8 s wait ("Send the angle again after a
+**The trap:** right after `sim-erase` (or `sim-reset --full`) + `sim-prep`, `axe hinge` can set the angle
+and still never switch the active display, so AXe gives up after its 8 s wait ("Send the angle again after a
 moment; if the display still does not switch, shut down and boot the simulator again") and the lane stops
 before any test. Four lanes on the iOS 27.2 Duo simulator showed it:
 - **Two inner-display lanes** sent `open` 2 s and seconds after the boot. Both failed, leaving the cover
@@ -849,7 +850,7 @@ Three conditions:
   destinations can show a stale error; re-run it.
 - **Always serial:** parallel testing runs on a CLONE of the device, where the runner dies "never
   finished bootstrapping"; the plan's `parallelizable: false` runs on the device itself, headless
-  (`armador sim-erase` + `sim-prep` are `simctl` only, and `xcodebuild` itself passes
+  (`armador sim-reset` + `sim-prep` are `simctl` only, and `xcodebuild` itself passes
   `param_testing_suppressSimulatorApp = 1`). No GUI step comes back without evidence
   (§ *Xcode 27 has no Simulator.app*).
 - **The lane grants no location permission:** a test that needs it answers the prompt itself — a prompt

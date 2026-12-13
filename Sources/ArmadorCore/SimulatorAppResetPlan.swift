@@ -6,15 +6,15 @@
 //  SPDX-License-Identifier: MIT · see the license file
 //
 
-/// The in-place reset `armador test-parts` gives a run whose `erase` is `true`: the scheme's apps cleaned
-/// off the booted device with no shutdown (`specs/build-and-commands.md` § Tests, *`test-parts`*).
+/// The in-place reset `armador sim-reset` runs by default and `armador test-parts` gives a run whose `erase`
+/// is `true`: the scheme's apps cleaned off the booted device with no shutdown
+/// (`specs/testing-strategy.md` § UI-test lane; `specs/build-and-commands.md` § Tests, *`test-parts`*).
 ///
-/// A shutdown kills every system service inside the simulator, and a Mac in developer crash-report mode
-/// raises one dialog per killed service, so the reset touches only what belongs to the app: each bundle
-/// identifier is uninstalled (`simctl uninstall <device> <bundle id>`, which takes the app's data
-/// container with it) and its privacy grants reset (`simctl privacy <device> reset all <bundle id>`), then
-/// the device's keychain is reset (`simctl keychain <device> reset`). Other apps' data, system settings,
-/// the pasteboard and the locale stay as they are; that is what `erase: "device"` is for.
+/// The device stays booted, so the reset touches only what belongs to the app: each bundle identifier is
+/// uninstalled (`simctl uninstall <device> <bundle id>`, which takes the app's data container with it) and
+/// its privacy grants reset (`simctl privacy <device> reset all <bundle id>`), then the device's keychain
+/// is reset (`simctl keychain <device> reset`). Other apps' data, system settings, the pasteboard and the
+/// locale stay as they are; that is what the full reset (`sim-reset --full`, `erase: "device"`) is for.
 public struct SimulatorAppResetPlan: Sendable, Equatable {
     /// One `xcrun simctl` invocation of the reset.
     public struct Step: Sendable, Equatable {

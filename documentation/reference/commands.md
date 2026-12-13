@@ -27,10 +27,11 @@ the destinations of the targets that scheme builds. A platform the scheme does n
 before any other work, naming the scheme, its platforms and that another scheme can be passed, with the
 usage error and exit code `release-all --platforms` gives: by `build`, `run` and `shot` (for the scheme
 they are given), and `test`, `archive`, `export`, `validate`, `upload`, `status` (when given one),
-`sim-ensure`, `sim-prep`, `sim-erase`, `sim-logs` (its default `ios` included) and `snapshot-record` (the
-iOS slice by default, `--visionos`, `--macos`) for the default scheme. `test-parts` runs on iOS only, so
-an app without iOS has it refused; `showcase` refuses a named canvas on such a platform, while `all`
-leaves that platform's canvases out and names them in one line, never as failed.
+`sim-ensure`, `sim-prep`, `sim-erase`, `sim-reset`, `sim-logs` (its default `ios` included) and
+`snapshot-record` (the iOS slice by default, `--visionos`, `--macos`) for the default scheme.
+`test-parts` runs on iOS only, so an app without iOS has it refused; `showcase` refuses a named canvas on
+such a platform, while `all` leaves that platform's canvases out and names them in one line, never as
+failed.
 
 An app runs armador through mise tasks, never by calling the binary from a shell. Eleven of those tasks are
 shared: they are armador's support files (`Support/tasks/`), written into the app's `mise/tasks` by
@@ -318,6 +319,7 @@ armador shot <platform> [scheme] --output <png> [--settle <s>] [--bundle-id <id>
   [--xcodebuild <route>] [--no-build] [--terminate] [launch arguments…]
 armador showcase <canvas> [--appearance light|dark] [--native] [--date YYYY-MM-DD] [--xcodebuild <route>]
 armador sim-ensure <platform>                     # create this worktree's simulator if missing
+armador sim-reset <ios|visionos> [--full|--light] [--scheme <s>] [--device <d>]  # prepare it for UI tests
 armador sim-erase <ios|visionos> [--device <d>]   # factory-reset this worktree's simulator
 armador sim-prep <ios|visionos> [--device <d>]    # boot it headless and wait for the boot
 armador sim-grant-microphone [--apply]            # allow the simulator's microphone; dry run without --apply
@@ -344,10 +346,15 @@ armador crashes [--scheme <s>] [--bundle-id <id>]… [--process <name>]… [--si
   `[x, y, width, height]` frame, in points.
 - `sim-logs` passes `--info --debug`. Only `Logger` output is recoverable; `print()` never reaches the
   unified log. A simulator's debug and info lines are not persisted, so the app must still be running.
+- `sim-reset` prepares the device for a UI-test run (the UI lane runs it, then `sim-prep`) and prints one
+  line naming the reset and why. The light reset, the default on iOS, boots the device if it is off,
+  never shuts it down, and uninstalls the scheme's app and extensions (`--scheme`, default the app's),
+  resets their privacy grants and resets the keychain; other apps' data, system settings, the pasteboard
+  and the locale stay. The full reset, the default on visionOS, is `sim-erase` then a boot. `--full` /
+  `--light` force either; both together are refused.
 - The shared way of working keeps `sim-erase`, `sim-restart-core` and any simulator shutdown for the
-  owner to run. armador avoids shutting down, erasing or restarting a simulator: each shutdown kills the
-  system services inside it, and a Mac in developer crash-report mode raises one dialog per service.
-  Both repair commands print a warning line saying so before they act.
+  owner to run, outside the lane's own preparation. `sim-erase` prints no warning; `sim-restart-core`
+  prints one line saying it shuts every simulator down.
 - `crashes` reads the `.ips` reports in `~/Library/Logs/DiagnosticReports` and its `Retired` folder
   (older `.crash` text reports are counted as not read) for the bundle identifiers the scheme installs
   (its app and the extensions under the app's identifier, from `build/armador.json`; `--scheme` picks

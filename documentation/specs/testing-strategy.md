@@ -213,12 +213,26 @@ session, prepares the platform, then runs **one**
 `armador test <platform> <app>-Tests --label UITests-<Platform> -testPlan UITests` — `UITests-iOS`,
 `UITests-visionOS` or `UITests-macOS` — plus `--archive-results` / `--slow-threshold` and the build-once
 flags when the caller passes them, and nothing else: no `-only-testing` / `-skip-testing` selectors, and no
-worker, retry or iteration flags. **Each simulator is prepared the same way**: `armador sim-erase
-<platform>` (a factory reset of the worktree's device), then `armador sim-prep <platform>` (boot,
-awaited, bounded — [`build-and-commands.md`](build-and-commands.md) § *Simulator boot and
-preparation*). A failed erase or boot aborts the task before the run, because a run on an unprepared
-simulator only produces noise. The lane grants no permission: a test that triggers a system prompt
-answers it itself.
+worker, retry or iteration flags. **Each simulator is prepared the same way**: `armador sim-reset
+<platform>`, then `armador sim-prep <platform>` (boot, awaited, bounded —
+[`build-and-commands.md`](build-and-commands.md) § *Simulator boot and preparation*). A failed reset or
+boot aborts the task before the run, because a run on an unprepared simulator only produces noise. The
+lane grants no permission: a test that triggers a system prompt answers it itself.
+
+`sim-reset` runs one of two resets and prints one line naming it and why (the platform's default, or a
+flag):
+
+- **The light reset, the default on iOS.** It boots the worktree's device if it is off and never shuts it
+  down, then, on the booted device, uninstalls the scheme's app and its extensions (which takes their
+  data containers), resets their privacy grants and resets the device's keychain
+  (`SimulatorAppResetPlan`, the reset `test-parts` gives `erase: true`). It leaves what a factory erase
+  would clear: other apps' data, system settings, the pasteboard and a changed locale.
+- **The full reset, the default on visionOS.** Shutdown and factory erase, what `armador sim-erase` does,
+  then a boot. RealityKit needs a factory-clean device: accumulated state degrades its orbit input
+  (`../reference/gotchas.md` § *A "dirty" local sim degrades RealityKit orbit input to near-dead*).
+- **`--full` and `--light` force either on any platform.** `--full` is there for an app whose tests need a
+  factory-clean device on another platform; both together are refused. Any simulator platform armador
+  models besides visionOS gets the light reset by default (`SimulatorResetDecision`).
 
 The plan owns the lane's tuning (§ *The plans carry the lane's tuning*):
 
@@ -279,13 +293,12 @@ same wall time, not a faster iPhone run. `armador test-parts <group> --file <par
   one DerivedData.
 - The devices are prepared one after another first (booted, then cleaned when the first run asks); then the
   parts start together. The exit code is the first red run's, in file order; `0` when every run is green.
-- **`erase` resets in place; it does not shut the device down.** A shutdown kills every system service in
-  the simulator, and a Mac in developer crash-report mode raises one dialog per service, so armador
-  avoids it. `erase: true` uninstalls the scheme's app and extensions, resets their privacy grants and
-  resets the keychain, on the booted device. It does not reset what a factory erase did: other apps'
+- **`erase` resets in place; it does not shut the device down.** `erase: true` uninstalls the scheme's
+  app and extensions, resets their privacy grants and resets the keychain, on the booted device: the
+  light reset of `sim-reset` (§ *UI-test lane*). It does not reset what a factory erase did: other apps'
   data, system settings, the pasteboard and a changed locale stay, and a "dirty" device's degraded
   RealityKit input (`../reference/gotchas.md`) is not cleared. `erase: "device"` keeps the shutdown and
-  factory erase for a run that truly needs it, with a warning line; existing files with `true` keep
+  factory erase for a run that truly needs it, with a line saying so; existing files with `true` keep
   working and get the in-place reset.
 - **Rules armador checks before running:** a scheme and at least one group; unique group and part names
   and unique run labels; no two parts of a group on one simulator (a worktree has one per model, so the
@@ -318,12 +331,12 @@ folder convention. The pictures are artifacts, not assertions.
 **The CoreSimulator host reset is not a lane step.** `armador sim-restart-core` is a hand-run command in no
 lane, no task and no CI step: the idea behind it (render starvation accumulating in the **host** graphics
 stack, out of reach of a device-level erase) was never measured to help. Putting it into a lane needs a
-measurement, not a theory. The nets that are measured stay: the serial UI plan and the lane-start
-`sim-erase` / `sim-prep`. An agent never runs it; the shared way of working (`Support/wow.md`) leaves
+measurement, not a theory. The nets that stay: the serial UI plan and the lane-start
+`sim-reset` / `sim-prep`. An agent never runs it; the shared way of working (`Support/wow.md`) leaves
 erasing simulators and restarting CoreSimulator to the owner.
 
 **Run UI tests through the lane, not a hand-rolled `xcodebuild` line.** For a scoped debug loop use the
-lane's own commands — `armador sim-erase ios` + `armador sim-prep ios`, then `armador test ios
+lane's own commands — `armador sim-reset ios` + `armador sim-prep ios`, then `armador test ios
 <app>-Tests -testPlan UITests -only-testing:<class>` — so the plan brings its serial shape and
 timeouts. Going around them costs the prepared device, the plan's tuning and the canonical result bundle,
 and a green from an unprepared simulator may only mean the run inherited state another session left.
@@ -441,7 +454,8 @@ checkout owns its **own** device, and nothing has to be provisioned by hand:
   more than once (one install built for a single device family refuses other models), so the create tries
   each listed runtime of that version in turn and reports the last refusal.
   `armador sim-ensure <platform>` runs it explicitly; the commands that need a simulator call it
-  themselves — `build`, `test`, `sim-erase`, and `run` / `shot` / `sim-prep` — so a new task cannot forget
+  themselves — `build`, `test`, `sim-erase`, `sim-reset`, and `run` / `shot` / `sim-prep` — so a new task
+  cannot forget
   the preamble, armador being the single build and test chokepoint
   ([ADR-0003](../decisions/0003-mise-swift-tooling-migration.md)).
 - **One device per device TYPE per worktree.** iOS has three run devices — the canonical iPhone, the iPad
@@ -456,7 +470,7 @@ checkout owns its **own** device, and nothing has to be provisioned by hand:
   ephemeral VM — which is where a defect in the create path shows.
 
 Cost: one extra simulator per worktree — disk only, removed with `xcrun simctl delete '<model> (<tag>)'`
-when the worktree goes. What it buys: each worktree gets its own test clones, a `sim-erase` is scoped to
+when the worktree goes. What it buys: each worktree gets its own test clones, a reset is scoped to
 the session that ran it, and parallel measurements stop polluting each other. The `simctl` details that
 are easy to get wrong are in [`gotchas.md`](../reference/gotchas.md).
 

@@ -12,9 +12,9 @@ import Foundation
 import Logging
 import ReleaseCore
 
-/// The one way armador factory-resets a worktree simulator: `armador sim-erase`, and each erasing part
-/// of `armador test-parts` before it boots (reference/gotchas.md § A "dirty" local sim degrades
-/// RealityKit orbit input to near-dead).
+/// The one way armador factory-resets a worktree simulator: `armador sim-erase`, the full reset of
+/// `armador sim-reset`, and each erasing part of `armador test-parts` before it boots
+/// (reference/gotchas.md § A "dirty" local sim degrades RealityKit orbit input to near-dead).
 ///
 /// A failed shutdown is tolerated, since the device is usually shut down already; a failed erase
 /// throws.

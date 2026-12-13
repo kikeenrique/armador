@@ -494,7 +494,7 @@ Behaviour worth knowing before running them:
   *carry the lane's tuning*).
 - **`--device iphone|ipad|duo-cover|duo-inner` is a destination, not a tuning flag.** Like `--macos` /
   `--visionos` it says where the plan runs and moves no bound, so the iOS lanes that run on a device
-  take it: `test-unit` and `test-uitests` (`test-uitests` passes it to its `sim-erase` and `sim-prep`
+  take it: `test-unit` and `test-uitests` (`test-uitests` passes it to its `sim-reset` and `sim-prep`
   too). The default, `iphone`, is the canonical device and changes nothing: not the command, not the
   label. The value goes to `armador test --device` (§ *`armador test` — options, banner, exit codes*),
   which appends `-iPad`, `-DuoCover` or `-DuoInner` to the lane's label: `Unit-iPad`,
@@ -596,8 +596,8 @@ Behaviour worth knowing before running them:
     `SimulatorAppResetPlan` when the run says `erase: true`: `simctl uninstall` and
     `simctl privacy … reset all` for each bundle identifier the scheme installs, then
     `simctl keychain … reset`, all on the booted device with no shutdown; only `erase: "device"` runs
-    `SimulatorErase` before the boot, after a `⚠︎` line), so no two simulators boot at once and each run's own
-    pre-boot finds its device booted; a device that cannot be prepared (not created on a host without
+    `SimulatorErase` before the boot, after a line saying so), so no two simulators boot at once and
+    each run's own pre-boot finds its device booted; a device that cannot be prepared (not created on a host without
     its model's runtime, a boot that does not finish) reds every run of its own part without starting
     one, logged `❌ part <name>: device not prepared …`, and the other parts still run; a later run that
     says `erase` gets its device prepared the same way inside its part;
@@ -662,14 +662,13 @@ Behaviour worth knowing before running them:
   owner's; the owner runs it by hand (a session or agent never does: the shared way of working,
   `Support/wow.md` § Commands). It is a reset, not a cure, and it cannot touch a host `coreaudiod`
   wedge.
-- **Why no session or agent resets a simulator.** Shutting down, erasing or deleting a device, or
-  restarting CoreSimulator, floods the owner's desktop with simulator-service crash pop-ups, so those
-  resets are the owner's to run (the shared way of working, `Support/wow.md` § Commands); a lane
-  prepares its own device with `sim-erase` / `sim-prep` (§ Simulator boot and preparation).
-  `sim-erase` and `sim-restart-core` print a `⚠︎` line before they act, saying that they shut
-  simulators down and that each stopped service can raise a crash dialog. The pop-ups come from the
-  developer crash-report mode, which `armador machine` reports on macOS
-  (`✓ crash dialogs: <mode or unset>`, or a warning naming
+- **No session or agent resets a simulator unasked.** Shutting down, erasing or deleting a device, or
+  restarting CoreSimulator, are the owner's to run (the shared way of working, `Support/wow.md`
+  § Commands); a lane prepares its own device with `sim-reset` / `sim-prep` (§ Simulator boot and
+  preparation). `sim-erase` prints no warning, since the caller asked for the erase;
+  `sim-restart-core` prints one neutral line before it acts, saying it shuts every simulator down.
+  Crash dialogs for background processes come from the developer crash-report mode, which
+  `armador machine` reports on macOS (`✓ crash dialogs: <mode or unset>`, or a warning naming
   `defaults delete com.apple.CrashReporter DialogType`; never a failure), and
   `armador crashes --simulator-services` lists the services that died
   ([`../reference/commands.md`](../reference/commands.md)).
@@ -864,10 +863,10 @@ policy is [`testing-strategy.md`](testing-strategy.md) § *Tuning flags, not env
   `XCUIDevice.hinge` to that display's angle and the device orientation, launch, and check the app's
   window has that display's shape ([`app-conventions.md`](../reference/app-conventions.md)). A run that
   names no display, and every device without a hinge, launches untouched. Any `--device` is refused
-  before anything is built off iOS (exit 64). `armador sim-erase` and `armador sim-prep` take the same
-  option, so a scoped loop prepares the device it then tests on. The lane form is
-  `mise run test-uitests --device duo-cover` (§ Tests); the direct form, which takes a selector and
-  does not erase, is
+  before anything is built off iOS (exit 64). `armador sim-reset`, `armador sim-erase` and
+  `armador sim-prep` take the same option, so a scoped loop prepares the device it then tests on. The
+  lane form is `mise run test-uitests --device duo-cover` (§ Tests); the direct form, which takes a
+  selector and does not reset, is
   `mise run test ios <name>-Tests --label UITests-iOS --device duo-inner -testPlan UITests -only-testing:<Target>/<Class>`.
 - **No in-lane kill.** armador ends no run on its own: a single hung test is ended by its plan's
   per-test allowance, and a run that never exits runs on to its CI service's own job limit
@@ -1550,15 +1549,27 @@ xcrun devicectl device info processes --device <udid>          # is the app aliv
 
 Each checkout gets its own simulator ([`testing-strategy.md`](testing-strategy.md) § *Simulator
 identity*); `armador sim-ensure <platform>` creates it explicitly and prints what it resolved to, and
-`build` / `test` / `sim-erase` / `run` / `shot` / `sim-prep` do the same implicitly and idempotently.
+`build` / `test` / `sim-erase` / `sim-reset` / `run` / `shot` / `sim-prep` do the same implicitly and
+idempotently.
 
 - **Nothing opens a simulator GUI.** `armador sim-prep <platform>` is `simctl` only: `simctl boot` →
   `simctl bootstatus`, then one line naming what it booted
   (`✓ sim booted (headless): <device> (<worktree>) — <runtime> (<udid>)`). Every `xcodebuild` /
   `simctl` command boots the device it needs by itself. A person who wants to watch a device opens
   Device Hub (*Xcode ▸ Open Developer Tool ▸ Device Hub*); gotchas § *Xcode 27 has no Simulator.app*.
+- **`armador sim-reset <platform> [--full | --light] [--scheme <s>] [--device <d>]`** prepares the
+  worktree's device for a UI-test run, before `sim-prep`, and prints one line naming the reset and why
+  (`▶ sim-reset: light reset (…) — the default for ios`, `… — forced by --full`). The light reset, the
+  default on iOS, boots the device if it is off, never shuts it down, and runs `SimulatorAppResetPlan`
+  for the bundle identifiers the scheme installs (the default scheme unless `--scheme` names another;
+  from `build/armador.json`), the same in-place reset as `test-parts`' `erase: true`. The full reset,
+  the default on visionOS, is `SimulatorErase` then the bounded boot. `--full` / `--light` force
+  either; both together, or `macos`, are refused before anything runs (`SimulatorResetDecision`). In a
+  Swift package it stops with the guard's line, like every simulator command
+  ([`testing-strategy.md`](testing-strategy.md) § UI-test lane).
 - **`armador sim-erase <platform>`** factory-resets the platform's canonical simulator (by the pinned
-  runtime's UDID) to a CI-equivalent clean state; a lane runs it on its own device only.
+  runtime's UDID) to a CI-equivalent clean state: the explicit full reset, run when a caller asks for it,
+  with no warning line.
 - **Nothing grants a permission before the app is installed**: a grant made then is not applied on the
   current simulators, and UI tests that need a permission reset and answer the prompt themselves
   ([`testing-strategy.md`](testing-strategy.md) § UI-test lane).

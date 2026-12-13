@@ -52,10 +52,7 @@ struct TestPartsDevices: Sendable {
         }
         let environment = try device.applied(to: toolchainEnvironment)
         if run.erase == .device {
-            ArmadorLog.diagnostics.warning("""
-            ⚠︎ \(run.runLabel): erase "device" shuts the simulator down and erases it; on a Mac whose crash \
-            reporter shows dialogs for background processes, each stopped service can raise one
-            """)
+            ArmadorLog.output.info("▶ \(run.runLabel): erase \"device\" — the device is shut down and erased, as the part asks")
             try await SimulatorErase.erase(platform: .iOS, environment: environment)
         }
         let udid = try await AppRunFlow.bootSimulator(platform: .iOS,
@@ -67,21 +64,12 @@ struct TestPartsDevices: Sendable {
         ArmadorLog.output.info("✓ sim ready for \(run.runLabel): \(udid)")
     }
 
-    /// Runs ``SimulatorAppResetPlan`` on the booted device, under the pinned Xcode's `simctl`.
+    /// Runs ``SimulatorAppReset`` on the booted device.
     private func resetApps(on udid: String, environment: [String: String], runLabel: String) async throws {
         if bundleIdentifiers.isEmpty {
             ArmadorLog.diagnostics.warning("⚠︎ \(runLabel): the scheme installs no app, so only the keychain is reset")
         }
-        let plan = SimulatorAppResetPlan(udid: udid, bundleIdentifiers: bundleIdentifiers)
-        for step in plan.steps {
-            do {
-                try await Shell.run(step.executable, step.arguments, environment: environment, echo: false, stream: false)
-            } catch {
-                guard step.tolerateFailure else {
-                    throw error
-                }
-            }
-        }
+        try await SimulatorAppReset.reset(udid: udid, bundleIdentifiers: bundleIdentifiers, environment: environment)
         let apps = bundleIdentifiers.isEmpty ? "" : " (\(bundleIdentifiers.joined(separator: ", ")))"
         ArmadorLog.output.info("✓ reset in place for \(runLabel): app, privacy grants, keychain\(apps)")
     }

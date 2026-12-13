@@ -11,9 +11,9 @@ import Foundation
 /// This Mac's crash-dialog mode (`defaults read com.apple.CrashReporter DialogType`), which
 /// `armador machine` reports (`specs/build-and-commands.md` § Style, docs, housekeeping).
 ///
-/// In `developer` mode macOS shows a dialog for every crashing process, background services included, so
-/// every simulator that closes floods the desktop with one dialog per service it stopped. It is a warning,
-/// never a failure: the mode changes nothing a lane builds or tests.
+/// In `developer` mode macOS shows a dialog for every crashing process, background services included,
+/// simulator services among them. It is a warning, never a failure: the mode changes nothing a lane
+/// builds or tests.
 public struct CrashReporterDialogSetting: Sendable, Codable, Equatable {
     private enum CodingKeys: String, CodingKey {
         case dialogType
@@ -39,8 +39,8 @@ public struct CrashReporterDialogSetting: Sendable, Codable, Equatable {
         guard showsBackgroundCrashes else {
             return "✓ crash dialogs: \(dialogType ?? "unset") (no dialog for background processes)"
         }
-        return "⚠︎ crash dialogs: \(Self.developerMode) — every crashing background process raises a dialog, "
-            + "a desktop full of them when simulators close; `\(Self.remedy)` restores the default"
+        return "⚠︎ crash dialogs: \(Self.developerMode) — every crashing background process raises a dialog; "
+            + "`\(Self.remedy)` restores the default"
     }
 
     /// The setting from `defaults read`'s output, nil (unset) when the read failed or printed nothing.
