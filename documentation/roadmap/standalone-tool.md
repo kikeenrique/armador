@@ -34,11 +34,11 @@ since the last rotation stand at the end until the next close-out rotates them. 
 
 ## Adoption
 
-- [ ] `blocked` **The second app's switch**, on the release: the shared tasks written by
-  `support-write`, its test scheme and plan, a release dry run, and its bundled copy of armador
-  removed. Its own side is ready (Tuist and xcsift pinned, one package-manifest shape, the audit task
-  renamed); until it adopts the four test kinds and the module folders, `check-test-plans` and
-  `test-matrix --check` fail there.
+- [x] **The second app's switch.** It pins `0.1.0`, takes the shared tasks from `support-write`, tests
+  through a test scheme and plan, and has removed its bundled copy of armador. Its release dry run
+  passed on both of its platforms with no tag, upload or publication: `machine`, `archive`, the audit
+  hook, `export` and `validate`. Until it adopts the four test kinds and the module folders,
+  `check-test-plans` and `test-matrix --check` fail there.
 - [ ] `blocked` **A real run in the app armador came from**, on that app's pending merge, then its
   migration. Its layout has no `Workspace.swift`, untried with the scheme files. Until it pins a
   published armador and deletes its copy, each change it makes to that copy is ported here by hand.
@@ -48,6 +48,12 @@ since the last rotation stand at the end until the next close-out rotates them. 
 The second app pinned `0.1.0` and ran it: `mise install`, the generated files, `generate` with the team
 reaching Tuist, `machine`, and `test` on a test plan beside `Workspace.swift` all work.
 
+- [ ] `ready` **`archive` echoes the signing team in clear.** The command line it prints before running
+  carries `DEVELOPMENT_TEAM=<the team>` and absolute paths under the home folder, so both land in a
+  terminal and in a CI log. The echoed line shows the team as set, not its value, and the home folder
+  as `~`; the command that runs is unchanged.
+- [ ] `owner` **A lone `archive` does not run the `release-archive-audit` hook**; only `release-all`
+  does. Whether `archive` runs it too, or prints that the audit is still to run.
 - [ ] `ready` **`archive` and `release-all` do not check the Xcode version.** They require
   `DEVELOPER_DIR` and print the `XCODE_VERSION` pin beside its path, without checking that the Xcode at
   that path is the pinned one, so a release can be archived with another Xcode. They run the check
