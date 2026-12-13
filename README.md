@@ -118,9 +118,22 @@ the shared mise task shims. They ship as a resource bundle beside the binary, no
 | `support-check` | Fails when one of them is missing, edited, not executable or left over |
 | `machine` | Runs the same check after verifying the toolchain pin |
 
-An app runs `armador support-write` from the `postinstall` hook of its `mise.toml`, tracks the files,
-and imports the way of working from its `AGENTS.md` with the line `@.armador/wow.md`. The files are
-never edited in the app: a change is made here and arrives with the next pin bump.
+An app pins armador in the `[tools]` table of its `mise.toml`, with the version without the `v` (mise
+resolves the `v0.1.0` tag of the GitHub release):
+
+```toml
+[tools]
+"github:kikeenrique/armador" = "0.1.0"
+```
+
+`mise install` then provides `armador` on macOS arm64 from the release archive
+`armador-aarch64-apple-darwin.tar.gz`, support bundle included. The pin is tried on macOS arm64 only,
+not yet on Linux.
+
+The app runs `armador support-write` from the `postinstall` hook of its `mise.toml`, so the files are
+written right after the install; it tracks them, and imports the way of working from its `AGENTS.md` with
+the line `@.armador/wow.md`. The files are never edited in the app: a change is made here and arrives
+with the next pin bump.
 
 ## Build and test
 

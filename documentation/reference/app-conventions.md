@@ -14,6 +14,11 @@ is found as Tuist finds it, the first one from the Tuist folder up to the reposi
 that remain (defaults, where each is read) are listed once, in
 [`environment.md`](environment.md). The closing section, *Fixed today*, collects what nothing moves.
 
+armador itself reaches the app through its `mise.toml`: `"github:kikeenrique/armador" = "0.1.0"` in
+`[tools]` (the version without the `v`), then `mise install`. The `postinstall` hook runs
+`armador support-write`; [the README](../../README.md#support-files-the-way-of-working-and-the-shared-tasks)
+has the full lines.
+
 ## 1. The folder layout
 
 ```text

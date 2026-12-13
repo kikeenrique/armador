@@ -13,27 +13,13 @@ order it is to be done, and on whom each item waits; what is done is in the arch
 since the last rotation stand at the end until the next close-out rotates them. Item states are those of
 [`ways-of-working.md`](../ways-of-working.md) § Roadmap item states.
 
-## Next: the first release, v0.1.0
+## After the release, v0.1.0
 
-- [ ] `owner` **The first release, `v0.1.0`**, not a release candidate: the owner's decision. Every
-  step of the lane has run at least once: the release workflow without releasing (done, below), and the
-  signature and notarization, rehearsed for `0.1.0` with `mise run package` and
-  `mise run release:notarize v0.1.0 --local --no-publish`: a Developer ID signature with the hardened
-  runtime and a timestamp, accepted by the notary service, which Gatekeeper reports as "Notarized
-  Developer ID", and the signed archive passes the smoke test; nothing was released. What has never run
-  is the whole `mise run release v0.1.0` in one go: the tag, the atomic push, the wait for the
-  workflow's draft and the publication. The owner runs it from the owner's own terminal.
-- [ ] `kept` **The source headers say "All rights reserved"** beside the MIT `license`, by the owner's
-  decision for `0.1.0`.
-
-## Right after the release
-
-- [ ] `blocked` **The mise pin an app uses, documented**, on the release: the `github:` backend with
-  the release tag. Once a release exists, the pin is tried, to verify that mise picks the macOS arm64
-  archive.
-- [ ] `blocked` **The Homebrew formula in the tap**, by hand, on the release. A draft with placeholder
-  checksums sits uncommitted in the tap's checkout; it is filled from the release's `SHA256SUMS`.
-- [ ] `blocked` **The second app's session is told the pin**, on the release and the documented pin.
+- [ ] `owner` **The Homebrew formula in the tap**, by hand, in the tap's repository. A draft with
+  placeholder checksums sits uncommitted in the tap's checkout; it is filled from the release's
+  `SHA256SUMS`, which now exists.
+- [x] **The second app's session is told the pin**, with what `v0.1.0` holds and what does not fit that
+  app's layout yet.
 
 ## A second real run in an app
 
@@ -69,6 +55,9 @@ since the last rotation stand at the end until the next close-out rotates them. 
   also whether the simulator's OS version is read from the app in every case.
 - [ ] `ready` **Release audit hook arguments.** The `release-archive-audit` hook passes only the
   platform; the second app's audit task also takes the products.
+- [ ] `ready` **The pin on Linux.** The pin `"github:kikeenrique/armador" = "0.1.0"` is tried on macOS
+  arm64 only; on Linux, mise picking the musl archive of the machine's architecture and the binary
+  finding its support bundle there are untried.
 
 ## Decisions
 
@@ -77,6 +66,8 @@ since the last rotation stand at the end until the next close-out rotates them. 
 - [ ] `owner` **The platforms** the plan lists under step 11: tvOS and watchOS (one platform set or
   two, the tvOS test scheme, how a watch app is modelled) and the runtime pin (one, or one per
   platform).
+- [ ] `kept` **The source headers say "All rights reserved"** beside the MIT `license`, by the owner's
+  decision for `0.1.0`.
 - [ ] `owner` **The scope of `showcase all`.** It runs every canvas, also those of a platform the app
   does not have, and reports them as failed. Whether `all` means the app's platforms only.
 - [ ] `owner` **An app's own header template.** The header check finds and replaces only a header of
@@ -125,3 +116,14 @@ since the last rotation stand at the end until the next close-out rotates them. 
   job tests, packages and smoke-tests, and the three archives match their checksums. It creates no
   release and no tag. Not covered by it: the Developer ID signature and notarization, which happen on
   the owner's Mac.
+- [x] **The first release, `v0.1.0`**, published on the public repository (not a draft, not a
+  prerelease) at the commit `main` points to. The whole `mise run release v0.1.0` ran in one go: scans,
+  tag, atomic push of `main` and the tag, the workflow's draft, signing, notarization, publication and
+  the check of what the public downloads. The assets are the three archives and `SHA256SUMS`, and the
+  archives match it. The downloaded macOS binary is Developer ID signed with the hardened runtime and a
+  timestamp, and Gatekeeper reports "Notarized Developer ID".
+- [x] **The mise pin an app uses, documented** in the README and the app conventions:
+  `"github:kikeenrique/armador" = "0.1.0"` in `[tools]`. Tried with mise 2026.12.6 on macOS arm64: mise
+  picks `armador-aarch64-apple-darwin.tar.gz`, installs it in about two seconds, `armador --version`
+  prints `armador 0.1.0`, and `armador support-write` writes the thirteen generated files in an empty
+  folder, which `support-check` reports current. The pin on Linux is untried (open item above).

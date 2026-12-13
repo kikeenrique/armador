@@ -215,6 +215,6 @@ After a release is published:
 
 1. Download its `SHA256SUMS`: `gh release download <tag> --repo kikeenrique/armador --pattern SHA256SUMS`.
 2. In `Formula/armador.rb`, set `version` and the tag in the three URLs, and each `sha256` to the line
-   of its archive. Until the first release they are 64 zeros, so the draft cannot install.
+   of its archive. In the draft they are 64 zeros, so it cannot install until they are set.
 3. `brew audit --strict --formula armador`, `brew install --formula ./Formula/armador.rb` and
    `brew test armador`, then commit in the tap.
