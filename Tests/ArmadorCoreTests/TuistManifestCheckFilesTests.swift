@@ -27,8 +27,13 @@ struct TuistManifestCheckFilesTests {
     @Test("with everything at the root, the files are the ones the check has always read")
     func rootLayout() throws {
         // Given: manifests at the root, the helpers and Package.swift under Tuist/, a module project below.
-        let root = try tree(["Project.swift", "Tuist.swift", "Tuist/ProjectDescriptionHelpers/Module.swift",
-                             "Tuist/Package.swift", "Modules/Kit/Project.swift"])
+        let root = try tree([
+            "Project.swift",
+            "Tuist.swift",
+            "Tuist/ProjectDescriptionHelpers/Module.swift",
+            "Tuist/Package.swift",
+            "Modules/Kit/Project.swift"
+        ])
         defer { try? FileManager.default.removeItem(at: root) }
 
         // When: the files are located.
@@ -43,9 +48,15 @@ struct TuistManifestCheckFilesTests {
     @Test("with the manifests one folder down, the workspace, each project below it and Tuist.swift are found")
     func folderDown() throws {
         // Given: Tuist/ and Tuist.swift at the root, the workspace in Apps/, two projects below it.
-        let root = try tree(["Tuist.swift", "Tuist/ProjectDescriptionHelpers/Module.swift", "Tuist/Package.swift",
-                             "Apps/Workspace.swift", "Apps/Example/Project.swift", "Apps/Widget/Project.swift",
-                             "Apps/Notes/README.md"])
+        let root = try tree([
+            "Tuist.swift",
+            "Tuist/ProjectDescriptionHelpers/Module.swift",
+            "Tuist/Package.swift",
+            "Apps/Workspace.swift",
+            "Apps/Example/Project.swift",
+            "Apps/Widget/Project.swift",
+            "Apps/Notes/README.md"
+        ])
         defer { try? FileManager.default.removeItem(at: root) }
 
         // When: the files are located.
@@ -54,8 +65,12 @@ struct TuistManifestCheckFilesTests {
         // Then: the helpers and Package.swift under the root's Tuist/, every manifest present.
         #expect(files == TuistManifestCheckFiles(
             helpersDirectory: "Tuist/ProjectDescriptionHelpers",
-            rootManifests: ["Apps/Workspace.swift", "Apps/Example/Project.swift", "Apps/Widget/Project.swift",
-                            "Tuist.swift"],
+            rootManifests: [
+                "Apps/Workspace.swift",
+                "Apps/Example/Project.swift",
+                "Apps/Widget/Project.swift",
+                "Tuist.swift"
+            ],
             packageManifestPath: "Tuist/Package.swift"
         ))
     }

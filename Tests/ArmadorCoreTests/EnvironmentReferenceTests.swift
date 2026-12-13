@@ -127,11 +127,10 @@ struct EnvironmentReferenceTests {
 
         // When/Then: each name is a row, falls in a family row, or (a prefix literal) starts one.
         for name in names.sorted() {
-            let listed: Bool
-            if name.hasSuffix("_") {
-                listed = entries.contains { $0.hasPrefix(name) }
+            let listed: Bool = if name.hasSuffix("_") {
+                entries.contains { $0.hasPrefix(name) }
             } else {
-                listed = exact.contains(name) || families.contains { name.hasPrefix($0) }
+                exact.contains(name) || families.contains { name.hasPrefix($0) }
             }
             #expect(listed, "\(name) is named in Sources but missing from reference/environment.md")
         }
@@ -147,11 +146,10 @@ struct EnvironmentReferenceTests {
         // An exact row is not kept alive by a prefix literal alone, so a removed variable cannot hide
         // behind `TEST_RUNNER_`.
         for entry in entries {
-            let named: Bool
-            if let prefix = Self.familyPrefix(entry) {
-                named = names.contains { $0.hasPrefix(prefix) }
+            let named: Bool = if let prefix = Self.familyPrefix(entry) {
+                names.contains { $0.hasPrefix(prefix) }
             } else {
-                named = names.contains(entry)
+                names.contains(entry)
             }
             #expect(named, "\(entry) is on the page but no Swift source names it any more")
         }

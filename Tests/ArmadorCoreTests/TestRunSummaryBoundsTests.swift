@@ -6,9 +6,9 @@
 //  SPDX-License-Identifier: MIT · see the license file
 //
 
-@testable import ArmadorCore
 import Foundation
 import Testing
+@testable import ArmadorCore
 
 @Suite("TestRunSummary bounds")
 struct TestRunSummaryBoundsTests {

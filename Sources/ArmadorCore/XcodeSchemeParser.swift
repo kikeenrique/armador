@@ -8,7 +8,7 @@
 
 import Foundation
 #if canImport(FoundationXML)
-import FoundationXML
+    import FoundationXML
 #endif
 
 /// The `XMLParser` delegate behind ``XcodeSchemeFile/parse(_:)``: it collects target names by the

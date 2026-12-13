@@ -23,9 +23,11 @@ struct AppContextFactsTests {
             GatheredTarget(name: "ExampleWatch", product: "app", bundleId: "com.example.watch",
                            destinations: ["appleWatch"])
         ]
-        let schemes = [GatheredScheme(name: "Example", buildTargets: ["ExampleApp"]),
-                       GatheredScheme(name: "ExampleKit", buildTargets: ["ExampleKit"]),
-                       GatheredScheme(name: "ExampleWatch", buildTargets: ["ExampleWatch"])]
+        let schemes = [
+            GatheredScheme(name: "Example", buildTargets: ["ExampleApp"]),
+            GatheredScheme(name: "ExampleKit", buildTargets: ["ExampleKit"]),
+            GatheredScheme(name: "ExampleWatch", buildTargets: ["ExampleWatch"])
+        ]
         let workspace = GatheredScheme(name: "Example-Workspace", buildTargets: targets.map(\.name))
         let project = GatheredProject(name: "Example", path: "", organizationName: "Example Ltd", targets: targets,
                                       schemes: schemes)

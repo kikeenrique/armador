@@ -29,7 +29,7 @@ public struct TuistProjectDump: Decodable, Equatable, Sendable {
         self.targets = targets
     }
 
-    // The manifest's schemes are not read: the generated `.xcscheme` files are what xcodebuild runs.
+    /// The manifest's schemes are not read: the generated `.xcscheme` files are what xcodebuild runs.
     private enum CodingKeys: String, CodingKey {
         case name, organizationName, fileHeaderTemplate, targets
     }

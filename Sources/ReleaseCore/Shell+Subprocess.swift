@@ -50,8 +50,8 @@ extension Shell {
     /// because the app named them itself, then `overrides`, which win because a caller that names a
     /// variable (a pinned `DEVELOPER_DIR`) means that value for this one launch.
     static func childOverrides(for program: String,
-                          merging overrides: [String: String],
-                          environment: [String: String] = ProcessInfo.processInfo.environment) throws
+                               merging overrides: [String: String],
+                               environment: [String: String] = ProcessInfo.processInfo.environment) throws
         -> [String: String] {
         try TuistLaunchEnvironment.additions(for: program)
             .merging(BuildEnvironment.additions(for: program, environment: environment)) { _, build in build }

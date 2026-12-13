@@ -83,7 +83,7 @@ struct GatheredFactsTests {
     }
 
     @Test("The scheme named after no target holds the tests Tuist grouped by name; it archives no app")
-    func testGroupScheme() throws {
+    func groupScheme() throws {
         // Given: the project, whose default scheme `Example` is the one grouping the tests.
         let facts = try facts(projects: [("", project())])
 
@@ -92,9 +92,11 @@ struct GatheredFactsTests {
 
         // Then: tests by kind and the plan come from the file; no app, so nothing archives.
         #expect(scheme.name == "Example")
-        #expect(scheme.testTargets == [.unit: ["ExampleKitTests"],
-                                       .snapshot: ["ExampleKitSnapshotTests"],
-                                       .ui: ["ExampleUITests"]])
+        #expect(scheme.testTargets == [
+            .unit: ["ExampleKitTests"],
+            .snapshot: ["ExampleKitSnapshotTests"],
+            .ui: ["ExampleUITests"]
+        ])
         #expect(scheme.testPlans == ["Plans/Unit.xctestplan"])
         #expect(scheme.appTarget == nil && !scheme.archives)
     }

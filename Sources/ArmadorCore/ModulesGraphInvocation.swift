@@ -24,6 +24,7 @@ public enum ModulesGraphInvocation {
                                        appModule: String = AppIdentity.moduleName) -> String {
         "\(modulesDirectory)/\(appModule)/Sources/\(appModule).docc/Resources"
     }
+
     /// The file `tuist graph` writes inside the output directory.
     public static let generatedFile = "graph.png"
     /// The name the picture is kept under.

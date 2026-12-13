@@ -8,7 +8,7 @@
 
 import Foundation
 #if canImport(FoundationXML)
-import FoundationXML
+    import FoundationXML
 #endif
 
 /// What armador reads from one `.xcscheme` file Tuist generated: only the actions' target names and

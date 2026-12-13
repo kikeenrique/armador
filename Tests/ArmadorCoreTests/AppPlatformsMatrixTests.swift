@@ -99,7 +99,13 @@ struct AppPlatformsMatrixTests {
         #expect(matrix.problems.contains(.missingScope(path: "Projects/Kit/Tests/KitTests.swift",
                                                        line: 4,
                                                        condition: "os(iOS) || os(macOS)")))
-        #expect(matrix.problems.count { if case .missingTargetScope = $0 { true } else { false } } == 4)
+        #expect(matrix.problems.count {
+            if case .missingTargetScope = $0 {
+                true
+            } else {
+                false
+            }
+        } == 4)
     }
 
     @Test("a destination outside the default scheme's platforms is a problem that names the scheme's targets")

@@ -88,7 +88,10 @@ public struct TestPlanCheck: Sendable {
         }
         let expected = Self.expectedTargets(modules: modules)
         if expected.values.allSatisfy(\.isEmpty) {
-            problems.append("\(modulesDirectory)/ holds no module with a Sources/ folder and a test folder — is this an app repository?")
+            problems
+                .append(
+                    "\(modulesDirectory)/ holds no module with a Sources/ folder and a test folder — is this an app repository?"
+                )
         }
         problems += Self.membershipProblems(plans: decoded, expected: expected, modulesDirectory: modulesDirectory)
         for name in Self.planNames {

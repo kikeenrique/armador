@@ -17,7 +17,7 @@ struct ModulesDirectoryTests {
     private static let modules = "Sources/Modules"
 
     @Test("the test matrix places a test source under a nested modules folder, and nothing under Projects")
-    func testMatrixPlace() {
+    func matrixPlace() {
         // Given/When: a test source under the nested folder, and one under the default folder.
         let place = TestMatrix.place(of: "Sources/Modules/Feature/SnapshotTests/A.swift", modulesDirectory: Self.modules)
         let stray = TestMatrix.place(of: "Projects/Feature/SnapshotTests/A.swift", modulesDirectory: Self.modules)
@@ -108,7 +108,7 @@ struct ModulesDirectoryTests {
     }
 
     @Test("check-test-plans names the configured modules folder in its problems")
-    func testPlanCheckMessages() throws {
+    func planCheckMessages() throws {
         // Given: no module, a Logic plan with an unknown target, and a Contract plan with one.
         let check = TestPlanCheck(plans: [:],
                                   modules: [:],
@@ -132,7 +132,8 @@ struct ModulesDirectoryTests {
         // Then: each problem names the nested folder.
         #expect(empty.contains { $0.hasPrefix("Sources/Modules/ holds no module with a Sources/ folder") })
         #expect(membership.contains { $0.hasSuffix("which no Sources/Modules/<Module>/ folder produces") })
-        #expect(contractProblems.contains("the Contract plan lists GhostTests, which no Sources/Modules/<Module>/ folder produces"))
+        #expect(contractProblems
+            .contains("the Contract plan lists GhostTests, which no Sources/Modules/<Module>/ folder produces"))
     }
 
     @Test("docs --check keeps the module's diagnostics under the configured modules folder, repo-relative")

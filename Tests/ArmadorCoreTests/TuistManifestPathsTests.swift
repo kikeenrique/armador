@@ -68,12 +68,30 @@ struct TuistManifestPathsTests {
         // skip the one already read.
         #expect(paths.projectManifests == ["Apps/Example/Project.swift", "Apps/Kit/Project.swift"])
         #expect(paths.workspaceManifest == "Apps/Workspace.swift")
-        #expect(paths.schemeManifestCandidates == ["Apps/Project.swift", "Apps/Example/Project.swift",
-                                                   "Apps/Kit/Project.swift", "Apps/Tuist.swift", "Tuist.swift"])
-        #expect(outside == ["Projects", "Tuist", "Apps/Workspace.swift", "Apps/Example/Project.swift",
-                            "Apps/Kit/Project.swift", "Tuist.swift", "scripts"])
-        #expect(inside == ["Apps/Kit", "Tuist", "Apps/Workspace.swift", "Apps/Example/Project.swift", "Tuist.swift",
-                           "scripts"])
+        #expect(paths.schemeManifestCandidates == [
+            "Apps/Project.swift",
+            "Apps/Example/Project.swift",
+            "Apps/Kit/Project.swift",
+            "Apps/Tuist.swift",
+            "Tuist.swift"
+        ])
+        #expect(outside == [
+            "Projects",
+            "Tuist",
+            "Apps/Workspace.swift",
+            "Apps/Example/Project.swift",
+            "Apps/Kit/Project.swift",
+            "Tuist.swift",
+            "scripts"
+        ])
+        #expect(inside == [
+            "Apps/Kit",
+            "Tuist",
+            "Apps/Workspace.swift",
+            "Apps/Example/Project.swift",
+            "Tuist.swift",
+            "scripts"
+        ])
     }
 
     @Test("The manifests are the Tuist folder's contents and the manifest names in the located folders")
@@ -84,13 +102,25 @@ struct TuistManifestPathsTests {
         let located = TuistManifestPaths(facts: workspace, tuistFolder: "Tuist")
 
         // When/Then: the root names and `Tuist/` at the root; each located manifest one level down.
-        #expect(["Project.swift", "Tuist.swift", "Workspace.swift", "Package.swift", "Tuist/Package.swift",
-                 "Tuist/ProjectDescriptionHelpers/Module.swift"].allSatisfy(root.isManifest))
+        #expect([
+            "Project.swift",
+            "Tuist.swift",
+            "Workspace.swift",
+            "Package.swift",
+            "Tuist/Package.swift",
+            "Tuist/ProjectDescriptionHelpers/Module.swift"
+        ].allSatisfy(root.isManifest))
         #expect(!root.isManifest("Apps/Project.swift"))
         #expect(!root.isManifest("Projects/Kit/Sources/Project.swift"))
-        #expect(["Apps/Workspace.swift", "Apps/Example/Project.swift", "Apps/Kit/Project.swift",
-                 "Apps/Kit/Package.swift", "Tuist.swift", "Tuist/ProjectDescriptionHelpers/Module.swift"]
-            .allSatisfy(located.isManifest))
+        #expect([
+            "Apps/Workspace.swift",
+            "Apps/Example/Project.swift",
+            "Apps/Kit/Project.swift",
+            "Apps/Kit/Package.swift",
+            "Tuist.swift",
+            "Tuist/ProjectDescriptionHelpers/Module.swift"
+        ]
+        .allSatisfy(located.isManifest))
         #expect(!located.isManifest("Apps/Example/Sources/App.swift"))
         #expect(!located.isManifest("Apps/Example/Workspace/Project.swift"))
     }
@@ -125,7 +155,14 @@ struct TuistManifestPathsTests {
         #expect(fix == defaults)
         #expect(headers.paths == defaults)
         #expect(given.paths == ["Apps"])
-        #expect(arguments == ["--config", ".swift-format", "A", "--exclude", "Apps/Tuist/.build,Derived,tmp",
-                              "--cache", "ignore"])
+        #expect(arguments == [
+            "--config",
+            ".swift-format",
+            "A",
+            "--exclude",
+            "Apps/Tuist/.build,Derived,tmp",
+            "--cache",
+            "ignore"
+        ])
     }
 }

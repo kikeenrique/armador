@@ -33,7 +33,7 @@ struct TestPlanCheckShowcaseTests {
     @Test("a Showcase plan with the switch, the flow's target and the canvases' configurations passes")
     func passes() throws {
         // Given: the passing Showcase plan and a UITests plan without the switch.
-        let others = [try Fixtures.plan("UITests", entries: [Fixtures.entry("ApplicationUITests")])]
+        let others = try [Fixtures.plan("UITests", entries: [Fixtures.entry("ApplicationUITests")])]
 
         // When: the rule runs.
         let problems = try TestPlanCheck.showcaseProblems(showcase: showcase(), otherPlans: others)

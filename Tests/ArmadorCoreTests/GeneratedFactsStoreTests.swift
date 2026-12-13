@@ -52,8 +52,12 @@ struct GeneratedFactsStoreTests {
                                                     taskFiles: ["mise/tasks/build"])
 
         // Then: every existing input, sorted; the absent Tuist.swift and Workspace.swift are left out.
-        #expect(inputs == ["Project.swift", "Tuist/ProjectDescriptionHelpers/Module.swift", "mise.toml",
-                           "mise/tasks/build"])
+        #expect(inputs == [
+            "Project.swift",
+            "Tuist/ProjectDescriptionHelpers/Module.swift",
+            "mise.toml",
+            "mise/tasks/build"
+        ])
     }
 
     @Test("A Tuist folder above the manifests is found as Tuist finds it, and its files are inputs")
@@ -72,9 +76,15 @@ struct GeneratedFactsStoreTests {
             .package(path: "../Packages/Missing")
         ])
         """
-        let files = ["Apps/Workspace.swift": "let workspace", "Apps/Example/Project.swift": "let project",
-                     "Tuist/ProjectDescriptionHelpers/Module.swift": "let helper", "Tuist/Package.swift": manifest,
-                     "Tuist/Package.resolved": "{}", "Tuist.swift": "let tuist", "Packages/Kit/Package.swift": "let kit"]
+        let files = [
+            "Apps/Workspace.swift": "let workspace",
+            "Apps/Example/Project.swift": "let project",
+            "Tuist/ProjectDescriptionHelpers/Module.swift": "let helper",
+            "Tuist/Package.swift": manifest,
+            "Tuist/Package.resolved": "{}",
+            "Tuist.swift": "let tuist",
+            "Packages/Kit/Package.swift": "let kit"
+        ]
         for (path, text) in files {
             try Data(text.utf8).write(to: root.appendingPathComponent(path))
         }
@@ -86,9 +96,15 @@ struct GeneratedFactsStoreTests {
 
         // Then: the root `Tuist/` serves `Apps`, and every file of it is an input; the missing package is not.
         #expect(found == "Tuist")
-        #expect(inputs == ["Apps/Example/Project.swift", "Apps/Workspace.swift", "Packages/Kit/Package.swift",
-                           "Tuist.swift", "Tuist/Package.resolved", "Tuist/Package.swift",
-                           "Tuist/ProjectDescriptionHelpers/Module.swift"])
+        #expect(inputs == [
+            "Apps/Example/Project.swift",
+            "Apps/Workspace.swift",
+            "Packages/Kit/Package.swift",
+            "Tuist.swift",
+            "Tuist/Package.resolved",
+            "Tuist/Package.swift",
+            "Tuist/ProjectDescriptionHelpers/Module.swift"
+        ])
         #expect(TuistFolder.helpersFolder(root: root.appendingPathComponent("Apps"), tuistDirectory: "Example") == nil)
     }
 

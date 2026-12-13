@@ -29,7 +29,7 @@ public enum TuistVersionFloor {
         guard let have = numbers(found), let want = numbers(needed) else {
             return false
         }
-        for index in 0..<max(have.count, want.count) {
+        for index in 0 ..< max(have.count, want.count) {
             let left = index < have.count ? have[index] : 0
             let right = index < want.count ? want[index] : 0
             if left != right {

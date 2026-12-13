@@ -75,8 +75,10 @@ struct AppLocatorTests {
     }
 
     private let context = AppContext(name: "Sample",
-                                     schemeBundleIdentifiers: ["Sample": "com.example.sample",
-                                                               "FeatureSample3DExample": "com.example.3d"])
+                                     schemeBundleIdentifiers: [
+                                         "Sample": "com.example.sample",
+                                         "FeatureSample3DExample": "com.example.3d"
+                                     ])
 
     @Test("bundle ids resolve from the app each scheme builds, as the gathered facts record it")
     func bundleResolution() throws {

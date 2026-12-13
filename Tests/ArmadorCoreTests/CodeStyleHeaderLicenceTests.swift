@@ -27,7 +27,7 @@ enum CodeStyleHeaderLicenceTests {
             ("BSD 2-Clause License\n\nCopyright (c) 2026, Example Owner\n", "BSD-2-Clause"),
             ("Copyright (c) 2026, Example Owner\n\nRedistribution and use in source and binary forms, with or "
                 + "without\nmodification, are permitted provided that the following conditions are met:\n",
-             "BSD-2-Clause"),
+                "BSD-2-Clause"),
             ("Copyright (c) 2026, Example Owner\n\nRedistribution and use in source and binary forms, with or "
                 + "without modification, are permitted...\n3. Neither the name of the copyright holder nor the "
                 + "names of its contributors may be used", "BSD-3-Clause"),
@@ -253,7 +253,7 @@ enum CodeStyleHeaderLicenceTests {
                                                         modulesDirectory: "Projects", manifests: manifests) == "Kit")
             #expect(CodeStyleHeaderFormatter.moduleName(relativePath: "Workspace.swift", appName: "Example",
                                                         modulesDirectory: "Projects", manifests: manifests)
-                == "Manifests")
+                    == "Manifests")
         }
     }
 }

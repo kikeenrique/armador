@@ -44,7 +44,7 @@ enum FactsAccess {
         guard let command = arguments.first, !command.hasPrefix("-") else {
             return false
         }
-        let helpFlags: Set<String> = ["-h", "--help", "--version", "--experimental-dump-help"]
+        let helpFlags: Set = ["-h", "--help", "--version", "--experimental-dump-help"]
         return !commandsWithoutFacts.contains(command) && !arguments.contains { helpFlags.contains($0) }
     }
 
@@ -56,7 +56,7 @@ enum FactsAccess {
         guard let command = arguments.first, !command.hasPrefix("-") else {
             return
         }
-        let helpFlags: Set<String> = ["-h", "--help", "--version", "--experimental-dump-help"]
+        let helpFlags: Set = ["-h", "--help", "--version", "--experimental-dump-help"]
         guard !arguments.contains(where: { helpFlags.contains($0) }) else {
             return
         }

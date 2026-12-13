@@ -85,11 +85,17 @@ enum SchemeFileFixtures {
     static let app = scheme(entries: [entry("ExampleApp")], runnable: "ExampleApp")
 
     /// The scheme named `Example`, after no target: the tests of `ExampleApp` grouped by name.
-    static let tests = scheme(entries: [entry("ExampleKitTests", archiving: false),
-                                        entry("ExampleUITests", archiving: false)],
-                              testables: [testable("ExampleKitTests"), testable("ExampleKitSnapshotTests"),
-                                          testable("ExampleUITests"), testable("ExampleSkippedTests", skipped: true)],
-                              testPlans: ["Plans/Unit.xctestplan"])
+    static let tests = scheme(entries: [
+        entry("ExampleKitTests", archiving: false),
+        entry("ExampleUITests", archiving: false)
+    ],
+    testables: [
+        testable("ExampleKitTests"),
+        testable("ExampleKitSnapshotTests"),
+        testable("ExampleUITests"),
+        testable("ExampleSkippedTests", skipped: true)
+    ],
+    testPlans: ["Plans/Unit.xctestplan"])
 
     /// The framework's own scheme: it builds the framework and tests nothing.
     static let kit = scheme(entries: [entry("ExampleKit")])
@@ -99,8 +105,11 @@ enum SchemeFileFixtures {
 
     /// The workspace scheme over every target.
     static let workspace = scheme(entries: ["ExampleApp", "ExampleKit", "ExampleWatch"].map { entry($0) },
-                                  testables: [testable("ExampleKitTests"), testable("ExampleKitSnapshotTests"),
-                                              testable("ExampleUITests")])
+                                  testables: [
+                                      testable("ExampleKitTests"),
+                                      testable("ExampleKitSnapshotTests"),
+                                      testable("ExampleUITests")
+                                  ])
 
     /// The project's schemes as `armador generate` reads them, the project at the root.
     static var projectSchemes: [GatheredScheme] {

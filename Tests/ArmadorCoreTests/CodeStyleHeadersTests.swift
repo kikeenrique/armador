@@ -164,8 +164,10 @@ enum CodeStyleHeadersTests {
             // Given: only the owner; a blank COPYRIGHT_NOTICE counts as unset.
             let unset = try CodeStyleCopyright.resolve(organizationName: " Example Owner ", environment: [:])
             let blank = try CodeStyleCopyright.resolve(organizationName: nil,
-                                                       environment: ["COPYRIGHT_OWNER": "Example Owner",
-                                                                     "COPYRIGHT_NOTICE": " "])
+                                                       environment: [
+                                                           "COPYRIGHT_OWNER": "Example Owner",
+                                                           "COPYRIGHT_NOTICE": " "
+                                                       ])
 
             // When/Then: the line names the year and the owner alone, and neither carries a notice.
             #expect(unset.line(year: 2026) == "//  Copyright © 2026 Example Owner")
@@ -250,7 +252,11 @@ enum CodeStyleHeadersTests {
             try FileManager.default.createDirectory(at: root.appendingPathComponent("tmp"), withIntermediateDirectories: true)
             defer { try? FileManager.default.removeItem(at: base) }
             try "struct Stale {}\n".write(to: sources.appendingPathComponent("Stale.swift"), atomically: true, encoding: .utf8)
-            try "struct Scratch {}\n".write(to: root.appendingPathComponent("tmp/Scratch.swift"), atomically: true, encoding: .utf8)
+            try "struct Scratch {}\n".write(
+                to: root.appendingPathComponent("tmp/Scratch.swift"),
+                atomically: true,
+                encoding: .utf8
+            )
 
             // When: the whole root is checked.
             let checked = try CodeStyleHeaders.run(mode: .check,

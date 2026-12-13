@@ -65,15 +65,29 @@ struct CommandEchoRedactionTests {
     @Test("TUIST_DEVELOPMENT_TEAM and the altool key options lose their values, not their names")
     func otherAccountValues() {
         // Given: the other account values a command line can carry.
-        let arguments = ["TUIST_DEVELOPMENT_TEAM=\(Self.team)", "--api-key", "KEY123", "--api-issuer", "issuer-id",
-                         "--output-format", "json"]
+        let arguments = [
+            "TUIST_DEVELOPMENT_TEAM=\(Self.team)",
+            "--api-key",
+            "KEY123",
+            "--api-issuer",
+            "issuer-id",
+            "--output-format",
+            "json"
+        ]
 
         // When: they are shown.
         let shown = CommandEchoRedaction.redacted(arguments, home: Self.home)
 
         // Then: each value reads as redacted, and the arguments around them stay.
-        #expect(shown == ["TUIST_DEVELOPMENT_TEAM=[REDACTED]", "--api-key", "[REDACTED]", "--api-issuer", "[REDACTED]",
-                          "--output-format", "json"])
+        #expect(shown == [
+            "TUIST_DEVELOPMENT_TEAM=[REDACTED]",
+            "--api-key",
+            "[REDACTED]",
+            "--api-issuer",
+            "[REDACTED]",
+            "--output-format",
+            "json"
+        ])
     }
 
     @Test("only a home folder that starts a path becomes ~", arguments: [

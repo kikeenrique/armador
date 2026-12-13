@@ -20,6 +20,7 @@ public enum CodeStyleFixInvocation {
                                     manifests: TuistManifestPaths = .rootLayout) -> [String] {
         manifests.codeStyleDefaultPaths(modulesDirectory: modulesDirectory)
     }
+
     /// The SwiftFormat configuration, relative to the repo root.
     public static let swiftFormatConfiguration = ".swift-format"
     /// The directories SwiftFormat never touches, as its `--exclude` list, with a root `Tuist/` folder.

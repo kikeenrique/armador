@@ -89,7 +89,8 @@ public struct TuistTargetDump: Decodable, Equatable, Sendable {
             if let key, let inner = fields[key] {
                 return paths(in: inner, under: nil)
             }
-            return fields.keys.sorted()
+            return fields.keys
+                .sorted()
                 .filter { $0 != "excluding" && $0 != "exceptions" }
                 .flatMap { paths(in: fields[$0] ?? .null, under: key) }
         default:

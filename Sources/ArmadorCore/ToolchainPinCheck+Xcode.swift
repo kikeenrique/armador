@@ -9,7 +9,8 @@
 import Foundation
 
 extension ToolchainPinCheck {
-    /// The Xcode part of ``failures(pins:reportedXcodeVersion:developerDirectory:missingRuntimeHeadings:serviceSelectedXcodeVersion:)``
+    /// The Xcode part of
+    /// ``failures(pins:reportedXcodeVersion:developerDirectory:missingRuntimeHeadings:serviceSelectedXcodeVersion:)``
     /// alone, for a command that builds or signs (`archive`, `export`, `release-all`): it needs the
     /// pinned Xcode, not the simulator runtimes or a CI selector.
     ///

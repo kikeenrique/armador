@@ -145,7 +145,7 @@ struct SwiftPackageRepositoryTests {
                                       tuistDirectory: "", workspaceName: nil, workspaceSchemes: [], projects: [],
                                       organizationName: nil, fileHeaderTemplate: nil, fileHeaderTemplateFile: nil,
                                       compatibleXcodeVersions: nil, defaultScheme: "Example", tasks: [], taskFiles: [])
-            let text = String(decoding: try ArmadorJSON.data(facts), as: UTF8.self)
+            let text = try String(decoding: ArmadorJSON.data(facts), as: UTF8.self)
 
             // When: it is decoded.
             let decoded = try ArmadorJSON.decoder().decode(GatheredFacts.self, from: Data(text.utf8))
@@ -162,9 +162,13 @@ struct SwiftPackageRepositoryTests {
         func freshness() throws {
             // Given: a package with its inputs, gathered.
             let tests = SwiftPackageRepositoryTests()
-            let root = try tests.repository(["Package.swift": "let package", "Package.resolved": "{}",
-                                             "mise.toml": "[env]", "mise/tasks/build": "#!/bin/sh",
-                                             "Sources/Tool/main.swift": ""])
+            let root = try tests.repository([
+                "Package.swift": "let package",
+                "Package.resolved": "{}",
+                "mise.toml": "[env]",
+                "mise/tasks/build": "#!/bin/sh",
+                "Sources/Tool/main.swift": ""
+            ])
             defer { try? FileManager.default.removeItem(at: root) }
             let taskFiles = ["mise/tasks/build"]
             let inputs = GeneratedFactsStamp.packageInputPaths(root: root, taskFiles: taskFiles)
@@ -259,8 +263,16 @@ struct SwiftPackageRepositoryTests {
         func invocations() {
             // Given/When/Then: the argv of each program.
             #expect(CodeStyleFixInvocation.packageSwiftFormatArguments(paths: ["Sources/Tool", "Package.swift"])
-                == ["--config", ".swift-format", "Sources/Tool", "Package.swift",
-                    "--exclude", ".build,Derived,tmp", "--cache", "ignore"])
+                == [
+                    "--config",
+                    ".swift-format",
+                    "Sources/Tool",
+                    "Package.swift",
+                    "--exclude",
+                    ".build,Derived,tmp",
+                    "--cache",
+                    "ignore"
+                ])
             #expect(GenerateInvocation.dumpPackageArguments(root: "/repo")
                 == ["package", "--package-path", "/repo", "dump-package"])
         }
@@ -268,8 +280,13 @@ struct SwiftPackageRepositoryTests {
 
     @Suite("the guard")
     struct Guard {
-        @Test("a command that needs an app stops in a package with one line", arguments: ["archive", "test", "build",
-                                                                                        "manifest-check", "sim-ensure"])
+        @Test("a command that needs an app stops in a package with one line", arguments: [
+            "archive",
+            "test",
+            "build",
+            "manifest-check",
+            "sim-ensure"
+        ])
         func stops(command: String) {
             // Given/When: the command in a Swift package.
             let line = SwiftPackageGuard.stopLine(command: command, kind: .swiftPackage)
@@ -279,9 +296,19 @@ struct SwiftPackageRepositoryTests {
                 + "Tuist itself); this repository is a Swift package.")
         }
 
-        @Test("a command a package serves runs", arguments: ["generate", "code-style-headers", "code-style-fix",
-                                                             "measures", "machine", "support-write", "support-check",
-                                                             "markdown-check", "roadmap", "config", "crashes"])
+        @Test("a command a package serves runs", arguments: [
+            "generate",
+            "code-style-headers",
+            "code-style-fix",
+            "measures",
+            "machine",
+            "support-write",
+            "support-check",
+            "markdown-check",
+            "roadmap",
+            "config",
+            "crashes"
+        ])
         func runs(command: String) {
             // Given/When/Then: no line in a package.
             #expect(SwiftPackageGuard.stopLine(command: command, kind: .swiftPackage) == nil)

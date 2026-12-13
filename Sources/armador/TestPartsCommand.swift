@@ -91,10 +91,10 @@ struct TestPartsCommand: AsyncParsableCommand {
         ArmadorLog.diagnostics.info("▶ parts: \(selected.name) from \(file) — \(summary)")
 
         let (developerDirectory, toolchainEnvironment) = try ToolchainEnvironment.resolve()
-        let devices = TestPartsDevices(developerDirectory: developerDirectory,
-                                       toolchainEnvironment: toolchainEnvironment,
-                                       bundleIdentifiers: try FactsAccess.facts()
-                                           .installedBundleIdentifiers(ofScheme: partsFile.scheme))
+        let devices = try TestPartsDevices(developerDirectory: developerDirectory,
+                                           toolchainEnvironment: toolchainEnvironment,
+                                           bundleIdentifiers: FactsAccess.facts()
+                                               .installedBundleIdentifiers(ofScheme: partsFile.scheme))
         let unprepared = await devices.prepareFirstRuns(of: selected.parts)
 
         let context = TestPartsContext(scheme: partsFile.scheme,

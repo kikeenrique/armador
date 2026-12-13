@@ -89,8 +89,14 @@ struct TuistDumpDecodingTests {
         #expect(dump.name == "Example")
         #expect(dump.organizationName == "Example Ltd")
         #expect(dump.fileHeaderTemplate == "Header for __FILENAME__")
-        #expect(dump.targets.map(\.name) == ["ExampleApp", "ExampleKit", "ExampleKitTests",
-                                             "ExampleKitSnapshotTests", "ExampleUITests", "ExampleWatch"])
+        #expect(dump.targets.map(\.name) == [
+            "ExampleApp",
+            "ExampleKit",
+            "ExampleKitTests",
+            "ExampleKitSnapshotTests",
+            "ExampleUITests",
+            "ExampleWatch"
+        ])
         let app = try #require(dump.targets.first)
         #expect(app.bundleId == "com.example.app")
         #expect(app.destinations == ["iPhone", "iPad", "mac"])
@@ -164,8 +170,10 @@ struct TuistDumpDecodingTests {
             .repositoryRelative(manifestDirectory: "Example", tuistRootDirectory: "") == nil)
         // A glob naming single files gives their folder, once.
         let target = TuistTargetDump(name: "ExampleWatch", product: "app",
-                                     sourceGlobs: [TuistPathDump(pathString: "Sources/App.swift"),
-                                                   TuistPathDump(pathString: "Sources/Intents.swift")])
+                                     sourceGlobs: [
+                                         TuistPathDump(pathString: "Sources/App.swift"),
+                                         TuistPathDump(pathString: "Sources/Intents.swift")
+                                     ])
         #expect(target.sourceFolders(manifestDirectory: "Watch", tuistRootDirectory: "") == ["Watch/Sources"])
     }
 }

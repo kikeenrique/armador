@@ -54,8 +54,10 @@ public struct TuistManifestCheckFiles: Sendable, Equatable {
         )
         let below = projectFolders(below: tuistDirectory, root: root, fileManager: fileManager)
             .map { TuistManifestPaths.path("Project.swift", in: $0) }
-        let candidates = [TuistManifestPaths.path("Project.swift", in: tuistDirectory),
-                          TuistManifestPaths.path("Workspace.swift", in: tuistDirectory)]
+        let candidates = [
+            TuistManifestPaths.path("Project.swift", in: tuistDirectory),
+            TuistManifestPaths.path("Workspace.swift", in: tuistDirectory)
+        ]
             + below + [paths.configManifest]
         var seen: Set<String> = []
         return TuistManifestCheckFiles(
@@ -70,10 +72,12 @@ public struct TuistManifestCheckFiles: Sendable, Equatable {
     static func projectFolders(below tuistDirectory: String, root: URL, fileManager: FileManager) -> [String] {
         let base = tuistDirectory.isEmpty ? root : root.appendingPathComponent(tuistDirectory)
         let names = (try? fileManager.contentsOfDirectory(atPath: base.path)) ?? []
-        return names.sorted().filter { name in
-            !name.hasPrefix(".") && !TuistFolder.skipped.contains(name)
-                && fileManager.fileExists(atPath: base.appendingPathComponent(name).appendingPathComponent("Project.swift").path)
-        }
-        .map { TuistManifestPaths.path($0, in: tuistDirectory) }
+        return names.sorted()
+            .filter { name in
+                !name.hasPrefix(".") && !TuistFolder.skipped.contains(name)
+                    && fileManager
+                    .fileExists(atPath: base.appendingPathComponent(name).appendingPathComponent("Project.swift").path)
+            }
+            .map { TuistManifestPaths.path($0, in: tuistDirectory) }
     }
 }

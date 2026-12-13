@@ -200,7 +200,8 @@ struct DeveloperConfigTests {
         }
         #expect(name == table)
         #expect(line == text.split(separator: "\n", omittingEmptySubsequences: false)
-            .firstIndex { $0.hasPrefix("[") }.map { $0 + 1 })
+            .firstIndex { $0.hasPrefix("[") }
+            .map { $0 + 1 })
         let message = try #require(error).message(file: "config.toml")
         #expect(message.hasPrefix("config.toml:\(line):") && message.contains("[\(table)]"))
         #expect(message.contains(replacement))

@@ -132,7 +132,7 @@ struct TestMatrixCommand: ParsableCommand {
     /// (``TestPlanLocation``).
     private func plans(root: URL, manifests: TuistManifestPaths) throws -> [String: String] {
         var plans: [String: String] = [:]
-        for (name, path) in TestPlanLocation.paths(facts: try FactsAccess.facts()) {
+        for (name, path) in try TestPlanLocation.paths(facts: FactsAccess.facts()) {
             let url = root.appendingPathComponent(path)
             if FileManager.default.fileExists(atPath: url.path) {
                 plans[name] = try String(contentsOf: url, encoding: .utf8)

@@ -71,7 +71,7 @@ enum ReleaseConfig {
         }
         do {
             let text = try String(contentsOfFile: path, encoding: .utf8)
-            return (path, try DeveloperConfigFile(text: text))
+            return try (path, DeveloperConfigFile(text: text))
         } catch let error as DeveloperConfigError {
             try CheckFailure.stop([error.message(file: path)])
         } catch {

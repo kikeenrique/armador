@@ -40,7 +40,7 @@ struct XcodeSchemeFileTests {
     }
 
     @Test("A test plan path is made repository-relative from the container's folder")
-    func testPlanPath() throws {
+    func planPath() throws {
         // Given: the test scheme of a project in `Apps/Example`.
         let file = try #require(XcodeSchemeFile.parse(SchemeFileFixtures.tests))
 

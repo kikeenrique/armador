@@ -31,11 +31,16 @@ public struct LicenceSignature: Equatable, Sendable {
         LicenceSignature(identifier: "BSD-2-Clause", titles: ["bsd 2-clause"],
                          phrases: [["redistribution and use in source and binary forms"]]),
         LicenceSignature(identifier: "ISC", titles: ["isc license"],
-                         phrases: [["permission to use, copy, modify", "with or without fee is hereby granted",
-                                    "the above copyright notice and this permission notice appear in all copies"]]),
+                         phrases: [[
+                             "permission to use, copy, modify",
+                             "with or without fee is hereby granted",
+                             "the above copyright notice and this permission notice appear in all copies"
+                         ]]),
         LicenceSignature(identifier: "MIT", titles: ["mit license"],
-                         phrases: [["permission is hereby granted, free of charge, to any person obtaining a copy",
-                                    "the above copyright notice and this permission notice shall be included"]]),
+                         phrases: [[
+                             "permission is hereby granted, free of charge, to any person obtaining a copy",
+                             "the above copyright notice and this permission notice shall be included"
+                         ]]),
         LicenceSignature(identifier: "Unlicense", titles: ["the unlicense"],
                          phrases: [["this is free and unencumbered software released into the public domain"]])
     ]

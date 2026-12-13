@@ -51,9 +51,9 @@ struct TestPlanLocationTests {
 
         // When: the plans are located and the container checked.
         let located = TestPlanLocation.paths(facts: facts)
-        let problems = TestPlanCheck.optionsAndContainerProblems(try logic(container: "container:Example/Example.xcodeproj"),
-                                                                 planPath: located["Logic"] ?? "",
-                                                                 containers: TestPlanLocation.containers(facts: facts))
+        let problems = try TestPlanCheck.optionsAndContainerProblems(logic(container: "container:Example/Example.xcodeproj"),
+                                                                     planPath: located["Logic"] ?? "",
+                                                                     containers: TestPlanLocation.containers(facts: facts))
 
         // Then: the plan sits beside Workspace.swift and its container is the gathered project.
         #expect(located == ["Logic": "Apps/Logic.xctestplan"])
@@ -70,9 +70,9 @@ struct TestPlanLocationTests {
 
         // When: the plans are located and the container checked.
         let located = TestPlanLocation.paths(facts: facts)
-        let problems = TestPlanCheck.optionsAndContainerProblems(try logic(container: "container:Example.xcodeproj"),
-                                                                 planPath: located["Logic"] ?? "",
-                                                                 containers: TestPlanLocation.containers(facts: facts))
+        let problems = try TestPlanCheck.optionsAndContainerProblems(logic(container: "container:Example.xcodeproj"),
+                                                                     planPath: located["Logic"] ?? "",
+                                                                     containers: TestPlanLocation.containers(facts: facts))
 
         // Then: the plan sits beside that Project.swift, its container the project beside it.
         #expect(located == ["Logic": "Apps/Example/Logic.xctestplan"])
@@ -88,9 +88,9 @@ struct TestPlanLocationTests {
 
         // When: the plans are located and the container checked.
         let located = TestPlanLocation.paths(facts: facts)
-        let problems = TestPlanCheck.optionsAndContainerProblems(try logic(container: "container:Example.xcodeproj"),
-                                                                 planPath: located["Logic"] ?? "",
-                                                                 containers: TestPlanLocation.containers(facts: facts))
+        let problems = try TestPlanCheck.optionsAndContainerProblems(logic(container: "container:Example.xcodeproj"),
+                                                                     planPath: located["Logic"] ?? "",
+                                                                     containers: TestPlanLocation.containers(facts: facts))
 
         // Then: the plan at the root, its container the root project.
         #expect(located == ["Logic": "Logic.xctestplan"])

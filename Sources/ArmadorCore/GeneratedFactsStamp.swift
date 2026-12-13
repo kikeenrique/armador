@@ -88,8 +88,13 @@ public struct GeneratedFactsStamp: Codable, Equatable, Sendable {
         paths += taskFiles
         if let tuist = TuistFolder.helpersFolder(root: root, tuistDirectory: tuistDirectory, fileManager: fileManager) {
             let beside = tuist.split(separator: "/").dropLast().map { $0 + "/" }.joined()
-            paths += [tuist + "/Package.swift", tuist + "/Package.resolved", tuist + "/Tuist.swift",
-                      tuist + "/Config.swift", beside + "Tuist.swift"]
+            paths += [
+                tuist + "/Package.swift",
+                tuist + "/Package.resolved",
+                tuist + "/Tuist.swift",
+                tuist + "/Config.swift",
+                beside + "Tuist.swift"
+            ]
             let helpers = tuist + "/ProjectDescriptionHelpers"
             if let enumerator = fileManager.enumerator(atPath: root.appendingPathComponent(helpers).path) {
                 for case let relative as String in enumerator where relative.hasSuffix(".swift") {

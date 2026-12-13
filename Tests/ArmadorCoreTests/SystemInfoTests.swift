@@ -82,8 +82,8 @@ struct SystemInfoTests {
         #expect(SystemInfo.decodeSysctlString(buffer) == nil)
     }
 
-    // Platform scope: the two reads are `sysctlbyname`, which only Darwin has; elsewhere they answer nil
-    // by design, so there is nothing live to check.
+    /// Platform scope: the two reads are `sysctlbyname`, which only Darwin has; elsewhere they answer nil
+    /// by design, so there is nothing live to check.
     @Test("the live reads answer with a plausible machine", .enabled(if: SystemInfoTests.hostIsDarwin))
     func liveReadsArePlausible() {
         // Given/When: the two string reads that go through the decode on this host.

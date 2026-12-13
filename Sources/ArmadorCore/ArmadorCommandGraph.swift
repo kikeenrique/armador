@@ -87,7 +87,7 @@ public struct ArmadorCommandGraph: Sendable {
         for path in subcommandPaths where !path.isEmpty {
             let full = path.joined(separator: " ")
             subcommands[full] = full
-            for length in 1..<path.count {
+            for length in 1 ..< path.count {
                 groups.insert(path.prefix(length).joined(separator: " "))
             }
         }

@@ -9,7 +9,7 @@
 /// Any JSON value of a `tuist dump` document, for the few fields whose shape is an encoded Swift enum
 /// (`{"exact": {"_0": "16.0"}}`) that changes between Tuist versions: decoding it never fails, and
 /// ``summary`` renders it as one line.
-public indirect enum TuistJSONValue: Decodable, Equatable, Sendable {
+indirect public enum TuistJSONValue: Decodable, Equatable, Sendable {
     case string(String)
     case number(Double)
     case bool(Bool)
@@ -49,14 +49,16 @@ public indirect enum TuistJSONValue: Decodable, Equatable, Sendable {
         case .null:
             return ""
         case let .object(fields):
-            return fields.keys.sorted().map { key in
-                let inner = fields[key]?.summary ?? ""
-                if key.hasPrefix("_") {
-                    return inner
+            return fields.keys
+                .sorted()
+                .map { key in
+                    let inner = fields[key]?.summary ?? ""
+                    if key.hasPrefix("_") {
+                        return inner
+                    }
+                    return inner.isEmpty ? key : key + " " + inner
                 }
-                return inner.isEmpty ? key : key + " " + inner
-            }
-            .joined(separator: " ")
+                .joined(separator: " ")
         }
     }
 
