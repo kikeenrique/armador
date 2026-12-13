@@ -93,14 +93,17 @@ reaching Tuist, `machine`, and `test` on a test plan beside `Workspace.swift` al
 - [ ] `ci` **A rehearsal's kept state is no longer taken for a release's.** The kept state records its
   source (local archive or draft) and a run in the other mode discards it. The notarize task is read
   through, not run; the next release's rehearsal confirms it.
-- [ ] `owner` **armador and a simulator's life.** Found: `test` boots the worktree's device before
-  xcodebuild when the run does not use parallel clones, a cold boot when the device is shut down; it
-  never shuts a device down. `test-parts` shuts down and erases a device when a part asks for `erase`,
-  and boots it. `showcase` boots as `test` does. Nothing deletes a device. `SIM_OS_VERSION` always comes
-  from the environment, with no fallback and no fixed version. What remains is the owner's: whether
-  "never boot cold, never shut down" is a rule armador must keep (then `test` would refuse or warn on a
-  shut-down device, and `erase` in a part would need another way), or an app's habit that armador's
-  pre-boot replaces.
+- [x] **armador avoids closing a simulator**, the owner's rule: a simulator that is shut down, erased
+  or restarted takes its services down, and a Mac in developer crash-report mode shows a dialog for
+  each. Booting one that is off stays allowed. `erase: true` in a `test-parts` part resets the app in
+  place, and `erase: "device"` keeps the shutdown and erase; `sim-erase` and `sim-restart-core` warn
+  first; `machine` reports the crash reporter's dialog setting; the shared rules carry the rule; and
+  `armador crashes` reads the app's crash reports, and the simulator services' with
+  `--simulator-services`. No simulator was touched: `test-parts` and `machine` have not run with it.
+- [ ] `owner` **Two things still close simulators.** An app's own UI-test task runs `sim-erase` before
+  every run, as the testing spec describes it; and a parallel test run has xcodebuild create and delete
+  clones on every run, which is the default for the unit and snapshot lanes and what makes them fast.
+  The owner decides whether the UI lane moves to the in-place reset, and whether clones stay.
 - [x] **The release hooks get what armador knows.** The audit hook had to guess its archive. armador
   sets `ARMADOR_ARCHIVE_PATH`, `ARMADOR_PLATFORM`, `ARMADOR_SCHEME`, `ARMADOR_MARKETING_VERSION` and
   `ARMADOR_BUILD_NUMBER` for it, and what applies of them for the upload check; the platform stays the
