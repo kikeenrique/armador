@@ -32,6 +32,7 @@ public enum ModulesLocation {
     /// (`<Module>`, `<kind>`, …); nil when `path` is not under it. The folder itself gives an empty list.
     public static func moduleRelativeComponents(_ path: String,
                                                 modulesDirectory: String = directory) -> [String]? {
+        // swiftlint:disable:previous discouraged_optional_collection - nil (not under the folder) is not empty (the folder)
         let parts = path.split(separator: "/", omittingEmptySubsequences: true).map(String.init)
         return moduleRelativeComponents(parts: parts, modulesDirectory: modulesDirectory)
     }
@@ -40,6 +41,7 @@ public enum ModulesLocation {
     /// the path is not under it.
     public static func moduleRelativeComponents(parts: [String],
                                                 modulesDirectory: String = directory) -> [String]? {
+        // swiftlint:disable:previous discouraged_optional_collection - nil (not under the folder) is not empty (the folder)
         let prefix = components(of: modulesDirectory)
         guard !prefix.isEmpty, parts.count >= prefix.count, Array(parts.prefix(prefix.count)) == prefix else {
             return nil

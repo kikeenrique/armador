@@ -51,7 +51,10 @@ public enum DeveloperConfigReport {
                              app: String?,
                              organizationName: String?) -> [String] {
         DeveloperSetting.allCases.map { setting in
-            let resolved = DeveloperConfig.resolve(setting, environment: environment, file: file, app: app,
+            let resolved = DeveloperConfig.resolve(setting,
+                                                   environment: environment,
+                                                   file: file,
+                                                   app: app,
                                                    organizationName: organizationName)
             guard let resolved else {
                 return setting == .copyrightNotice

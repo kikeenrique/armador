@@ -16,11 +16,18 @@ struct AppContextFactsTests {
     private func facts(sourceFolders: [[String]] = [["Projects/Kit/Sources"], ["Projects/App/Sources"]])
         -> GatheredFacts {
         let targets = [
-            GatheredTarget(name: "ExampleApp", product: "app", bundleId: "com.example.app",
-                           destinations: ["iPhone", "mac"], sourceFolders: sourceFolders[1]),
-            GatheredTarget(name: "ExampleKit", product: "framework", destinations: ["iPhone", "appleVision"],
+            GatheredTarget(name: "ExampleApp",
+                           product: "app",
+                           bundleId: "com.example.app",
+                           destinations: ["iPhone", "mac"],
+                           sourceFolders: sourceFolders[1]),
+            GatheredTarget(name: "ExampleKit",
+                           product: "framework",
+                           destinations: ["iPhone", "appleVision"],
                            sourceFolders: sourceFolders[0]),
-            GatheredTarget(name: "ExampleWatch", product: "app", bundleId: "com.example.watch",
+            GatheredTarget(name: "ExampleWatch",
+                           product: "app",
+                           bundleId: "com.example.watch",
                            destinations: ["appleWatch"])
         ]
         let schemes = [
@@ -29,14 +36,24 @@ struct AppContextFactsTests {
             GatheredScheme(name: "ExampleWatch", buildTargets: ["ExampleWatch"])
         ]
         let workspace = GatheredScheme(name: "Example-Workspace", buildTargets: targets.map(\.name))
-        let project = GatheredProject(name: "Example", path: "", organizationName: "Example Ltd", targets: targets,
+        let project = GatheredProject(name: "Example",
+                                      path: "",
+                                      organizationName: "Example Ltd",
+                                      targets: targets,
                                       schemes: schemes)
-        return GatheredFacts(armadorVersion: "1.0.0", stamp: GeneratedFactsStamp(contents: [:], miseSide: []),
+        return GatheredFacts(armadorVersion: "1.0.0",
+                             stamp: GeneratedFactsStamp(contents: [:], miseSide: []),
                              tuistDirectory: "",
-                             workspaceName: nil, workspaceSchemes: [workspace], projects: [project],
-                             organizationName: "Example Ltd", fileHeaderTemplate: nil, fileHeaderTemplateFile: nil,
-                             compatibleXcodeVersions: nil, defaultScheme: "Example",
-                             tasks: ["build", "release-upload-check"], taskFiles: [])
+                             workspaceName: nil,
+                             workspaceSchemes: [workspace],
+                             projects: [project],
+                             organizationName: "Example Ltd",
+                             fileHeaderTemplate: nil,
+                             fileHeaderTemplateFile: nil,
+                             compatibleXcodeVersions: nil,
+                             defaultScheme: "Example",
+                             tasks: ["build", "release-upload-check"],
+                             taskFiles: [])
     }
 
     @Test("The context carries the default scheme, its app module, each scheme's platforms and app id")
@@ -50,7 +67,7 @@ struct AppContextFactsTests {
         #expect(context.appModule == "ExampleApp")
         #expect(context.platforms == [.iOS, .macOS])
         #expect(context.platforms(ofScheme: "ExampleKit") == [.iOS, .visionOS])
-        #expect(context.platforms(ofScheme: "ExampleWatch") == [])
+        #expect(context.platforms(ofScheme: "ExampleWatch")?.isEmpty == true)
         #expect(context.platforms(ofScheme: "Example-Workspace") == [.iOS, .macOS, .visionOS])
         #expect(context.schemeBundleIdentifiers["Example"] == "com.example.app")
         #expect(context.schemeBundleIdentifiers["ExampleKit"] == nil)

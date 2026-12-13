@@ -70,12 +70,24 @@ struct SimulatorAppResetPlanTests {
             GatheredTarget(name: "ExampleAppTests", product: "unit_tests", bundleId: "com.example.app.tests"),
             GatheredTarget(name: "OtherWidget", product: "app_extension", bundleId: "com.example.other.widget")
         ]
-        let project = GatheredProject(name: "Example", path: "", organizationName: nil, targets: targets,
+        let project = GatheredProject(name: "Example",
+                                      path: "",
+                                      organizationName: nil,
+                                      targets: targets,
                                       schemes: [GatheredScheme(name: "Example", buildTargets: ["ExampleApp", "ExampleKit"])])
-        let facts = GatheredFacts(armadorVersion: "1.0.0", stamp: GeneratedFactsStamp(contents: [:], miseSide: []),
-                                  tuistDirectory: "", workspaceName: nil, workspaceSchemes: [], projects: [project],
-                                  organizationName: nil, fileHeaderTemplate: nil, fileHeaderTemplateFile: nil,
-                                  compatibleXcodeVersions: nil, defaultScheme: "Example", tasks: [], taskFiles: [])
+        let facts = GatheredFacts(armadorVersion: "1.0.0",
+                                  stamp: GeneratedFactsStamp(contents: [:], miseSide: []),
+                                  tuistDirectory: "",
+                                  workspaceName: nil,
+                                  workspaceSchemes: [],
+                                  projects: [project],
+                                  organizationName: nil,
+                                  fileHeaderTemplate: nil,
+                                  fileHeaderTemplateFile: nil,
+                                  compatibleXcodeVersions: nil,
+                                  defaultScheme: "Example",
+                                  tasks: [],
+                                  taskFiles: [])
 
         // When: the scheme's installed identifiers are asked for.
         let identifiers = facts.installedBundleIdentifiers(ofScheme: "Example")

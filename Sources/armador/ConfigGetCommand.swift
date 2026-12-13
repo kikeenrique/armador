@@ -26,7 +26,10 @@ struct ConfigGetCommand: ParsableCommand {
         let environment = ProcessInfo.processInfo.environment
         let file = try ReleaseConfig.developerFile(environment: environment).file
         let app = ConfigCommand.currentApp()
-        let resolved = DeveloperConfig.resolve(key, environment: environment, file: file, app: app?.name,
+        let resolved = DeveloperConfig.resolve(key,
+                                               environment: environment,
+                                               file: file,
+                                               app: app?.name,
                                                organizationName: app?.organizationName)
         if let resolved {
             print(resolved.value)

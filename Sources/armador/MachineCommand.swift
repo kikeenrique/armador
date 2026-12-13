@@ -44,6 +44,29 @@ struct MachineCommand: AsyncParsableCommand {
     @Flag(name: .customLong("no-pin-check"), help: "Print the shape only, without verifying the toolchain pin.")
     var noPinCheck: Bool = false
 
+    /// This Mac's crash-dialog mode; nil off macOS. A failed read is the key being unset, the default.
+    static func crashReporterDialog() async -> CrashReporterDialogSetting? {
+        #if os(macOS)
+            let output = try? await Shell.run("defaults",
+                                              ["read", "com.apple.CrashReporter", "DialogType"],
+                                              echo: false,
+                                              stream: false,
+                                              mergeStandardError: false)
+            return CrashReporterDialogSetting(defaultsOutput: output)
+        #else
+            return nil
+        #endif
+    }
+
+    /// What `tuist version` prints, nil when it cannot run or prints no version; a missing Tuist is a
+    /// failed check, not a crash of the whole report.
+    static func tuistVersion() async -> String? {
+        guard let output = try? await Shell.run("tuist", ["version"], echo: false, stream: false) else {
+            return nil
+        }
+        return TuistVersionFloor.version(fromOutput: output)
+    }
+
     func run() async throws {
         let environment = ProcessInfo.processInfo.environment
         var shape = MachineShape.current(environment: environment, maxWorkers: maxWorkers)
@@ -140,29 +163,6 @@ struct MachineCommand: AsyncParsableCommand {
         guard failures.isEmpty else {
             throw ExitCode(5)
         }
-    }
-
-    /// This Mac's crash-dialog mode; nil off macOS. A failed read is the key being unset, the default.
-    static func crashReporterDialog() async -> CrashReporterDialogSetting? {
-        #if os(macOS)
-            let output = try? await Shell.run("defaults",
-                                              ["read", "com.apple.CrashReporter", "DialogType"],
-                                              echo: false,
-                                              stream: false,
-                                              mergeStandardError: false)
-            return CrashReporterDialogSetting(defaultsOutput: output)
-        #else
-            return nil
-        #endif
-    }
-
-    /// What `tuist version` prints, nil when it cannot run or prints no version; a missing Tuist is a
-    /// failed check, not a crash of the whole report.
-    static func tuistVersion() async -> String? {
-        guard let output = try? await Shell.run("tuist", ["version"], echo: false, stream: false) else {
-            return nil
-        }
-        return TuistVersionFloor.version(fromOutput: output)
     }
 
     /// The `simctl list runtimes` headings with no runtime at the pinned version under this Xcode.

@@ -39,7 +39,9 @@ enum SchemeFileFixtures {
 
     /// A whole scheme document; `runnable` adds a launch action naming that target, which is neither
     /// built nor tested by the scheme's count.
-    static func scheme(entries: [String], testables: [String] = [], testPlans: [String] = [],
+    static func scheme(entries: [String],
+                       testables: [String] = [],
+                       testPlans: [String] = [],
                        runnable: String? = nil) -> Data {
         let plans = testPlans.isEmpty ? "" : """
               <TestPlans>

@@ -29,7 +29,8 @@ public enum GenerateInvocation {
     /// Whether `tuist install` must run before `tuist generate`: the `Tuist/` folder serving the
     /// manifests in `tuistDirectory` (repository-relative) holds a `Package.swift`.
     public static func needsInstall(root: URL, tuistDirectory: String, fileManager: FileManager = .default) -> Bool {
-        guard let tuist = TuistFolder.helpersFolder(root: root, tuistDirectory: tuistDirectory,
+        guard let tuist = TuistFolder.helpersFolder(root: root,
+                                                    tuistDirectory: tuistDirectory,
                                                     fileManager: fileManager) else {
             return false
         }

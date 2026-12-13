@@ -118,7 +118,9 @@ enum CodeStyleHeaderLicenceTests {
 
         static let formatter = CodeStyleHeaderFormatter(currentYear: 2031,
                                                         copyright: CodeStyleHeadersTests.formatter.copyright,
-                                                        appName: "Example", licence: mit, modulesDirectory: "Projects")
+                                                        appName: "Example",
+                                                        licence: mit,
+                                                        modulesDirectory: "Projects")
 
         @Test("an old header, with or without a notice, becomes the new one keeping its year and the body",
               arguments: [Optional("All rights reserved."), nil])
@@ -188,7 +190,8 @@ enum CodeStyleHeaderLicenceTests {
             // Given: an app named with spaces, and a module name long enough to pass 110 columns.
             let formatter = CodeStyleHeaderFormatter(currentYear: 2031,
                                                      copyright: CodeStyleHeadersTests.copyright(owner: "Example Owner"),
-                                                     appName: "My Example App", modulesDirectory: "Projects")
+                                                     appName: "My Example App",
+                                                     modulesDirectory: "Projects")
             let module = String(repeating: "Long", count: 30)
 
             // When: a bare file of each is formatted.
@@ -204,7 +207,8 @@ enum CodeStyleHeaderLicenceTests {
     @Suite("code-style-headers — the manifests' module")
     struct Manifests {
         /// `Tuist/` at the root, `Workspace.swift` in `Apps`, and the projects in `Apps/Example` and `Apps/Kit`.
-        static let oneLevelDown = TuistManifestPaths(tuistDirectory: "Apps", tuistFolder: "Tuist",
+        static let oneLevelDown = TuistManifestPaths(tuistDirectory: "Apps",
+                                                     tuistFolder: "Tuist",
                                                      projectDirectories: ["Apps/Example", "Apps/Kit"],
                                                      hasWorkspace: true)
 
@@ -213,7 +217,8 @@ enum CodeStyleHeaderLicenceTests {
             // Given: a formatter for that layout.
             let formatter = CodeStyleHeaderFormatter(currentYear: 2031,
                                                      copyright: CodeStyleHeadersTests.copyright(owner: "Example Owner"),
-                                                     appName: "Example", manifests: Self.oneLevelDown,
+                                                     appName: "Example",
+                                                     manifests: Self.oneLevelDown,
                                                      modulesDirectory: "Projects")
 
             // When: the workspace manifest is formatted.
@@ -237,7 +242,8 @@ enum CodeStyleHeaderLicenceTests {
               ])
         func oneLevelDownModule(path: String, module: String) {
             // Given/When/Then: the located manifests, whatever their folder, are Manifests.
-            #expect(CodeStyleHeaderFormatter.moduleName(relativePath: path, appName: "Example",
+            #expect(CodeStyleHeaderFormatter.moduleName(relativePath: path,
+                                                        appName: "Example",
                                                         modulesDirectory: "Projects",
                                                         manifests: Self.oneLevelDown) == module)
         }
@@ -245,14 +251,20 @@ enum CodeStyleHeaderLicenceTests {
         @Test("a project manifest inside a module's folder keeps that module's name")
         func manifestInsideModule() {
             // Given: a workspace whose second project is a module under the modules folder.
-            let manifests = TuistManifestPaths(tuistDirectory: "", tuistFolder: "Tuist",
-                                               projectDirectories: ["", "Projects/Kit"], hasWorkspace: true)
+            let manifests = TuistManifestPaths(tuistDirectory: "",
+                                               tuistFolder: "Tuist",
+                                               projectDirectories: ["", "Projects/Kit"],
+                                               hasWorkspace: true)
 
             // When/Then: the module's manifest is the module's, the root ones are Manifests.
-            #expect(CodeStyleHeaderFormatter.moduleName(relativePath: "Projects/Kit/Project.swift", appName: "Example",
-                                                        modulesDirectory: "Projects", manifests: manifests) == "Kit")
-            #expect(CodeStyleHeaderFormatter.moduleName(relativePath: "Workspace.swift", appName: "Example",
-                                                        modulesDirectory: "Projects", manifests: manifests)
+            #expect(CodeStyleHeaderFormatter.moduleName(relativePath: "Projects/Kit/Project.swift",
+                                                        appName: "Example",
+                                                        modulesDirectory: "Projects",
+                                                        manifests: manifests) == "Kit")
+            #expect(CodeStyleHeaderFormatter.moduleName(relativePath: "Workspace.swift",
+                                                        appName: "Example",
+                                                        modulesDirectory: "Projects",
+                                                        manifests: manifests)
                     == "Manifests")
         }
     }

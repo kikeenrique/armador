@@ -35,6 +35,11 @@ public struct ReleaseLayout: Sendable {
             .appendingPathComponent("Library/Developer/Xcode/Archives")
     }
 
+    /// `documentation/releases/` — the git-tracked manifest of every retained release.
+    public var releaseRecordsDir: URL {
+        root.appendingPathComponent("documentation/releases")
+    }
+
     public init(root: URL) {
         self.root = root
     }
@@ -70,11 +75,6 @@ public struct ReleaseLayout: Sendable {
     /// `build/dSYMs-<platform>.zip` — dSYMs are distribution-type-agnostic (one zip per platform).
     public func dSYMsZipURL(_ platform: Platform) -> URL {
         buildDir.appendingPathComponent("dSYMs-\(platform.rawValue).zip")
-    }
-
-    /// `documentation/releases/` — the git-tracked manifest of every retained release.
-    public var releaseRecordsDir: URL {
-        root.appendingPathComponent("documentation/releases")
     }
 
     public func exportOptionsURL(_ platform: Platform, _ type: DistributionType) -> URL {

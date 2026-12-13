@@ -27,11 +27,6 @@ public enum AppIdentity {
         AppContextStore.current.appModule
     }
 
-    /// The app module's UI-test target, `<module>UITests`.
-    public static func uiTestsTarget(module: String = moduleName) -> String {
-        module + "UITests"
-    }
-
     /// The app's name in this process: the default scheme.
     public static var name: String {
         AppContextStore.current.name
@@ -72,6 +67,11 @@ public enum AppIdentity {
     /// `com.example.App`), else ``placeholderBundleIdentifierPrefix``.
     public static var bundleIdentifierPrefix: String {
         bundleIdentifierPrefix(of: bundleIdentifier)
+    }
+
+    /// The app module's UI-test target, `<module>UITests`.
+    public static func uiTestsTarget(module: String = moduleName) -> String {
+        module + "UITests"
     }
 
     /// The prefix of `identifier`: up to and including its last dot; the placeholder for nil, a name

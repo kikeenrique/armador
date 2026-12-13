@@ -54,7 +54,7 @@ struct ModulesLocationTests {
     @Test("the modules folder itself gives no component")
     func exactFolder() {
         // Given/When/Then: the folder alone, with or without a trailing slash, is under itself with nothing after.
-        #expect(ModulesLocation.moduleRelativeComponents("Sources/Modules", modulesDirectory: "Sources/Modules") == [])
-        #expect(ModulesLocation.moduleRelativeComponents("Projects/", modulesDirectory: "Projects") == [])
+        #expect(ModulesLocation.moduleRelativeComponents("Sources/Modules", modulesDirectory: "Sources/Modules")?.isEmpty == true)
+        #expect(ModulesLocation.moduleRelativeComponents("Projects/", modulesDirectory: "Projects")?.isEmpty == true)
     }
 }

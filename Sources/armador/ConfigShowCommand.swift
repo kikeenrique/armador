@@ -45,7 +45,9 @@ struct ConfigShowCommand: ParsableCommand {
         } else {
             print("  app: none (no current build/armador.json: [general] alone applies)")
         }
-        for line in DeveloperConfigReport.lines(environment: environment, file: file, app: app?.name,
+        for line in DeveloperConfigReport.lines(environment: environment,
+                                                file: file,
+                                                app: app?.name,
                                                 organizationName: app?.organizationName) {
             print("  \(line)")
         }

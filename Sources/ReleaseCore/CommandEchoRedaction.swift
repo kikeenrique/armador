@@ -27,6 +27,11 @@ public enum CommandEchoRedaction {
     /// The options whose following argument is redacted: altool's key id and issuer id.
     public static let redactedOptions = ["--api-key", "--api-issuer"]
 
+    /// This user's home folder, as the echo abbreviates it.
+    public static var currentHome: String? {
+        FileManager.default.homeDirectoryForCurrentUser.path
+    }
+
     /// `executable` and `arguments` joined by spaces, as the echo prints them, with every redaction
     /// applied. `home` is the folder shown as `~`; `nil`, empty or `/` abbreviates nothing.
     public static func line(_ executable: String, _ arguments: [String], home: String? = currentHome) -> String {
@@ -56,8 +61,8 @@ public enum CommandEchoRedaction {
 
     /// `text` with each occurrence of `home` that starts a path written as `~`: the occurrence opens
     /// `text` or follows a character that cannot be inside a path (`=`, `:`, a space, a quote), and is
-    /// followed by `/` or ends `text`. So `/Users/example2/…` and `/private/Users/example/…` stay as
-    /// given when `home` is `/Users/example`.
+    /// followed by `/` or ends `text`. So a sibling whose name only begins with the home folder's
+    /// (`<home>2/…`) and a path that holds the home folder further in (`/private<home>/…`) stay as given.
     public static func abbreviatingHome(in text: String, home: String?) -> String {
         guard let home, !home.isEmpty, home != "/" else {
             return text
@@ -75,11 +80,6 @@ public enum CommandEchoRedaction {
             rest = rest[found.upperBound...]
         }
         return result + rest
-    }
-
-    /// This user's home folder, as the echo abbreviates it.
-    public static var currentHome: String? {
-        FileManager.default.homeDirectoryForCurrentUser.path
     }
 
     /// Whether `character` can sit inside a path, so a match that follows it is not where a path starts.

@@ -57,8 +57,10 @@ struct SwiftFileCategoryTests {
     ])
     func oneLevelDown(path: String, expected: SwiftFileCategory) {
         // Given: `Tuist/` at the root, and a workspace in `Apps` of two projects that are also the modules.
-        let manifests = TuistManifestPaths(tuistDirectory: "Apps", tuistFolder: "Tuist",
-                                           projectDirectories: ["Apps/Example", "Apps/Kit"], hasWorkspace: true)
+        let manifests = TuistManifestPaths(tuistDirectory: "Apps",
+                                           tuistFolder: "Tuist",
+                                           projectDirectories: ["Apps/Example", "Apps/Kit"],
+                                           hasWorkspace: true)
 
         // When/Then: the manifests are tooling and the modules' code keeps its bucket.
         #expect(SwiftFileCategory.classify(path: path, modulesDirectory: "Apps", manifests: manifests) == expected,

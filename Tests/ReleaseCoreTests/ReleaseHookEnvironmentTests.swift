@@ -20,7 +20,9 @@ struct ReleaseHookEnvironmentTests {
         let archive = URL(fileURLWithPath: "/archives/2026-07-16/Example-ios-2607161430.xcarchive")
 
         // When: the audit's variables are built.
-        let variables = ReleaseHookEnvironment.archiveAudit(archive: archive, platform: .iOS, scheme: "Example",
+        let variables = ReleaseHookEnvironment.archiveAudit(archive: archive,
+                                                            platform: .iOS,
+                                                            scheme: "Example",
                                                             version: version)
 
         // Then: all five, the archive by its path.
@@ -36,8 +38,10 @@ struct ReleaseHookEnvironmentTests {
     @Test("the upload check of one staged platform gets the platform, the build and its marketing version")
     func uploadCheckOnePlatform() {
         // Given / When: one platform staged under the recorded build.
-        let variables = ReleaseHookEnvironment.uploadCheck(platforms: [.iOS], scheme: "Example",
-                                                           builds: ["2607161430"], recorded: version)
+        let variables = ReleaseHookEnvironment.uploadCheck(platforms: [.iOS],
+                                                           scheme: "Example",
+                                                           builds: ["2607161430"],
+                                                           recorded: version)
 
         // Then: every variable but the archive path.
         #expect(variables == [
@@ -51,12 +55,18 @@ struct ReleaseHookEnvironmentTests {
     @Test("the upload check of several platforms, or of builds that differ, gets only what holds for all")
     func uploadCheckPartial() {
         // Given / When: two platforms from one build, then from two, then an unstaged artifact.
-        let one = ReleaseHookEnvironment.uploadCheck(platforms: [.iOS, .macOS], scheme: "Example",
-                                                     builds: ["2607161430", "2607161430"], recorded: nil)
-        let two = ReleaseHookEnvironment.uploadCheck(platforms: [.iOS, .macOS], scheme: "Example",
-                                                     builds: ["2607161430", "2607170900"], recorded: version)
-        let unstaged = ReleaseHookEnvironment.uploadCheck(platforms: [.iOS], scheme: "Example",
-                                                          builds: [], recorded: version)
+        let one = ReleaseHookEnvironment.uploadCheck(platforms: [.iOS, .macOS],
+                                                     scheme: "Example",
+                                                     builds: ["2607161430", "2607161430"],
+                                                     recorded: nil)
+        let two = ReleaseHookEnvironment.uploadCheck(platforms: [.iOS, .macOS],
+                                                     scheme: "Example",
+                                                     builds: ["2607161430", "2607170900"],
+                                                     recorded: version)
+        let unstaged = ReleaseHookEnvironment.uploadCheck(platforms: [.iOS],
+                                                          scheme: "Example",
+                                                          builds: [],
+                                                          recorded: version)
 
         // Then: no platform for several, no marketing version without its record, no build when unknown.
         #expect(one == ["ARMADOR_SCHEME": "Example", "ARMADOR_BUILD_NUMBER": "2607161430"])

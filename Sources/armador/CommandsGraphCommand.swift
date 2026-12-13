@@ -48,6 +48,15 @@ struct CommandsGraphCommand: AsyncParsableCommand {
         }
     }
 
+    /// The name paths of `command`'s runnable subcommands, from below `command` down.
+    private static func subcommandPaths(of command: any ParsableCommand.Type) -> [[String]] {
+        command.configuration.subcommands.flatMap { child -> [[String]] in
+            let name = child._commandName
+            let nested = subcommandPaths(of: child)
+            return nested.isEmpty ? [[name]] : nested.map { [name] + $0 }
+        }
+    }
+
     func run() async throws {
         let root = ReleaseLayout.fromEnvironment().root
         let documentURL = root.appendingPathComponent(document)
@@ -140,15 +149,6 @@ struct CommandsGraphCommand: AsyncParsableCommand {
         var isDirectory: ObjCBool = false
         let path = root.appendingPathComponent(sources).path
         return FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory) && isDirectory.boolValue
-    }
-
-    /// The name paths of `command`'s runnable subcommands, from below `command` down.
-    private static func subcommandPaths(of command: any ParsableCommand.Type) -> [[String]] {
-        command.configuration.subcommands.flatMap { child -> [[String]] in
-            let name = child._commandName
-            let nested = subcommandPaths(of: child)
-            return nested.isEmpty ? [[name]] : nested.map { [name] + $0 }
-        }
     }
 
     /// Every Swift file under the sources directory, by its path below it.

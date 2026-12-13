@@ -20,12 +20,6 @@ enum FactsAccess {
     /// inputs still read under the project root; for trying a checkout without writing into it.
     static let fileVariable = "ARMADOR_FACTS"
 
-    /// The store for this process: the project root, and the file `ARMADOR_FACTS` names when set.
-    static func store(environment: [String: String] = ProcessInfo.processInfo.environment) -> GeneratedFactsStore {
-        let file = environment[fileVariable].flatMap { $0.isEmpty ? nil : URL(fileURLWithPath: $0) }
-        return GeneratedFactsStore(root: ReleaseLayout.fromEnvironment().root, file: file)
-    }
-
     /// The commands that read no app fact, so run without `build/armador.json`: `generate` writes it,
     /// `machine` reports it as one of its checks, `config` applies the app's table only when the facts
     /// load, `crashes` loads them itself only when no `--bundle-id` / `--process` names the app, and the rest
@@ -36,6 +30,12 @@ enum FactsAccess {
         "axquery", "manifest-check", "measures", "sim-grant-microphone", "sim-restart-core",
         "swiftlint-config-check", "test-report", "test-session", "crashes", "help"
     ]
+
+    /// The store for this process: the project root, and the file `ARMADOR_FACTS` names when set.
+    static func store(environment: [String: String] = ProcessInfo.processInfo.environment) -> GeneratedFactsStore {
+        let file = environment[fileVariable].flatMap { $0.isEmpty ? nil : URL(fileURLWithPath: $0) }
+        return GeneratedFactsStore(root: ReleaseLayout.fromEnvironment().root, file: file)
+    }
 
     /// Whether the command line (without the program name) runs a command that needs the gathered facts:
     /// any command but ``commandsWithoutFacts``; never a help or version request, which must work in any
@@ -77,7 +77,7 @@ enum FactsAccess {
     /// process, so a mise-side change since the facts were gathered is noted once, on stderr.
     static func install() {
         AppContextStore.install {
-            try store().load(onMiseChange: { ArmadorLog.diagnostics.warning("\($0)") }).appContext
+            try store().load { ArmadorLog.diagnostics.warning("\($0)") }.appContext
         }
     }
 

@@ -51,7 +51,8 @@ struct DeveloperConfigTests {
         let file = try file()
 
         // When: resolved with the variable, for the app, for another app and without facts.
-        let fromVariable = try DeveloperConfig.team(environment: ["DEVELOPMENT_TEAM": " ENVTEAM001 "], file: file,
+        let fromVariable = try DeveloperConfig.team(environment: ["DEVELOPMENT_TEAM": " ENVTEAM001 "],
+                                                    file: file,
                                                     app: "Example")
         let fromApp = DeveloperConfig.resolve(.team, environment: [:], file: file, app: "Example")
         let fromGeneral = DeveloperConfig.resolve(.team, environment: [:], file: file, app: "Other")
@@ -82,8 +83,11 @@ struct DeveloperConfigTests {
         let file = try file()
 
         // When: the owner is resolved with and without the organisation name.
-        let withName = DeveloperConfig.resolve(.copyrightOwner, environment: ["COPYRIGHT_OWNER": ""], file: file,
-                                               app: "Example", organizationName: "App Org")
+        let withName = DeveloperConfig.resolve(.copyrightOwner,
+                                               environment: ["COPYRIGHT_OWNER": ""],
+                                               file: file,
+                                               app: "Example",
+                                               organizationName: "App Org")
         let withoutName = DeveloperConfig.resolve(.copyrightOwner, environment: [:], file: file, app: "Example")
 
         // Then: the organisation name, else [general].
@@ -111,8 +115,10 @@ struct DeveloperConfigTests {
 
         // When: resolved from the file alone and with the variables set.
         let identity = DeveloperConfig.resolve(.signIdentity, environment: [:], file: file, app: "Example")
-        let profile = DeveloperConfig.resolve(.notaryProfile, environment: ["ARMADOR_NOTARY_PROFILE": "env-profile"],
-                                              file: file, app: "Example")
+        let profile = DeveloperConfig.resolve(.notaryProfile,
+                                              environment: ["ARMADOR_NOTARY_PROFILE": "env-profile"],
+                                              file: file,
+                                              app: "Example")
 
         // Then: [armador], then the variable.
         #expect(identity?.value == "Developer ID Application: Example Ltd (GENTEAM001)")
@@ -157,7 +163,9 @@ struct DeveloperConfigTests {
     func report() throws {
         // Given: the file, a variable, and the app Example with an organisation name.
         let lines = try DeveloperConfigReport.lines(environment: ["COPYRIGHT_NOTICE": "Env notice."],
-                                                    file: file(), app: "Example", organizationName: "App Org")
+                                                    file: file(),
+                                                    app: "Example",
+                                                    organizationName: "App Org")
 
         // Then: one line per key; no team, identity or profile value printed.
         #expect(lines == [

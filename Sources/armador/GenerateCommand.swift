@@ -42,6 +42,40 @@ struct GenerateCommand: AsyncParsableCommand {
     """)
     var workspaceDir: String?
 
+    /// The repository's mise tasks and the files that define them, repository-relative.
+    private static func taskListing(root: URL) async throws -> (tasks: MiseTaskList, files: [String]) {
+        let listing = try await Shell.run("mise",
+                                          GenerateInvocation.taskListArguments(root: root.path),
+                                          stream: false,
+                                          mergeStandardError: false)
+        let tasks = try MiseTaskList(json: Data(listing.utf8))
+        // mise prints real paths; a root reached through a symbolic link would otherwise match none.
+        let files = GatheredFacts.repositoryRelative(tasks.definingFiles, root: root.resolvingSymlinksInPath().path)
+            + GatheredFacts.repositoryRelative(tasks.definingFiles, root: root.path)
+        return (tasks, files)
+    }
+
+    /// The app's name as the manifests in `tuistURL` give it: the workspace's when `Workspace.swift`
+    /// exists, else the project's (``GatheredFacts/workspaceContainerName(workspace:firstProject:)``).
+    private static func appName(tuistURL: URL) async throws -> String {
+        let decoder = JSONDecoder()
+        if FileManager.default.fileExists(atPath: tuistURL.appendingPathComponent("Workspace.swift").path) {
+            let workspace = try await decoder.decode(TuistWorkspaceDump.self,
+                                                     from: dump(.workspace, directory: tuistURL.path))
+            return GatheredFacts.workspaceContainerName(workspace: workspace, firstProject: nil)
+        }
+        let project = try await decoder.decode(TuistProjectDump.self, from: dump(.project, directory: tuistURL.path))
+        return GatheredFacts.workspaceContainerName(workspace: nil, firstProject: project)
+    }
+
+    private static func dump(_ manifest: GenerateInvocation.Manifest, directory: String) async throws -> Data {
+        let json = try await Shell.run("tuist",
+                                       GenerateInvocation.dumpArguments(manifest, directory: directory),
+                                       stream: false,
+                                       mergeStandardError: false)
+        return Data(json.utf8)
+    }
+
     func run() async throws {
         let root = root.map { URL(fileURLWithPath: $0).standardizedFileURL } ?? ReleaseLayout.fromEnvironment().root
         if workspaceDir == nil, ProjectKind.detect(root: root) == .swiftPackage {
@@ -150,8 +184,10 @@ struct GenerateCommand: AsyncParsableCommand {
     /// and the task files (``GeneratedFactsStamp/packageInputPaths(root:taskFiles:fileManager:)``).
     private func generatePackage(root: URL) async throws {
         do {
-            let json = try await Shell.run("swift", GenerateInvocation.dumpPackageArguments(root: root.path),
-                                           stream: false, mergeStandardError: false)
+            let json = try await Shell.run("swift",
+                                           GenerateInvocation.dumpPackageArguments(root: root.path),
+                                           stream: false,
+                                           mergeStandardError: false)
             let dump = try JSONDecoder().decode(SwiftPackageDump.self, from: Data(json.utf8))
             let (tasks, taskFiles) = try await Self.taskListing(root: root)
             let inputs = GeneratedFactsStamp.packageInputPaths(root: root, taskFiles: taskFiles)
@@ -175,35 +211,5 @@ struct GenerateCommand: AsyncParsableCommand {
             )
             throw ExitCode(1)
         }
-    }
-
-    /// The repository's mise tasks and the files that define them, repository-relative.
-    private static func taskListing(root: URL) async throws -> (tasks: MiseTaskList, files: [String]) {
-        let listing = try await Shell.run("mise", GenerateInvocation.taskListArguments(root: root.path),
-                                          stream: false, mergeStandardError: false)
-        let tasks = try MiseTaskList(json: Data(listing.utf8))
-        // mise prints real paths; a root reached through a symbolic link would otherwise match none.
-        let files = GatheredFacts.repositoryRelative(tasks.definingFiles, root: root.resolvingSymlinksInPath().path)
-            + GatheredFacts.repositoryRelative(tasks.definingFiles, root: root.path)
-        return (tasks, files)
-    }
-
-    /// The app's name as the manifests in `tuistURL` give it: the workspace's when `Workspace.swift`
-    /// exists, else the project's (``GatheredFacts/workspaceContainerName(workspace:firstProject:)``).
-    private static func appName(tuistURL: URL) async throws -> String {
-        let decoder = JSONDecoder()
-        if FileManager.default.fileExists(atPath: tuistURL.appendingPathComponent("Workspace.swift").path) {
-            let workspace = try await decoder.decode(TuistWorkspaceDump.self,
-                                                     from: dump(.workspace, directory: tuistURL.path))
-            return GatheredFacts.workspaceContainerName(workspace: workspace, firstProject: nil)
-        }
-        let project = try await decoder.decode(TuistProjectDump.self, from: dump(.project, directory: tuistURL.path))
-        return GatheredFacts.workspaceContainerName(workspace: nil, firstProject: project)
-    }
-
-    private static func dump(_ manifest: GenerateInvocation.Manifest, directory: String) async throws -> Data {
-        let json = try await Shell.run("tuist", GenerateInvocation.dumpArguments(manifest, directory: directory),
-                                       stream: false, mergeStandardError: false)
-        return Data(json.utf8)
     }
 }

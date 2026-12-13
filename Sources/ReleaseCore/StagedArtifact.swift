@@ -29,11 +29,12 @@ public enum StagedArtifact {
     /// The build the staged artifact was exported from; nil when nothing is staged or it has no record.
     public static func build(_ platform: Platform, _ type: DistributionType, layout: ReleaseLayout) -> String? {
         guard FileManager.default.fileExists(atPath: layout.artifactURL(platform, type).path),
-              let data = try? Data(contentsOf: buildURL(platform, type, layout: layout))
+              let data = try? Data(contentsOf: buildURL(platform, type, layout: layout)),
+              let text = String(bytes: data, encoding: .utf8)
         else {
             return nil
         }
-        return String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+        return text.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     /// What `release-all` clears before staging `targets` under `build`: every target's artifacts, plus

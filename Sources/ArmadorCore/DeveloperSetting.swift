@@ -23,11 +23,16 @@ public enum DeveloperSetting: String, CaseIterable, Sendable {
     /// The variable that wins over the file: CI has no file and sets the variables instead.
     public var variable: String {
         switch self {
-        case .team: "DEVELOPMENT_TEAM"
-        case .copyrightOwner: "COPYRIGHT_OWNER"
-        case .copyrightNotice: "COPYRIGHT_NOTICE"
-        case .signIdentity: "ARMADOR_SIGN_IDENTITY"
-        case .notaryProfile: "ARMADOR_NOTARY_PROFILE"
+        case .team:
+            "DEVELOPMENT_TEAM"
+        case .copyrightOwner:
+            "COPYRIGHT_OWNER"
+        case .copyrightNotice:
+            "COPYRIGHT_NOTICE"
+        case .signIdentity:
+            "ARMADOR_SIGN_IDENTITY"
+        case .notaryProfile:
+            "ARMADOR_NOTARY_PROFILE"
         }
     }
 

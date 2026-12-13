@@ -108,8 +108,11 @@ public struct CodeStyleHeaderFormatter: Sendable {
             remainingLines.removeFirst()
         }
 
-        let module = Self.moduleName(relativePath: relativePath, appName: appName,
-                                     modulesDirectory: modulesDirectory, manifests: manifests, package: package)
+        let module = Self.moduleName(relativePath: relativePath,
+                                     appName: appName,
+                                     modulesDirectory: modulesDirectory,
+                                     manifests: manifests,
+                                     package: package)
         let headerLines = [
             "//",
             "//  \(fileName)",

@@ -36,9 +36,12 @@ public struct GatheredPackageTarget: Codable, Equatable, Sendable {
             return trimmed.isEmpty || trimmed == "." ? nil : String(trimmed)
         }
         let defaultFolder = switch dump.type {
-        case "test": "Tests"
-        case "plugin": "Plugins"
-        default: "Sources"
+        case "test":
+            "Tests"
+        case "plugin":
+            "Plugins"
+        default:
+            "Sources"
         }
         self.init(name: dump.name, type: dump.type, path: declared ?? defaultFolder + "/" + dump.name)
     }

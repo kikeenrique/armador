@@ -18,11 +18,19 @@ struct TestPlanLocationTests {
     private func facts(tuistDirectory: String,
                        workspaceSchemes: [GatheredScheme] = [],
                        projects: [GatheredProject]) -> GatheredFacts {
-        GatheredFacts(armadorVersion: "1.0.0", stamp: GeneratedFactsStamp(contents: [:], miseSide: []),
-                      tuistDirectory: tuistDirectory, workspaceName: "Example",
-                      workspaceSchemes: workspaceSchemes, projects: projects,
-                      organizationName: nil, fileHeaderTemplate: nil, fileHeaderTemplateFile: nil,
-                      compatibleXcodeVersions: nil, defaultScheme: "Example", tasks: [], taskFiles: [])
+        GatheredFacts(armadorVersion: "1.0.0",
+                      stamp: GeneratedFactsStamp(contents: [:], miseSide: []),
+                      tuistDirectory: tuistDirectory,
+                      workspaceName: "Example",
+                      workspaceSchemes: workspaceSchemes,
+                      projects: projects,
+                      organizationName: nil,
+                      fileHeaderTemplate: nil,
+                      fileHeaderTemplateFile: nil,
+                      compatibleXcodeVersions: nil,
+                      defaultScheme: "Example",
+                      tasks: [],
+                      taskFiles: [])
     }
 
     /// A scheme whose file references `plans` (`container:` removed), in a container in `directory`.
@@ -32,7 +40,8 @@ struct TestPlanLocationTests {
 
     /// The project `Example` in `path`, with one test target.
     private func project(path: String, schemes: [GatheredScheme] = []) -> GatheredProject {
-        GatheredProject(name: "Example", path: path,
+        GatheredProject(name: "Example",
+                        path: path,
                         targets: [GatheredTarget(name: "FeatureTests", product: "unit_tests_bundle")],
                         schemes: schemes)
     }
@@ -121,9 +130,11 @@ struct TestPlanLocationTests {
         ])
 
         // When: the containers are checked from Apps/Logic.xctestplan.
-        let projectProblems = TestPlanCheck.optionsAndContainerProblems(wrongProject, planPath: "Apps/Logic.xctestplan",
+        let projectProblems = TestPlanCheck.optionsAndContainerProblems(wrongProject,
+                                                                        planPath: "Apps/Logic.xctestplan",
                                                                         containers: containers)
-        let targetProblems = TestPlanCheck.optionsAndContainerProblems(wrongTarget, planPath: "Apps/Logic.xctestplan",
+        let targetProblems = TestPlanCheck.optionsAndContainerProblems(wrongTarget,
+                                                                       planPath: "Apps/Logic.xctestplan",
                                                                        containers: containers)
 
         // Then: one line each, naming what the plan points at.

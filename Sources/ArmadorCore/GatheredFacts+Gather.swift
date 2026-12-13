@@ -22,7 +22,9 @@ extension GatheredFacts {
                               taskFiles: [String],
                               stamp: GeneratedFactsStamp) -> GatheredFacts {
         let gathered = projects.map {
-            GatheredProject($0.dump, path: $0.path, tuistRootDirectory: tuistDirectory,
+            GatheredProject($0.dump,
+                            path: $0.path,
+                            tuistRootDirectory: tuistDirectory,
                             schemes: projectSchemes[$0.path] ?? [])
         }
         let first = projects.first?.dump

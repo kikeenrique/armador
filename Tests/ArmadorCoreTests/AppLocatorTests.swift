@@ -84,9 +84,11 @@ struct AppLocatorTests {
     func bundleResolution() throws {
         // Given: facts with the app's scheme and an example app's scheme.
         // When/Then: each scheme resolves to its own app's id.
-        #expect(try AppLocator.bundleIdentifier(forScheme: "Sample", explicit: nil,
+        #expect(try AppLocator.bundleIdentifier(forScheme: "Sample",
+                                                explicit: nil,
                                                 context: context) == "com.example.sample")
-        #expect(try AppLocator.bundleIdentifier(forScheme: "FeatureSample3DExample", explicit: nil,
+        #expect(try AppLocator.bundleIdentifier(forScheme: "FeatureSample3DExample",
+                                                explicit: nil,
                                                 context: context) == "com.example.3d")
     }
 
@@ -94,7 +96,8 @@ struct AppLocatorTests {
     func explicitAndUnknown() throws {
         // Given: the facts.
         // When/Then: an explicit id is returned as is; a scheme with no app id and no explicit one throws.
-        #expect(try AppLocator.bundleIdentifier(forScheme: "Whatever", explicit: "com.explicit",
+        #expect(try AppLocator.bundleIdentifier(forScheme: "Whatever",
+                                                explicit: "com.explicit",
                                                 context: context) == "com.explicit")
         #expect(throws: AppLocatorError.noBundleIdentifier(scheme: "Whatever")) {
             try AppLocator.bundleIdentifier(forScheme: "Whatever", explicit: nil, context: context)

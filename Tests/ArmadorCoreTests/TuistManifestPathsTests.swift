@@ -14,12 +14,19 @@ import Testing
 struct TuistManifestPathsTests {
     /// Facts whose manifests sit in `tuistDirectory`, with one project in each of `projectPaths`.
     private func facts(tuistDirectory: String, projectPaths: [String]) -> GatheredFacts {
-        GatheredFacts(armadorVersion: "1.0.0", stamp: GeneratedFactsStamp(contents: [:], miseSide: []),
-                      tuistDirectory: tuistDirectory, workspaceName: projectPaths.count > 1 ? "Example" : nil,
+        GatheredFacts(armadorVersion: "1.0.0",
+                      stamp: GeneratedFactsStamp(contents: [:], miseSide: []),
+                      tuistDirectory: tuistDirectory,
+                      workspaceName: projectPaths.count > 1 ? "Example" : nil,
                       workspaceSchemes: [],
                       projects: projectPaths.map { GatheredProject(name: "Example", path: $0) },
-                      organizationName: nil, fileHeaderTemplate: nil, fileHeaderTemplateFile: nil,
-                      compatibleXcodeVersions: nil, defaultScheme: "Example", tasks: [], taskFiles: [])
+                      organizationName: nil,
+                      fileHeaderTemplate: nil,
+                      fileHeaderTemplateFile: nil,
+                      compatibleXcodeVersions: nil,
+                      defaultScheme: "Example",
+                      tasks: [],
+                      taskFiles: [])
     }
 
     @Test("With everything at the root, every path is the root-relative name read before")
@@ -140,7 +147,8 @@ struct TuistManifestPathsTests {
     @Test("The code-style commands take the located defaults, and SwiftFormat excludes that Tuist/ folder")
     func codeStyleUsesLocatedDefaults() throws {
         // Given: manifests one level down with `Tuist/` beside them in `Apps`.
-        let manifests = TuistManifestPaths(tuistDirectory: "Apps", tuistFolder: "Apps/Tuist",
+        let manifests = TuistManifestPaths(tuistDirectory: "Apps",
+                                           tuistFolder: "Apps/Tuist",
                                            projectDirectories: ["Apps"])
         let defaults = CodeStyleFixInvocation.defaultPaths(modulesDirectory: "Projects", manifests: manifests)
 

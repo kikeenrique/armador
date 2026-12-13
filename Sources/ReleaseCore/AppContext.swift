@@ -14,6 +14,10 @@ import Foundation
 /// this value and ``AppContextStore`` holds it for the process. The ``placeholder`` stands in when no file
 /// was loaded, so a command that needs no app (and the package's own tests) still runs.
 public struct AppContext: Equatable, Sendable {
+    /// The values used when no gathered file is loaded: the `ExampleApp` placeholder on every platform.
+    public static let placeholder = AppContext(name: "ExampleApp",
+                                               schemePlatforms: ["ExampleApp": Platform.allCases])
+
     /// The app's name: the default scheme, the workspace's (else the project's) name.
     public let name: String
     /// The folder holding the Tuist manifests, repository-relative; empty for the root.
@@ -30,6 +34,11 @@ public struct AppContext: Equatable, Sendable {
     public let tasks: [String]
     /// The app's Tuist `organizationName`, when set.
     public let organizationName: String?
+
+    /// The platforms of the default scheme: what "the app's platforms" means when no scheme is named.
+    public var platforms: [Platform] {
+        schemePlatforms[name] ?? []
+    }
 
     public init(name: String,
                 tuistDirectory: String = "",
@@ -49,18 +58,10 @@ public struct AppContext: Equatable, Sendable {
         self.organizationName = organizationName
     }
 
-    /// The values used when no gathered file is loaded: the `ExampleApp` placeholder on every platform.
-    public static let placeholder = AppContext(name: "ExampleApp",
-                                               schemePlatforms: ["ExampleApp": Platform.allCases])
-
     /// The platforms of `scheme`; nil for a scheme the facts do not know.
     public func platforms(ofScheme scheme: String) -> [Platform]? {
+        // swiftlint:disable:previous discouraged_optional_collection - nil (unknown scheme) is not empty (no platform)
         schemePlatforms[scheme]
-    }
-
-    /// The platforms of the default scheme: what "the app's platforms" means when no scheme is named.
-    public var platforms: [Platform] {
-        schemePlatforms[name] ?? []
     }
 
     /// Whether the app defines a mise task named `task`.

@@ -66,7 +66,9 @@ struct BuildDestinationTests {
     ] as [([String: String], String, String)])
     func missingDefaults(environment: [String: String], architecture: String, expected: String) throws {
         // Given: no usable DEST_MACOS on a host of `architecture`. When: resolving macOS.
-        let destination = try BuildDestination.resolve(.macOS, simulatorUDID: nil, environment: environment,
+        let destination = try BuildDestination.resolve(.macOS,
+                                                       simulatorUDID: nil,
+                                                       environment: environment,
                                                        hostArchitecture: architecture)
 
         // Then: the host's own destination.

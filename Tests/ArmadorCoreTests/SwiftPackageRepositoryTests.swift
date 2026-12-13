@@ -13,12 +13,16 @@ import Testing
 @Suite("A repository that is a Swift package")
 struct SwiftPackageRepositoryTests {
     /// A package shaped like a CLI: two libraries, an executable, a target with its own folder, tests.
-    static let dump = SwiftPackageDump(name: "Tool", targets: [
-        .init(name: "ToolCore", type: "regular"),
-        .init(name: "Tool", type: "executable"),
-        .init(name: "ToolSupport", type: "regular", path: "Support"),
-        .init(name: "ToolCoreTests", type: "test")
-    ], products: [.init(name: "tool")])
+    static let dump = SwiftPackageDump(
+        name: "Tool",
+        targets: [
+            .init(name: "ToolCore", type: "regular"),
+            .init(name: "Tool", type: "executable"),
+            .init(name: "ToolSupport", type: "regular", path: "Support"),
+            .init(name: "ToolCoreTests", type: "test")
+        ],
+        products: [.init(name: "tool")]
+    )
 
     static let package = GatheredPackage(dump)
 
@@ -81,9 +85,13 @@ struct SwiftPackageRepositoryTests {
             let dump = try JSONDecoder().decode(SwiftPackageDump.self, from: Data(json.utf8))
 
             // Then: the name, the targets with the set path, and the product's name.
-            #expect(dump == SwiftPackageDump(name: "Tool", targets: [
-                .init(name: "Tool", type: "executable"), .init(name: "ToolSupport", type: "regular", path: "Support")
-            ], products: [.init(name: "tool")]))
+            #expect(dump == SwiftPackageDump(
+                name: "Tool",
+                targets: [
+                    .init(name: "Tool", type: "executable"), .init(name: "ToolSupport", type: "regular", path: "Support")
+                ],
+                products: [.init(name: "tool")]
+            ))
         }
 
         @Test("each target's folder is the one set, else SwiftPM's default")
@@ -122,8 +130,10 @@ struct SwiftPackageRepositoryTests {
         func facts() throws {
             // Given/When: a package's facts.
             let stamp = GeneratedFactsStamp(contents: [:], miseSide: [])
-            let facts = GatheredFacts.gather(armadorVersion: "1.0.0", package: SwiftPackageRepositoryTests.dump,
-                                             tasks: ["test", "build", "test"], taskFiles: ["mise/tasks/build"],
+            let facts = GatheredFacts.gather(armadorVersion: "1.0.0",
+                                             package: SwiftPackageRepositoryTests.dump,
+                                             tasks: ["test", "build", "test"],
+                                             taskFiles: ["mise/tasks/build"],
                                              stamp: stamp)
 
             // Then: a package with no Tuist fact, the name as default scheme, the tasks sorted once.
@@ -141,10 +151,19 @@ struct SwiftPackageRepositoryTests {
         @Test("a file gathered from a Tuist app, with no kind, reads as a Tuist app")
         func tuistFileWithoutKind() throws {
             // Given: a Tuist app's facts, encoded without the new fields.
-            let facts = GatheredFacts(armadorVersion: "1.0.0", stamp: GeneratedFactsStamp(contents: [:], miseSide: []),
-                                      tuistDirectory: "", workspaceName: nil, workspaceSchemes: [], projects: [],
-                                      organizationName: nil, fileHeaderTemplate: nil, fileHeaderTemplateFile: nil,
-                                      compatibleXcodeVersions: nil, defaultScheme: "Example", tasks: [], taskFiles: [])
+            let facts = GatheredFacts(armadorVersion: "1.0.0",
+                                      stamp: GeneratedFactsStamp(contents: [:], miseSide: []),
+                                      tuistDirectory: "",
+                                      workspaceName: nil,
+                                      workspaceSchemes: [],
+                                      projects: [],
+                                      organizationName: nil,
+                                      fileHeaderTemplate: nil,
+                                      fileHeaderTemplateFile: nil,
+                                      compatibleXcodeVersions: nil,
+                                      defaultScheme: "Example",
+                                      tasks: [],
+                                      taskFiles: [])
             let text = try String(decoding: ArmadorJSON.data(facts), as: UTF8.self)
 
             // When: it is decoded.
@@ -172,8 +191,10 @@ struct SwiftPackageRepositoryTests {
             defer { try? FileManager.default.removeItem(at: root) }
             let taskFiles = ["mise/tasks/build"]
             let inputs = GeneratedFactsStamp.packageInputPaths(root: root, taskFiles: taskFiles)
-            let facts = GatheredFacts.gather(armadorVersion: "1.0.0", package: SwiftPackageRepositoryTests.dump,
-                                             tasks: ["build"], taskFiles: taskFiles,
+            let facts = GatheredFacts.gather(armadorVersion: "1.0.0",
+                                             package: SwiftPackageRepositoryTests.dump,
+                                             tasks: ["build"],
+                                             taskFiles: taskFiles,
                                              stamp: GeneratedFactsStamp(
                                                  contents: GeneratedFactsStamp.contents(of: inputs, root: root),
                                                  miseSide: GeneratedFactsStamp.miseSide(taskFiles: taskFiles)
@@ -203,7 +224,8 @@ struct SwiftPackageRepositoryTests {
               ])
         func module(path: String, module: String) {
             // Given/When/Then: the module follows the target folders.
-            #expect(CodeStyleHeaderFormatter.moduleName(relativePath: path, appName: "Tool",
+            #expect(CodeStyleHeaderFormatter.moduleName(relativePath: path,
+                                                        appName: "Tool",
                                                         package: SwiftPackageRepositoryTests.package) == module)
         }
 

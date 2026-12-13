@@ -22,14 +22,6 @@ public enum AppContextStore {
 
     private static let box = Box()
 
-    /// Installs the loader the first access runs; forgets a context already loaded.
-    public static func install(_ loader: @escaping @Sendable () throws -> AppContext) {
-        box.lock.lock()
-        defer { box.lock.unlock() }
-        box.loader = loader
-        box.loaded = nil
-    }
-
     /// The loaded facts, or the error loading them raised; `.success(placeholder)` with no loader.
     public static var result: Result<AppContext, any Error> {
         box.lock.lock()
@@ -49,6 +41,14 @@ public enum AppContextStore {
     /// The loaded facts, else the placeholder.
     public static var current: AppContext {
         (try? result.get()) ?? .placeholder
+    }
+
+    /// Installs the loader the first access runs; forgets a context already loaded.
+    public static func install(_ loader: @escaping @Sendable () throws -> AppContext) {
+        box.lock.lock()
+        defer { box.lock.unlock() }
+        box.loader = loader
+        box.loaded = nil
     }
 
     /// The loaded facts; throws the loader's error.

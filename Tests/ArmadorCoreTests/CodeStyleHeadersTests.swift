@@ -107,13 +107,20 @@ enum CodeStyleHeadersTests {
             // When: resolved with each source removed in turn.
             let fromVariable = try CodeStyleCopyright.resolve(organizationName: "App Org",
                                                               environment: ["COPYRIGHT_OWNER": "Variable Owner"],
-                                                              file: full, app: "Example")
-            let fromAppTable = try CodeStyleCopyright.resolve(organizationName: "App Org", environment: [:],
-                                                              file: full, app: "Example")
-            let fromManifest = try CodeStyleCopyright.resolve(organizationName: "App Org", environment: [:],
-                                                              file: generalOnly, app: "Example")
-            let fromGeneral = try CodeStyleCopyright.resolve(organizationName: " ", environment: [:],
-                                                             file: full, app: "Other")
+                                                              file: full,
+                                                              app: "Example")
+            let fromAppTable = try CodeStyleCopyright.resolve(organizationName: "App Org",
+                                                              environment: [:],
+                                                              file: full,
+                                                              app: "Example")
+            let fromManifest = try CodeStyleCopyright.resolve(organizationName: "App Org",
+                                                              environment: [:],
+                                                              file: generalOnly,
+                                                              app: "Example")
+            let fromGeneral = try CodeStyleCopyright.resolve(organizationName: " ",
+                                                             environment: [:],
+                                                             file: full,
+                                                             app: "Other")
 
             // Then: the variable, the app's table, the manifest, then [general].
             #expect(fromVariable.owner == "Variable Owner")
@@ -136,10 +143,15 @@ enum CodeStyleHeadersTests {
             // When: resolved with the variable, for the app, and for another app.
             let fromVariable = try CodeStyleCopyright.resolve(organizationName: nil,
                                                               environment: ["COPYRIGHT_NOTICE": "Variable notice."],
-                                                              file: file, app: "Example")
-            let fromApp = try CodeStyleCopyright.resolve(organizationName: nil, environment: [:], file: file,
+                                                              file: file,
+                                                              app: "Example")
+            let fromApp = try CodeStyleCopyright.resolve(organizationName: nil,
+                                                         environment: [:],
+                                                         file: file,
                                                          app: "Example")
-            let fromGeneral = try CodeStyleCopyright.resolve(organizationName: nil, environment: [:], file: file,
+            let fromGeneral = try CodeStyleCopyright.resolve(organizationName: nil,
+                                                             environment: [:],
+                                                             file: file,
                                                              app: "Other")
 
             // Then: each source in its order.
@@ -180,7 +192,9 @@ enum CodeStyleHeadersTests {
             // Given: a formatter for another owner with its own notice, in a repository with an MIT licence.
             let copyright = try CodeStyleCopyright.resolve(organizationName: "Example Studio",
                                                            environment: ["COPYRIGHT_NOTICE": "Licensed under MIT."])
-            let formatter = CodeStyleHeaderFormatter(currentYear: 2031, copyright: copyright, appName: "Example",
+            let formatter = CodeStyleHeaderFormatter(currentYear: 2031,
+                                                     copyright: copyright,
+                                                     appName: "Example",
                                                      licence: .recognised(identifier: "MIT", fileName: "LICENSE"),
                                                      modulesDirectory: "Projects")
 
@@ -198,8 +212,10 @@ enum CodeStyleHeadersTests {
             // Given: a file whose header names the fixture owner, and a formatter for a custom owner.
             let contents = CodeStyleHeadersTests.header("F.swift", "Kit", 2025) + "\nstruct F {}\n"
             let studio = CodeStyleHeadersTests.copyright(owner: "Example Studio")
-            let formatter = CodeStyleHeaderFormatter(currentYear: 2031, copyright: studio,
-                                                     appName: CodeStyleHeadersTests.app, modulesDirectory: "Projects")
+            let formatter = CodeStyleHeaderFormatter(currentYear: 2031,
+                                                     copyright: studio,
+                                                     appName: CodeStyleHeadersTests.app,
+                                                     modulesDirectory: "Projects")
 
             // When: it is formatted.
             let formatted = formatter.formattedContents(relativePath: "Projects/Kit/Sources/F.swift", contents: contents)
@@ -332,8 +348,10 @@ enum CodeStyleHeadersTests {
     static let app = "Example"
 
     /// A formatter for the fixture owner and app, in a repository with no licence file.
-    static let formatter = CodeStyleHeaderFormatter(currentYear: 2031, copyright: copyright(owner: owner),
-                                                    appName: app, modulesDirectory: "Projects")
+    static let formatter = CodeStyleHeaderFormatter(currentYear: 2031,
+                                                    copyright: copyright(owner: owner),
+                                                    appName: app,
+                                                    modulesDirectory: "Projects")
 
     /// A copyright for fixture values, which are never blank.
     static func copyright(owner: String, notice: String? = nil) -> CodeStyleCopyright {
@@ -344,7 +362,10 @@ enum CodeStyleHeadersTests {
     }
 
     /// The canonical header for `name` in `module` of `app`, dated `year`, with `licenceLine`.
-    static func header(_ name: String, _ module: String, _ year: Int, app: String = app,
+    static func header(_ name: String,
+                       _ module: String,
+                       _ year: Int,
+                       app: String = app,
                        licenceLine: String = CodeStyleLicence.noFileLine) -> String {
         let second = module == app ? app : "\(app) · \(module)"
         return "//\n//  \(name)\n//  \(second)\n//\n//  Copyright © \(year) \(owner)\n//  \(licenceLine)\n//\n"

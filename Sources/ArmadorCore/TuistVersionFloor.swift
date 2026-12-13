@@ -60,7 +60,7 @@ public enum TuistVersionFloor {
     }
 
     private static func numbers(_ version: String) -> [Int]? {
-        let core = version.split(whereSeparator: { $0 == "-" || $0 == "+" || $0 == " " }).first ?? ""
+        let core = version.split { $0 == "-" || $0 == "+" || $0 == " " }.first ?? ""
         let parts = core.split(separator: ".").map { Int($0) }
         guard !parts.isEmpty, parts.allSatisfy({ $0 != nil }) else {
             return nil

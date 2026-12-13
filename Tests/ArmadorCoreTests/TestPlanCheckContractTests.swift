@@ -89,8 +89,10 @@ struct TestPlanCheckContractTests {
                                     logic: logic([
                                         Fixtures.entry("FeatureTests", parallel: true),
                                         Fixtures.entry("ApplicationTests", parallel: true, skippedTags: [".slow"]),
-                                        Fixtures.entry("ApplicationTests", parallel: true,
-                                                       selectedTags: [".fast"], skippedTags: [Self.tag])
+                                        Fixtures.entry("ApplicationTests",
+                                                       parallel: true,
+                                                       selectedTags: [".fast"],
+                                                       skippedTags: [Self.tag])
                                     ]))
 
         // Then: each is named.

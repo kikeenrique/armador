@@ -85,7 +85,8 @@ struct CrashReportTests {
     @Test("a report older than the window is skipped, and a file that is not the shape throws")
     func windowAndUnreadable() throws {
         // Given/When/Then: a report before the window's start reads as nil; plain text throws.
-        #expect(try CrashReport.decode(Self.ips(), homeDirectory: Self.home,
+        #expect(try CrashReport.decode(Self.ips(),
+                                       homeDirectory: Self.home,
                                        notBefore: Self.date("2026-01-03T00:00:00Z")) == nil)
         #expect(throws: CrashReportError.self) {
             try CrashReport.decode("not a report", homeDirectory: Self.home)
@@ -114,9 +115,15 @@ struct CrashReportTests {
         let window = try #require(CrashWindow("24h"))
 
         // When: the digest is made for the app, with the simulator services.
-        let digest = CrashDigest(reports: reports, bundleIdentifiers: ["com.example.app"], processes: [],
-                                 window: window, since: Self.date("2026-01-02T00:00:00Z"),
-                                 includeSimulatorServices: true, frameLimit: 2, unreadable: 1, notRead: 3)
+        let digest = CrashDigest(reports: reports,
+                                 bundleIdentifiers: ["com.example.app"],
+                                 processes: [],
+                                 window: window,
+                                 since: Self.date("2026-01-02T00:00:00Z"),
+                                 includeSimulatorServices: true,
+                                 frameLimit: 2,
+                                 unreadable: 1,
+                                 notRead: 3)
         let lines = digest.lines(timeZone: TimeZone(identifier: "UTC") ?? .current)
 
         // Then: the larger group first with its span, the frames cut to the limit, the service apart,
@@ -136,9 +143,15 @@ struct CrashReportTests {
     func noCrash() throws {
         // Given/When: a digest with no report.
         let window = try #require(CrashWindow("90m"))
-        let digest = CrashDigest(reports: [], bundleIdentifiers: [], processes: ["ExampleApp"], window: window,
-                                 since: Self.date("2026-01-02T00:00:00Z"), includeSimulatorServices: false,
-                                 frameLimit: 5, unreadable: 0, notRead: 0)
+        let digest = CrashDigest(reports: [],
+                                 bundleIdentifiers: [],
+                                 processes: ["ExampleApp"],
+                                 window: window,
+                                 since: Self.date("2026-01-02T00:00:00Z"),
+                                 includeSimulatorServices: false,
+                                 frameLimit: 5,
+                                 unreadable: 0,
+                                 notRead: 0)
 
         // Then: the closing line, and a JSON report without the simulator key.
         #expect(digest.lines(timeZone: TimeZone(identifier: "UTC") ?? .current)

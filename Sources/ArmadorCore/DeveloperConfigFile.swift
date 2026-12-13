@@ -180,11 +180,16 @@ public struct DeveloperConfigFile: Equatable, Sendable {
             let character = text[index]
             if escaped {
                 switch character {
-                case "\"": value.append("\"")
-                case "\\": value.append("\\")
-                case "n": value.append("\n")
-                case "t": value.append("\t")
-                default: return nil
+                case "\"":
+                    value.append("\"")
+                case "\\":
+                    value.append("\\")
+                case "n":
+                    value.append("\n")
+                case "t":
+                    value.append("\t")
+                default:
+                    return nil
                 }
                 escaped = false
             } else if character == "\\" {

@@ -15,6 +15,11 @@ import Foundation
 /// armador is a public tool, so it carries no owner: the owner has no default, and a header is never
 /// written or accepted with an empty or placeholder owner. The only way to build a value checks it.
 public struct CodeStyleCopyright: Equatable, Sendable {
+    /// The variable that overrides every other source of the owner.
+    public static let ownerVariable = DeveloperSetting.copyrightOwner.variable
+    /// The variable that overrides every other source of the notice.
+    public static let noticeVariable = DeveloperSetting.copyrightNotice.variable
+
     /// The copyright holder, trimmed and never empty.
     public let owner: String
     /// The text that replaces the licence line verbatim, trimmed; nil when the line follows the
@@ -33,11 +38,6 @@ public struct CodeStyleCopyright: Equatable, Sendable {
         self.notice = trimmedNotice.isEmpty ? nil : trimmedNotice
     }
 
-    /// The variable that overrides every other source of the owner.
-    public static let ownerVariable = DeveloperSetting.copyrightOwner.variable
-    /// The variable that overrides every other source of the notice.
-    public static let noticeVariable = DeveloperSetting.copyrightNotice.variable
-
     /// The copyright for the app named `app` (nil: no gathered facts) whose Tuist `organizationName` is
     /// `organizationName`, with the developer's armador `file` (nil: none). The owner is `COPYRIGHT_OWNER`,
     /// else `[app.<app>] copyright_owner`, else `organizationName`, else `[general] copyright_owner`,
@@ -47,7 +47,10 @@ public struct CodeStyleCopyright: Equatable, Sendable {
                                environment: [String: String],
                                file: DeveloperConfigFile? = nil,
                                app: String? = nil) throws(CodeStyleHeaderError) -> CodeStyleCopyright {
-        let owner = DeveloperConfig.resolve(.copyrightOwner, environment: environment, file: file, app: app,
+        let owner = DeveloperConfig.resolve(.copyrightOwner,
+                                            environment: environment,
+                                            file: file,
+                                            app: app,
                                             organizationName: organizationName)
         let notice = DeveloperConfig.resolve(.copyrightNotice, environment: environment, file: file, app: app)
         return try CodeStyleCopyright(owner: owner?.value ?? "", notice: notice?.value)

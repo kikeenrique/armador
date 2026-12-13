@@ -20,6 +20,14 @@ import ReleaseCore
 /// also works outside an app; without them it loads the facts itself and stops as any command does when
 /// they are missing.
 struct CrashesCommand: AsyncParsableCommand {
+    /// What one pass over the report folders found: the reports in the window, the files that did not
+    /// read, and the `.crash` files, which are counted only.
+    private struct Reading {
+        let reports: [CrashReport]
+        let unreadable: Int
+        let notRead: Int
+    }
+
     static let configuration = CommandConfiguration(
         commandName: "crashes",
         abstract: "Summarise this Mac's crash reports for the app in play (macOS; a report, exit 0)."
@@ -49,6 +57,41 @@ struct CrashesCommand: AsyncParsableCommand {
 
     @Flag(name: .customLong("fail-on-crash"), help: "Exit 1 when the app has a crash in the window.")
     var failOnCrash: Bool = false
+
+    /// The `.ips` reports of `~/Library/Logs/DiagnosticReports` and its `Retired` folder written since
+    /// `notBefore`, the files that did not read, and the `.crash` files, which are counted only.
+    private static func read(notBefore: Date) -> Reading {
+        let manager = FileManager.default
+        let home = manager.homeDirectoryForCurrentUser.path
+        let folder = manager.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/DiagnosticReports")
+        var reports: [CrashReport] = []
+        var unreadable = 0
+        var notRead = 0
+        for directory in [folder, folder.appendingPathComponent("Retired")] {
+            let files = (try? manager.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
+            for file in files {
+                switch file.pathExtension {
+                case "crash":
+                    notRead += 1
+                case "ips":
+                    guard let text = try? String(contentsOf: file, encoding: .utf8) else {
+                        unreadable += 1
+                        continue
+                    }
+                    do {
+                        if let report = try CrashReport.decode(text, homeDirectory: home, notBefore: notBefore) {
+                            reports.append(report)
+                        }
+                    } catch {
+                        unreadable += 1
+                    }
+                default:
+                    continue
+                }
+            }
+        }
+        return Reading(reports: reports, unreadable: unreadable, notRead: notRead)
+    }
 
     func validate() throws {
         guard CrashWindow(since) != nil else {
@@ -109,40 +152,5 @@ struct CrashesCommand: AsyncParsableCommand {
             throw ValidationError("scheme '\(schemeName)' installs no app; name one with --bundle-id or --process")
         }
         return (identifiers, [])
-    }
-
-    /// The `.ips` reports of `~/Library/Logs/DiagnosticReports` and its `Retired` folder written since
-    /// `notBefore`, the files that did not read, and the `.crash` files, which are counted only.
-    private static func read(notBefore: Date) -> (reports: [CrashReport], unreadable: Int, notRead: Int) {
-        let manager = FileManager.default
-        let home = manager.homeDirectoryForCurrentUser.path
-        let folder = manager.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/DiagnosticReports")
-        var reports: [CrashReport] = []
-        var unreadable = 0
-        var notRead = 0
-        for directory in [folder, folder.appendingPathComponent("Retired")] {
-            let files = (try? manager.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
-            for file in files {
-                switch file.pathExtension {
-                case "crash":
-                    notRead += 1
-                case "ips":
-                    guard let text = try? String(contentsOf: file, encoding: .utf8) else {
-                        unreadable += 1
-                        continue
-                    }
-                    do {
-                        if let report = try CrashReport.decode(text, homeDirectory: home, notBefore: notBefore) {
-                            reports.append(report)
-                        }
-                    } catch {
-                        unreadable += 1
-                    }
-                default:
-                    continue
-                }
-            }
-        }
-        return (reports, unreadable, notRead)
     }
 }

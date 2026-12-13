@@ -62,7 +62,8 @@ struct AppPlatformsMatrixTests {
         return files
     }
 
-    private static func matrix(platforms: [Platform], unit: String = "[.iPhone, .iPad, .mac]",
+    private static func matrix(platforms: [Platform],
+                               unit: String = "[.iPhone, .iPad, .mac]",
                                miseToml: String = miseToml) -> TestMatrix {
         TestMatrix(sources: sources,
                    manifests: manifests(unit: unit),

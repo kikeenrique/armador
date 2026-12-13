@@ -27,7 +27,9 @@ struct GeneratedFactsStoreTests {
     }
 
     private func gathered(root: URL, version: String = armadorVersion) -> GatheredFacts {
-        let inputs = GeneratedFactsStamp.inputPaths(root: root, tuistDirectory: "", projectDirectories: [""],
+        let inputs = GeneratedFactsStamp.inputPaths(root: root,
+                                                    tuistDirectory: "",
+                                                    projectDirectories: [""],
                                                     taskFiles: ["mise/tasks/build"])
         return GatheredFacts.gather(armadorVersion: version,
                                     tuistDirectory: "",
@@ -48,7 +50,9 @@ struct GeneratedFactsStoreTests {
     func inputs() throws {
         // Given: the repository. When: its inputs are listed.
         let root = try repository()
-        let inputs = GeneratedFactsStamp.inputPaths(root: root, tuistDirectory: "", projectDirectories: [""],
+        let inputs = GeneratedFactsStamp.inputPaths(root: root,
+                                                    tuistDirectory: "",
+                                                    projectDirectories: [""],
                                                     taskFiles: ["mise/tasks/build"])
 
         // Then: every existing input, sorted; the absent Tuist.swift and Workspace.swift are left out.
@@ -91,8 +95,10 @@ struct GeneratedFactsStoreTests {
 
         // When: the Tuist folder and the inputs are worked out.
         let found = TuistFolder.helpersFolder(root: root, tuistDirectory: "Apps")
-        let inputs = GeneratedFactsStamp.inputPaths(root: root, tuistDirectory: "Apps",
-                                                    projectDirectories: ["Apps/Example"], taskFiles: [])
+        let inputs = GeneratedFactsStamp.inputPaths(root: root,
+                                                    tuistDirectory: "Apps",
+                                                    projectDirectories: ["Apps/Example"],
+                                                    taskFiles: [])
 
         // Then: the root `Tuist/` serves `Apps`, and every file of it is an input; the missing package is not.
         #expect(found == "Tuist")
@@ -217,7 +223,7 @@ struct GeneratedFactsStoreTests {
         // When: one mise-side input changes and the facts are loaded.
         try Data("changed".utf8).write(to: root.appendingPathComponent(edited))
         var notes: [String] = []
-        let loaded = try store.load(onMiseChange: { notes.append($0) })
+        let loaded = try store.load { notes.append($0) }
 
         // Then: the facts are the ones gathered, and the note was given once.
         #expect(loaded == facts)
@@ -234,7 +240,7 @@ struct GeneratedFactsStoreTests {
 
         // When: they are loaded with nothing changed.
         var notes: [String] = []
-        _ = try store.load(onMiseChange: { notes.append($0) })
+        _ = try store.load { notes.append($0) }
 
         // Then: no note.
         #expect(notes.isEmpty)
@@ -279,7 +285,8 @@ struct GeneratedFactsStoreTests {
         try store.write(gathered(root: root, version: "0.0.1"))
 
         // When / Then: loading names both versions.
-        #expect(throws: GeneratedFactsError.otherVersion(path: "build/armador.json", gathered: "0.0.1",
+        #expect(throws: GeneratedFactsError.otherVersion(path: "build/armador.json",
+                                                         gathered: "0.0.1",
                                                          running: armadorVersion)) { try store.load() }
 
         // Given: a file that is not the document. When / Then: it is unreadable.
