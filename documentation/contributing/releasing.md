@@ -197,6 +197,22 @@ that folder; its `README.md` lists the sources).
 
 Only the `release` job has `contents: write`. Release runs for one ref are serialized, never cancelled.
 
+`.github/workflows/pin-check.yml` runs only when started by hand, after a release is published:
+
+```sh
+gh workflow run pin-check.yml --repo kikeenrique/armador -f version=<version>
+```
+
+It proves the pin an app uses, `"github:kikeenrique/armador" = "<version>"` in `[tools]` (no `v`), on
+`ubuntu-26.04` (x86_64), `ubuntu-26.04-arm` (aarch64) and `xcode-27` (Apple silicon macOS). Each job
+installs mise without checking out the repository, writes a `mise.toml` holding only the pin into an
+empty folder, runs `mise install`, and requires `mise exec -- armador --version` to print
+`armador <version>`, `mise exec -- armador support-write` to write `.armador/wow.md` and the shared tasks
+(the folder is of no known kind, so it is served as an app), and `mise exec -- armador support-check` to
+pass. It reads the public release only; `version` defaults to the latest release when the workflow was
+last edited, so passing it explicitly is the rule. A change to the workflow file starts a CI run, as any
+path under `.github/` does.
+
 `.github/workflows/ci.yml` runs for pushes to `main` and pull requests; a newer run for the same ref
 cancels an older one. Both of its jobs run `mise tasks validate`, `mise run build` and `mise run test`:
 
@@ -235,6 +251,15 @@ What a release keeps stable for the formula:
   `ThirdParty/`, plus `lib/` when the package task bundles Swift runtimes (`package` creates `lib/` and
   adds the `@loader_path/lib` rpath before signing only when `swift-stdlib-tool` copies something; the
   `v0.1.0` archive has none).
+
+No release has carried `lib/` yet. `ARMADOR_PACKAGE_FORCE_LIB=1 mise run package` makes a test archive
+with that layout, the toolchain's `libswiftCompatibilitySpan.dylib` copied into `lib/` and the rpath
+added, so `mise run smoke-test` and `mise run release:notarize v<version> --local --no-publish` exercise
+the `lib/` path: the smoke test requires the rpath and a valid signature on every library in `lib/`, and
+the notarization signs those libraries before the executable. The binary does not link that copy, so the
+run proves the layout and the signatures, not that dyld loads a bundled runtime. `release:ci` refuses to
+run while the variable is set. A first release with `lib/` is announced to the tap's maintainer, since a
+formula that installs only the listed entries would leave the runtime behind.
 
 A file added to or removed from the top level, or a new architecture (for example an x86_64 macOS
 archive), needs a change in the formula, so it is announced to the tap's maintainer with the release.

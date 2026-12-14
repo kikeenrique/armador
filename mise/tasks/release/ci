@@ -14,6 +14,8 @@
 # replaces it and SHA256SUMS, and publishes the release. A draft that exists already is left as it is.
 set -euo pipefail
 
+# A forced lib/ (the package task's ARMADOR_PACKAGE_FORCE_LIB) makes a test archive, never a release.
+[ -z "${ARMADOR_PACKAGE_FORCE_LIB:-}" ] || { echo "ARMADOR_PACKAGE_FORCE_LIB is set: unset it to build a release." >&2; exit 1; }
 tag="$usage_version"
 [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z][0-9A-Za-z.-]*)?$ ]] || { echo "Provide a version tag such as v0.1.0" >&2; exit 1; }
 version=$(sed -n 's/^public let armadorVersion = "\(.*\)"$/\1/p' Sources/ArmadorCore/ArmadorVersion.swift)

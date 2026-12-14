@@ -6,6 +6,9 @@
 # (mise's `github:` backend calls the unpacked binary directly, which is the simpler case). Then
 # `--version` must report the source's version, and `support-write` followed by `support-check` in a
 # scratch app must succeed, which proves the bundle is found beside the real file through the link.
+# A macOS archive with lib/ (bundled Swift runtimes, or the package task's ARMADOR_PACKAGE_FORCE_LIB)
+# must carry the `@loader_path/lib` rpath and a valid signature on every library; one without lib/ must
+# carry no such rpath.
 #
 # The macOS archive runs on this Mac. A Linux archive runs only for the Mac's own architecture, in the
 # `container` tool with an image already present (ARMADOR_SMOKE_IMAGE, default ubuntu:26.04), so the
@@ -66,6 +69,29 @@ for archive in "${archives[@]}"; do
     aarch64-apple-darwin)
       test "$(xcrun lipo -archs "$libexec/armador")" = "arm64"
       codesign --verify --strict "$libexec/armador"
+      # lib/ and the @loader_path/lib rpath come together or not at all; each runtime in lib/ is signed,
+      # and every runtime the binary links through @rpath is there.
+      load_commands=$(otool -l "$libexec/armador")
+      rpath=false
+      grep -qE '^ *path @loader_path/lib \(offset' <<<"$load_commands" && rpath=true
+      if [ -d "$libexec/lib" ]; then
+        [ "$rpath" = true ] || { echo "$triple: lib/ without the @loader_path/lib rpath" >&2; exit 1; }
+        runtimes=0
+        for entry in "$libexec/lib/"*; do
+          case "$entry" in
+            *.dylib) codesign --verify --strict "$entry"; runtimes=$((runtimes + 1)) ;;
+            *) echo "$triple: lib/ holds $(basename "$entry"), not a runtime library" >&2; exit 1 ;;
+          esac
+        done
+        [ "$runtimes" -gt 0 ] || { echo "$triple: an empty lib/" >&2; exit 1; }
+        echo "$triple: lib/ holds $runtimes signed runtime(s); the rpath @loader_path/lib is present"
+      else
+        [ "$rpath" = false ] || { echo "$triple: the @loader_path/lib rpath without lib/" >&2; exit 1; }
+      fi
+      linkage=$(otool -L "$libexec/armador")
+      for dependency in $(grep -oE '@rpath/[^ ]+' <<<"$linkage" || true); do
+        test -f "$libexec/lib/${dependency#@rpath/}" || { echo "$triple: $dependency is not in lib/" >&2; exit 1; }
+      done
       test "$("$work/bin/armador" --version)" = "armador $version"
       (cd "$work/app" && MISE_PROJECT_ROOT="$work/app" "$work/bin/armador" support-write)
       (cd "$work/app" && MISE_PROJECT_ROOT="$work/app" "$work/bin/armador" support-check)

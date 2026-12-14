@@ -183,6 +183,7 @@ Read by `mise/tasks`, for building and releasing armador itself; an app never se
 | Variable | Meaning | Default | Read by | In depth |
 |---|---|---|---|---|
 | `ARMADOR_LINUX_TOOLCHAIN` | The Swift toolchain version of the Linux build | `6.4.0` | `linux`, `package-linux-musl`, `third-party` | [`contributing/releasing.md`](../contributing/releasing.md) § The workflows |
+| `ARMADOR_PACKAGE_FORCE_LIB` | `1` makes a test archive with a Swift runtime copied into `lib/`; `release:ci` refuses to run while it is set | unset | `package`, `release:ci` | [`contributing/releasing.md`](../contributing/releasing.md) § Homebrew formula |
 | `ARMADOR_SMOKE_IMAGE` | The container image the Linux archive's smoke test runs in, already present | `ubuntu:26.04` | `smoke-test` | — |
 
 ### Read by other programs

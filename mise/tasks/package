@@ -6,6 +6,14 @@
 # it as it is; a Homebrew formula puts it all in libexec/ and links the binary into bin/.
 #
 # Apple silicon only. Signing is ad hoc: Developer ID signing and notarization are the release's job.
+#
+# lib/ and the `@loader_path/lib` rpath exist only when `swift-stdlib-tool` copies a Swift runtime the
+# binary links through `@rpath` (a back-deployed runtime its deployment target lacks). To exercise that
+# layout without such a build, ARMADOR_PACKAGE_FORCE_LIB=1 copies the toolchain's
+# libswiftCompatibilitySpan.dylib into an otherwise empty lib/, so `mise run package` then
+# `mise run smoke-test` (and `release:notarize --local --no-publish`) run the lib/ path. The binary does
+# not link that copy, so dyld never loads it: the run proves the layout, the rpath and the signatures,
+# not the loading. Such an archive is a test archive; `release:ci` refuses to run with the variable set.
 set -euo pipefail
 
 version=$(sed -n 's/^public let armadorVersion = "\(.*\)"$/\1/p' Sources/ArmadorCore/ArmadorVersion.swift)
@@ -32,6 +40,14 @@ xcrun strip -S "$work/payload/armador"
 mkdir -p "$work/payload/lib"
 xcrun swift-stdlib-tool --copy --platform macosx --scan-executable "$work/payload/armador" \
   --destination "$work/payload/lib" --sign - --Xcodesign --timestamp=none
+if [ "${ARMADOR_PACKAGE_FORCE_LIB:-}" = "1" ] && [ -z "$(ls -A "$work/payload/lib")" ]; then
+  toolchain_usr=$(dirname "$(dirname "$(xcrun --find swift-stdlib-tool)")")
+  forced="$toolchain_usr/lib/swift-6.2/macosx/libswiftCompatibilitySpan.dylib"
+  [ -f "$forced" ] || { echo "ARMADOR_PACKAGE_FORCE_LIB: the toolchain has no $(basename "$forced") to copy" >&2; exit 1; }
+  cp "$forced" "$work/payload/lib/"
+  codesign --force --sign - --timestamp=none "$work/payload/lib/$(basename "$forced")"
+  echo "ARMADOR_PACKAGE_FORCE_LIB: $(basename "$forced") copied into lib/; this is a test archive, not a release" >&2
+fi
 while IFS= read -r search_path; do
   case "$search_path" in
     /usr/lib/swift|@loader_path) ;;
