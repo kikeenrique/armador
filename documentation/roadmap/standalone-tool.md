@@ -15,52 +15,73 @@ since the last rotation stand at the end until the next close-out rotates them. 
 
 ## Next: release v0.1.2
 
-- [x] **`v0.1.1` is released**: the header, the manifests' layout and the release hooks, the reset
-  before UI tests, and armador using itself. Its three archives match their checksums, and the macOS
-  binary is signed with the Developer ID, notarized, and accepted by Gatekeeper.
-- [ ] `owner` **Release `v0.1.2`.** It carries what landed after the tag: a test run ending with the
-  result bundle's counts, xcsift 1.7.6, and the pin check. The owner pushes, CI confirms, and the
-  owner runs `mise run release v0.1.2`.
-- [ ] `owner` **Hand `v0.1.2` on**: the tap's formula, and each app's pin, with xcsift at 1.7.6 and
-  `sim-reset` in its UI-test task.
+- [ ] `owner` **Release `v0.1.2`.** It carries what landed after the tag `v0.1.1`: a test run ending
+  with the result bundle's counts, xcsift 1.7.6, the pin check, and the `lib/` layout's check. The
+  owner pushes, CI confirms, and the owner runs `mise run release v0.1.2`.
+- [ ] `owner` **Hand `v0.1.2` on.** Nothing that uses armador picks a release up by itself: the tap's
+  formula takes the new version and checksums, and each app's `mise.toml` takes the new armador pin
+  and xcsift `1.7.6`. One app pins armador today.
+- [ ] `ci` **The pin on Linux.** `pin-check.yml`, started by hand, installs a released version through
+  mise in an empty folder on Linux x86_64, Linux aarch64 and macOS and runs it. Whether mise picks the
+  musl archive on a glibc runner is what its first run shows, once the workflow is pushed:
+  `gh workflow run pin-check.yml --repo kikeenrique/armador -f version=0.1.1`.
 
-## After the release, v0.1.0
+## In the apps, after the release
 
-- [x] **The Homebrew formula in the tap.** The owner pushed the tap; `brew install armador` installs
-  `0.1.0` from it and `brew test armador` passes: the version, `support-write` and `support-check`
-  through the `bin/` link. A machine that also has armador through mise runs the mise one by name, since
-  mise's shims come first in the path.
-- [x] **The second app's session is told the pin**, with what `v0.1.0` holds and what does not fit that
-  app's layout yet.
+Nothing added since `v0.1.0` has run in an app. The second app's move to the new release tries most of
+it at once: the header rewrite, the reset on a device, the hooks' variables and the closing lines of a
+test run.
 
-## A second real run in an app
-
-- [x] **A second real run in an app, with the local binary**, closed by the owner: the second app's
-  switch did more, with the published binary (`generate`, `machine`, a test run, a release dry run).
-
-## Adoption
-
-- [x] **The second app's switch.** It pins `0.1.0`, takes the shared tasks from `support-write`, tests
-  through a test scheme and plan, and has removed its bundled copy of armador. Its release dry run
-  passed on both of its platforms with no tag, upload or publication: `machine`, `archive`, the audit
-  hook, `export` and `validate`. Until it adopts the four test kinds and the module folders,
-  `check-test-plans` and `test-matrix --check` fail there.
-- [ ] `blocked` **A real run in the app armador came from**, on that app's pending merge, then its
-  migration. Its layout has no `Workspace.swift`, untried with the scheme files. Until it pins a
-  published armador and deletes its copy, each change it makes to that copy is ported here by hand.
-
-## Found by the first real use of `v0.1.0`, for `v0.1.1`
-
-The second app pinned `0.1.0` and ran it: `mise install`, the generated files, `generate` with the team
-reaching Tuist, `machine`, and `test` on a test plan beside `Workspace.swift` all work.
-
-- [x] **`archive` no longer echoes the signing team in clear.** The echoed command and an error show
-  the team and altool's key and issuer ids as `[REDACTED]` and the home folder as `~`; the program
-  receives its arguments unchanged.
+- [ ] `blocked` **The apps' UI-test tasks call `sim-reset`** where they call `sim-erase`, each at its
+  new pin; a test that then turns flaky needed the full reset and gets `--full`. It is the first run of
+  the light reset on a device.
 - [ ] `blocked` **xcodebuild prints the signing team in its own output.** The second app's dry-run
   console showed no such lines from xcodebuild (its header never reached the console in armador's piped
   output); the team appeared only in armador's own echo, now redacted. Its raw output was not kept, so
-  it is confirmed at that app's first archive with `v0.1.1`: the team must appear nowhere.
+  it is confirmed at that app's first archive with the new release: the team must appear nowhere.
+- [ ] `blocked` **The formula's install of `lib/`**, the tap's to check: a formula that installs only
+  the entries it lists would leave `lib/` out the day an archive carries one.
+
+## Decisions
+
+- [ ] `owner` **The platforms** the plan lists under step 11: tvOS and watchOS (one platform set or
+  two, the tvOS test scheme, how a watch app is modelled) and the runtime pin (one, or one per
+  platform). armador models iOS, macOS and visionOS today.
+- [ ] `blocked` **`BUILD_ENV` has no known user.** The second app removed its use, and a search of the
+  app armador came from finds none in its `mise.toml` or its tasks. It is removed once that app's
+  maintainer confirms.
+- [ ] `blocked` **An app's crashes through manzanero.** armador alone knows the bundle identifiers of
+  a scheme's app and extensions. manzanero has a command that takes several identifiers and a time
+  window and covers an app's Mac build, not yet in a release. Once it is released, armador may resolve
+  the identifiers and run it; whether armador gains that command is decided then.
+
+## Adoption
+
+- [ ] `blocked` **A real run in the app armador came from**, on that app's pending merge, then its
+  migration. Its layout has no `Workspace.swift`, untried with the scheme files. Until it pins a
+  published armador and deletes its copy, each change it makes to that copy is ported here by hand.
+- [ ] `blocked` **The remaining two apps' migration**, after the second app's: each pins a published
+  armador, runs `support-write`, adds the four test kinds, its test plans and `@.armador/wow.md` in its
+  `AGENTS.md`. Done when each app's `machine`, `check-test-plans` and `test-matrix --check` pass.
+- [ ] `blocked` **The first tag-first release of an app** through the merged flow; it has shipped none.
+- [ ] `blocked` **Two apps of one repository releasing separately** (a tag prefix): untried, until a
+  repository needs it.
+
+## Later
+
+- [ ] `blocked` **CI's Linux tests on aarch64**, on an aarch64 Linux build of the pinned xcsift: until
+  one is published, mise cannot install it on `ubuntu-26.04-arm`, so `build-test-linux` runs on x86_64
+  only. xcsift 1.7.6 publishes none.
+- [ ] `blocked` **tvOS, first slice**, on the platform decisions: one UI-test run through
+  `armador test`, about 15 sites. The app's UI tests must be written for focus and the remote: `tap()`
+  does not exist on tvOS.
+- [ ] `blocked` **tvOS run, screenshots, snapshots and release**, then **watchOS**. Done when a
+  UI-test run passes through armador on each of the five platforms.
+
+## Done since the last rotation
+
+### After `v0.1.1`, for `v0.1.2`
+
 - [x] **A failed run no longer ends under "0 failed".** The second app's CI run failed three tests,
   with the right exit code, under xcsift's closing block reading `failed_tests: 0`: xcsift misses a
   result line that does not start its line. A test run now ends with the result bundle's counts and
@@ -69,9 +90,84 @@ reaching Tuist, `machine`, and `test` on a test plan beside `Workspace.swift` al
   still missed. Which shape that run had is unknown: its files were overwritten. Not seen in an app.
 - [x] **A failed run's files are overwritten by the next run of the same label**, decided: it stays
   so. A run that must be kept gets its own label.
+- [x] **The two public signatures the lint clean-up left** take their rule back: what Tuist gave
+  travels in one value into `GatheredFacts.gather`, and `TuistManifestPaths.init(projectDirectories:)`
+  takes a list, empty by default.
+- [x] **The bundled `lib/` path has run once.** `package` creates `lib/` and adds `@loader_path/lib`
+  only when the build needs a back-deployed Swift runtime, which none has. With
+  `ARMADOR_PACKAGE_FORCE_LIB=1` the task built an archive with `lib/`, one runtime library with a
+  valid signature and the rpath; the binary ran from it, and the smoke test passed, reporting the
+  library and the rpath. Not tried: the Developer ID signing and notarization of such an archive, and
+  the library being loaded, since the forced copy is not linked.
+
+### Released in `v0.1.1`
+
+- [x] **`v0.1.1` is released.** Its three archives match their checksums, and the macOS binary is
+  signed with the Developer ID, notarized, and accepted by Gatekeeper.
+- [x] **One header for every app**, decided and done: the file, `<App> · <Module>`, the copyright line
+  with the year and the owner, and a licence line read from the repository's own licence file (the
+  SPDX identifier when recognised, "All rights reserved." only without a licence file).
+  `copyright_notice` overrides that line. An old header is rewritten once, keeping its year, so an
+  app's first run after upgrading changes every file. It replaces an app's own header template, which
+  no app set. Not tried in an app.
+- [x] **Nothing assumes manifests at the repository root.** The header and category rules recognise a
+  manifest from the located Tuist folder and the projects' folders; `manifest-check` locates the Tuist
+  folder without the facts and checks each `Project.swift` one level below it; and a test plan is read
+  where the scheme that names it points, its container checked against the gathered projects.
+  `measures` still classifies by the root layout, and a project deeper than one level is not
+  type-checked. Not tried in an app.
+- [x] **The release hooks get what armador knows.** The audit hook had to guess its archive. armador
+  sets `ARMADOR_ARCHIVE_PATH`, `ARMADOR_PLATFORM`, `ARMADOR_SCHEME`, `ARMADOR_MARKETING_VERSION` and
+  `ARMADOR_BUILD_NUMBER` for it, and what applies of them for the upload check; the platform stays the
+  one argument. An audit run by hand gets none of them. Not tried in an app.
 - [x] **A lone `archive` says the audit is still to run.** Only `release-all` runs the
   `release-archive-audit` hook; `archive` run on its own ends with a line naming the task to run when
   the app defines it. Not tried in an app.
+- [x] **A light reset before UI tests, the full one for visionOS**, decided:
+  `armador sim-reset <platform>` boots the device if it is off and resets the scheme's app in place
+  (uninstall, privacy grants, keychain) on iOS, and does the shutdown, factory erase and boot on
+  visionOS, where a used device degrades RealityKit input; `--full` and `--light` force either.
+  `erase: true` in a `test-parts` part is the same light reset, and `erase: "device"` the full one.
+  `sim-erase` stays as the explicit full reset, and the shared rules keep an agent from erasing a
+  device unasked. No simulator was touched: neither reset has run on a device.
+- [x] **The crash dialogs on the owner's desktop** came from the crash reporter's developer mode, which
+  shows one for every crashed background process; with the setting removed they stopped. `machine`
+  reports the setting. An erase is not their cause, by the owner's word; what makes the services crash
+  is not established.
+- [x] **armador ships no crash-report command**, decided: reading and grouping an app's crash reports
+  is manzanero's knowledge, and the command armador had gained is removed before any release carried
+  it. It was handed over to manzanero's maintainer.
+- [x] **armador uses itself**, the owner's rule: its repository runs what it gives an app. armador
+  works in a repository that is a Swift package (`generate` gathers from `Package.swift`; a command
+  that needs an app stops with one line), and a package receives only the tasks it can run. The
+  repository pins SwiftLint and SwiftFormat, carries the header armador writes on every file, is
+  formatted and lint-clean, has `code-style-check`, `code-style-fix`, `.armador/` and `AGENTS.md`, and
+  runs the check in CI's macOS job.
+- [x] **The style check passes on CI**, and the Linux job installs the two new tools. A fresh
+  checkout lacked two things the owner's Mac had: the gathered facts, which the task now gathers
+  first, and the copyright owner, which CI sets as `COPYRIGHT_OWNER` from the repository's variable,
+  as the decision on the developer's file says. A pull request from a fork gets no repository
+  variable and would stop at the header step.
+- [x] **CI skips a documentation-only change.** `ci.yml` filters both triggers by path: a change to
+  only `documentation/`, `README.md`, `license`, `.gitignore` or `ThirdParty/` starts no run, while
+  `documentation/reference/environment.md` (read by a test) and `Support/` still run it.
+- [x] **A rehearsal's kept state is no longer taken for a release's.** The kept state records its
+  source (local archive or draft) and a run in the other mode discards it. The release of `v0.1.1` ran
+  the task in its draft mode; the discard after a rehearsal is read through and not run, and the owner
+  closes it so, with no further rehearsal.
+- [x] **The last values an app sets**, decided: `DOCC_SKIP_TARGETS` and the simulator models
+  (`SIM_DEVICE_TYPE_IOS` and the like) are the app's choices and stay in its `mise.toml`.
+- [x] **The four test kinds in an app that lacks some**, decided: every app has the four kinds, each
+  with at least one simple test; armador keeps requiring them and accepts no fewer.
+
+### Found by the first real use of `v0.1.0`, released in `v0.1.1`
+
+The second app pinned `0.1.0` and ran it: `mise install`, the generated files, `generate` with the team
+reaching Tuist, `machine`, and `test` on a test plan beside `Workspace.swift` all work.
+
+- [x] **`archive` no longer echoes the signing team in clear.** The echoed command and an error show
+  the team and altool's key and issuer ids as `[REDACTED]` and the home folder as `~`; the program
+  receives its arguments unchanged.
 - [x] **`archive`, `export` and `release-all` check the Xcode version.** With `XCODE_VERSION` set,
   they ask the Xcode at `DEVELOPER_DIR` for its version and stop with `machine`'s line on another one.
 - [x] **The generated tasks' descriptions list every option their commands accept**, the
@@ -95,110 +191,7 @@ reaching Tuist, `machine`, and `test` on a test plan beside `Workspace.swift` al
   written; `release-all` and `upload-all` taking every platform of the scheme is what "all" says, not a
   default platform. Nothing changes.
 
-## Can be done now
-
-- [x] **CI skips a documentation-only change.** `ci.yml` filters both triggers by path: a change to
-  only `documentation/`, `README.md`, `license`, `.gitignore` or `ThirdParty/` starts no run, while
-  `documentation/reference/environment.md` (read by a test) and `Support/` still run it. A
-  documentation-only push starting no run and a source push starting one confirm it.
-
-- [x] **A rehearsal's kept state is no longer taken for a release's.** The kept state records its
-  source (local archive or draft) and a run in the other mode discards it. The release of `v0.1.1` ran
-  the task in its draft mode; the discard after a rehearsal is read through and not run, and the owner
-  closes it so, with no further rehearsal.
-- [x] **The crash dialogs on the owner's desktop** came from the crash reporter's developer mode, which
-  shows one for every crashed background process; with the setting removed they stopped. `machine`
-  reports the setting. An erase is not their cause, by the owner's word; what makes the services crash
-  is not established.
-- [x] **armador ships no crash-report command**, decided: reading and grouping an app's crash reports
-  is manzanero's knowledge, and the command armador had gained is removed before any release carried
-  it. It was handed over to manzanero's maintainer.
-- [ ] `blocked` **An app's crashes through manzanero.** armador alone knows the bundle identifiers of
-  a scheme's app and extensions. Once manzanero has a command that takes several identifiers and a
-  time window and covers an app's Mac build, armador may resolve the identifiers and run it; whether
-  armador gains that command is decided then.
-- [x] **A light reset before UI tests, the full one for visionOS**, decided:
-  `armador sim-reset <platform>` boots the device if it is off and resets the scheme's app in place
-  (uninstall, privacy grants, keychain) on iOS, and does the shutdown, factory erase and boot on
-  visionOS, where a used device degrades RealityKit input; `--full` and `--light` force either.
-  `erase: true` in a `test-parts` part is the same light reset, and `erase: "device"` the full one.
-  `sim-erase` stays as the explicit full reset, and the shared rules keep an agent from erasing a
-  device unasked. No simulator was touched: neither reset has run on a device.
-- [ ] `blocked` **The apps' UI-test tasks call `sim-reset`** where they call `sim-erase`, each at its
-  pin of `v0.1.1`; a test that then turns flaky needed the full reset and gets `--full`.
-- [x] **The release hooks get what armador knows.** The audit hook had to guess its archive. armador
-  sets `ARMADOR_ARCHIVE_PATH`, `ARMADOR_PLATFORM`, `ARMADOR_SCHEME`, `ARMADOR_MARKETING_VERSION` and
-  `ARMADOR_BUILD_NUMBER` for it, and what applies of them for the upload check; the platform stays the
-  one argument. An audit run by hand gets none of them. Not tried in an app.
-- [x] **The bundled `lib/` path has run once.** `package` creates `lib/` and adds `@loader_path/lib`
-  only when the build needs a back-deployed Swift runtime, which none has. With
-  `ARMADOR_PACKAGE_FORCE_LIB=1` the task built an archive with `lib/`, one runtime library with a
-  valid signature and the rpath; the binary ran from it, and the smoke test passed, reporting the
-  library and the rpath. Not tried: the Developer ID signing and notarization of such an archive, and
-  the library being loaded, since the forced copy is not linked.
-- [ ] `blocked` **The formula's install of `lib/`**, the tap's to check: a formula that installs only
-  the entries it lists would leave `lib/` out the day an archive carries one.
-- [ ] `ci` **The pin on Linux.** `pin-check.yml`, started by hand, installs a released version through
-  mise in an empty folder on Linux x86_64, Linux aarch64 and macOS and runs it. Whether mise picks the
-  musl archive on a glibc runner is what its first run shows:
-  `gh workflow run pin-check.yml --repo kikeenrique/armador -f version=0.1.1`.
-
-## Decisions
-
-- [x] **The last values an app sets**, decided: `DOCC_SKIP_TARGETS` and the simulator models
-  (`SIM_DEVICE_TYPE_IOS` and the like) are the app's choices and stay in its `mise.toml`.
-- [ ] `blocked` **`BUILD_ENV` has no known user.** It is removed if the app armador came from does not
-  need it, checked at that app's migration.
-- [ ] `owner` **The platforms** the plan lists under step 11: tvOS and watchOS (one platform set or
-  two, the tvOS test scheme, how a watch app is modelled) and the runtime pin (one, or one per
-  platform).
-- [x] **One header for every app**, decided and done: the file, `<App> · <Module>`, the copyright line
-  with the year and the owner, and a licence line read from the repository's own licence file (the
-  SPDX identifier when recognised, "All rights reserved." only without a licence file).
-  `copyright_notice` overrides that line. An old header is rewritten once, keeping its year, so an
-  app's first run after upgrading changes every file. It replaces an app's own header template, which
-  no app set. Not tried in an app.
-- [x] **armador uses itself**, the owner's rule: its repository runs what it gives an app. armador
-  works in a repository that is a Swift package (`generate` gathers from `Package.swift`; a command
-  that needs an app stops with one line), and a package receives only the tasks it can run. The
-  repository pins SwiftLint and SwiftFormat, carries the header armador writes on every file, is
-  formatted and lint-clean, has `code-style-check`, `code-style-fix`, `.armador/` and `AGENTS.md`, and
-  runs the check in CI's macOS job.
-- [x] **The style check passes on CI**, and the Linux job installs the two new tools. A fresh
-  checkout lacked two things the owner's Mac had: the gathered facts, which the task now gathers
-  first, and the copyright owner, which CI sets as `COPYRIGHT_OWNER` from the repository's variable,
-  as the decision on the developer's file says. A pull request from a fork gets no repository
-  variable and would stop at the header step.
-- [x] **The two public signatures the lint clean-up left** take their rule back: what Tuist gave
-  travels in one value into `GatheredFacts.gather`, and `TuistManifestPaths.init(projectDirectories:)`
-  takes a list, empty by default.
-- [x] **The four test kinds in an app that lacks some**, decided: every app has the four kinds, each
-  with at least one simple test; armador keeps requiring them and accepts no fewer.
-- [x] **Nothing assumes manifests at the repository root.** The header and category rules recognise a
-  manifest from the located Tuist folder and the projects' folders; `manifest-check` locates the Tuist
-  folder without the facts and checks each `Project.swift` one level below it; and a test plan is read
-  where the scheme that names it points, its container checked against the gathered projects.
-  `measures` still classifies by the root layout, and a project deeper than one level is not
-  type-checked. Not tried in an app.
-
-## Later
-
-- [ ] `blocked` **CI's Linux tests on aarch64**, on an aarch64 Linux build of the pinned xcsift: until
-  one is published, mise cannot install it on `ubuntu-26.04-arm`, so `build-test-linux` runs on x86_64
-  only.
-- [ ] `blocked` **The remaining two apps' migration**, after the second app's: each pins a published
-  armador, runs `support-write`, adds the four test kinds, its test plans and `@.armador/wow.md` in its
-  `AGENTS.md`. Done when each app's `machine`, `check-test-plans` and `test-matrix --check` pass.
-- [ ] `blocked` **Two apps of one repository releasing separately** (a tag prefix): untried, until a
-  repository needs it.
-- [ ] `blocked` **The first tag-first release of an app** through the merged flow; it has shipped none.
-- [ ] `blocked` **tvOS, first slice**, on the platform decisions: one UI-test run through
-  `armador test`, about 15 sites. The app's UI tests must be written for focus and the remote: `tap()`
-  does not exist on tvOS.
-- [ ] `blocked` **tvOS run, screenshots, snapshots and release**, then **watchOS**. Done when a
-  UI-test run passes through armador on each of the five platforms.
-
-## Done since the last rotation
+### The first release, `v0.1.0`, and its adoption
 
 - [x] **The first push of `main`, and CI on it.** The owner pushed; the first CI run passed on the
   macOS runner: the tasks validate, the build has no warnings, 146 + 943 tests pass.
@@ -224,4 +217,17 @@ reaching Tuist, `machine`, and `test` on a test plan beside `Workspace.swift` al
   `"github:kikeenrique/armador" = "0.1.0"` in `[tools]`. Tried with mise 2026.12.6 on macOS arm64: mise
   picks `armador-aarch64-apple-darwin.tar.gz`, installs it in about two seconds, `armador --version`
   prints `armador 0.1.0`, and `armador support-write` writes the thirteen generated files in an empty
-  folder, which `support-check` reports current. The pin on Linux is untried (open item above).
+  folder, which `support-check` reports current.
+- [x] **The Homebrew formula in the tap.** The owner pushed the tap; `brew install armador` installs
+  `0.1.0` from it and `brew test armador` passes: the version, `support-write` and `support-check`
+  through the `bin/` link. A machine that also has armador through mise runs the mise one by name, since
+  mise's shims come first in the path.
+- [x] **The second app's session is told the pin**, with what `v0.1.0` holds and what does not fit that
+  app's layout yet.
+- [x] **A second real run in an app, with the local binary**, closed by the owner: the second app's
+  switch did more, with the published binary (`generate`, `machine`, a test run, a release dry run).
+- [x] **The second app's switch.** It pins `0.1.0`, takes the shared tasks from `support-write`, tests
+  through a test scheme and plan, and has removed its bundled copy of armador. Its release dry run
+  passed on both of its platforms with no tag, upload or publication: `machine`, `archive`, the audit
+  hook, `export` and `validate`. It has since added the four test kinds; `check-test-plans` there
+  waits on the new release's container check.
