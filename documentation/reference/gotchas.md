@@ -1239,3 +1239,26 @@ in 1.7.3, and neither affects armador, which passes no `--xcbeautify`).
 status is armador's (`TestLaneStatus`, from the exit code), its counts come from the `.xcresult`, and
 `XcsiftTestReport` strips the annotation lines and treats every field as optional. xcsift still feeds the
 build-error list, the near-allowance warning and the slow tests, each labelled as its reading of the log.
+
+### xcsift's closing block can say `failed_tests: 0` on a failed run
+**The trap (xcsift as pinned in `mise.toml`):** xcsift counts a
+`Test case '<test>' failed on '<device>' (<n> seconds)` line only when `Test case` starts the line. A
+parallel run on simulator clones interleaves the output of several processes, so a result line can arrive
+with a leading space or with another process's text glued before it, and then xcsift counts nothing. A
+red run (exit 65, three failed tests in the `.xcresult`) can so close on `status: failed` with
+`failed_tests: 0`. Fed one clone-form failure line in each shape after a `Test Suite 'All tests' started`
+header and before `** TEST FAILED **`, `xcsift -w -f toon` counts:
+
+| Line shape | 1.7.4 | 1.7.6 |
+|---|---|---|
+| starts the line | 1 | 1 |
+| wrapped in a terminal colour sequence | 0 | 1 |
+| a leading space | 0 | 0 |
+| another line's text glued before it | 0 | 0 |
+
+**The rule:** read the counts from the result bundle. After xcsift's block and the summary paths,
+`armador test` prints `▶ results (result bundle): N passed · N failed · N skipped` and the failed tests'
+names: that line is the figure to trust. When xcsift's failed count differs from the bundle's it also
+prints `⚠︎ xcsift counted N failed tests; the result bundle records M`, which marks a run where the TOON
+block is wrong ([`../specs/build-and-commands.md`](../specs/build-and-commands.md) § After every run).
+`XcsiftCloneFailureTests` pins the shapes xcsift counts.

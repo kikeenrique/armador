@@ -100,9 +100,14 @@ public struct TestRunSummary: Sendable, Equatable {
     /// message can neither break the table nor swell it. The cut counts characters, never bytes, so it never
     /// splits one.
     static func cell(_ text: String) -> String {
+        bounded(text).replacingOccurrences(of: "|", with: "\\|")
+    }
+
+    /// ``cell(_:)`` without the Markdown escaping: cut to ``cellCharacterLimit`` characters and line breaks
+    /// flattened — the bound a console line shares with a summary cell (``TestRunConsoleLines``).
+    static func bounded(_ text: String) -> String {
         let kept = isCut(text) ? String(text.prefix(cellCharacterLimit - 1)) + "…" : text
-        return kept.replacingOccurrences(of: "|", with: "\\|")
-            .replacingOccurrences(of: "\r", with: " ")
+        return kept.replacingOccurrences(of: "\r", with: " ")
             .replacingOccurrences(of: "\n", with: " ")
     }
 

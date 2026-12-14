@@ -624,8 +624,11 @@ report*.
   read **by hand** has no such guard: a run that fails before results are written leaves the previous
   run's bundle in place.
 - **Quote the summary's counts, not the TOON block's.** The TOON block's `passed_tests` is xcsift's parse
-  of an interleaved log and wobbles run to run. A genuinely missing test shows up as a diff of test
-  *names*, not as a count delta.
+  of an interleaved log and wobbles run to run, and its `failed_tests` can read `0` on a red run. On the
+  console the figures to quote are the last ones printed, the `▶ results (result bundle): …` line and the
+  failed tests' names under it; a `⚠︎ xcsift counted N failed tests; the result bundle records M` line
+  marks a run where the two disagree. A genuinely missing test shows up as a diff of test *names*, not as
+  a count delta.
 - **Totals are not comparable across platforms or lanes.** How a parameterized `@Test(arguments:)` is
   counted is not stable across lanes (per argument on some, per function on others), and each platform runs
   a legitimately different set. To ask "did this test run on that platform", diff the executed sets taken

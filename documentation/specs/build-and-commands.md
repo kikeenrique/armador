@@ -1152,8 +1152,8 @@ lane's log, and the run goes on; CI's build step is where it fails. Typing the l
 ### After every run: the timing line, the near-allowance warning, the run summary
 
 After the TOON summary, every run that reaches its end, green or red, prints the timing line, the
-near-allowance line, and the paths of the run record and the summary (sample in
-[`../reference/commands.md`](../reference/commands.md) § After a run).
+near-allowance line, the paths of the run record and the summary, and last the result bundle's counts
+and failed tests (sample in [`../reference/commands.md`](../reference/commands.md) § After a run).
 
 - **The timing line.** *tests* is read from the lane's `.xcresult`: the summed duration of the action
   log's "Testing Configuration" sections (`xcrun xcresulttool get log --type action`, domain type
@@ -1254,11 +1254,31 @@ near-allowance line, and the paths of the run record and the summary (sample in
   near-allowance list and the slow tests are headed `from xcsift's reading of the raw log`; the timing
   line marks its own fallback; the bundle's figures are unmarked. The TOON block above the summary is
   xcsift's own output; the summary, not that block, is the answer.
+- **The result bundle has the last word on the console.** After the summary is written, the run prints
+  the counts line `▶ results (result bundle): 41 passed · 3 failed · 0 skipped` (plus
+  `· N expected failures` and `· N with another result` when not zero), so the last counts a reader sees
+  are the bundle's and not the TOON block's, whose `failed_tests` can be `0` on a red run
+  ([`../reference/gotchas.md`](../reference/gotchas.md) § *xcsift's closing block can say*
+  *`failed_tests: 0` on a failed run*). When the bundle is unreadable the line reads
+  `▶ results (xcsift's reading of the log — result bundle unreadable): N passed · N failed`; with
+  neither source, `▶ results: none — …`. On a red run each failed test follows on its own line,
+  `  ✗ <Target.Class method> — <repository-relative file:line>` (no location when the source gives
+  none), the first 30 and then `  … and N more`, each part bounded like a summary cell. A green run
+  prints the counts line only; a build-for-testing run, which runs no test, prints none.
+  `TestRunConsoleLines` builds them; `armador test` prints them, and so every command that runs it: each
+  `test-parts` run (prefixed with its label), `showcase` and `snapshot-record`. `test-session` runs no
+  test and prints none.
+- **A disagreement between xcsift and the bundle is stated.** When the bundle is readable and its failed
+  count differs from xcsift's `summary.failed_tests`, one warning follows:
+  `⚠︎ xcsift counted N failed tests; the result bundle records M`. The failed count only: xcsift's
+  passed count miscounts routinely in both directions, so comparing it would warn on ordinary runs. A
+  retried test's failed attempts stay in the log, so a retry-rescued run can also warn; the bundle's
+  figure is the run's. A warning only: it never changes the exit code.
 - **The bundle reads are best-effort, bounded at 30 s, Darwin-only**, and cannot change the exit code.
 - How it is built: a second, silent `xcsift -f json --slow-threshold <lower>` pass over the saved log
   (`TestInvocation.xcsiftSummaryArguments`), read as data. Types: `XcsiftTestReport`, `TestLaneTiming`,
   `NearAllowanceCheck`, `TestLaneStatus`, `TestRunSummary`, `TestRunSummaryDestinations`,
-  `XcresultTestCases`, `FlakyTestReconciliation` (ArmadorCore); the executable's
+  `XcresultTestCases`, `FlakyTestReconciliation`, `TestRunConsoleLines` (ArmadorCore); the executable's
   `XcresultTestCasesPass` and `TestRunSummaryPublisher`. The summary is **the index, never the**
   **evidence**: triage from the raw log and the `.xcresult`
   ([`../reference/commands.md`](../reference/commands.md) § CI boards).

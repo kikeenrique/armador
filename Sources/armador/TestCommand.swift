@@ -347,7 +347,8 @@ struct TestCommand: AsyncParsableCommand {
 
     /// Reads the bundle's attempts, prints what they say, then builds the run's record and writes it to
     /// `build/TestRun-<label>.json`, and its Markdown rendering to `build/TestSummary-<label>.md`, plus
-    /// the GitHub step summary when the runner set one. Best-effort: it cannot change the exit code.
+    /// the GitHub step summary when the runner set one, and prints the bundle's counts and failed tests
+    /// (``TestRunConsoleLines``). Best-effort: it cannot change the exit code.
     private func publishSummary(timing: TestLaneTiming,
                                 invocation: TestInvocation,
                                 report: XcsiftTestReport?,
@@ -378,6 +379,8 @@ struct TestCommand: AsyncParsableCommand {
                                                       buildDir: layout.buildDir,
                                                       stepSummaryPath: stepSummaryPath)
         TestRunSummaryPublisher.publish(summary.record, to: destinations)
+        // Printed last, after xcsift's closing block, so the counts a reader ends on are the bundle's.
+        TestRunSummaryPublisher.print(TestRunConsoleLines(results: summary.results, buildOnly: context.buildOnly))
     }
 
     /// Tripwire: an `-only-testing` run that executed 0 tests means the filter matched nothing — a

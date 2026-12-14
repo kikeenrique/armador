@@ -270,6 +270,21 @@ armador snapshot-record <Module> [--suite <Suite>[/<case>]] [--visionos | --maco
   It prints one `✗` line per broken rule and exits 1, or one `✓` line and exits 0.
 - `snapshot-record` never overwrites a reference that was not deleted; to update one, delete the image
   first. Both of its passes run as `armador test` does, `--xcodebuild` default `direct`.
+- Every run of `test` ends on the result bundle's figures, after xcsift's TOON block and the summary
+  paths, and so does each run of `test-parts`, `showcase` and `snapshot-record`. These are the counts to
+  quote, not the TOON block's (`build-and-commands.md` § After every run):
+
+  ```text
+  ▶ results (result bundle): 41 passed · 3 failed · 0 skipped
+    ✗ ExampleTests.ExampleTests testExample() — Tests/ExampleTests.swift:12
+    ✗ ExampleTests.ExampleTests testOther() — Tests/ExampleTests.swift:20
+    ✗ ExampleTests.ExampleTests testThird() — Tests/ExampleTests.swift:28
+  ⚠︎ xcsift counted 0 failed tests; the result bundle records 3
+  ```
+
+  The names stop at 30, then `… and N more`; a green run prints the counts line alone; the `⚠︎` line
+  appears only when xcsift's failed count differs from the bundle's. An unreadable bundle reads
+  `▶ results (xcsift's reading of the log — result bundle unreadable): …`.
 
 ### `armador test` options
 
