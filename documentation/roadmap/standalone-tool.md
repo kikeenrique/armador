@@ -57,6 +57,16 @@ reaching Tuist, `machine`, and `test` on a test plan beside `Workspace.swift` al
   console showed no such lines from xcodebuild (its header never reached the console in armador's piped
   output); the team appeared only in armador's own echo, now redacted. Its raw output was not kept, so
   it is confirmed at that app's first archive with `v0.1.1`: the team must appear nowhere.
+- [x] **A failed run no longer ends under "0 failed".** The second app's CI run failed three tests,
+  with the right exit code, under xcsift's closing block reading `failed_tests: 0`: xcsift misses a
+  result line that does not start its line. A test run now ends with the result bundle's counts and
+  the failed tests' names, and warns when xcsift's failed count differs. xcsift is pinned at 1.7.6,
+  which counts a line wrapped in an escape sequence; a leading space or text glued before the line is
+  still missed. Which shape that run had is unknown: its files were overwritten. Not seen in an app.
+- [ ] `owner` **A failed run's files are overwritten by the next run of the same label**: the raw
+  log, the summary and the result bundle, which is how the run above lost its evidence a minute
+  later. Whether armador keeps a failed run's files aside until the next failed one, or leaves this
+  to labels.
 - [x] **A lone `archive` says the audit is still to run.** Only `release-all` runs the
   `release-archive-audit` hook; `archive` run on its own ends with a line naming the task to run when
   the app defines it. Not tried in an app.
