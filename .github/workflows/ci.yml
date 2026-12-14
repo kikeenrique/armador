@@ -9,6 +9,8 @@ name: CI
 #   - README.md, license, .gitignore and ThirdParty/** are read by neither the build nor the tests
 #     (only `mise run package`, the smoke test and the release workflow read license and ThirdParty/).
 #   - Support/ is never skipped: its files, Support/wow.md included, ship in the binary's support bundle.
+#   - .github/** is never skipped, so a change to any workflow, pin-check.yml included, runs CI, though
+#     pin-check.yml is started by hand and CI does not read it.
 # A skipped run leaves the commit with no check at all, so a change to documentation alone gets no
 # Markdown check on GitHub: `armador markdown-check` runs inside `code-style-check`, in a run some
 # other path started. .swiftlint.yml and .swift-format are never skipped. Both lists must stay the same.

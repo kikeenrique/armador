@@ -1,0 +1,66 @@
+name: Pin check
+
+# Proves that an app installs a released armador through mise the way the docs tell it to, with the
+# pin `"github:kikeenrique/armador" = "<version>"` in `[tools]`, on every platform a release publishes
+# an archive for: x86_64 and aarch64 Linux (the musl archives) and Apple silicon macOS. Each job works in
+# an empty folder outside any checkout, so nothing of this repository is on PATH: mise downloads the
+# release asset, `armador --version` must print the version asked for, `support-write` must write the
+# shared files into a folder of no known kind (served as an app) and `support-check` must pass.
+# Started by hand only, after a release is published (documentation/contributing/releasing.md):
+#   gh workflow run pin-check.yml --repo kikeenrique/armador -f version=<version>
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The released version to install, without the v (0.1.1, not v0.1.1).
+        required: true
+        default: 0.1.1
+
+permissions:
+  contents: read
+
+jobs:
+  pin:
+    name: Pin on ${{ matrix.runner }} (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-26.04
+          - arch: aarch64
+            runner: ubuntu-26.04-arm
+          # The runner CI uses; `uname -m` names Apple silicon arm64.
+          - arch: arm64
+            runner: xcode-27
+    runs-on: ${{ matrix.runner }}
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      # mise only: no checkout, so there is no mise.toml of this repository to install from.
+      - uses: jdx/mise-action@v4
+        with:
+          install: false
+          cache: false
+      - name: Write a folder holding only the pin
+        run: |
+          test "$(uname -m)" = "${{ matrix.arch }}"
+          folder="$RUNNER_TEMP/pin-check"
+          mkdir "$folder"
+          printf '[tools]\n"github:kikeenrique/armador" = "%s"\n' "$VERSION" > "$folder/mise.toml"
+          cat "$folder/mise.toml"
+      - name: Install the pinned armador
+        working-directory: ${{ runner.temp }}/pin-check
+        run: |
+          mise trust mise.toml
+          mise install
+          mise ls
+      - name: Run it
+        working-directory: ${{ runner.temp }}/pin-check
+        run: |
+          mise exec -- armador --version
+          test "$(mise exec -- armador --version)" = "armador $VERSION"
+          mise exec -- armador support-write
+          test -f .armador/wow.md
+          mise exec -- armador support-check
+          ls -R .armador mise
