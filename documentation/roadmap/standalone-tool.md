@@ -127,8 +127,8 @@ test run.
   worktree's simulator, which it neither creates nor boots, and one `--bundle` per identifier of the
   scheme's app and extensions; `--since`, `--limit`, `--symbols` and `--fail-on-crash` pass through,
   the receipt goes to stdout and manzanero's exit code is armador's. A manzanero older than `0.5.0`, or
-  none, stops it with one line. Not tried in an app, and it has not run against a real manzanero
-  `0.5.0`: only the arguments and the version check are tested.
+  none, stops it with one line. manzanero `0.5.0` accepts the macOS form of the arguments, run by
+  hand. Not tried in an app: the command itself has run against no manzanero.
 
 ### Released in `v0.1.1`
 

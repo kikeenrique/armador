@@ -20,8 +20,9 @@ armador itself reaches the app through its `mise.toml`: `"github:kikeenrique/arm
 `DEVELOPER_DIR` line in the untracked `.env.local`, and an app that treats that file as hand-written runs
 `armador xcode-pin` by hand instead;
 [the README](../../README.md#support-files-the-way-of-working-and-the-shared-tasks) has the full lines.
-What an app changes when it moves its pin is in the section
-[Upgrading from 0.1.0](#upgrading-from-010).
+The tools armador runs by name, xcsift and manzanero, are pins of the app's `mise.toml` too, never a
+Homebrew install. What an app changes when it moves its pin is in the sections
+[Upgrading from 0.1.0](#upgrading-from-010) and [Upgrading from 0.1.1](#upgrading-from-011).
 
 ## Upgrading from 0.1.0
 
@@ -346,6 +347,21 @@ for the test process, and clears it on every other run; inside the test process 
 
 The showcase flow does the same: its Duo canvases reach it through `--device`, and it turns every device
 with `XCUIDevice.shared.orientation` after the launch.
+
+## Upgrading from 0.1.1
+
+Moving the pin from `0.1.1` to `0.1.2` takes these steps, in the commit that bumps the pin:
+
+- **manzanero is pinned in the app's `mise.toml`**, at `0.5.0` or later:
+  `"github:kikeenrique/manzanero" = "0.5.0"` in `[tools]`, beside armador and xcsift. `armador crashes`
+  runs it and stops on an older or missing one; inside `mise run` the pinned copy is the one found,
+  whatever Homebrew installed. An app that already pins an older manzanero for `axquery` moves that pin.
+- **Two shared tasks arrive with `mise install`**: `crashes` (the app's crashes, read by manzanero) and
+  `result-uploads` (which result bundles a failed CI job uploads). The workflow steps that call
+  `result-uploads` are the app's own to add
+  ([testing strategy](../specs/testing-strategy.md#result-bundle-uploads)).
+- **The iPhone Duo's inner showcase pictures are taken again once**: a capture is now divided to the
+  nearest point, so those pictures gain the point they were short of.
 
 ## 5. Files outside the manifests
 
