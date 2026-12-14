@@ -70,6 +70,23 @@ struct ShowcaseCanvasTests {
         }
     }
 
+    @Test("a capture's size in points is its pixels over the screen scale, to the nearest whole point")
+    func pointSizeOfACapture() {
+        // Given: the captures XCUIScreen returns — whole points on the iPhone, and on the Duo's inner
+        // display one pixel short of its 2007×2853 framebuffer on each side.
+        let iPhone = ShowcasePictureSize(width: 1206, height: 2622)
+        let duoInnerPortrait = ShowcasePictureSize(width: 2006, height: 2852)
+        let duoInnerLandscape = ShowcasePictureSize(width: 2852, height: 2006)
+
+        // When/Then: each divides to its display's size in points, the Duo inner's 669×951, not 668×950.
+        #expect(iPhone.downscaled(by: 3) == ShowcasePictureSize(width: 402, height: 874))
+        #expect(duoInnerPortrait.downscaled(by: 3) == ShowcaseCanvas.duoInnerPortrait.pictureSize,
+                "The Duo inner portrait capture does not divide to the display's points")
+        #expect(duoInnerLandscape.downscaled(by: 3) == ShowcaseCanvas.duoInnerLandscape.pictureSize,
+                "The Duo inner landscape capture does not divide to the display's points")
+        #expect(iPhone.downscaled(by: 1) == iPhone, "A scale of 1 must leave the size as it is")
+    }
+
     // MARK: - Selection and aliases
 
     @Test("`all` selects every canvas in order; an unknown name selects nothing")

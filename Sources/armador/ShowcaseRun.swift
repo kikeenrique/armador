@@ -133,24 +133,26 @@ struct ShowcaseRun {
         guard let atOneX = canvas.pictureSize else {
             return
         }
-        // A `--native` run (scale 1) wrote the device's own pixels: the 1x size times its screen scale.
+        // A `--native` run (scale 1) wrote the device's own pixels, compared in points like a 1x picture:
+        // a capture may be a pixel short of a whole point (`ShowcasePictureSize.downscaled(by:)`).
         let factor = scale > 1 ? 1 : (canvas.screenScale ?? 1)
-        let expected = ShowcasePictureSize(width: atOneX.width * factor, height: atOneX.height * factor)
         let directory = ReleaseLayout.fromEnvironment().root.appendingPathComponent(capture.screenshotsDirectory)
         var wrongShape: [String] = []
         for screenshot in screenshots {
             guard let size = ShowcaseImageScaler.pixelSize(of: directory.appendingPathComponent(screenshot.fileName)) else {
                 continue
             }
-            if size.orientation != expected.orientation {
+            if size.orientation != atOneX.orientation {
                 wrongShape.append("\(screenshot.state) is \(size)")
-            } else if size != expected {
-                ArmadorLog.diagnostics.warning("⚠︎ \(screenshot.state) is \(size), not the default model's \(expected)")
+            } else if size.downscaled(by: factor) != atOneX {
+                ArmadorLog.diagnostics.warning("""
+                ⚠︎ \(screenshot.state) is \(size), not the default model's \(atOneX) points at \(factor)x
+                """)
             }
         }
         guard wrongShape.isEmpty else {
             throw ValidationError("""
-            \(canvas.rawValue) wants \(expected.orientation.rawValue) pictures, but \(wrongShape.joined(separator: ", "))
+            \(canvas.rawValue) wants \(atOneX.orientation.rawValue) pictures, but \(wrongShape.joined(separator: ", "))
             """)
         }
     }

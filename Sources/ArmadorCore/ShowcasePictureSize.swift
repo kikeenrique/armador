@@ -34,4 +34,19 @@ public struct ShowcasePictureSize: Equatable, Sendable, CustomStringConvertible 
             ? ShowcasePictureSize(width: long, height: short)
             : ShowcasePictureSize(width: short, height: long)
     }
+
+    /// The same picture in points: each dimension divided by `scale`, to the nearest whole point.
+    ///
+    /// Nearest, not truncated: on the iPhone Duo's inner display `XCUIScreen` returns 2006×2852 pixels
+    /// for a 2007×2853 framebuffer, one short on each side, and truncating would drop a whole point
+    /// from the display's 669×951. A scale of 1 or less leaves the size as it is.
+    public func downscaled(by scale: Int) -> ShowcasePictureSize {
+        guard scale > 1 else {
+            return self
+        }
+        let divide = { (pixels: Int) in
+            max(1, Int((Double(pixels) / Double(scale)).rounded()))
+        }
+        return ShowcasePictureSize(width: divide(width), height: divide(height))
+    }
 }

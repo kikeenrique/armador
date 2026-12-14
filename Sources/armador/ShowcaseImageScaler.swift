@@ -18,7 +18,8 @@ import Foundation
 #endif
 
 /// Writes a showcase PNG at @1x: the native capture with its width and height divided by the device's
-/// screen scale, through CoreGraphics and ImageIO.
+/// screen scale, to the nearest whole point (`ShowcasePictureSize.downscaled(by:)`), through
+/// CoreGraphics and ImageIO.
 ///
 /// Darwin-only, like the run itself; on Linux, where armador still has to compile, it refuses.
 enum ShowcaseImageScaler {
@@ -45,8 +46,8 @@ enum ShowcaseImageScaler {
         #endif
     }
 
-    /// Writes `source` to `destination` with each dimension divided by `scale`. A scale of 1 or less
-    /// copies the file as it is.
+    /// Writes `source` to `destination` with each dimension divided by `scale`, to the nearest whole
+    /// point. A scale of 1 or less copies the file as it is.
     static func writeDownscaled(from source: URL, to destination: URL, scale: Int) throws {
         guard scale > 1 else {
             try FileManager.default.copyItem(at: source, to: destination)
@@ -57,8 +58,9 @@ enum ShowcaseImageScaler {
                   let image = CGImageSourceCreateImageAtIndex(imageSource, 0, nil) else {
                 throw ValidationError("cannot read the PNG at \(source.path)")
             }
-            let width = max(1, image.width / scale)
-            let height = max(1, image.height / scale)
+            let points = ShowcasePictureSize(width: image.width, height: image.height).downscaled(by: scale)
+            let width = points.width
+            let height = points.height
             guard let context = CGContext(data: nil,
                                           width: width,
                                           height: height,

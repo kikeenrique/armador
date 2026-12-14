@@ -799,6 +799,17 @@ paths, CI — never turns a device from outside; the tests and the showcase flow
 `XCUIDevice`. Re-test on a new manzanero release with `manzanero rotate` and `manzanero tree` on each
 display.
 
+### `XCUIScreen` returns the iPhone Duo's inner display one pixel short
+**The trap:** on the iOS 27.3 Duo simulator the inner display is 669 × 951 pt at @3x, and its framebuffer
+(`simctl io <udid> enumerate`, and the app's own `UIScreen`) is 2007 × 2853 pixels, yet
+`XCUIScreen.screenshot()` from a UI test returns a 2006 × 2852 image, one pixel short on each side, in
+both orientations. The cover, the iPhone and the iPad come back whole. Divided by 3 and truncated, the
+inner display's pictures come out 668 × 950.
+
+**The rule:** read a capture's size in points as its pixels over the scale **to the nearest whole point**,
+never truncated; armador's showcase does (`ShowcasePictureSize.downscaled(by:)`), both for the @1x
+picture it writes and for the size check of a `--native` run.
+
 ### `devicectl` photographs the primary display, which on the Duo is the cover, even when it is dark
 **The trap:** `xcrun devicectl device capture screenshot` without `--display-unique-id` returns the cover
 display's 1398×2034 pixels; with the device unfolded that picture is black and nothing says why.
