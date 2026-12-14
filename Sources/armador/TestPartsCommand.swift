@@ -24,8 +24,9 @@ struct TestPartsCommand: AsyncParsableCommand {
         discussion: """
         Every run is a child `armador test ios <scheme> --label <label> --device <device> \
         --without-building --test-products <path> -testPlan <plan>`, so each writes its own \
-        build/TestResults-<label>-<device suffix>.xcresult, log, summary and run record in the current \
-        test session. The devices are prepared one after another first (booted, then the scheme's apps \
+        build/TestResults-<label>[-<device suffix>].xcresult, log, summary and run record in the current \
+        test session: the child adds the device's suffix to <label> once (iPad, DuoCover, DuoInner; none \
+        for the iPhone). The devices are prepared one after another first (booted, then the scheme's apps \
         reset in place when the first run says erase: true, or shut down and erased first for erase: \
         "device"); then the parts start together, and a part's runs go one after another on its \
         device (the Duo's cover, then its inner display, each child's UI tests setting the hinge). A run \
