@@ -214,7 +214,8 @@ entries' modification times still differ between builds.
 
 ### manzanero is a mise pin too, installed as a binary
 
-manzanero is what `armador axquery` runs by name; armador calls no AXe. No `armador test`, showcase
+manzanero is what `armador axquery` and `armador crashes` run by name; armador calls no AXe. `crashes`
+needs manzanero `0.5.0` or later and checks the installed version first. No `armador test`, showcase
 or test-parts path runs it: test infrastructure drives devices only through `XCUIDevice`, from inside
 the UI tests. An app pins it in `mise.toml` `[tools]` through the `github:` backend, like xcsift:
 `mise install` downloads the release tarball (`manzanero-aarch64-apple-darwin.tar.gz`), nothing
@@ -441,10 +442,10 @@ A command that needs an app stops through one guard, before any fact is read (Ar
 **The delivered subset.** `support-write` and `support-check` read the kind (`ProjectKind.detect`; a
 repository of no known kind is served as an app) and deliver to a package `.armador/wow.md` and only
 the shims whose armador command the guard lets run there: `generate` and `machine`
-(`SupportFiles.packageTasks`, `SupportFiles.tasks(for:available:)`). The other ten (`archive`,
+(`SupportFiles.packageTasks`, `SupportFiles.tasks(for:available:)`). The other eleven (`archive`,
 `export`, `validate`, `release-tag`, `release-all`, `publish-release`, `testflight`, `upload-all`,
-`status`, and `result-uploads`, which sizes an app's CI result bundles) would only stop through the
-guard, so they are not written. `.armador/files` lists what was
+`status`, `result-uploads`, which sizes an app's CI result bundles, and `crashes`, which reads an app's
+crashes through manzanero) would only stop through the guard, so they are not written. `.armador/files` lists what was
 delivered, and a shim an earlier write listed and this kind no longer receives is removed by the same
 rule that removes one armador no longer ships; `machine`'s generated-files check follows the same
 subset. A unit test holds the subset to the guard: the shipped shims whose command
@@ -475,9 +476,10 @@ mise run sim-restart-core                # reset the HOST CoreSimulator world
 mise run test-cleanup [--dry-run]        # end the test processes THIS checkout left running (owner, by hand; no lane)
 ```
 
-One test-side task is shared rather than the app's own: `mise run result-uploads <bundle>…`, the CI step
-before a failed job's `.xcresult` upload, which passes on only the bundles of at most 200 MB
-([`testing-strategy.md`](testing-strategy.md) § *Result bundle uploads*).
+Two test-side tasks are shared rather than the app's own: `mise run result-uploads <bundle>…`, the CI
+step before a failed job's `.xcresult` upload, which passes on only the bundles of at most 200 MB
+([`testing-strategy.md`](testing-strategy.md) § *Result bundle uploads*), and
+`mise run crashes <platform> [scheme]`, the app's crashes read by manzanero (§ Run, screenshot, inspect).
 
 Behaviour worth knowing before running them:
 
@@ -1351,10 +1353,12 @@ armador showcase <canvas|all> [--appearance light|dark] [--native] [--date D]  #
 armador axquery <udid> [label]           # manzanero tree → "centreX  centreY  label  frame" (points)
 armador sim-logs [ios|macos|visionos] <options>   # the app's unified log → tmp/{sim,host}-logs/
 armador sim-grant-microphone [--apply]   # allow the simulator's microphone in the user's privacy database (dry run by default)
+armador crashes <ios|macos|visionos> [Scheme] [--since D] [--fail-on-crash]   # the app's crashes, read by manzanero
 ```
 
 An app wraps these in its own tasks (a run task per platform, a screenshot task, `showcase`, `axquery`,
-`sim-logs`); the commands below are what those tasks run.
+`sim-logs`); the commands below are what those tasks run. `crashes` is the exception: its task is a
+shared one, `mise run crashes`, which every app receives and a Swift package does not.
 
 - **`armador run <platform>`** is the build → install → launch bridge for the **app** (scheme defaults
   to the app's); every unrecognised trailing argument is passed on to `simctl launch` (an app's own
@@ -1460,6 +1464,22 @@ An app wraps these in its own tasks (a run task per platform, a screenshot task,
   finds it itself; `manzanero tap` takes normalized coordinates, not these points. With only the Home
   Screen up, the tree can time out and the command fails with manzanero's "no snapshot data" message
   (observed on the Duo); launch the app first.
+- **`crashes`** keeps to what armador alone knows: reading and grouping crash reports is manzanero's
+  (`manzanero crashes`, from manzanero `0.5.0`). armador resolves the bundle identifiers of the scheme's
+  app and extensions (`GatheredFacts.installedBundleIdentifiers(ofScheme:)`, the lookup `sim-reset`
+  and `test-parts` use) and the target: `--mac` for macOS, `--simulator <udid>` for iOS and visionOS,
+  the worktree's device found by name on the pinned runtime (`SimulatorEnsure.existingUDID`, never
+  creating, booting or touching it; `--device` picks another iOS model, as for `test`). It builds the
+  arguments in `CrashesInvocation` (ArmadorCore) and runs manzanero through the shell runner with the
+  `→` echo on stderr; `--since`, `--limit`, `--symbols` and `--fail-on-crash` pass through verbatim, so
+  manzanero validates them and owns their defaults. manzanero's JSON receipt is captured and printed
+  raw on stdout, its stderr passes through, and its exit code becomes armador's, so `--fail-on-crash`'s
+  exit 2 reaches a CI step with the receipt still printed. Before the run it reads `manzanero --version`;
+  a missing manzanero, or one older than `0.5.0`, stops the command with one line naming both, exit 1.
+  A scheme that installs no app, or a simulator not created yet, stops it with one line too. A report
+  can arrive about half a minute after a fresh build's first crash
+  ([`../reference/gotchas.md`](../reference/gotchas.md) § *A fresh build's first crash report can*
+  *arrive late …*).
 - **`sim-grant-microphone`** pre-allows the microphone for `com.apple.CoreSimulator.SimulatorTrampoline`
   (the process behind the "Allow SimulatorTrampoline.xpc to access your microphone?" prompt that makes a
   visionOS simulator's backboardd abort in a loop; gotchas § *The visionOS simulator's backboardd aborts*

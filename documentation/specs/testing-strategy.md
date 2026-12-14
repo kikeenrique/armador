@@ -327,6 +327,16 @@ without it, so in the UI lane the class costs only skips. The plan is the switch
 because XCTest has no tags, a by-name list is the rejected shape, and a separate target would need a new
 folder convention. The pictures are artifacts, not assertions.
 
+**A UI lane can end on the app's crashes.** A test that passes can still leave a crash behind, an
+extension's or one after the assertion. The lane may close with the shared task
+`mise run crashes <platform> -- --since <the run's start> --fail-on-crash` (`armador crashes`, which runs
+`manzanero crashes` for the scheme's app and extensions on the device the lane used): it prints the
+receipt and exits 2 when a crash of the app falls in the run's window, which fails the CI step. The step
+is the app's own, like every workflow step; armador ships the task, not the step. A report can be
+written up to about half a minute after the crash
+(`../reference/gotchas.md` § *A fresh build's first crash report can arrive late …*), so a crash in the
+run's last seconds can be missed.
+
 **The CoreSimulator host reset is not a lane step.** `armador sim-restart-core` is a hand-run command in no
 lane, no task and no CI step: the idea behind it (render starvation accumulating in the **host** graphics
 stack, out of reach of a device-level erase) was never measured to help. Putting it into a lane needs a

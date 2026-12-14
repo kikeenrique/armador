@@ -17,11 +17,12 @@ since the last rotation stand at the end until the next close-out rotates them. 
 
 - [ ] `owner` **Release `v0.1.2`.** It carries what landed after the tag `v0.1.1`: a test run ending
   with the result bundle's counts, xcsift 1.7.6, the pin check, the `lib/` layout's check, showcase
-  pictures rounded to the nearest point, and the shared `result-uploads` task. The
+  pictures rounded to the nearest point, the shared `result-uploads` task, and the shared `crashes`
+  task through manzanero `0.5.0`. The
   owner pushes, CI confirms, and the owner runs `mise run release v0.1.2`.
 - [ ] `owner` **Hand `v0.1.2` on.** Nothing that uses armador picks a release up by itself: the tap's
   formula takes the new version and checksums, and each app's `mise.toml` takes the new armador pin
-  and xcsift `1.7.6`. One app pins armador today.
+  and xcsift `1.7.6`, and manzanero `0.5.0` for `crashes`. One app pins armador today.
 - [ ] `ci` **The pin on Linux.** `pin-check.yml`, started by hand, installs a released version through
   mise in an empty folder on Linux x86_64, Linux aarch64 and macOS and runs it. Whether mise picks the
   musl archive on a glibc runner is what its first run shows, once the workflow is pushed:
@@ -56,11 +57,6 @@ test run.
 - [ ] `blocked` **`BUILD_ENV` has no known user.** The second app removed its use, and a search of the
   app armador came from finds none in its `mise.toml` or its tasks. It is removed once that app's
   maintainer confirms.
-- [ ] `owner` **An app's crashes through manzanero.** armador alone knows the bundle identifiers of
-  a scheme's app and extensions. manzanero `v0.5.0` has a command that takes several identifiers and a
-  time window and covers an app's Mac build. Whether armador resolves the identifiers and runs it, or
-  an app's own task passes them. A report can take up to about half a minute to appear after a fresh
-  build's first crash, so a caller that finds none straight after a crash asks again.
 
 ## Adoption
 
@@ -124,6 +120,15 @@ test run.
   `paths`; a larger one gets a log line and a step-summary row naming its place in the runner's results
   archive. The workflow steps stay each app's own; the testing specification shows an example. Ported
   from the app armador came from. It has not run on a CI job from the standalone armador.
+- [x] **An app's crashes through manzanero**, decided and done: armador resolves the identifiers and
+  runs manzanero; the reading stays manzanero's, as the crash-report decision of `v0.1.1` holds. The
+  shared task `crashes` (`armador crashes <platform> [scheme]`), delivered to every app and not to a
+  Swift package, runs `manzanero crashes` with `--mac` for macOS or `--simulator <udid>` for the
+  worktree's simulator, which it neither creates nor boots, and one `--bundle` per identifier of the
+  scheme's app and extensions; `--since`, `--limit`, `--symbols` and `--fail-on-crash` pass through,
+  the receipt goes to stdout and manzanero's exit code is armador's. A manzanero older than `0.5.0`, or
+  none, stops it with one line. Not tried in an app, and it has not run against a real manzanero
+  `0.5.0`: only the arguments and the version check are tested.
 
 ### Released in `v0.1.1`
 

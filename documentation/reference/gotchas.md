@@ -697,6 +697,15 @@ mode's.
 **The fix:** `defaults delete com.apple.CrashReporter DialogType` restores the default. `armador machine`
 reports the mode and warns in `developer` mode.
 
+### A fresh build's first crash report can arrive late, so "no crash" straight after a crash may mean "not written yet"
+**The trap:** `armador crashes` (through `manzanero crashes`) reports no crash moments after the app
+crashed. After the first crash of a freshly built app, the system can take up to about half a minute to
+write the report into `~/Library/Logs/DiagnosticReports`; until then there is nothing to read.
+
+**The rule:** read the crashes again after that delay before concluding there was none. A CI step that
+ends a UI run with `crashes --fail-on-crash` can miss a crash from the run's last half minute; a lane
+that must catch it waits that long before the step.
+
 ### The CoreSimulator SERVICE log is the instrument for timing the build→test handoff — and it rotates
 `~/Library/Logs/CoreSimulator/CoreSimulator.log` records xcodebuild's requests of `CoreSimulatorService`
 **with timestamps** — the only place the build→test window shows as events. Grep, in order:

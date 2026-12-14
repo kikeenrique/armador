@@ -54,6 +54,17 @@ enum SimulatorEnsure {
         }
     }
 
+    /// The UDID of `platform`'s canonical simulator when it exists, never creating, booting or otherwise
+    /// touching it: for a command that only reads what the device left behind. Nil for macOS and for a
+    /// device not created yet.
+    static func existingUDID(for platform: Platform, environment: [String: String]) async throws -> String? {
+        guard platform != .macOS else {
+            return nil
+        }
+        let target = try SimulatorList.target(for: platform, environment: environment)
+        return try await listDevices(target, filter: ["available"]).first { $0.name == target.device }?.udid
+    }
+
     /// The pinned-runtime section of `simctl list devices [filter…]`, parsed.
     private static func listDevices(_ target: SimulatorTarget, filter: [String]) async throws -> [SimulatorDevice] {
         let output = try await Shell.run("xcrun", ["simctl", "list", "devices"] + filter, echo: false, stream: false)

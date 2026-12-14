@@ -108,7 +108,8 @@ extension SwiftPackageRepositoryTests {
             "manifest-check",
             "sim-ensure",
             "sim-erase",
-            "sim-reset"
+            "sim-reset",
+            "crashes"
         ])
         func stops(command: String) {
             // Given/When: the command in a Swift package.

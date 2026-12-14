@@ -1,7 +1,7 @@
 # Commands — the full index
 
 > **Reference — every armador subcommand, grouped by activity, with its form, the flags that matter and
-> one line of purpose.** It also lists the twelve mise tasks armador ships to every app and the tasks of
+> one line of purpose.** It also lists the thirteen mise tasks armador ships to every app and the tasks of
 > this repository. An app's other tasks are the app's own, and the app's own commands index lists them.
 > `armador <subcommand> --help` is the authoritative list of a subcommand's flags; when one is added or
 > changed, its line here changes in the same commit.
@@ -25,15 +25,15 @@ stay in `mise.toml` `[env]`; every variable, with its default, is in [`environme
 The app's platforms are those of the scheme a command works on, the default scheme when none is given:
 the destinations of the targets that scheme builds. A platform the scheme does not build for is refused
 before any other work, naming the scheme, its platforms and that another scheme can be passed, with the
-usage error and exit code `release-all --platforms` gives: by `build`, `run` and `shot` (for the scheme
-they are given), and `test`, `archive`, `export`, `validate`, `upload`, `status` (when given one),
+usage error and exit code `release-all --platforms` gives: by `build`, `run`, `shot` and `crashes` (for
+the scheme they are given), and `test`, `archive`, `export`, `validate`, `upload`, `status` (when given one),
 `sim-ensure`, `sim-prep`, `sim-erase`, `sim-reset`, `sim-logs` (its default `ios` included) and
 `snapshot-record` (the iOS slice by default, `--visionos`, `--macos`) for the default scheme.
 `test-parts` runs on iOS only, so an app without iOS has it refused; `showcase` refuses a named canvas on
 such a platform, while `all` leaves that platform's canvases out and names them in one line, never as
 failed.
 
-An app runs armador through mise tasks, never by calling the binary from a shell. Twelve of those tasks are
+An app runs armador through mise tasks, never by calling the binary from a shell. Thirteen of those tasks are
 shared: they are armador's support files (`Support/tasks/`), written into the app's `mise/tasks` by
 `armador support-write` from the app's `postinstall` hook
 (`postinstall = "armador xcode-pin && armador support-write"`), and never edited there. The rules for
@@ -355,6 +355,9 @@ armador sim-restart-core [--settle <s>]           # shut down every simulator an
 armador sim-logs [ios|visionos|macos] [--udid <u>] [--process <name>] [--subsystem <s>] \
   [--since 30m] [--style ndjson|syslog]           # the app's unified log → tmp/sim-logs/ or tmp/host-logs/
 armador axquery <udid> [label]                    # "<centreX>\t<centreY>\t<label>\t<frame>" in points
+mise run crashes <platform> [scheme] [options]    # shared task: armador crashes
+armador crashes <ios|macos|visionos> [scheme] [--device <d>] [--since <d>] [--limit <n>] \
+  [--symbols <path>] [--fail-on-crash]            # the app's crashes, read by manzanero crashes (JSON)
 ```
 
 - `run` builds the scheme and launches it fresh: on a headless simulator found by the pinned runtime's
@@ -381,6 +384,19 @@ armador axquery <udid> [label]                    # "<centreX>\t<centreY>\t<labe
 - The shared way of working keeps `sim-erase`, `sim-restart-core` and any simulator shutdown for the
   owner to run, outside the lane's own preparation. `sim-erase` prints no warning; `sim-restart-core`
   prints one line saying it shuts every simulator down.
+- `crashes` runs `manzanero crashes` for the app a checkout builds: armador resolves the bundle
+  identifiers of the scheme's app and extensions (from `build/armador.json`, the lookup `sim-reset`
+  uses) and passes one `--bundle` for each; manzanero reads and groups the Mac's crash reports. `macos`
+  reads the Mac's own processes (`--mac`); `ios` and `visionos` read this worktree's simulator
+  (`--simulator <udid>`, `--device` picking another iOS model), found by name on the pinned runtime and
+  never created, booted or otherwise touched; a device not created yet stops the command. `--since`,
+  `--limit`, `--symbols` and `--fail-on-crash` pass through as typed: manzanero validates them and owns
+  their defaults (`24h`, 5 frames). manzanero's JSON receipt goes to stdout unchanged and its exit code is
+  armador's: 0 with or without crashes, 2 under `--fail-on-crash` when a crash of the app is in the
+  window. It needs manzanero `0.5.0` or later: it reads `manzanero --version` first and stops with one
+  line, exit 1, when manzanero is missing or older. A report can appear up to about half a minute after
+  a freshly built app's first crash ([`gotchas.md`](gotchas.md)). App-only, a shared task a Swift package does not
+  receive.
 
 ## Code style & housekeeping
 
