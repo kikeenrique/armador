@@ -56,10 +56,11 @@ test run.
 - [ ] `blocked` **`BUILD_ENV` has no known user.** The second app removed its use, and a search of the
   app armador came from finds none in its `mise.toml` or its tasks. It is removed once that app's
   maintainer confirms.
-- [ ] `blocked` **An app's crashes through manzanero.** armador alone knows the bundle identifiers of
-  a scheme's app and extensions. manzanero has a command that takes several identifiers and a time
-  window and covers an app's Mac build, not yet in a release. Once it is released, armador may resolve
-  the identifiers and run it; whether armador gains that command is decided then.
+- [ ] `owner` **An app's crashes through manzanero.** armador alone knows the bundle identifiers of
+  a scheme's app and extensions. manzanero `v0.5.0` has a command that takes several identifiers and a
+  time window and covers an app's Mac build. Whether armador resolves the identifiers and runs it, or
+  an app's own task passes them. A report can take up to about half a minute to appear after a fresh
+  build's first crash, so a caller that finds none straight after a crash asks again.
 
 ## Adoption
 
