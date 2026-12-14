@@ -17,8 +17,9 @@ public struct ArchiveInvocation: Sendable {
     public let workspace: URL
     public let archivePath: URL
     /// The signing team — `DEVELOPMENT_TEAM` from the environment, else the developer's armador file
-    /// (never a literal); `archive` checks it is set (`SigningTeam`) before building this, so the
-    /// invocation itself passes whatever it is given.
+    /// (never a literal); `archive` resolves it through ``DeveloperConfig/team(environment:file:app:)``,
+    /// which throws when none is set, before building this, so the invocation itself passes whatever it
+    /// is given.
     public let teamID: String
     /// `CURRENT_PROJECT_VERSION`.
     public let build: String

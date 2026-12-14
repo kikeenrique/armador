@@ -6,6 +6,8 @@
 //  SPDX-License-Identifier: MIT · see the license file
 //
 
+import ReleaseCore
+
 /// A key of the developer's `config.toml` (``DeveloperConfig``) and the variable of the environment that
 /// overrides it.
 public enum DeveloperSetting: String, CaseIterable, Sendable {
@@ -24,7 +26,7 @@ public enum DeveloperSetting: String, CaseIterable, Sendable {
     public var variable: String {
         switch self {
         case .team:
-            "DEVELOPMENT_TEAM"
+            SigningTeam.variable
         case .copyrightOwner:
             "COPYRIGHT_OWNER"
         case .copyrightNotice:

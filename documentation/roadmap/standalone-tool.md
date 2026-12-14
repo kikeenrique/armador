@@ -28,9 +28,6 @@ since the last rotation stand at the end until the next close-out rotates them. 
 
 ## Can be done now
 
-- [ ] `ready` **Two small things the documents' read-through found in the code.** The help of
-  `test-parts` words the result bundle's name as if the device suffix came twice. `SigningTeam` in
-  ReleaseCore looks unused, and its comment says the team comes from the environment alone.
 - [ ] `owner` **`test-record --only-new`.** The build specification recommends that flag of an app's
   own task; nothing in armador has it. Whether the apps' tasks still offer it, or the page drops it.
 
@@ -107,6 +104,12 @@ test run.
   valid signature and the rpath; the binary ran from it, and the smoke test passed, reporting the
   library and the rpath. Not tried: the Developer ID signing and notarization of such an archive, and
   the library being loaded, since the forced copy is not linked.
+- [x] **Two small things the documents' read-through found in the code.** The help of `test-parts`
+  read as if the device suffix came twice; it now names the bundle
+  `build/TestResults-<label>[-<device suffix>].xcresult` and says the child adds the suffix once, none
+  for the iPhone. `SigningTeam.resolve` read the team from the environment alone and nothing called
+  it; it is gone, and `SigningTeam` keeps only the variable's name, which `DeveloperSetting` and
+  `SigningTeamError` share, while `DeveloperConfig` resolves the team.
 
 ### Released in `v0.1.1`
 
