@@ -130,12 +130,14 @@ reaching Tuist, `machine`, and `test` on a test plan beside `Workspace.swift` al
   sets `ARMADOR_ARCHIVE_PATH`, `ARMADOR_PLATFORM`, `ARMADOR_SCHEME`, `ARMADOR_MARKETING_VERSION` and
   `ARMADOR_BUILD_NUMBER` for it, and what applies of them for the upload check; the platform stays the
   one argument. An audit run by hand gets none of them. Not tried in an app.
-- [ ] `owner` **The bundled `lib/` path, to be tried once.** `package` creates `lib/` and adds
-  `@loader_path/lib` only when the build needs a back-deployed Swift runtime, which none has. With
-  `ARMADOR_PACKAGE_FORCE_LIB=1` the task forces that layout, and the smoke test now checks the rpath,
-  the libraries' signatures and every `@rpath` dependency. The owner runs it once:
-  `ARMADOR_PACKAGE_FORCE_LIB=1 mise run package`, then `mise run smoke-test`, then the signing
-  rehearsal. The formula's install of `lib/` is the tap's to check.
+- [x] **The bundled `lib/` path has run once.** `package` creates `lib/` and adds `@loader_path/lib`
+  only when the build needs a back-deployed Swift runtime, which none has. With
+  `ARMADOR_PACKAGE_FORCE_LIB=1` the task built an archive with `lib/`, one runtime library with a
+  valid signature and the rpath; the binary ran from it, and the smoke test passed, reporting the
+  library and the rpath. Not tried: the Developer ID signing and notarization of such an archive, and
+  the library being loaded, since the forced copy is not linked.
+- [ ] `blocked` **The formula's install of `lib/`**, the tap's to check: a formula that installs only
+  the entries it lists would leave `lib/` out the day an archive carries one.
 - [ ] `ci` **The pin on Linux.** `pin-check.yml`, started by hand, installs a released version through
   mise in an empty folder on Linux x86_64, Linux aarch64 and macOS and runs it. Whether mise picks the
   musl archive on a glibc runner is what its first run shows:
