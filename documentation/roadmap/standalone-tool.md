@@ -26,6 +26,14 @@ since the last rotation stand at the end until the next close-out rotates them. 
   musl archive on a glibc runner is what its first run shows, once the workflow is pushed:
   `gh workflow run pin-check.yml --repo kikeenrique/armador -f version=0.1.1`.
 
+## Can be done now
+
+- [ ] `ready` **Two small things the documents' read-through found in the code.** The help of
+  `test-parts` words the result bundle's name as if the device suffix came twice. `SigningTeam` in
+  ReleaseCore looks unused, and its comment says the team comes from the environment alone.
+- [ ] `owner` **`test-record --only-new`.** The build specification recommends that flag of an app's
+  own task; nothing in armador has it. Whether the apps' tasks still offer it, or the page drops it.
+
 ## In the apps, after the release
 
 Nothing added since `v0.1.0` has run in an app. The second app's move to the new release tries most of
