@@ -23,7 +23,7 @@ Projects/<Module>/Sources/
 ```
 
 `armador docs --check` finds the catalogs as directories named `*.docc` at most three levels below
-`Projects/`, so a module without one is not checked at all. Each catalog's module is its directory
+the modules folder, so a module without one is not checked at all. Each catalog's module is its directory
 name without `.docc`.
 
 All public types, methods and properties carry `///` doc comments, using `> Note:` and `> Important:`
@@ -69,9 +69,9 @@ behave:
 - **Every docbuild** names the workspace explicitly (auto-detection breaks when a stray
   `Manifests.xcworkspace` from `tuist edit` is present) and builds for `generic/platform=iOS Simulator`.
 - **The full build** doc-builds the workspace scheme (`<app>-Workspace (<app> Workspace)`, `<app>`
-  being the default scheme) into `build/docc` with xcodebuild directly, its output captured; a failure prints xcsift's TOON summary of
-  that output and exits 1. The archives of the modules with a catalog are merged.
-  `build/docc` is a DerivedData of its own because the archives are read back from its
+  being the default scheme) into `build/docc` with xcodebuild directly, its output captured; a failure
+  prints xcsift's TOON summary of that output and exits 1. The archives of the modules with a catalog
+  are merged. `build/docc` is a DerivedData of its own because the archives are read back from its
   `Build/Products` without asking xcodebuild where they went, and `--clean` deletes it as a whole.
   **`--articles-only`** runs `xcrun docc convert` on every catalog at once, each one's output in
   `documentation/docc/logs/<Module>.log` (a `Converted:` line per success, a `Note:` line counting the
@@ -120,8 +120,9 @@ command-line build setting reaches every target in the build, and a dependency w
 warnings-clean would fail the whole docbuild before the module under check is judged. The check
 resolves `OTHER_DOCC_FLAGS` per target through a `<NAME>_DOCC_MODE_<TARGET_NAME>` build setting, where
 `<NAME>` is the default scheme's name in capitals so the setting cannot collide with one of a
-dependency's. A target without a mode is `STRICT` (`--warnings-as-errors`); the named third-party targets are `LENIENT`, so
-they still compile their documentation and only their warnings stop being fatal.
+dependency's. A target without a mode is `STRICT` (`--warnings-as-errors`); the named third-party
+targets are `LENIENT`, so they still compile their documentation and only their warnings stop being
+fatal.
 
 The list is the app's configuration, not armador's: the app's `mise.toml` `[env]` sets
 `DOCC_SKIP_TARGETS` to the target names, comma-separated (spaces around a comma are trimmed, empty

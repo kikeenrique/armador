@@ -134,7 +134,7 @@ Archives land at `~/Library/Developer/Xcode/Archives/<YYYY-MM-DD>/<app>-<platfor
 the date folder taken from the build number, not the clock. The path follows from the recorded
 version alone, so `export` and `retain` find the archive with no directory search, and every build
 shows in Xcode's Organizer. Archiving the same build again replaces its archive. A build number that
-is not the ten-digit form (a hand-typed `--build`) files under a folder named after the app instead.
+does not start with six digits (a hand-typed `--build`) files under a folder named after the app instead.
 
 **`status` is the one step that calls the App Store Connect HTTP API**, through
 [Bagbutik](https://github.com/MortenGregersen/Bagbutik). It signs its own ES256 JWT from the same
@@ -181,7 +181,7 @@ existing tag's target, else `HEAD`.
 stopping when it points at another commit. It then checks, through `gh` as the gate does, that GitHub
 has the tag with the same tag object, and runs `gh release create <tag> --verify-tag`, so the Release
 attaches to the pushed tag and never creates one. `--skip-github` writes the manifest, the record
-and the local tag and stops before `gh`; the older spelling `--skip-git-hub` is still accepted.
+and the local tag and stops before `gh`; `--skip-git-hub` is an alias.
 
 ## App hooks
 
@@ -267,7 +267,8 @@ variables. With neither `ASC_APP_ID` set nor a bundle id gathered, `status` stop
 ### Signing team
 
 The signing team is per developer and account-specific, so it is never a literal in a tracked file. It
-is set once in the developer's armador file, `~/.config/armador/config.toml`: `team` in `[general]`,
+is set once in the developer's armador file, `~/.config/armador/config.toml` (under
+`XDG_CONFIG_HOME` when that is set): `team` in `[general]`,
 or in `[app.<name>]` for one app, which wins over `[general]`; never in an app's `mise.toml`.
 `DEVELOPMENT_TEAM` overrides the file; on CI, which has no such file, it is one of the service's
 variables. armador passes the team to every archive and into the generated `ExportOptions.plist`; it

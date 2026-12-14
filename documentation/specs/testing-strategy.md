@@ -297,9 +297,8 @@ same wall time, not a faster iPhone run. `armador test-parts <group> --file <par
   app and extensions, resets their privacy grants and resets the keychain, on the booted device: the
   light reset of `sim-reset` (§ *UI-test lane*). It does not reset what a factory erase did: other apps'
   data, system settings, the pasteboard and a changed locale stay, and a "dirty" device's degraded
-  RealityKit input (`../reference/gotchas.md`) is not cleared. `erase: "device"` keeps the shutdown and
-  factory erase for a run that truly needs it, with a line saying so; existing files with `true` keep
-  working and get the in-place reset.
+  RealityKit input (`../reference/gotchas.md`) is not cleared. `erase: "device"` shuts the device down
+  and factory-erases it, for a run that truly needs it, with a line saying so.
 - **Rules armador checks before running:** a scheme and at least one group; unique group and part names
   and unique run labels; no two parts of a group on one simulator (a worktree has one per model, so the
   Duo's cover and inner runs go in one part, one after the other); a part has a run and all its runs land
@@ -455,8 +454,7 @@ checkout owns its **own** device, and nothing has to be provisioned by hand:
   each listed runtime of that version in turn and reports the last refusal.
   `armador sim-ensure <platform>` runs it explicitly; the commands that need a simulator call it
   themselves — `build`, `test`, `sim-erase`, `sim-reset`, and `run` / `shot` / `sim-prep` — so a new task
-  cannot forget
-  the preamble, armador being the single build and test chokepoint
+  cannot forget the preamble, armador being the single build and test chokepoint
   ([ADR-0003](../decisions/0003-mise-swift-tooling-migration.md)).
 - **One device per device TYPE per worktree.** iOS has three run devices — the canonical iPhone, the iPad
   and the two-display iPhone Duo — and each worktree owns one simulator of each it has used, named and
@@ -661,8 +659,8 @@ missing a "Test run with N tests … passed" line is the one that hung, and its 
 test *started* but never emitted a pass or fail.
 
 **The summary is the index, never the evidence.** Triage starts from the downloaded artifacts — the raw
-log, each red `.xcresult` and its failure's exported attachments — before any cause is stated; the
-procedure is [`commands.md`](../reference/commands.md) § *CI boards*. A red run is read from its result
+log, each red `.xcresult` and its failure's exported attachments — before any cause is stated. A red run
+is read from its result
 bundle, not guessed from the log (`Support/wow.md` § Tests). A hypothesis is tested on a developer Mac,
 not by probes on a CI runner; a cause only the runner could confirm stays *inferred*.
 

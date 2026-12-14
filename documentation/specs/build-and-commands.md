@@ -207,19 +207,20 @@ macOS archive leaves that folder out, its binary linking none of them. The bundl
 because that is where armador looks for it (§ *The support files*), and one archive serves both
 installers: mise's `github:` backend unpacks it and runs the binary in place; a Homebrew formula installs
 it all into `libexec/` and links the binary into `bin/`. armador resolves the link before it looks, so the
-bundle beside the real file is found. The macOS bundle has the `Contents/Resources` shape the build makes; a Linux one is flat. `tar` runs without macOS
-metadata and with a neutral owner (`root`, not the builder's account), then `gzip -n`, which leaves the
-name and time out of the compressed stream; the entries' modification times still differ between builds.
+bundle beside the real file is found. The macOS bundle has the `Contents/Resources` shape the build
+makes; a Linux one is flat. `tar` runs without macOS metadata and with a neutral owner (`root`, not the
+builder's account), then `gzip -n`, which leaves the name and time out of the compressed stream; the
+entries' modification times still differ between builds.
 
 ### manzanero is a mise pin too, installed as a binary
 
-manzanero is what `armador axquery` runs by name; AXe is no longer called. No `armador test`, showcase
+manzanero is what `armador axquery` runs by name; armador calls no AXe. No `armador test`, showcase
 or test-parts path runs it: test infrastructure drives devices only through `XCUIDevice`, from inside
 the UI tests. An app pins it in `mise.toml` `[tools]` through the `github:` backend, like xcsift:
 `mise install` downloads the release tarball (`manzanero-aarch64-apple-darwin.tar.gz`), nothing
 compiles, and the pinned copy wins on `PATH` over a Homebrew one inside every `mise run` / `mise exec`
 (`mise which manzanero` names the mise install). The binary ships signed with a Developer ID, so the pin
-needs no `postinstall` — AXe's unsigned asset needed an ad-hoc `codesign`.
+needs no `postinstall` step (no ad hoc `codesign`).
 
 ### The Xcode pin: `xcode-pin` and `xcode-locate`
 
@@ -597,10 +598,10 @@ Behaviour worth knowing before running them:
     `simctl privacy … reset all` for each bundle identifier the scheme installs, then
     `simctl keychain … reset`, all on the booted device with no shutdown; only `erase: "device"` runs
     `SimulatorErase` before the boot, after a line saying so), so no two simulators boot at once and
-    each run's own pre-boot finds its device booted; a device that cannot be prepared (not created on a host without
-    its model's runtime, a boot that does not finish) reds every run of its own part without starting
-    one, logged `❌ part <name>: device not prepared …`, and the other parts still run; a later run that
-    says `erase` gets its device prepared the same way inside its part;
+    each run's own pre-boot finds its device booted; a device that cannot be prepared (not created on a
+    host without its model's runtime, a boot that does not finish) reds every run of its own part
+    without starting one, logged `❌ part <name>: device not prepared …`, and the other parts still run;
+    a later run that says `erase` gets its device prepared the same way inside its part;
   - starts every part together; each run is a child `armador test` (this same binary) whose every
     console line is prefixed `[<label>]` (`TestPartLinePrefix`) and which writes its own
     `build/TestResults-<label>.xcresult`, `xcodebuild-<label>.log`, `TestSummary-<label>.md` and
@@ -748,7 +749,7 @@ Behaviour worth knowing before running them:
   records off-iOS ([ADR-0001](../decisions/0001-multiplatform-snapshot-testing.md)). **A nested suite**
   **needs its parent in the path**: `--suite <Parent>/<Inner>` records, while the bare inner name matches
   nothing and armador stops with
-  `❌ -only-testing matched 0 tests — nothing ran (filter identifier wrong?)`
+  `❌ -only-testing matched 0 tests — nothing ran (filter identifier wrong?).`
   (gotchas § *A `-only-testing` filter that matches nothing exits 0*). `test-record` given a scheme
   positionally passes no `-testPlan` (a plan belongs to `<name>-Tests`), and refuses the app scheme.
 - **A failing snapshot's diff and `perceptualPrecision` detail are not in stdout**: they live only in
@@ -1280,8 +1281,7 @@ and failed tests (sample in [`../reference/commands.md`](../reference/commands.m
   `NearAllowanceCheck`, `TestLaneStatus`, `TestRunSummary`, `TestRunSummaryDestinations`,
   `XcresultTestCases`, `FlakyTestReconciliation`, `TestRunConsoleLines` (ArmadorCore); the executable's
   `XcresultTestCasesPass` and `TestRunSummaryPublisher`. The summary is **the index, never the**
-  **evidence**: triage from the raw log and the `.xcresult`
-  ([`../reference/commands.md`](../reference/commands.md) § CI boards).
+  **evidence**: triage from the raw log and the `.xcresult`.
 
 ### Test sessions and the session report
 
@@ -1338,7 +1338,7 @@ writes its record, and `mise run test-report` (`armador test-report`) renders th
 
 ```bash
 armador run <platform> [Scheme] [launch args…]   # build + install + launch fresh (simulator by UDID; macOS opens the .app)
-armador shot <ios|visionos> [Scheme] [--output <png>] [launch args…]   # build, launch, settle, screenshot the composited scene
+armador shot <ios|visionos> [Scheme] --output <png> [launch args…]   # build, launch, settle, screenshot the composited scene
 armador showcase <canvas|all> [--appearance light|dark] [--native] [--date D]  # the app's states on one canvas
 armador axquery <udid> [label]           # manzanero tree → "centreX  centreY  label  frame" (points)
 armador sim-logs [ios|macos|visionos] <options>   # the app's unified log → tmp/{sim,host}-logs/
@@ -1404,8 +1404,9 @@ An app wraps these in its own tasks (a run task per platform, a screenshot task,
     needs the Automation Mode grant a macOS UI run needs.
   - **Before the run** the device is booted, a running instance of the app is ended (the device is not
     erased; the Duo's pose is the flow's, above), the status bar is overridden
-    (`simctl status_bar … override --time 9:41`, charged, full bars) and cleared after, and the system appearance is pinned (`simctl ui <udid> appearance`, set by
-    `--appearance light|dark`, light unless typed) and left so: a device keeps the appearance it was
+    (`simctl status_bar … override --time 9:41`, charged, full bars) and cleared after, and the system
+    appearance is pinned (`simctl ui <udid> appearance`, set by `--appearance light|dark`, light unless
+    typed) and left so: a device keeps the appearance it was
     last given, so an unpinned run would be light or dark by accident. **The Mac's pictures follow the**
     **host's appearance:** there is no `simctl ui` for the host, `--appearance` pins simulators only, and
     armador never changes the owner's system setting.
@@ -2103,19 +2104,18 @@ unflagged scope reads `default`.
 DocC commands (`diagrams`, `docs`, `docs --check`, `docs-serve`, `docs-export`, `docs-setup`) are in
 [`docc-documentation.md`](docc-documentation.md); an app's `docs`, `docs-export`, `docs-serve` and
 `docs-setup` tasks shim the armador commands of the same names. `armador modules-graph` runs
-`tuist graph --format png --skip-test-targets --skip-external-dependencies --no-open --path <Tuist folder>
---output-path <modules folder>/<app module>/Sources/<app module>.docc/Resources` (the app module's DocC
-catalog) and renames tuist's `graph.png` to `modules-graph.png` (the argv is ArmadorCore
-`ModulesGraphInvocation`, unit-tested; a tuist failure exits with tuist's code).
+`tuist graph --format png --skip-test-targets --skip-external-dependencies --no-open --path <Tuist folder> --output-path <modules folder>/<app module>/Sources/<app module>.docc/Resources`
+(the app module's DocC catalog) and renames tuist's `graph.png` to `modules-graph.png` (the argv is
+ArmadorCore `ModulesGraphInvocation`, unit-tested; a tuist failure exits with tuist's code).
 The two skip flags make the rendered picture the **product** graph only: an edge that exists only
 because a test bundle links a module its product does not never shows there. The PNG is generated and
 gitignored.
 
 `armador diagrams [Module]` and `armador diagrams --list` find every `.mmd` under
-`Projects/<Module>/Sources/` (sorted by path) and run `mmdr -i <source> -o
-<catalog>.docc/Resources/<name>.png -e png` for each, into the catalog that sits in the same
-`Sources/`; a source with no catalog there, or one mmdr fails on, is a warning and the run still exits
-0. mmdr missing from `PATH` exits 1 before anything renders. `--list` prints
+`Projects/<Module>/Sources/` (sorted by path) and run
+`mmdr -i <source> -o <catalog>.docc/Resources/<name>.png -e png` for each, into the catalog that sits
+in the same `Sources/`; a source with no catalog there, or one mmdr fails on, is a warning and the run
+still exits 0. mmdr missing from `PATH` exits 1 before anything renders. `--list` prints
 `  <Module>: <n> diagram(s)` raw. The arguments are read by hand: `--list` anywhere lists, else the
 first argument not starting with `-` names the module. Discovery and the argv are ArmadorCore
 `DiagramSources`, unit-tested.

@@ -1,9 +1,9 @@
 # Gotchas — hard-won, non-obvious facts about the tooling armador drives
 
 This file collects traps in Xcode, `xcodebuild`, `simctl`, Tuist, SwiftPM, xcsift, mise, result bundles,
-simulators and CI runners that the code alone does not show, gathered while armador was built inside an app
-repository. Each entry names the trap (the symptom to search for) and the rule; armador's sources cite
-entries by their heading, so a heading is renamed only together with every citation of it.
+simulators and CI runners that the code alone does not show. Each entry names the trap (the symptom to
+search for) and the rule; armador's sources cite entries by their heading, so a heading is renamed only
+together with every citation of it.
 
 Names such as `ExampleApp`, `<App>` and `<Module>` stand for the app armador runs in and its modules.
 
@@ -172,13 +172,6 @@ that sees the handle (§ *A running shell keeps the `.env.local` values mise's h
 the dependency's `Package.swift` `platforms:`; an omitted platform gets none, and no warm can conjure it.
 Upstream `swift-snapshot-testing` omits `.visionOS`, for example, so a visionOS build of it needs a fork.
 Check `platforms:` first when an external will not resolve for one platform.
-
-### Tuist ≤ 4.207 mapped a package's PER-TARGET Swift language mode twice; 4.212 maps it once
-A package that sets its language mode per target (`.swiftLanguageMode(.v6)`) came out of Tuist ≤ 4.207
-with both `SWIFT_VERSION = 6` and `OTHER_SWIFT_FLAGS = -swift-version 6`; Xcode 27 reports *"language mode
-was overridden by extra Swift flags"*, which fails a warnings-as-errors build of the package from source.
-Tuist 4.212 maps it once (tuist/tuist#13755). If the message comes back, check the Tuist pin in
-`mise.toml` first.
 
 ### Tuist's generated schemes group tests by NAME, not by dependency
 With no scheme declared, Tuist 4.217 writes one `.xcscheme` per target under
@@ -756,44 +749,24 @@ persists across launches. Where the prompt lives:
 ### After an erase and boot, the iPhone Duo can refuse to switch displays
 **The trap:** right after `sim-erase` (or `sim-reset --full`) + `sim-prep`, `axe hinge` can set the angle
 and still never switch the active display, so AXe gives up after its 8 s wait ("Send the angle again after a
-moment; if the display still does not switch, shut down and boot the simulator again") and the lane stops
-before any test. Four lanes on the iOS 27.2 Duo simulator showed it:
-- **Two inner-display lanes** sent `open` 2 s and seconds after the boot. Both failed, leaving the cover
-  active and unlit with the inner display lit. Six re-sends over five minutes failed, and an
-  `axe button home` press did not light the cover. One `close`, then `open`, took.
-- **A third inner-display lane** started from a lit cover at 0° and took a plain `open`; its tests passed.
-- **A cover lane** sent `close` 13 s after the boot, from a posture that read healthy (0°, cover active and
-  lit). It failed, with the inner display lit as well. Re-sent `close`s kept failing for minutes, before
-  and after an `open` that took.
-
-So neither waiting, nor re-sending the angle, nor going through the other pose reliably brings the
-display over. The lane's erase already shuts the device down and boots it, which is AXe's own remedy.
+moment; if the display still does not switch, shut down and boot the simulator again"). On the iOS 27.2
+Duo simulator neither waiting, nor re-sending the angle, nor going through the other pose reliably brings
+the display over, and the shutdown and boot AXe suggests is what the erase already did.
 
 **What the state is:** after the erase and boot, `axe posture --json` lists the inactive display lit as
 well (`"active": false, "backlight": "activeOn"`), which the one-line summary of the active display never
-showed. A cover lane failed its `close` 15 s after the boot from exactly that posture (cover active at 0°,
-the inner display lit). By hand, on the same device, a second `close` failed the same way; then `open`
-took, `close` took and left the inner display `off`, and a further `close` on that settled device took at
-once. In a later inner-display lane `open` took and settled the device, and a `close` one second later
-failed again — yet `axe posture` then read the cover active at 0° with the inner display still lit. So
-what fails is AXe's own wait: with both displays lit it calls the active display "unknown" and gives up,
-while the posture already shows the fold taken.
-
-armador used to work around AXe's wait: it read the posture first, skipped a fold the device was already
-settled in, moved the hinge away and back when an inactive display was lit, and let the posture overrule
-an `axe hinge` that gave up. That code is gone.
+shows. With both displays lit AXe calls the active display "unknown" and gives up, while the posture
+already shows the fold taken: what fails is AXe's own wait.
 
 **With manzanero:** `manzanero fold` / `unfold` wait, up to 20 s, until the asked-for display is awake
 AND the other one is off, so the both-lit state is what the wait settles rather than what makes it give
-up. By hand on a freshly booted iOS 27.2 Duo whose posture read no active display, a `fold` sent to the
-already-closed device took 19 s and was confirmed; later folds and unfolds took 1–5 s. Lanes that folded
-with manzanero right after their erase and boot folded at the first send.
+up; a fold right after an erase and boot takes at the first send.
 
-**The lanes no longer fold from outside.** armador only names the display a
+**The lanes do not fold from outside.** armador only names the display a
 `--device duo-cover|duo-inner` run asks for (`TEST_RUNNER_ARMADOR_DUO_DISPLAY`); the app's UI tests set
 `XCUIDevice.hinge` to that display's angle before each launch and wait until the app's window has that
 display's shape, failing the test with the hinge and window they read when it does not. Whether this
-state after an erase and boot also holds up a hinge set from inside a test is not yet observed.
+state after an erase and boot also holds up a hinge set from inside a test is unobserved.
 
 **The rule:** a Duo test that never reaches its display is read from its `.xcresult` (the launch's
 failure names the window and screen sizes); the device is left as it is, and the reset is a person's.
@@ -1094,8 +1067,7 @@ evidence that nothing failed.
 **The trap:** a retried run's verdict is its **last** attempt, so a test that failed twice and passed on
 the third reads green like any other. This binds any run a caller retries (`-retry-tests-on-failure`
 forwarded to `armador test`). xcsift's `flaky_tests` list is parsed from the log, so it can disagree with
-the bundle's attempts. Before 1.7.3 it listed every test with an `XCTExpectFailure` block on every run
-(xcsift issue #102, fixed in 1.7.3).
+the bundle's attempts: an `XCTExpectFailure` expected failure reads to it as a failed attempt.
 
 **The rule:** read armador's reconciled lines, not xcsift's raw list — confirmed retries as `⚠︎ flaky:`,
 contradicted ones as `▶ not flaky: …`, and `(unconfirmed — xcsift only)` when the bundle is unreadable
@@ -1219,11 +1191,7 @@ printf '%s\n' '◇ Test "X" started.' '✔ Test "X" passed after 0.4 seconds.' '
 **The rule:** pass `--xcbeautify` only when the input really is formatted. armador feeds xcsift raw
 output on every route — test lanes tee raw xcodebuild, and `armador build` runs `tuist xcodebuild` with
 `--verbose` (`BuildInvocation.tuistOptions`), which bypasses Tuist's formatter — so neither
-`TestInvocation` nor `BuildInvocation` passes it. A formatted `tuist xcodebuild` (no `--verbose`) on
-GitHub also switches to xcbeautify's GitHub renderer when `GITHUB_ACTIONS` is set, printing warnings as
-`::warning …` lines that `xcsift --xcbeautify` ignores — the zero-warnings gate goes silently off (xcsift
-issue #103; the leading space the terminal renderer's `[!]  ` leaves in `file` is issue #101; both fixed
-in 1.7.3, and neither affects armador, which passes no `--xcbeautify`).
+`TestInvocation` nor `BuildInvocation` passes it.
 
 ### xcsift's `status` is NOT the run's verdict — it disagrees with armador's exit code in both directions
 **The trap (xcsift as pinned in `mise.toml`):**
