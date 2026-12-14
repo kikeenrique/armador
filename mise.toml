@@ -11,7 +11,7 @@ _.path = ["{{config_root}}/.build/debug"]
 [tools]
 # The build-output formatter armador pipes xcodebuild through. Pinned so that the tests which run the
 # real xcsift (XcsiftActoolWarningTests) check the version an app would get.
-"github:ldomaradzki/xcsift" = "1.7.4"
+"github:ldomaradzki/xcsift" = "1.7.6"
 # The style tools `code-style-check` and `code-style-fix` run, at the versions the apps pin.
 swiftlint = "0.65.1"
 swiftformat = "0.64.3"
