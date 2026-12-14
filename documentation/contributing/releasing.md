@@ -21,7 +21,7 @@ refuse to push or publish from an agent session.
 ## The flow
 
 ```sh
-mise run release v0.1.0
+mise run release v<version>
 ```
 
 From `main` with a clean tree (`tmp/` aside). It runs these steps in order, stops at the first failure,
@@ -217,7 +217,9 @@ path under `.github/` does.
 cancels an older one. Both of its jobs run `mise tasks validate`, `mise run build` and `mise run test`:
 
 - **`build-test`** (`xcode-27`, macOS), with Xcode 27.2. Between the build and the tests it runs
-  `mise run code-style-check`, the style gate, with the `armador` just built; the Linux job does not
+  `mise run code-style-check`, the style gate, with the `armador` just built and `COPYRIGHT_OWNER` taken
+  from the repository variable of that name (CI has no developer's armador file, and the repository
+  states the owner nowhere else); the Linux job does not
   repeat it, though `mise install` installs SwiftLint and SwiftFormat there too (both publish x86_64
   Linux builds).
 - **`build-test-linux`** (`ubuntu-26.04`, x86_64), in the official `swift:6.4.0-resolute` container: the
@@ -249,8 +251,8 @@ What a release keeps stable for the formula:
 - The asset names `armador-<triple>.tar.gz`.
 - The flat top level of each archive: `armador`, `Armador_ArmadorSupport.bundle/`, `license` and
   `ThirdParty/`, plus `lib/` when the package task bundles Swift runtimes (`package` creates `lib/` and
-  adds the `@loader_path/lib` rpath before signing only when `swift-stdlib-tool` copies something; the
-  `v0.1.0` archive has none).
+  adds the `@loader_path/lib` rpath before signing only when `swift-stdlib-tool` copies something; no
+  released archive has needed one).
 
 No release has carried `lib/` yet. `ARMADOR_PACKAGE_FORCE_LIB=1 mise run package` makes a test archive
 with that layout, the toolchain's `libswiftCompatibilitySpan.dylib` copied into `lib/` and the rpath

@@ -14,12 +14,40 @@ is found as Tuist finds it, the first one from the Tuist folder up to the reposi
 that remain (defaults, where each is read) are listed once, in
 [`environment.md`](environment.md). The closing section, *Fixed today*, collects what nothing moves.
 
-armador itself reaches the app through its `mise.toml`: `"github:kikeenrique/armador" = "0.1.0"` in
+armador itself reaches the app through its `mise.toml`: `"github:kikeenrique/armador" = "0.1.1"` in
 `[tools]` (the version without the `v`), then `mise install`. The `postinstall` hook runs
 `armador xcode-pin && armador support-write`. `xcode-pin` is optional there: it rewrites only its own
 `DEVELOPER_DIR` line in the untracked `.env.local`, and an app that treats that file as hand-written runs
 `armador xcode-pin` by hand instead;
 [the README](../../README.md#support-files-the-way-of-working-and-the-shared-tasks) has the full lines.
+What an app changes when it moves its pin is in the section
+[Upgrading from 0.1.0](#upgrading-from-010).
+
+## Upgrading from 0.1.0
+
+Moving the pin from `0.1.0` to `0.1.1` takes these steps, in the commit that bumps the pin:
+
+- **`mise install`, then `mise run generate` once.** The `postinstall` hook rewrites `.armador/wow.md`
+  and the shared tasks. A `build/armador.json` gathered by another armador version is refused by every
+  command that reads it, with the remedy `mise run generate`. From then on a change to `mise.toml` or a
+  task file prints one note and the facts are used as gathered; only a change to a Tuist manifest
+  stops a command.
+- **The first `mise run code-style-fix` rewrites every Swift file's header once.** The header gains
+  the app's name beside the module and a licence line read from the licence file (§ 1, *The header*
+  *and the licence file*); the year is kept. Until then `code-style-headers --check` lists every file. Commit
+  the rewrite on its own.
+- **The UI-test task calls `armador sim-reset <platform>`** where it called `armador sim-erase`, then
+  `sim-prep` as before. The light reset (the default on iOS) leaves the device booted; visionOS still
+  gets the full reset. `sim-erase` stays as the owner's repair command.
+- **A parts file's `erase: true` now resets the app in place** on the booted device (uninstall, privacy
+  grants, keychain). A run that truly needs a factory-clean device writes `erase: "device"` (§ 4.5).
+- **The `release-archive-audit` task can read the archive it audits** from `ARMADOR_ARCHIVE_PATH`, with
+  `ARMADOR_PLATFORM`, `ARMADOR_SCHEME`, `ARMADOR_MARKETING_VERSION` and `ARMADOR_BUILD_NUMBER`
+  ([`environment.md`](environment.md)); a task that guessed its archive drops the guess. A lone
+  `armador archive` runs no audit, and now ends by saying how to run it.
+- **The app's own xcsift pin goes to `1.7.6`** in its `mise.toml`, the version armador is tested with.
+- **A release checks its Xcode.** With `XCODE_VERSION` set, `archive`, `export` and `release-all` stop
+  when the Xcode under `DEVELOPER_DIR` is another version, so the pin and `.env.local` agree first.
 
 ## 1. The folder layout
 
@@ -54,7 +82,8 @@ armador itself reaches the app through its `mise.toml`: `"github:kikeenrique/arm
 
 - **The modules folder.** Every module is a folder directly under it: the common parent of the
   module folders the manifests name (for example `Sources/Modules`), `Projects/` when none is found.
-  `check-test-plans`, `test-matrix` (its `--projects` option too), the DocC commands, `code-style-headers` and `measures` all read it.
+  `check-test-plans`, `test-matrix` (its `--projects` option too), the DocC commands,
+  `code-style-headers` and `measures` all read it.
 - **A module is a folder that holds `Sources/`.** `check-test-plans` derives targets only from such
   folders, and `test-matrix` measures tests only in them; a folder without `Sources/` (a `tools/` folder
   with tests, for example) is not a module to either. `test-matrix` fails, naming the folder and
@@ -202,8 +231,10 @@ var minimumVersions: DeploymentTargets {
 The closing `) -> Target {` sits on its own line: the default is read up to the first line holding `{`,
 so a default written on that line is read with the brace in it.
 
-**What `check-test-plans` reads in the manifests:** `Project.swift` and `Tuist.swift` at the repository
-root and every `.swift` file under `Tuist/ProjectDescriptionHelpers/` (subfolders included). None of them
+**What `check-test-plans` reads in the manifests:** each project's `Project.swift` and `Tuist.swift`
+where the gathered facts place them (at the repository root when everything sits there), and every
+`.swift` file under the `ProjectDescriptionHelpers/` folder of the located `Tuist/` folder (subfolders
+included). None of them
 may contain `skippedTests` or the `-skip-testing:` flag in its code or string literals: a test is never
 held back below armador. A `//` or `/* */` comment that names either is not read.
 
@@ -364,10 +395,10 @@ with `XCUIDevice.shared.orientation` after the launch.
   must exist.
 - The destinations `.iPhone`, `.iPad`, `.mac`, `.appleVision`, and the platforms armador knows (iOS,
   macOS, visionOS); which of them a kind must cover or explain is the app's platforms (the default scheme's).
-- `Tuist/ProjectDescriptionHelpers/` for `check-test-plans`, and `Project.swift` / `Tuist.swift` at the
-  root; neither command follows the Tuist folder to them.
-- The plan names, their place at the repository root, the container spelling, the tuning values and the
-  `parallelizable` split; the `<app>-Tests` and `<app>-Workspace` scheme names.
+- `ProjectDescriptionHelpers/` as the helpers' folder inside the `Tuist/` folder.
+- The plan names, the container spelling, the tuning values and the `parallelizable` split; the
+  `<app>-Tests` and `<app>-Workspace` scheme names. A plan's place follows the scheme that names it
+  (§ 4).
 - The Showcase test class `ShowcaseUITests`, its launch arguments and its three configurations.
 - `TestParts.json` as the name `check-test-plans` checks.
 - `mise.toml` at the root and the names of the `SIM_*` keys `test-matrix` reads from it (which of them

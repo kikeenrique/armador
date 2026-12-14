@@ -125,16 +125,17 @@ the shared mise task shims. They ship as a resource bundle beside the binary, no
 | `machine` | Runs the same check after verifying the toolchain pin |
 
 An app pins armador in the `[tools]` table of its `mise.toml`, with the version without the `v` (mise
-resolves the `v0.1.0` tag of the GitHub release):
+resolves the `v0.1.1` tag of the GitHub release):
 
 ```toml
 [tools]
-"github:kikeenrique/armador" = "0.1.0"
+"github:kikeenrique/armador" = "0.1.1"
 ```
 
 `mise install` then provides `armador` on macOS arm64 from the release archive
 `armador-aarch64-apple-darwin.tar.gz`, support bundle included. The pin is tried on macOS arm64 only,
-not yet on Linux.
+not yet on Linux; the `pin-check.yml` workflow tries it on both
+([releasing](documentation/contributing/releasing.md#the-workflows)).
 
 The app runs `armador support-write` from the `postinstall` hook of its `mise.toml`, so the files are
 written right after the install (`[hooks]` needs mise's `experimental` setting):

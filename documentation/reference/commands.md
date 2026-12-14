@@ -12,8 +12,9 @@ workspace's name, else the project's; the workspace, project, schemes, artifacts
 from it), each scheme's targets, platforms and bundle id (read from the `.xcscheme` files Tuist
 generated), the modules folder and the task names. Every
 command that reads an app fact stops with exit 1, no usage text and the remedy `mise run generate`
-when the file is missing, was gathered by another armador, or a manifest, `mise.toml` or task file
-changed since. Commands that read no app fact run without it: `generate`, `config` (with the facts
+when the file is missing, was gathered by another armador, or a Tuist manifest changed since; a
+changed `mise.toml` or task file only prints a note (see `generate` below). Commands that read no app
+fact run without it: `generate`, `config` (with the facts
 current, the app's table of the developer's file applies; without them only `[general]`),
 `machine` (it reports the file as one of its checks), `support-write`, `support-check`, `xcode-locate`,
 `xcode-pin`, `roadmap`, `clean-scratch`, `markdown-check`, `deps-outdated`, `commands-graph`,
@@ -88,7 +89,8 @@ mise run release:notarize <tag> [--local] [--no-publish] [--restart]   # Develop
   skips them otherwise.
 - `code-style-check` and `code-style-fix` are this repository's own tasks, in the shape of an app's
   (`specs/build-and-commands.md` § A repository that is a Swift package). Both depend on `build` and run
-  the `armador` it builds, which `mise.toml` puts first on PATH; SwiftLint reads `.swiftlint.yml` and
+  the `armador` it builds, which `mise.toml` puts first on PATH; `code-style-check` runs
+  `armador generate` first, since a fresh checkout has no gathered facts. SwiftLint reads `.swiftlint.yml` and
   SwiftFormat `.swift-format`, at the root. `generate` and `machine` below are the shared shims
   `support-write` delivers here too.
 - `linux` is a compile check: its product is a static musl binary that does not run on the Mac. It
@@ -124,8 +126,8 @@ armador xcode-locate <version>     # print the developer directory of that exact
   a generated file that differs exits 1, here and in `support-check`, without the usage text. The
   simulator runtimes it requires are those of the default scheme's platforms (every platform armador
   knows when `build/armador.json` is missing or stale, which it reports as a warning, not a failure).
-  `--max-workers <n>` reports the test
-  parallelism cap as if `armador test --max-workers <n>` had been passed; `--service-xcode` checks a CI service's own Xcode selection against `XCODE_VERSION`;
+  `--max-workers <n>` reports the test parallelism cap as if `armador test --max-workers <n>` had been
+  passed; `--service-xcode` checks a CI service's own Xcode selection against `XCODE_VERSION`;
   `--no-pin-check` prints the shape only. On macOS it also reads the crash-dialog mode
   (`defaults read com.apple.CrashReporter DialogType`; unset is the default) and prints
   `✓ crash dialogs: <mode or unset>`, or, in `developer` mode, a warning (never a failure) with the remedy
@@ -162,8 +164,9 @@ armador xcode-locate <version>     # print the developer directory of that exact
   facts as gathered, since such an edit (a comment, a tool version) rarely changes a fact. The Tuist
   folder is the repository root when it holds a `Workspace.swift` or `Project.swift`, else the one
   folder one level down that does (hidden folders, `build`, `tmp`, `Derived` and `Tuist` are not
-  searched); none or several stop the command naming what was found. `--gather-only` skips `tuist install` and `tuist generate` and reads
-  the scheme files already on disk; `--output` writes elsewhere;
+  searched); none or several stop the command naming what was found. `--gather-only` skips
+  `tuist install` and `tuist generate` and reads the scheme files already on disk; `--output` writes
+  elsewhere;
   `--root` gathers another checkout and `--workspace-dir` names the Tuist folder when several qualify.
   `ARMADOR_FACTS` points the other commands at a file written with `--output`.
 - In a repository that is a Swift package (a root `Package.swift`, no Tuist manifest), `generate` runs no
@@ -240,8 +243,8 @@ armador snapshot-record <Module> [--suite <Suite>[/<case>]] [--visionos | --maco
 ```
 
 - `test`'s scheme defaults to the `<app>-Workspace` scheme on every platform; a run that needs another
-  passes it by name. Any argument it does not recognise (`-testPlan <Plan>`, `-only-testing:…`, `-skip-testing:…`)
-  goes to xcodebuild verbatim.
+  passes it by name. Any argument it does not recognise (`-testPlan <Plan>`, `-only-testing:…`,
+  `-skip-testing:…`) goes to xcodebuild verbatim.
 - `test-report` reads `build/TestRun-<label>.json` and writes `build/TestReport.md`; it exits 0 whatever
   the tests did. `--post` writes this job's section of the commit's pull-request comment through `gh`
   instead, and a problem there is a warning, never a failure.

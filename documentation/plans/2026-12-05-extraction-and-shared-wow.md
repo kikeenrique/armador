@@ -9,10 +9,11 @@
 > armador's own file). Where this plan and those records differ, the records and the specs hold.
 
 - Date: 2026-12-05
-- Status: steps 1 to 9 done, with step 6's follow-ups listed under it; step 10 built but not released,
-  the release of `v0.1.0` on hold by the owner's decision; step 11 investigated and its default-platform
-  question settled by `APP_PLATFORMS`, nothing of tvOS or watchOS built. No adopting app has run a
-  build, a test or a release through this armador. What is open, and on whom it waits, is on the board
+- Status: steps 1 to 10 done, with step 6's follow-ups listed under it: `v0.1.0` and `v0.1.1` are
+  released, apps pin the published armador, and one has run its tests and a release dry run (archive,
+  audit hook, export, validate; no upload). Step 11 investigated and its default-platform question
+  settled (first by `APP_PLATFORMS`, now by the default scheme's platforms), nothing of tvOS or watchOS
+  built. What is open, and on whom it waits, is on the board
   [`../roadmap/standalone-tool.md`](../roadmap/standalone-tool.md)
 - Authors: the human owner (decisions), laia-LLM (survey and drafting)
 
@@ -488,9 +489,6 @@ tvOS and watchOS simulators and their UI tests, and add what is missing.
 ## Not yet verified
 
 - Whether armador supports tvOS and watchOS today (step 11).
-- Anything armador does inside a real app since it left one, beyond the read-only run of 2026-12-09
-  (`machine`, `check-test-plans`, `support-check`, `commands-graph --check`, `test-matrix --check`):
-  the configurable layout in a build or a test, writing the support files, `APP_PLATFORMS`, the
-  header owner and the merged release flow are tested on fixtures only.
-- The release lane: the tasks and workflows were checked for syntax, never run.
+- An upload to App Store Connect through the published armador: the one release dry run in an app stopped
+  before it. What else has and has not run in an app is on the board.
 - That Gitleaks is in maintenance mode, as search results say; its own README was not read.
