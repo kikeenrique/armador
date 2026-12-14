@@ -67,10 +67,8 @@ reaching Tuist, `machine`, and `test` on a test plan beside `Workspace.swift` al
   the failed tests' names, and warns when xcsift's failed count differs. xcsift is pinned at 1.7.6,
   which counts a line wrapped in an escape sequence; a leading space or text glued before the line is
   still missed. Which shape that run had is unknown: its files were overwritten. Not seen in an app.
-- [ ] `owner` **A failed run's files are overwritten by the next run of the same label**: the raw
-  log, the summary and the result bundle, which is how the run above lost its evidence a minute
-  later. Whether armador keeps a failed run's files aside until the next failed one, or leaves this
-  to labels.
+- [x] **A failed run's files are overwritten by the next run of the same label**, decided: it stays
+  so. A run that must be kept gets its own label.
 - [x] **A lone `archive` says the audit is still to run.** Only `release-all` runs the
   `release-archive-audit` hook; `archive` run on its own ends with a line naming the task to run when
   the app defines it. Not tried in an app.
@@ -104,9 +102,10 @@ reaching Tuist, `machine`, and `test` on a test plan beside `Workspace.swift` al
   `documentation/reference/environment.md` (read by a test) and `Support/` still run it. A
   documentation-only push starting no run and a source push starting one confirm it.
 
-- [ ] `ci` **A rehearsal's kept state is no longer taken for a release's.** The kept state records its
-  source (local archive or draft) and a run in the other mode discards it. The notarize task is read
-  through, not run; the next release's rehearsal confirms it.
+- [x] **A rehearsal's kept state is no longer taken for a release's.** The kept state records its
+  source (local archive or draft) and a run in the other mode discards it. The release of `v0.1.1` ran
+  the task in its draft mode; the discard after a rehearsal is read through and not run, and the owner
+  closes it so, with no further rehearsal.
 - [x] **The crash dialogs on the owner's desktop** came from the crash reporter's developer mode, which
   shows one for every crashed background process; with the setting removed they stopped. `machine`
   reports the setting. An erase is not their cause, by the owner's word; what makes the services crash
