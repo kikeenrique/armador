@@ -13,12 +13,16 @@ order it is to be done, and on whom each item waits; what is done is in the arch
 since the last rotation stand at the end until the next close-out rotates them. Item states are those of
 [`ways-of-working.md`](../ways-of-working.md) § Roadmap item states.
 
-## Next: release v0.1.1
+## Next: release v0.1.2
 
-- [ ] `owner` **Release `v0.1.1`**, once the work the owner added to it is in: the header, the
-  manifests' layout and the release hooks, the reset before UI tests, and armador using itself, all
-  done. The owner pushes, CI confirms, and the owner runs
-  `mise run release v0.1.1`, preceded by a rehearsal, which also tries the rehearsal's kept state.
+- [x] **`v0.1.1` is released**: the header, the manifests' layout and the release hooks, the reset
+  before UI tests, and armador using itself. Its three archives match their checksums, and the macOS
+  binary is signed with the Developer ID, notarized, and accepted by Gatekeeper.
+- [ ] `owner` **Release `v0.1.2`.** It carries what landed after the tag: a test run ending with the
+  result bundle's counts, xcsift 1.7.6, and the pin check. The owner pushes, CI confirms, and the
+  owner runs `mise run release v0.1.2`.
+- [ ] `owner` **Hand `v0.1.2` on**: the tap's formula, and each app's pin, with xcsift at 1.7.6 and
+  `sim-reset` in its UI-test task.
 
 ## After the release, v0.1.0
 
@@ -127,14 +131,16 @@ reaching Tuist, `machine`, and `test` on a test plan beside `Workspace.swift` al
   sets `ARMADOR_ARCHIVE_PATH`, `ARMADOR_PLATFORM`, `ARMADOR_SCHEME`, `ARMADOR_MARKETING_VERSION` and
   `ARMADOR_BUILD_NUMBER` for it, and what applies of them for the upload check; the platform stays the
   one argument. An audit run by hand gets none of them. Not tried in an app.
-- [ ] `ready` **The bundled `lib/` path is unexercised.** The `v0.1.0` macOS binary has no `lib/` and
-  its only non-system rpath is `@loader_path`. `package` creates `lib/` and adds `@loader_path/lib`
-  before signing only when `swift-stdlib-tool` copies a runtime, which the build did not need so far;
-  that branch has never run for a release. If a macOS archive ever bundles runtimes, check the rpath, the
-  signing of `lib/*.dylib` and the formula's install of `lib/` once.
-- [ ] `ready` **The pin on Linux.** The pin `"github:kikeenrique/armador" = "0.1.0"` is tried on macOS
-  arm64 only; on Linux, mise picking the musl archive of the machine's architecture and the binary
-  finding its support bundle there are untried.
+- [ ] `owner` **The bundled `lib/` path, to be tried once.** `package` creates `lib/` and adds
+  `@loader_path/lib` only when the build needs a back-deployed Swift runtime, which none has. With
+  `ARMADOR_PACKAGE_FORCE_LIB=1` the task forces that layout, and the smoke test now checks the rpath,
+  the libraries' signatures and every `@rpath` dependency. The owner runs it once:
+  `ARMADOR_PACKAGE_FORCE_LIB=1 mise run package`, then `mise run smoke-test`, then the signing
+  rehearsal. The formula's install of `lib/` is the tap's to check.
+- [ ] `ci` **The pin on Linux.** `pin-check.yml`, started by hand, installs a released version through
+  mise in an empty folder on Linux x86_64, Linux aarch64 and macOS and runs it. Whether mise picks the
+  musl archive on a glibc runner is what its first run shows:
+  `gh workflow run pin-check.yml --repo kikeenrique/armador -f version=0.1.1`.
 
 ## Decisions
 
@@ -162,9 +168,9 @@ reaching Tuist, `machine`, and `test` on a test plan beside `Workspace.swift` al
   first, and the copyright owner, which CI sets as `COPYRIGHT_OWNER` from the repository's variable,
   as the decision on the developer's file says. A pull request from a fork gets no repository
   variable and would stop at the header step.
-- [ ] `ready` **Two public signatures the lint clean-up left**, each with the rule disabled at the
-  site: the ten parameters of `GatheredFacts.gather`, to group into a value, and
-  `TuistManifestPaths.init(projectDirectories:)`, whose optional list means the same as an empty one.
+- [x] **The two public signatures the lint clean-up left** take their rule back: what Tuist gave
+  travels in one value into `GatheredFacts.gather`, and `TuistManifestPaths.init(projectDirectories:)`
+  takes a list, empty by default.
 - [x] **The four test kinds in an app that lacks some**, decided: every app has the four kinds, each
   with at least one simple test; armador keeps requiring them and accepts no fewer.
 - [x] **Nothing assumes manifests at the repository root.** The header and category rules recognise a
