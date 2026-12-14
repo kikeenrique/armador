@@ -130,8 +130,8 @@ armador never sets these. A run counts as a CI run for its session id when `GITH
 |---|---|---|---|---|
 | `GITHUB_ACTIONS` | `true` on a GitHub runner: enables the stall annotation and `test-report --post` | not `true`: no annotation, nothing posted | `test` (stall watch), `test-report --post` | B&C § `armador test` — options, banner, exit codes; B&C § Test sessions and the session report |
 | `GITHUB_RUN_ID` | The workflow run; its presence makes the session id `<run id>-<attempt>-<job>` | none (local session id) | `TestRunRecord.CIRun`, `TestSession`; required by `CICommentContext` | B&C § Test sessions and the session report |
-| `GITHUB_RUN_ATTEMPT` | The run's attempt | `1` for the comment and the archive folder; empty in the session id | `TestRunRecord.CIRun`, `CICommentContext`, `ResultsArchivePlan` | B&C § Test sessions and the session report |
-| `GITHUB_RUN_NUMBER` | Names the results-archive folder `<run number>-<attempt>` | a UTC timestamp | `ResultsArchivePlan` (`test --archive-results`) | B&C § Runner-local results archive |
+| `GITHUB_RUN_ATTEMPT` | The run's attempt | `1` for the comment and the archive folder; empty in the session id | `TestRunRecord.CIRun`, `CICommentContext`, `ResultsArchivePlan`, `ResultBundleUploadPlan` | B&C § Test sessions and the session report |
+| `GITHUB_RUN_NUMBER` | Names the results-archive folder `<run number>-<attempt>` | a UTC timestamp (`result-uploads`: the placeholder `<run number>-<attempt>`) | `ResultsArchivePlan` (`test --archive-results`), `ResultBundleUploadPlan` (`result-uploads`) | B&C § Runner-local results archive; TS § Result bundle uploads |
 | `GITHUB_JOB` | The job id: session id, run record, default `--job-name` | `job` for the comment | `TestRunRecord.CIRun`, `test-report --post` | B&C § Test sessions and the session report |
 | `GITHUB_WORKFLOW` | The workflow's name | required by `test-report --post` | `TestRunRecord.CIRun`, `CICommentContext` | B&C § Test sessions and the session report |
 | `GITHUB_REPOSITORY` | `<owner>/<repo>` the comment is posted to | required by `test-report --post` | `CICommentContext` | B&C § Test sessions and the session report |
@@ -140,7 +140,8 @@ armador never sets these. A run counts as a CI run for its session id when `GITH
 | `GITHUB_SHA` | The commit; required for an event that is not a pull request | required outside a PR event | `TestRunRecord.CIRun`, `CICommentContext` | B&C § Test sessions and the session report; TS § The PR comment — one per commit, every test job |
 | `GITHUB_REF_NAME` | The branch; required for an event that is not a pull request | required outside a PR event | `TestRunRecord.CIRun`, `CICommentContext` | B&C § Test sessions and the session report |
 | `GITHUB_HEAD_REF` | A pull request's head branch, when the payload names none | empty | `TestRunRecord.CIRun`, `CICommentContext` | B&C § Test sessions and the session report |
-| `GITHUB_STEP_SUMMARY` | The step's summary file; each test run appends its section | none (no append) | `TestRunSummaryDestinations` (`test`) | B&C § After every run: the timing line, the near-allowance warning, the run summary |
+| `GITHUB_STEP_SUMMARY` | The step's summary file; each test run appends its section, and `result-uploads` its table when it withholds a bundle | none (no append) | `TestRunSummaryDestinations` (`test`), `result-uploads` | B&C § After every run: the timing line, the near-allowance warning, the run summary; TS § Result bundle uploads |
+| `GITHUB_OUTPUT` | The step's output file; `result-uploads` writes the `paths` output the upload step reads | none (the log lines only) | `result-uploads` | TS § Result bundle uploads |
 
 ## Set by mise and the system
 

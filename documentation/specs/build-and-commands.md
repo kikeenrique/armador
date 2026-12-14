@@ -441,9 +441,10 @@ A command that needs an app stops through one guard, before any fact is read (Ar
 **The delivered subset.** `support-write` and `support-check` read the kind (`ProjectKind.detect`; a
 repository of no known kind is served as an app) and deliver to a package `.armador/wow.md` and only
 the shims whose armador command the guard lets run there: `generate` and `machine`
-(`SupportFiles.packageTasks`, `SupportFiles.tasks(for:available:)`). The other nine (`archive`,
+(`SupportFiles.packageTasks`, `SupportFiles.tasks(for:available:)`). The other ten (`archive`,
 `export`, `validate`, `release-tag`, `release-all`, `publish-release`, `testflight`, `upload-all`,
-`status`) would only stop through the guard, so they are not written. `.armador/files` lists what was
+`status`, and `result-uploads`, which sizes an app's CI result bundles) would only stop through the
+guard, so they are not written. `.armador/files` lists what was
 delivered, and a shim an earlier write listed and this kind no longer receives is removed by the same
 rule that removes one armador no longer ships; `machine`'s generated-files check follows the same
 subset. A unit test holds the subset to the guard: the shipped shims whose command
@@ -473,6 +474,10 @@ mise run test-record [--only-new] [--visionos|--macos] [Scheme]   # re-record sn
 mise run sim-restart-core                # reset the HOST CoreSimulator world
 mise run test-cleanup [--dry-run]        # end the test processes THIS checkout left running (owner, by hand; no lane)
 ```
+
+One test-side task is shared rather than the app's own: `mise run result-uploads <bundle>…`, the CI step
+before a failed job's `.xcresult` upload, which passes on only the bundles of at most 200 MB
+([`testing-strategy.md`](testing-strategy.md) § *Result bundle uploads*).
 
 Behaviour worth knowing before running them:
 
@@ -783,6 +788,9 @@ are billed, so this is how a green run's bundles survive.
   (ArmadorCore).
 - Best-effort: any failure prints one `⚠︎ results archive:` line and never changes the exit code.
 - Try it locally: `mise run test-unit --macos --archive-results`.
+- A bundle over the artifact upload's 200 MB limit stays here only: `mise run result-uploads` passes the
+  upload step the smaller ones and names this folder for the rest
+  ([`testing-strategy.md`](testing-strategy.md) § *Result bundle uploads*).
 
 ### `armador test` — options, banner, exit codes
 
@@ -1396,7 +1404,9 @@ An app wraps these in its own tasks (a run task per platform, a screenshot task,
   - **Shape check.** After writing the folder, armador reads every picture's size: one of the wrong
     shape fails the canvas (the turn never reached the app); one of the right shape but not the default
     model's 1x size (`ShowcaseDisplay.pointSize`, turned to the canvas) only warns, since
-    `SIM_DEVICE_TYPE_*` can name another model.
+    `SIM_DEVICE_TYPE_*` can name another model. A `--native` run's pictures are compared in points too,
+    each divided by the screen scale to the nearest whole point (`ShowcasePictureSize.downscaled(by:)`),
+    so a capture a pixel short of the display passes.
   - **The device.** The iPhone canvases run on the canonical device. The other iOS canvases swap
     `SIM_DEVICE_TYPE_IOS` and `SIM_DEVICE_IOS` for that run only, to the model in `SIM_DEVICE_TYPE_DUO`
     or `SIM_DEVICE_TYPE_IPAD` (mise.toml `[env]`) and the name `<model> (<WORKTREE_TAG>)`, so the device
@@ -1427,9 +1437,13 @@ An app wraps these in its own tasks (a run task per platform, a screenshot task,
     states it reached, then fails; a run that reached none writes nothing and fails.
   - **Committed at @1x.** The run folder's PNGs are the native captures with width and height divided
     by the device's screen scale (3 on the iPhone and both Duo displays, 2 on the iPad, the host
-    display's backing scale on the Mac), drawn through CoreGraphics and written with ImageIO
-    (`ShowcaseImageScaler`, Darwin-only; on Linux armador compiles it and refuses), because a repository
-    keeps every version of a binary it is given. The native export stays in
+    display's backing scale on the Mac) and rounded to the nearest whole point, not truncated: on the
+    iPhone Duo's inner display `XCUIScreen` returns a capture one pixel short of the framebuffer on each
+    side, and truncating would drop a whole point
+    (gotchas § *`XCUIScreen` returns the iPhone Duo's inner display one pixel short*). They are drawn
+    through CoreGraphics and written with ImageIO (`ShowcaseImageScaler`, Darwin-only; on Linux armador
+    compiles it and refuses), because a repository keeps every version of a binary it is given. The
+    native export stays in
     `build/Showcase-<canvas>[-<device suffix>]-attachments/`; `--native` writes native resolution into
     the run folder instead, for the App Store. Each README names which it holds.
   - **The pictures.** On iOS each is the screen the app is on, redrawn upright: on the iPhone Duo

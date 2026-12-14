@@ -1,7 +1,7 @@
 # Commands — the full index
 
 > **Reference — every armador subcommand, grouped by activity, with its form, the flags that matter and
-> one line of purpose.** It also lists the eleven mise tasks armador ships to every app and the tasks of
+> one line of purpose.** It also lists the twelve mise tasks armador ships to every app and the tasks of
 > this repository. An app's other tasks are the app's own, and the app's own commands index lists them.
 > `armador <subcommand> --help` is the authoritative list of a subcommand's flags; when one is added or
 > changed, its line here changes in the same commit.
@@ -33,7 +33,7 @@ they are given), and `test`, `archive`, `export`, `validate`, `upload`, `status`
 such a platform, while `all` leaves that platform's canvases out and names them in one line, never as
 failed.
 
-An app runs armador through mise tasks, never by calling the binary from a shell. Eleven of those tasks are
+An app runs armador through mise tasks, never by calling the binary from a shell. Twelve of those tasks are
 shared: they are armador's support files (`Support/tasks/`), written into the app's `mise/tasks` by
 `armador support-write` from the app's `postinstall` hook
 (`postinstall = "armador xcode-pin && armador support-write"`), and never edited there. The rules for
@@ -237,6 +237,8 @@ armador test-report --post [--job-name <name>] [--job-status <status>]   # GitHu
 armador test-parts <group> --file <parts file> --test-products <path> [--archive-results] \
   [--xcodebuild direct|via-tuist] [--slow-threshold <s>]   # a group's parts at once, one simulator each
 armador test-cleanup [--dry-run]               # end the test processes this checkout left running
+mise run result-uploads <bundle>…              # shared task: armador result-uploads
+armador result-uploads <bundle>…               # CI: the listed result bundles at most 200 MB, for the upload step
 armador check-test-plans                       # the plans cover every test target once, with their tuning
 armador snapshot-record <Module> [--suite <Suite>[/<case>]] [--visionos | --macos] \
   [--xcodebuild direct|via-tuist]               # record MISSING references only, then verify
@@ -264,6 +266,15 @@ armador snapshot-record <Module> [--suite <Suite>[/<case>]] [--visionos | --maco
   truly needs a clean device, and prints a warning first; `false`, the default, leaves the device as it is.
 - `test-cleanup` sends SIGTERM, waits up to 5 s, then SIGKILLs what is left, touching nothing outside
   this checkout. It exits 0 once it has run and 1 only when the process list cannot be read.
+- `result-uploads` is the step before a CI job's `.xcresult` upload: it measures each bundle listed
+  (explicit paths, no globs) and writes those of at most 200 MB (`ResultBundleUploadPlan.limitBytes`,
+  ArmadorCore) to the step output `paths`, one per line, empty when none qualifies. A larger bundle is
+  withheld with a `⚠︎` log line and, on GitHub, a step-summary row naming where it stays: the runner's
+  results archive `~/ci-results/<app name>/<run number>-<attempt>/` that `test --archive-results`
+  writes. A bundle the run did not produce gets a line and nothing else. It exits 0 whatever it found
+  and 2 only with no bundle listed. App-only: a Swift package does not receive the task. The workflow
+  steps around it are the app's own
+  (`../specs/testing-strategy.md` § Result bundle uploads, with an example step).
 - `check-test-plans` reads the test plans in the Tuist folder (the repository root when the manifests
   sit there), the modules folder (the common parent of the gathered targets' module folders, default
   `Projects`; a folder in it is a module only when it holds `Sources/`), `TestParts.json` at the root,

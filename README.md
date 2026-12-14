@@ -117,6 +117,9 @@ Two steps only some apps have are mise tasks of a fixed name; an app without the
 
 `Support/` holds the files every app receives: `wow.md`, the shared way of working, and `tasks/`,
 the shared mise task shims. They ship as a resource bundle beside the binary, not as text inside it.
+The shims are the release tasks above, `generate`, `machine`, and `result-uploads`, the CI step that
+passes a failed job's result bundles of at most 200 MB to its artifact upload and leaves a larger one in
+the runner's results archive.
 
 | Subcommand | What it does |
 |---|---|

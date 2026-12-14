@@ -640,7 +640,8 @@ report*.
 - **Runner-local archive.** `--archive-results` copies the run's bundle, log and summary to
   `~/ci-results/<app name>` on the machine, with a 7-day retention, after the summary is written and red
   runs included. It suits a persistent runner; an ephemeral VM has no disk to archive to
-  ([`build-and-commands.md`](build-and-commands.md) § *Runner-local results archive*).
+  ([`build-and-commands.md`](build-and-commands.md) § *Runner-local results archive*). A bundle over the
+  artifact upload's limit stays there only (§ CI, *Result bundle uploads*).
 - **Don't hand-roll a wait on the log.** `xcsift` prints a `status:` / `summary:` block, never xcodebuild's
   `** TEST SUCCEEDED **`, so a `grep` loop for the latter waits forever. Wait on the run itself. Stop the
   **process**, not just the shell wrapping it: a killed shell leaves `xcodebuild` running, and two runs on
@@ -768,6 +769,60 @@ exactly. The step runs with `if: ${{ !cancelled() }}` (it reports after a red te
   `pull-requests: write` (find the PR, create / edit / delete the comment), so a job added later starts
   with no rights. A called reusable workflow declares none and runs with its calling job's. A value spliced
   into the step's script goes through an `env:` variable, not a `${{ }}` splice.
+
+### Result bundle uploads
+
+**A job uploads a result bundle as an artifact only up to 200 MB.** A failed run's bundle is usually tens
+of megabytes, but a runaway one (a UI run that kept every attempt's screen recording) reaches gigabytes,
+and GitHub bills artifact storage by size and time. The limit is one constant,
+`ResultBundleUploadPlan.limitBytes` (ArmadorCore), stated in the command's help; no flag or variable moves
+it. A larger bundle is withheld and stays in the runner's results archive that
+`armador test --archive-results` writes (§ Results, *Runner-local archive*), so on an ephemeral VM, which
+archives nothing, a withheld bundle is not kept.
+
+**The sizing step comes before each `.xcresult` upload step.** The shared task `mise run result-uploads`
+(`armador result-uploads`, delivered to every app and not to a Swift package) takes the bundles the upload
+step may ship, as explicit paths, never a glob: on a persistent runner `build/` holds other jobs' bundles
+too. For each one it prints a line: passed to the upload, not produced by this run, or over the limit
+with the archive path `~/ci-results/<app name>/<run number>-<attempt>/<bundle>`. Its contract with the
+workflow:
+
+- **Output `paths`** (`$GITHUB_OUTPUT`): the passed bundles, one per line, in the listed order; an empty
+  value when none passed, which the upload step's `if:` tests to skip itself.
+- **Step summary** (`$GITHUB_STEP_SUMMARY`): a *Result bundles* table, one row per listed bundle, written
+  only when one is withheld.
+- **Exit code**: 0 whatever it found, 2 only when no bundle is listed. It reports and never gates; the
+  step still carries `continue-on-error`, so a failed sizing step skips the upload instead of changing the
+  job's result.
+- It reads the gathered facts for the archive root's app name, as `armador test` does; off GitHub the run
+  directory prints as the placeholder `<run number>-<attempt>`.
+
+The workflow steps are the app's own. A failed job's pair looks like this, the sizing step taking the
+same `if:` as the upload it feeds:
+
+```yaml
+- name: Size test results (.xcresult)
+  id: xcresult-sizes
+  if: failure()
+  continue-on-error: true
+  run: |
+    mise run result-uploads \
+      build/TestResults-Unit.xcresult \
+      build/TestResults-UITests.xcresult
+
+- name: Upload test results (.xcresult)
+  if: failure() && steps.xcresult-sizes.outputs.paths != ''
+  continue-on-error: true
+  uses: actions/upload-artifact@v7
+  with:
+    name: xcresult-unit
+    path: ${{ steps.xcresult-sizes.outputs.paths }}
+    if-no-files-found: warn
+    retention-days: 3
+```
+
+A service with no step outputs (Codemagic) keeps uploading its bundles as before; the task serves GitHub
+Actions.
 
 ### Pin CI Xcode
 

@@ -16,7 +16,8 @@ since the last rotation stand at the end until the next close-out rotates them. 
 ## Next: release v0.1.2
 
 - [ ] `owner` **Release `v0.1.2`.** It carries what landed after the tag `v0.1.1`: a test run ending
-  with the result bundle's counts, xcsift 1.7.6, the pin check, and the `lib/` layout's check. The
+  with the result bundle's counts, xcsift 1.7.6, the pin check, the `lib/` layout's check, showcase
+  pictures rounded to the nearest point, and the shared `result-uploads` task. The
   owner pushes, CI confirms, and the owner runs `mise run release v0.1.2`.
 - [ ] `owner` **Hand `v0.1.2` on.** Nothing that uses armador picks a release up by itself: the tap's
   formula takes the new version and checksums, and each app's `mise.toml` takes the new armador pin
@@ -110,6 +111,18 @@ test run.
   for the iPhone. `SigningTeam.resolve` read the team from the environment alone and nothing called
   it; it is gone, and `SigningTeam` keeps only the variable's name, which `DeveloperSetting` and
   `SigningTeamError` share, while `DeveloperConfig` resolves the team.
+- [x] **The iPhone Duo's inner showcase pictures were a point short.** `XCUIScreen` returns that
+  display one pixel short on each side, and the showcase truncated the division by the screen scale,
+  so the @1x pictures came out 668×950 instead of 669×951 and a `--native` run warned on each. A
+  capture now divides to the nearest whole point (`ShowcasePictureSize.downscaled(by:)`), both for the
+  written picture and for the size check. Ported from the app armador came from. Not tried in an app
+  from the standalone armador.
+- [x] **A failed CI job could upload a result bundle of several gigabytes** as an artifact. The new
+  shared task `result-uploads` (`armador result-uploads`), delivered to every app and not to a Swift
+  package, passes the upload step only the listed bundles of at most 200 MB, as the step output
+  `paths`; a larger one gets a log line and a step-summary row naming its place in the runner's results
+  archive. The workflow steps stay each app's own; the testing specification shows an example. Ported
+  from the app armador came from. It has not run on a CI job from the standalone armador.
 
 ### Released in `v0.1.1`
 
