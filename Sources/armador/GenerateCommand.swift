@@ -167,13 +167,14 @@ struct GenerateCommand: AsyncParsableCommand {
                                                     taskFiles: taskFiles)
         let stamp = GeneratedFactsStamp(contents: GeneratedFactsStamp.contents(of: inputs, root: root),
                                         miseSide: GeneratedFactsStamp.miseSide(taskFiles: taskFiles))
+        let tuist = GatheredTuistInputs(tuistDirectory: tuistDirectory,
+                                        workspace: workspace,
+                                        config: config,
+                                        projects: projects,
+                                        workspaceSchemes: workspaceSchemes,
+                                        projectSchemes: projectSchemes)
         return GatheredFacts.gather(armadorVersion: armadorVersion,
-                                    tuistDirectory: tuistDirectory,
-                                    workspace: workspace,
-                                    config: config,
-                                    projects: projects,
-                                    workspaceSchemes: workspaceSchemes,
-                                    projectSchemes: projectSchemes,
+                                    tuist: tuist,
                                     tasks: tasks.names,
                                     taskFiles: Array(Set(taskFiles)).sorted(),
                                     stamp: stamp)

@@ -7,21 +7,17 @@
 //
 
 extension GatheredFacts {
-    // swiftlint:disable function_parameter_count - public ArmadorCore signature: grouping the inputs is owed
-    /// The facts of decoded dumps: `workspace` when there is a `Workspace.swift`, `config` when there
-    /// is a `Tuist.swift`, and each project with its folder (repository-relative), in the workspace's
-    /// order; with the schemes read from the generated workspace and from each project (keyed by its
-    /// folder). Pure: the dumps, the schemes, the task list and the stamp are read by the caller.
+    /// The facts of a Tuist app from what `tuist` read (``GatheredTuistInputs``: the decoded dumps and
+    /// the generated schemes), the mise tasks and the stamp. Pure: all of them are read by the caller.
     public static func gather(armadorVersion: String,
-                              tuistDirectory: String,
-                              workspace: TuistWorkspaceDump?,
-                              config: TuistConfigDump?,
-                              projects: [(path: String, dump: TuistProjectDump)],
-                              workspaceSchemes: [GatheredScheme],
-                              projectSchemes: [String: [GatheredScheme]],
+                              tuist: GatheredTuistInputs,
                               tasks: [String],
                               taskFiles: [String],
                               stamp: GeneratedFactsStamp) -> GatheredFacts {
+        let tuistDirectory = tuist.tuistDirectory
+        let workspace = tuist.workspace
+        let projects = tuist.projects
+        let projectSchemes = tuist.projectSchemes
         let gathered = projects.map {
             GatheredProject($0.dump,
                             path: $0.path,
@@ -37,18 +33,16 @@ extension GatheredFacts {
                              stamp: stamp,
                              tuistDirectory: tuistDirectory,
                              workspaceName: workspace?.name,
-                             workspaceSchemes: workspaceSchemes,
+                             workspaceSchemes: tuist.workspaceSchemes,
                              projects: gathered,
                              organizationName: gathered.lazy.compactMap(\.organizationName).first,
                              fileHeaderTemplate: first?.fileHeaderTemplate,
                              fileHeaderTemplateFile: templateFile,
-                             compatibleXcodeVersions: config?.compatibleXcodeVersions,
+                             compatibleXcodeVersions: tuist.config?.compatibleXcodeVersions,
                              defaultScheme: workspaceContainerName(workspace: workspace, firstProject: first),
                              tasks: Array(Set(tasks)).sorted(),
                              taskFiles: taskFiles)
     }
-
-    // swiftlint:enable function_parameter_count
 
     /// The name of the `.xcworkspace` Tuist generates in the Tuist folder, which is also the default
     /// scheme: the workspace's name, else the first project's; empty with neither.

@@ -21,18 +21,21 @@ struct GatheredFactsTests {
 
     private func facts(workspace: TuistWorkspaceDump? = nil,
                        projects: [(path: String, dump: TuistProjectDump)]) -> GatheredFacts {
-        GatheredFacts.gather(armadorVersion: "1.0.0",
-                             tuistDirectory: "",
-                             workspace: workspace,
-                             config: TuistConfigDump(compatibleXcodeVersions: "exact 26.0"),
-                             projects: projects,
-                             workspaceSchemes: SchemeFileFixtures.workspaceSchemes(named: workspace?.name ?? "Example"),
-                             projectSchemes: Dictionary(uniqueKeysWithValues: projects.map {
-                                 ($0.path, SchemeFileFixtures.projectSchemes)
-                             }),
-                             tasks: ["test", "build", "test"],
-                             taskFiles: ["mise.toml"],
-                             stamp: stamp)
+        let tuist = GatheredTuistInputs(
+            tuistDirectory: "",
+            workspace: workspace,
+            config: TuistConfigDump(compatibleXcodeVersions: "exact 26.0"),
+            projects: projects,
+            workspaceSchemes: SchemeFileFixtures.workspaceSchemes(named: workspace?.name ?? "Example"),
+            projectSchemes: Dictionary(uniqueKeysWithValues: projects.map {
+                ($0.path, SchemeFileFixtures.projectSchemes)
+            })
+        )
+        return GatheredFacts.gather(armadorVersion: "1.0.0",
+                                    tuist: tuist,
+                                    tasks: ["test", "build", "test"],
+                                    taskFiles: ["mise.toml"],
+                                    stamp: stamp)
     }
 
     @Test("Without a Workspace.swift the default scheme is the project's name")

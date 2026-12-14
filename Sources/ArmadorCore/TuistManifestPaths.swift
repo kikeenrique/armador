@@ -74,17 +74,15 @@ public struct TuistManifestPaths: Equatable, Sendable {
     }
 
     /// The paths of manifests in `tuistDirectory`, served by `tuistFolder`, for the projects in
-    /// `projectDirectories` (the one at `tuistDirectory` when nil or empty), with a `Workspace.swift` there
+    /// `projectDirectories` (the one at `tuistDirectory` when empty), with a `Workspace.swift` there
     /// when `hasWorkspace`.
     public init(tuistDirectory: String = "",
                 tuistFolder: String? = "Tuist",
-                // swiftlint:disable:next discouraged_optional_collection - public ArmadorCore signature, kept as is
-                projectDirectories: [String]? = nil,
+                projectDirectories: [String] = [],
                 hasWorkspace: Bool = false) {
         self.tuistDirectory = tuistDirectory
         self.tuistFolder = tuistFolder
-        let projects = projectDirectories ?? []
-        self.projectDirectories = projects.isEmpty ? [tuistDirectory] : projects
+        self.projectDirectories = projectDirectories.isEmpty ? [tuistDirectory] : projectDirectories
         self.hasWorkspace = hasWorkspace
     }
 

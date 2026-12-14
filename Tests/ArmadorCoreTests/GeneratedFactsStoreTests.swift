@@ -31,13 +31,14 @@ struct GeneratedFactsStoreTests {
                                                     tuistDirectory: "",
                                                     projectDirectories: [""],
                                                     taskFiles: ["mise/tasks/build"])
+        let tuist = GatheredTuistInputs(tuistDirectory: "",
+                                        workspace: nil,
+                                        config: nil,
+                                        projects: [("", TuistProjectDump(name: "Example"))],
+                                        workspaceSchemes: [GatheredScheme(name: "Example-Workspace")],
+                                        projectSchemes: [:])
         return GatheredFacts.gather(armadorVersion: version,
-                                    tuistDirectory: "",
-                                    workspace: nil,
-                                    config: nil,
-                                    projects: [("", TuistProjectDump(name: "Example"))],
-                                    workspaceSchemes: [GatheredScheme(name: "Example-Workspace")],
-                                    projectSchemes: [:],
+                                    tuist: tuist,
                                     tasks: ["build"],
                                     taskFiles: ["mise/tasks/build"],
                                     stamp: GeneratedFactsStamp(
