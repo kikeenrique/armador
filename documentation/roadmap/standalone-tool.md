@@ -48,9 +48,11 @@ test run.
   `<Module>IOSUITests`) and builds three UI-test targets from one `UITests/` folder, one subfolder per
   platform; its Snapshot and Accessibility plans match. `test-matrix` stops on the helper convention:
   the app declares its test targets in its `Project.swift`, not through a
-  `target(name: <kind>TestsTargetName, …)` call in `Tuist/ProjectDescriptionHelpers`. Whether the
-  app adopts the convention's names and helper or armador reads the test targets from the gathered
-  facts is the owner's decision; both commands wait on it.
+  `target(name: <kind>TestsTargetName, …)` call in `Tuist/ProjectDescriptionHelpers`. Decided by the
+  owner: the app changes, armador does not. The app names its test targets `<Module><Kind>`, builds
+  one target per kind folder, declares them through the helper, and adds its test-matrix page
+  ([the conventions](../reference/app-conventions.md#2-the-tuist-manifests)). Done when both commands
+  pass there.
 - [ ] `blocked` **Which line shape xcsift misses.** In the second app, xcsift 1.7.6 still closed a run
   that failed one test with `failed_tests: 0`; armador's line from the result bundle counted the
   failure and named the test. The missed line starts at column 0, with no leading space and no escape
