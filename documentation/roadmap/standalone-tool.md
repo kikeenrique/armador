@@ -15,10 +15,11 @@ since the last rotation stand at the end until the next close-out rotates them. 
 
 ## Next: hand v0.1.2 on
 
-- [ ] `owner` **Hand `v0.1.2` on.** Nothing that uses armador picks a release up by itself: the tap's
-  formula takes the new version and checksums, and each app's `mise.toml` takes the new armador pin
-  and xcsift `1.7.6`, and manzanero `0.5.0` for `crashes`
-  ([the steps](../reference/app-conventions.md#upgrading-from-011)). One app pins armador today.
+- [ ] `owner` **Hand `v0.1.2` on to the app that pins armador.** Its `mise.toml` takes the new armador
+  pin, xcsift `1.7.6`, and manzanero `0.5.0` for `crashes`
+  ([the steps](../reference/app-conventions.md#upgrading-from-011)). One app pins armador today. The
+  tap's formula is at `0.1.2`, its three checksums those of the release's `SHA256SUMS`; the install
+  from it and `brew test armador` pass.
 
 ## Can be done now
 
