@@ -42,20 +42,9 @@ since the last rotation stand at the end until the next close-out rotates them. 
   run, the iOS targets included, which made most of the time outside the tests. A second run on the
   built products spent about a tenth of that time outside the tests, so the whole-scheme build costs
   only when the iOS side has to build. The suite ran with no clone and passed, and the run booted
-  the phone, then the watch (both already running; a cold boot was not seen). The fresh copies of a
-  tracked data folder that each UI-test launch takes are now an `armador test` flag,
-  `--fixture-copies <folder>` (also on `test-parts`), with the folder's place handed to the test
-  process; unverified in an app, whose own task still copies them. Still not observed: a cold boot
-  of the pair, `sim-reset watchos` on a phone left with a synced configuration by an iOS UI run, and
-  a dedicated companion phone.
-- [ ] `owner` **TASK-0013.3 — whether `--fixture-copies` stays.** A probe in the second app showed
-  that a UI test can copy a tracked fixture itself: on the iOS simulator into its temporary folder or
-  the repository, and on macOS into the sandboxed runner's own temporary folder (writing into the
-  repository is refused there), and the app under test read the copy in both. A test that copies at
-  each launch needs no count of copies kept in step anywhere, which the owner judged the flag's
-  weak point. Not probed: the watch runner. To decide: the convention is "the test copies its
-  fixture into its own temporary folder" and the flag goes before any release carries it, or the
-  flag stays for what a test cannot do.
+  the phone, then the watch (both already running; a cold boot was not seen). Still not observed: a
+  cold boot of the pair, `sim-reset watchos` on a phone left with a synced configuration by an iOS UI
+  run, and a dedicated companion phone.
 - [ ] `owner` **TASK-0013.4 — an iOS run fails to link after a watch build.** Both ran on the same
   build products. Seen in the second app: a watch-destination build wrote eager-linking stubs for the
   watch simulator with the active architecture only, and the iOS run of the tests scheme, which
@@ -161,6 +150,11 @@ test run.
   own how-to moved to `reference/releasing.md`. armador has no area list: its own commits carry the
   task's id when there is a task and no scope otherwise, from the commit that carries this change,
   forward only; its release task's commit is `chore: the version is <version>`.
+- [x] **TASK-0013.3 — A UI test copies its own fixture; `--fixture-copies` is gone**, decided by the
+  owner before any release carried the flag. A probe in the second app showed a UI test can copy its
+  tracked fixture at each launch into its own temporary folder, on the iOS simulator and inside the
+  macOS runner's sandbox, so no count of copies has to be kept in step; the conventions page (§ 4.7)
+  says so. Not probed: a watch runner.
 
 ### Found by the second app's move to `v0.1.2`, for `v0.1.3`
 

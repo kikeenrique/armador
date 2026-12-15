@@ -58,10 +58,6 @@ struct TestPartsCommand: AsyncParsableCommand {
     @Option(name: .customLong("slow-threshold"), help: "Forwarded to every run's armador test.")
     var slowThreshold: Double?
 
-    /// Forwarded as typed: each run's label is unique in its group, so each child fills its own
-    /// `build/TestFixtures-<label>` and no two parts share a copy.
-    @OptionGroup var fixtureCopies: FixtureCopiesOptions
-
     /// Every run is an `armador test ios` child, which would refuse an app without iOS only after the
     /// devices were erased and booted; refused here first instead.
     func validate() throws {
@@ -136,7 +132,7 @@ struct TestPartsCommand: AsyncParsableCommand {
     }
 
     /// The options every run's `armador test` gets: the split run out of `products`, and the caller's
-    /// archive, route, slow-test threshold and fixture copies.
+    /// archive, route and slow-test threshold.
     private func forwardedOptions(products: URL) -> [String] {
         var options = ["--without-building", "--test-products=\(products.path)", "--xcodebuild=\(route.rawValue)"]
         if archiveResults {
@@ -145,6 +141,6 @@ struct TestPartsCommand: AsyncParsableCommand {
         if let slowThreshold {
             options.append("--slow-threshold=\(slowThreshold)")
         }
-        return options + fixtureCopies.arguments
+        return options
     }
 }

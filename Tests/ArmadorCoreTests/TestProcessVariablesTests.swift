@@ -31,52 +31,20 @@ struct TestProcessVariablesTests {
         // Given/When: neither record flag was passed, so nothing is requested.
         let plan = TestProcessVariables.environmentPlan(snapshotRecordMode: nil, replayRecordMode: nil)
 
-        // Then: all eight managed names are present in the plan with a nil value — i.e. `unsetenv` — so
+        // Then: all six managed names are present in the plan with a nil value — i.e. `unsetenv` — so
         // an ambient record mode cannot decide what a run writes, `snapshot-record`'s verify pass does
-        // not inherit its record pass's mode, and no ambient Duo display or fixture copies reach the UI
-        // tests.
+        // not inherit its record pass's mode, and no ambient Duo display reaches the UI tests.
         #expect(Set(plan.keys) == Set(TestProcessVariables.managedVariables))
         #expect(plan.values.allSatisfy { $0 == nil })
-        #expect(TestProcessVariables.managedVariables.count == 8)
+        #expect(TestProcessVariables.managedVariables.count == 6)
         #expect(Set(TestProcessVariables.managedVariables) == [
             "TEST_RUNNER_SNAPSHOT_TESTING_RECORD",
             "TEST_RUNNER_REPLAY_RECORD_MODE",
             "TEST_RUNNER_ARMADOR_DUO_DISPLAY",
-            "TEST_RUNNER_ARMADOR_FIXTURE_COPIES",
             "SNAPSHOT_TESTING_RECORD",
             "REPLAY_RECORD_MODE",
-            "ARMADOR_DUO_DISPLAY",
-            "ARMADOR_FIXTURE_COPIES"
+            "ARMADOR_DUO_DISPLAY"
         ])
-    }
-
-    @Test("a --fixture-copies run hands the copies' folder to the test process, prefixed")
-    func fixtureCopiesRunHandsItsFolderToTheTests() {
-        // Given/When: `--fixture-copies` resolved to the run's copies folder, and no other flag.
-        let plan = TestProcessVariables.environmentPlan(snapshotRecordMode: nil,
-                                                        replayRecordMode: nil,
-                                                        fixtureCopies: "/repo/build/TestFixtures-UITests")
-
-        // Then: the prefixed name carries the absolute path, the unprefixed spelling is cleared, and
-        // nothing else is set.
-        #expect(plan["TEST_RUNNER_ARMADOR_FIXTURE_COPIES"] == "/repo/build/TestFixtures-UITests")
-        #expect(plan["ARMADOR_FIXTURE_COPIES"] == String?.none)
-        #expect(plan.values.compactMap(\.self).count == 1)
-    }
-
-    @Test("applying a run without --fixture-copies removes an ambient copies folder")
-    func applyRemovesAnAmbientFixtureFolder() {
-        // Given: a shell that still exports a copies folder from an app's own task, in both spellings.
-        setenv("TEST_RUNNER_ARMADOR_FIXTURE_COPIES", "/elsewhere", 1)
-        setenv("ARMADOR_FIXTURE_COPIES", "/elsewhere", 1)
-
-        // When: a run without the flag applies its plan.
-        TestProcessVariables.apply(TestProcessVariables.environmentPlan(snapshotRecordMode: nil,
-                                                                        replayRecordMode: nil))
-
-        // Then: neither survives, so the UI tests find no stale copies.
-        #expect(ProcessInfo.processInfo.environment["TEST_RUNNER_ARMADOR_FIXTURE_COPIES"] == nil)
-        #expect(ProcessInfo.processInfo.environment["ARMADOR_FIXTURE_COPIES"] == nil)
     }
 
     @Test("a Duo run hands its display to the test process, prefixed, and clears the unprefixed spelling",
