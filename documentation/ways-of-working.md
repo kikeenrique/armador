@@ -7,6 +7,8 @@ work, how branches and tasks are named, and how decision records are kept. armad
 own documents (one board, `roadmap/standalone-tool.md`, with no `.log.md` beside it; its plans live in
 `plans/`).
 
+The root is `documentation/`, spelled in lowercase: armador's commands read and write that path.
+
 The guiding split is by **lifecycle**, not by date: durable knowledge is keyed by topic, decisions are
 keyed by number, and the chronological record lives in `git log` — not in a document that only grows.
 
@@ -17,11 +19,13 @@ keyed by number, and the chronological record lives in `git log` — not in a do
 | `roadmap/` | Live status, **two files per feature**: `<feature>.md` (light task board) + `<feature>.log.md` (detailed changelog); `archive/<feature>/` holds what each close-out rotated out ([Rotating a board at close-out](#rotating-a-board-at-close-out)). `armador roadmap` prints the boards with per-state counts and dependency order; `--open` lists every open item by state tag. No shared index, so branches never collide. | feature | continuously edited |
 | `decisions/` | **Decision records** — one architecturally significant decision each ([rules below](#working-with-decision-records)) | number | immutable; *superseded*, never edited |
 | `specs/` | How a subsystem works **today** | topic | edited to track current truth |
-| `reference/` | External facts, the command index (`commands.md`) and the gotchas (`gotchas.md`) | topic | stable |
+| `reference/` | External facts, how-to pages (releasing, capturing, recovering a device's logs), raw evidence in `reference/<topic>/` folders with an index, the command index (`commands.md`) and the gotchas (`gotchas.md`) | topic | stable; a how-to page is edited in place |
 | `plans/` | Forward-looking implementation plans for work in flight | feature | archived or removed when shipped (created as needed) |
 
 An app may add folders of its own (design hand-offs, release manifests, a glossary); the ones above are
-the ones armador's commands and this convention rely on.
+the ones armador's commands and this convention rely on. Two things stay out of the tree: what a test
+reads (a fixture, a recorded capture) lives in the test folder that uses it, and an app's own scripts
+and tools live under `tools/` at the repository root.
 
 ## Where does a new doc go?
 
@@ -37,7 +41,14 @@ the ones armador's commands and this convention rely on.
   each branch's close-out the done items and the log rotate into `roadmap/archive/<board>/` —
   [Rotating a board at close-out](#rotating-a-board-at-close-out)). New feature → a new file. View with
   `armador roadmap`; every open item's state tag: [Roadmap item states](#roadmap-item-states).
-- **Looking up an external fact** (an endpoint, a file format, a fixture) → `reference/`.
+- **Looking up an external fact** (an endpoint, a file format) → `reference/`.
+- **Saying how to do something** (releasing, capturing, recovering a device's logs) → a how-to page
+  under `reference/`, edited in place; no folder of its own.
+- **Raw evidence a document relies on** (captures, logs, dumps) → a `reference/<topic>/` folder named by
+  topic, with an index ([Evidence in a document](#evidence-in-a-document)).
+- **What a test reads** (a fixture, a recorded capture) → the test folder that uses it, never the
+  documentation tree.
+- **A script or tool of the app's own** → `tools/` at the repository root; tools are not documents.
 - **A command — a new or changed task, a flag that matters** → `reference/commands.md`, the command index:
   the form, the flags, one line of purpose and a pointer. How it behaves goes in the spec that owns it;
   the *rule* about running it (mandatory, forbidden, always/never) stays in the repository's agent
@@ -87,13 +98,17 @@ documentation/roadmap/
   <board>.log.md        narrative since the last rotation only
   archive/<board>/
     README.md           index: one line per chunk (link, date, items moved)
-    <id>.md             frozen: the done items and the narrative that merged with branch <id>
+    <id>.md             frozen: the done items and the narrative that closed with the work <id>
 ```
 
-- **When:** the branch's close-out, in its last commit before the PR, so the rotation merges with the
-  work and touches only the feature's own files. `armador roadmap rotate <board> <branch-id>`
-  (`--dry-run` first to see what moves) moves every `- [x]` item and the whole log body into
-  `archive/<board>/<branch-id>.md`, adds the index line, and leaves the open items where they were.
+- **When:** the close-out of a piece of work, not of each task inside it. On a branch, that is its last
+  commit before the PR, so the rotation merges with the work and touches only the feature's own files.
+  `armador roadmap rotate <board> <id>` (`--dry-run` first to see what moves), with the work's id
+  (`TASK-NNNN`, never a task's dotted counter), moves every `- [x]` item and the whole log
+  body into `archive/<board>/<id>.md`, adds the index line, and leaves the open items where they were.
+- **The archive may hold dated records.** It is the only place where a document carries a date, and
+  only when the date is part of what the record says: a protocol run, a device session, a field check.
+  A frozen record is never edited, and no living document grows by date.
 - **Distill first.** Before rotating, anything still true in the outgoing items or log reaches its spec,
   gotchas entry or decision record. The archive is history, never the only copy of a current fact.
 - **A finished feature** — no open item left — rotates the same way; the live board and log are then
@@ -101,7 +116,7 @@ documentation/roadmap/
   and so do links: every relative link to the removed board or log, in the documentation tree or the
   agent instructions, is re-pointed to the chunk (the log's to its `## Log` heading), and `--dry-run`
   lists each one.
-- **A reopened board** closing under the same branch id continues its chunk: the new done items and log
+- **A reopened board** closing under the same id continues its chunk: the new done items and log
   go under `## Continued — <date>` after the chunk's text, which is never edited, and the README's line
   for the id is updated rather than repeated. A rotation under any other existing chunk refuses.
 - **Budget:** `armador roadmap` prints a notice, without failing, for a live board over 150 lines or
@@ -111,8 +126,13 @@ documentation/roadmap/
 
 ## Branch names and task ids
 
-One id names a piece of work, and every task inside it derives from that id. Branch, board, commits and
-PR all quote the same string, so nothing needs reconciling.
+One id names a piece of work, and every task inside it derives from that id. The branch, the board, the
+commits' scope (`docs(<ID>): …`), the archive's chunk and the PR all quote the same string, so nothing needs
+reconciling. Work is tracked as tasks with ids in every app.
+
+**An app that works on one branch** takes its ids the same way without cutting a branch: a piece of
+work gets `TASK-NNNN` (or `FEAT`, `FIX`) from the same global sequence below, and the board, the
+commits and the rotation quote it as they would a branch's.
 
 ### Branch names
 
@@ -127,8 +147,8 @@ PR all quote the same string, so nothing needs reconciling.
 
 `NNNN` is four digits, zero-padded, drawn from **one global sequence covering `ADR`, `FEAT`, `FIX` and
 `TASK` alike** — a number is used exactly once across every kind, so the number alone identifies the work
-and `FEAT-0007`/`FIX-0007` can never both exist. `armador roadmap rotate` accepts only a branch id of this
-form.
+and `FEAT-0007`/`FIX-0007` can never both exist. `armador roadmap rotate` accepts only an id of this form,
+`<KIND>-NNNN`; a dotted task counter (below) is not one.
 
 armador's sequence starts at `0001`: the decision records `0001` to `0012` and the branch `TASK-0013` are
 its first entries, so the next free number is `0014`. The next work item of **any** kind — decision,
@@ -141,7 +161,7 @@ including uncommitted files (`git worktree list`, then its `documentation/decisi
 how it was found, so a collision with work in flight elsewhere can be caught.
 
 **Scope of that rule: `NNNN`, and nothing else.** It governs the moment a *new* piece of work is
-christened — a new branch, a new decision record. It says nothing about the dotted counters inside a
+christened — a new branch, a new task on an app that works on one branch, a new decision record. It says nothing about the dotted counters inside a
 board (below). Adding a task to a board that already exists spends no number from the global sequence, so
 there is nothing to allocate and nobody to ask.
 

@@ -7,7 +7,7 @@
 # in. Each step is a mise task of its own; nothing is edited by hand before, between or after them. A
 # rerun continues: a version already set is not committed twice, a tag at HEAD is reused, an existing
 # draft is not built again and release:notarize keeps its state. The Homebrew tap is another
-# repository; documentation/contributing/releasing.md says how its formula follows a published release.
+# repository; documentation/reference/releasing.md says how its formula follows a published release.
 set -euo pipefail
 
 tag="$usage_version"
@@ -23,8 +23,8 @@ version="${tag#v}"
 # armador. They are exported, so release:notarize finds them without reading the file again.
 ARMADOR_SIGN_IDENTITY="${ARMADOR_SIGN_IDENTITY:-$(swift run --quiet armador config get sign_identity || true)}"
 ARMADOR_NOTARY_PROFILE="${ARMADOR_NOTARY_PROFILE:-$(swift run --quiet armador config get notary_profile || true)}"
-[ -n "$ARMADOR_SIGN_IDENTITY" ] || { echo "Set sign_identity in ~/.config/armador/config.toml [armador], or ARMADOR_SIGN_IDENTITY in the environment (documentation/contributing/releasing.md#one-time-setup)." >&2; exit 1; }
-[ -n "$ARMADOR_NOTARY_PROFILE" ] || { echo "Set notary_profile in ~/.config/armador/config.toml [armador], or ARMADOR_NOTARY_PROFILE in the environment (documentation/contributing/releasing.md#one-time-setup)." >&2; exit 1; }
+[ -n "$ARMADOR_SIGN_IDENTITY" ] || { echo "Set sign_identity in ~/.config/armador/config.toml [armador], or ARMADOR_SIGN_IDENTITY in the environment (documentation/reference/releasing.md#one-time-setup)." >&2; exit 1; }
+[ -n "$ARMADOR_NOTARY_PROFILE" ] || { echo "Set notary_profile in ~/.config/armador/config.toml [armador], or ARMADOR_NOTARY_PROFILE in the environment (documentation/reference/releasing.md#one-time-setup)." >&2; exit 1; }
 export ARMADOR_SIGN_IDENTITY ARMADOR_NOTARY_PROFILE
 gh auth status >/dev/null 2>&1 || { echo "Sign in with gh auth login first." >&2; exit 1; }
 repository=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
@@ -46,7 +46,7 @@ if [ "$declared" != "$version" ]; then
   /usr/bin/sed -i '' "s/^public let armadorVersion = \".*\"$/public let armadorVersion = \"$version\"/" "$file"
   [ "$(sed -n 's/^public let armadorVersion = "\(.*\)"$/\1/p' "$file")" = "$version" ] || { echo "Could not set the version in $file." >&2; exit 1; }
   git add "$file"
-  git commit --quiet -m "chore — the version is $version"
+  git commit --quiet -m "chore: the version is $version"
 fi
 head=$(git rev-parse HEAD)
 if git show-ref --verify --quiet "refs/tags/$tag"; then
@@ -80,4 +80,4 @@ fi
 
 # 4. Developer ID signing, notarization and publication, on this Mac only.
 mise run release:notarize "$tag"
-echo "Released $tag. Hand it over to the Homebrew tap's maintainer, who updates the formula: documentation/contributing/releasing.md#homebrew-formula."
+echo "Released $tag. Hand it over to the Homebrew tap's maintainer, who updates the formula: documentation/reference/releasing.md#homebrew-formula."

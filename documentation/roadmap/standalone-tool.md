@@ -82,6 +82,9 @@ test run.
   armador, runs `support-write`, adds the four test kinds, its test plans and `@.armador/wow.md` in its
   `AGENTS.md`. Done when each app's `machine`, `check-test-plans` and `test-matrix --check` pass.
 - [ ] `blocked` **The first tag-first release of an app** through the merged flow; it has shipped none.
+- [ ] `blocked` **Each app adapts to the new commit and docs rules** at the pin bump that brings them:
+  the commit form, the docs layout, and tasks with ids. The two apps' sessions are told, with the
+  release that carries the rules.
 - [ ] `blocked` **Two apps of one repository releasing separately** (a tag prefix): untried, until a
   repository needs it.
 
@@ -95,8 +98,26 @@ test run.
   does not exist on tvOS.
 - [ ] `blocked` **tvOS run, screenshots, snapshots and release**, then **watchOS**. Done when a
   UI-test run passes through armador on each of the five platforms.
+- [ ] `blocked` **watchOS support removes an app's own watch UI-test task**, which calls the tools
+  directly; the shared rules allow no exception to running tasks, not tools, so that task breaks the
+  rule until armador drives the watch.
 
 ## Done since the last rotation
+
+### For `v0.1.3`
+
+- [x] **TASK-0013.1 — The shared rules' commit and docs sections are rewritten.** A commit header was
+  `type — subject` with em dashes, an id in the middle where an app tracked work by one, six types,
+  and a closing line naming the test runs; the docs root was a list of folders. A header is now the
+  Conventional Commits `type(scope): subject`, with `perf`, `build` and `ci` among the types, the task's
+  id or an area from the app's `AGENTS.md` as the scope (none when neither applies), a present-tense
+  claim as the subject, and a closing line that starts `Runs:`. The docs rules now spell the root
+  `documentation/`, put a how-to page and raw evidence under `reference/`, a test's data with the test
+  and an app's tools under `tools/`, track work as tasks with ids, rotate a closed piece of work into one archive file named by its id,
+  and allow a date only in a frozen archive record. The documentation convention follows, and armador's
+  own how-to moved to `reference/releasing.md`. armador has no area list: its own commits carry the
+  task's id when there is a task and no scope otherwise, from the commit that carries this change,
+  forward only; its release task's commit is `chore: the version is <version>`.
 
 ### Found by the second app's move to `v0.1.2`, for `v0.1.3`
 

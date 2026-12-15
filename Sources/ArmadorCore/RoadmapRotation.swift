@@ -27,7 +27,7 @@ import Foundation
 public struct RoadmapRotation: Equatable, Sendable {
     /// The board's file stem.
     public let board: String
-    /// The branch id the chunk is named after.
+    /// The work id, a branch's or a task's, the chunk is named after.
     public let id: String
     /// The rotation date, UTC `YYYY-MM-DD`.
     public let date: String

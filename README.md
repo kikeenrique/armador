@@ -80,7 +80,7 @@ against what this armador writes.
 
 The package compiles and its tests pass on Linux as well as macOS; every Darwin-only API is guarded.
 CI builds and tests it on both, natively, for every push to `main` and every pull request that changes
-more than documentation ([the workflows](documentation/contributing/releasing.md#the-workflows)).
+more than documentation ([the workflows](documentation/reference/releasing.md#the-workflows)).
 
 ## Release: subcommands → mise tasks
 
@@ -139,7 +139,7 @@ resolves the `v0.1.2` tag of the GitHub release):
 `mise install` then provides `armador` on macOS arm64 from the release archive
 `armador-aarch64-apple-darwin.tar.gz`, support bundle included. The pin is tried on macOS arm64 only,
 not yet on Linux; the `pin-check.yml` workflow tries it on both
-([releasing](documentation/contributing/releasing.md#the-workflows)).
+([releasing](documentation/reference/releasing.md#the-workflows)).
 
 The app runs `armador support-write` from the `postinstall` hook of its `mise.toml`, so the files are
 written right after the install (`[hooks]` needs mise's `experimental` setting):
@@ -180,7 +180,7 @@ puts first on PATH (`.build/debug`); `mise run build` therefore comes before the
 reads `.swift-format` and SwiftLint `.swiftlint.yml`, both at the root.
 
 armador's own release (not an app's) is one task the owner runs, `mise run release <tag>`; see
-[`documentation/contributing/releasing.md`](documentation/contributing/releasing.md).
+[`documentation/reference/releasing.md`](documentation/reference/releasing.md).
 
 Both library targets are unit-tested with Swift Testing (`Tests/ReleaseCoreTests`,
 `Tests/ArmadorCoreTests`). No suite reads an app's files: an app checks its own test plans, test-parts

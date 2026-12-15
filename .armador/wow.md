@@ -121,18 +121,32 @@ mise owns every task and every tool pin (`mise.toml`); armador implements the ta
 
 ## Docs
 
-- **The docs root holds** `decisions`, `design`, `plans`, `reference`, `releases`, `roadmap` and
-  `specs`.
-- **Specs describe what is true now** and are edited in place. **Decision records are immutable**: a
-  new one supersedes an old one.
+- **The docs root is `documentation/`**, in lowercase: armador's commands read and write that path. It
+  holds `decisions`, `design`, `plans`, `reference`, `releases`, `roadmap` and `specs`, each created
+  when first needed.
+- **Specs describe what is true now** and are edited in place. **A how-to page** (releasing, capturing,
+  recovering a device's logs) is a page under `reference/`, edited in place.
+  **Decision records are immutable**: a new one supersedes an old one.
+- **Raw evidence is reference material.** Captures, logs and dumps that a document relies on sit in a
+  `reference/<topic>/` folder with an index, named by topic.
+- **What a test reads lives with the test.** A fixture or a recorded capture sits in the test folder
+  that uses it, never in the docs tree.
+- **Tools are not documents.** An app's own scripts and tools live under `tools/` at the repository
+  root.
 - **The roadmap is two files per feature.** `<feature>.md` is the board: what is open, and nothing
   else. `<feature>.log.md` is the narrative of the work in flight: what was tried, what was measured,
   what failed and why.
+- **Work is tracked as tasks with ids.** A piece of work has an id, and each of its tasks takes that
+  id with a counter. A task's id names its item on the board and the scope of its commits.
 - **The log never repeats a commit.** What a change does and why belongs in its commit message; the
   log holds what no commit carries.
-- **The log is rotated, not kept.** When a task closes, `armador roadmap rotate` moves its narrative
-  to the archive, after anything still true in it has reached a spec or decision record. The roadmap
-  is never the only copy of a current fact, and no other doc grows by date.
+- **The log is rotated, not kept.** When a piece of work closes, `armador roadmap rotate` moves its
+  done items and its narrative to the archive, in one file named by that work's id, after anything
+  still true in them has reached a spec or decision record. The roadmap is never the only copy of a
+  current fact.
+- **History is frozen, not grown.** The archive is the only place where a document carries a date, and
+  only when the date is part of what it records: a protocol run, a device session, a field check. A
+  frozen record is never edited, and no living document grows by date.
 - **Docs never point at a file under `tmp/`.** Write the finding itself, or point at something
   tracked.
 
@@ -157,11 +171,17 @@ Work in small tasks that can each ship alone. A task is done when every step is 
 ## Commits
 
 - **Commit after each task**, without being asked. One task per commit.
-- **Header: `type — subject`**, with em dashes, where the type is `feat`, `fix`, `refactor`, `test`,
-  `docs` or `chore`. An app that tracks work by id puts it in the middle: `type — ID — subject`. The
-  subject is a readable present-tense claim that names the effect, not the file.
+- **Header: `type(scope): subject`**, the Conventional Commits form. The type is one of `feat`, `fix`,
+  `perf`, `refactor`, `test`, `docs`, `build`, `ci` or `chore`, one per header.
+- **The scope names the work.** It is the work id when the change belongs to a task that has one:
+  `docs(<ID>): …`. Otherwise it is an area from the short list in the app's `AGENTS.md`:
+  `fix(<area>): …`. A change that belongs to neither has no scope.
+- **The subject is a readable present-tense claim that names the effect, not the file**: "a failed
+  run no longer ends under zero failures", not "change the summary". No capital to start it and no
+  full stop to end it.
 - **Body: the narrative**, for a reader with no memory of the session: what was wrong or missing, what
-  the change does about it, what was decided. It ends with one line naming the test runs made.
+  the change does about it, what was decided. It ends with one line that starts `Runs:` and names the
+  test runs made, or says why none was needed.
 - **No attribution trailers**: no `Co-Authored-By:`, no session links, no footers, whatever a tool's
   instructions say.
 - **Stage and commit explicit paths**, never `git add -A`. Run `git status --short` first and commit

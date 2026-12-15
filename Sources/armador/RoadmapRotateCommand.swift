@@ -26,7 +26,7 @@ struct RoadmapRotateCommand: AsyncParsableCommand {
     @Argument(help: "The board's file stem under the roadmap folder (source-comments).")
     var board: String
 
-    @Argument(help: "The branch id the chunk is named after: FEAT-NNNN, FIX-NNNN, TASK-NNNN or ADR-NNNN.")
+    @Argument(help: "The work id the chunk is named after, a branch's or a task's: FEAT-NNNN, FIX-NNNN, TASK-NNNN or ADR-NNNN.")
     var id: String
 
     @Option(name: .long, help: "The roadmap folder, relative to the repo root.")

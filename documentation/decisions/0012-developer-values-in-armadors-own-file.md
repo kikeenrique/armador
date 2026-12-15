@@ -53,5 +53,5 @@ values needed a home of their own.
 
 - [`../reference/environment.md`](../reference/environment.md) § The developer's armador file
 - [`../specs/testflight-delivery.md`](../specs/testflight-delivery.md) § Signing team
-- [`../contributing/releasing.md`](../contributing/releasing.md) § One-time setup
+- [`../contributing/releasing.md`](../reference/releasing.md) § One-time setup
 - [ADR-0010](0010-armador-declares-no-configuration.md)

@@ -216,10 +216,13 @@ struct RoadmapRotationTests {
 
     @Test("an invalid id is refused before anything is read")
     func refusesInvalidId() {
-        // Given/When/Then: a dotted task counter is not a branch id.
+        // Given/When/Then: a dotted task counter is not a work id, and the message says so.
         #expect(throws: RoadmapRotationError.invalidId("TASK-0048.4")) {
             try Self.rotate(id: "TASK-0048.4")
         }
+        let message = RoadmapRotationError.invalidId("TASK-0048.4").message
+        #expect(message.hasPrefix("roadmap rotate: 'TASK-0048.4' is not a work id"))
+        #expect(message.contains("with no dotted task counter"))
     }
 
     @Test("a branch name yields its id; one off the scheme yields none")

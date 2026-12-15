@@ -406,7 +406,7 @@ binary with its resource bundle side by side, publish a GitHub release.
     through a `bin` symlink into `libexec`, the layout Homebrew makes; the x86_64 Linux one was
     inspected, not executed.
   - `mise run release`, `release:ci`, `release:notarize`, the two workflows and
-    `documentation/contributing/releasing.md`, ported from manzanero. Checked for syntax only.
+    `documentation/reference/releasing.md`, ported from manzanero. Checked for syntax only.
   - A formula draft exists in the tap's checkout, uncommitted, with placeholder checksums.
 - Still open before `v0.1.0`:
   - Nothing of the release flow has run: the workflows, the draft, signing, notarization and

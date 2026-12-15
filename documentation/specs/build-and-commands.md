@@ -725,7 +725,7 @@ Behaviour worth knowing before running them:
   record and summary, the session report and PR comment, the bounded simulator boot and the release
   logic. Why each piece of the Linux build is needed: gotchas § *armador must compile on Linux*. CI runs
   `build` and `test` on macOS and, natively, on x86_64 Linux in the official Swift container
-  ([releasing](../contributing/releasing.md) § The workflows).
+  ([releasing](../reference/releasing.md) § The workflows).
 
 ### Snapshots: recording and diagnosing
 
@@ -2106,7 +2106,8 @@ when no open item is left. When a continuation finishes the feature and the chun
 the board's frontmatter goes on top, where the archive folder reads a finished feature's. Any other
 file at the chunk's path is refused.
 
-`<id>` is a branch id: one of the prefixes `FEAT`, `FIX`, `TASK` or `ADR`, a hyphen and four digits.
+`<id>` is the work id of a branch or a task: one of the prefixes `FEAT`, `FIX`, `TASK` or `ADR`, a
+hyphen and four digits; a dotted task counter (`TASK-0048.4`) is refused.
 The command refuses a foreign file at the chunk's path and a rotation with nothing to move, honours
 `--directory`, and `--dry-run` prints the plan, each re-pointed link as
 `relink  <file>:<line>: <old> → <new>`, and writes nothing. The chunk and README lines name paths

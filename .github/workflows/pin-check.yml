@@ -6,7 +6,7 @@ name: Pin check
 # an empty folder outside any checkout, so nothing of this repository is on PATH: mise downloads the
 # release asset, `armador --version` must print the version asked for, `support-write` must write the
 # shared files into a folder of no known kind (served as an app) and `support-check` must pass.
-# Started by hand only, after a release is published (documentation/contributing/releasing.md):
+# Started by hand only, after a release is published (documentation/reference/releasing.md):
 #   gh workflow run pin-check.yml --repo kikeenrique/armador -f version=<version>
 on:
   workflow_dispatch:

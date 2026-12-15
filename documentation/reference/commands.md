@@ -102,7 +102,7 @@ mise run release:notarize <tag> [--local] [--no-publish] [--restart]   # Develop
 - `package`, `package-linux-musl` and `smoke-test`: what an archive holds and why are in
   `specs/build-and-commands.md` § The version and the release archives.
 - `release`, `release:ci` and `release:notarize`: the flow, the one-time setup and how a stopped run
-  continues are in `contributing/releasing.md`.
+  continues are in `releasing.md`.
 
 ## Setup & support files
 

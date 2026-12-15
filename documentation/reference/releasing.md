@@ -29,7 +29,7 @@ and continues from where it stopped when run again:
 
 1. `check:secrets` and `check:identifiers` over every commit since the previous release tag (the first
    commit for the first release); a finding stops the release before anything is written.
-2. Sets `armadorVersion` to the version and commits it ("chore — the version is <version>") unless it is
+2. Sets `armadorVersion` to the version and commits it ("chore: the version is <version>") unless it is
    set already; creates the tag, or reuses it when it points at HEAD (a tag is never moved); pushes `main`
    and the tag in one atomic push.
 3. Waits for the release workflow the tag started and for its draft release. When no run appears within

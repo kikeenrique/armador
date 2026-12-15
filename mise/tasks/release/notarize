@@ -8,7 +8,7 @@
 # Signing and notarization are the only release steps on this Mac: CI builds, tests, packages and
 # leaves a draft release (a prerelease only for a tag with a suffix); this task replaces the draft's
 # macOS archive and SHA256SUMS with the signed ones and publishes it
-# (documentation/contributing/releasing.md). The Linux archives are not signed: they stay as built.
+# (documentation/reference/releasing.md). The Linux archives are not signed: they stay as built.
 # Needs, from the owner's own terminal:
 # - sign_identity: the Developer ID Application certificate's SHA-1 hash or full name;
 # - notary_profile: the keychain profile made once with `xcrun notarytool store-credentials`;

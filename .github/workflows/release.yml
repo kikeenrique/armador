@@ -136,7 +136,7 @@ jobs:
           name: dist-linux-musl
           path: tmp/dist
       # The whole job is one mise task, which also runs on the owner's Mac when no workflow run comes
-      # (documentation/contributing/releasing.md). A pushed tag gets a draft, unseen by the public: its
+      # (documentation/reference/releasing.md). A pushed tag gets a draft, unseen by the public: its
       # macOS binary is signed with the owner's Developer ID and notarized on that Mac, which then
       # replaces the archive and SHA256SUMS and publishes it (mise run release:notarize). No signing or
       # notary credential is used here.
