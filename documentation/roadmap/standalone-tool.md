@@ -45,9 +45,27 @@ since the last rotation stand at the end until the next close-out rotates them. 
   the phone, then the watch (both already running; a cold boot was not seen). The fresh copies of a
   tracked data folder that each UI-test launch takes are now an `armador test` flag,
   `--fixture-copies <folder>` (also on `test-parts`), with the folder's place handed to the test
-  process; unverified in an app, whose own task still copies them. Still not observed: a cold boot of the pair, `sim-reset watchos` on a phone
-  left with a synced configuration by an iOS UI run, a dedicated companion phone, and an iOS run's
-  build of the watch target.
+  process; unverified in an app, whose own task still copies them. Still not observed: a cold boot
+  of the pair, `sim-reset watchos` on a phone left with a synced configuration by an iOS UI run, and
+  a dedicated companion phone.
+- [ ] `owner` **TASK-0013.3 — whether `--fixture-copies` stays.** A probe in the second app showed
+  that a UI test can copy a tracked fixture itself: on the iOS simulator into its temporary folder or
+  the repository, and on macOS into the sandboxed runner's own temporary folder (writing into the
+  repository is refused there), and the app under test read the copy in both. A test that copies at
+  each launch needs no count of copies kept in step anywhere, which the owner judged the flag's
+  weak point. Not probed: the watch runner. To decide: the convention is "the test copies its
+  fixture into its own temporary folder" and the flag goes before any release carries it, or the
+  flag stays for what a test cannot do.
+- [ ] `owner` **TASK-0013.4 — an iOS run fails to link after a watch build.** Both ran on the same
+  build products. Seen in the second app: a watch-destination build wrote eager-linking stubs for the
+  watch simulator with the active architecture only, and the iOS run of the tests scheme, which
+  builds the watch targets for both simulator architectures, reused them and stopped on the missing
+  `x86_64` (`tapi error: missing required architecture x86_64`, then undefined symbols). Removing the
+  watch simulator's stub folder under the build intermediates cleared it. The failing order went
+  through the watch app's own scheme; the runs through the tests scheme alone did not fail, so the
+  trigger is not isolated. Ways out: the app builds its simulator targets for `arm64` only, which
+  also halves what an iOS run builds for the watch; armador removes the stubs; or the watch target
+  leaves the shared scheme.
 
 ## Can be done now
 
