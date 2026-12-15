@@ -30,7 +30,7 @@ enum SimulatorBoot {
         let toolchain = developerDirectory.environmentOverride
         let limit = SimulatorBootPlan.bootWaitLimit
         let deadline = Date().addingTimeInterval(limit)
-        ArmadorLog.output.info("→ booting \(udid) (boot + wait bounded at \(Int(limit)) s)")
+        ArmadorLog.output.info("\(SimulatorBootPlan.startLine(name: target.device, udid: udid, limit: limit))")
 
         // Captured, not streamed: the benign already-booted refusal would otherwise print as an error
         // on every warm run, and a real failure's text is carried in the thrown error instead.
@@ -56,7 +56,7 @@ enum SimulatorBoot {
                                                     output: error.output,
                                                     state: state)
             }
-            ArmadorLog.output.info("✓ \(udid) was already booted")
+            ArmadorLog.output.info("\(SimulatorBootPlan.alreadyBootedLine(name: target.device))")
             outcome = .alreadyBooted
         }
 
@@ -65,7 +65,11 @@ enum SimulatorBoot {
         guard let remaining = SimulatorBootPlan.remainingWait(until: deadline, now: Date()) else {
             throw await SimulatorBootError.timedOut(udid: udid, limit: limit, state: listedState(udid, target))
         }
-        ArmadorLog.output.info("→ waiting for \(udid) to finish booting (\(Int(remaining.rounded())) s left)")
+        // A device that already runs gets the same bounded `bootstatus` check, silently: "waiting for it
+        // to finish booting" would not be true of it.
+        if outcome == .booted {
+            ArmadorLog.output.info("\(SimulatorBootPlan.waitLine(name: target.device, remaining: remaining))")
+        }
         do {
             try await Shell.run("xcrun", ["simctl", "bootstatus", udid], environment: toolchain, echo: false, timeout: remaining)
         } catch let error as CommandError {

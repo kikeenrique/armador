@@ -156,4 +156,26 @@ struct SimulatorBootPlanTests {
         #expect(listed.contains("state: Booting"))
         #expect(unlisted.contains("not listed by `simctl list devices`"))
     }
+
+    @Test("the line before the boot names the device, keeps its identifier and the bound, and claims no boot")
+    func startLineIsTrueEitherWay() {
+        // Given/When: the line printed before `simctl boot`, whose answer alone tells the state.
+        let line = SimulatorBootPlan.startLine(name: "Example Phone", udid: udid)
+
+        // Then: it leads with the name, carries the identifier and the 300 s bound, and says nothing a
+        // device that already runs would make false.
+        #expect(line == "→ making sure Example Phone is booted (\(udid); boot + wait bounded at 300 s)")
+        #expect(!line.contains("booting"))
+    }
+
+    @Test("an already-running device and a started boot each get their own line, by name")
+    func outcomeLinesNameTheDevice() {
+        // Given/When: the lines for each outcome of `simctl boot`.
+        let already = SimulatorBootPlan.alreadyBootedLine(name: "Example Watch")
+        let waiting = SimulatorBootPlan.waitLine(name: "Example Watch", remaining: 287.6)
+
+        // Then: both name the device, never its identifier, and the wait keeps the seconds left.
+        #expect(already == "✓ Example Watch is already booted")
+        #expect(waiting == "→ waiting for Example Watch to finish booting (288 s left)")
+    }
 }

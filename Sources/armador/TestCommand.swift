@@ -120,6 +120,10 @@ struct TestCommand: AsyncParsableCommand {
     @Option(name: .customLong("device"), help: "iOS device: iphone (default) | ipad | duo-cover | duo-inner; suffixes --label.")
     var device: TestDevice?
 
+    // MARK: - Fixture copies
+
+    @OptionGroup var fixtureCopies: FixtureCopiesOptions
+
     // MARK: - Build once, test elsewhere
 
     // Two halves of one run, for two machines (specs/build-and-commands.md § Build once, test elsewhere).
@@ -185,6 +189,8 @@ struct TestCommand: AsyncParsableCommand {
         // The record's UTC start, on the wall clock.
         let startedAt = Date()
         let layout = ReleaseLayout.fromEnvironment()
+        // A wrong fixtures folder stops the run before anything is built or booted.
+        let fixtureCopiesPlan = try resolveFixtureCopies(layout: layout)
         // A macOS UI run on a locked or sleeping Mac would fail every test after its timeout, so it stops
         // here, before anything is built; a run that may start keeps the display awake until it ends.
         let (mode, displayAssertion) = try preflightedBuildMode(root: layout.root)
@@ -231,6 +237,7 @@ struct TestCommand: AsyncParsableCommand {
         let recordingSummary = TestProcessVariables.summary(snapshotRecordMode: recordSnapshots,
                                                             replayRecordMode: recordReplays)
         ArmadorLog.diagnostics.info("▶ recording: \(recordingSummary)")
+        ArmadorLog.diagnostics.info("▶ fixture copies: \(fixtureCopiesPlan?.summary ?? "off")")
         ArmadorLog.diagnostics.info("▶ xcodebuild: \(route.testSummary)")
 
         let rawLog = TestInvocation.rawLogURL(label: runLabel, buildDir: layout.buildDir)
@@ -238,14 +245,7 @@ struct TestCommand: AsyncParsableCommand {
         try FileManager.default.createDirectory(at: layout.buildDir, withIntermediateDirectories: true)
         try? FileManager.default.removeItem(at: invocation.resultBundle)
         try await prepareBuild(for: invocation)
-
-        // Set or clear the recording variables and the Duo display on every run, from this invocation's
-        // flags only: xcodebuild inherits armador's environment, so an exported value could otherwise
-        // record while the banner says `recording: off`, snapshot-record's verify pass would inherit its
-        // record pass's mode, and a Duo run would inherit another run's display.
-        TestProcessVariables.apply(TestProcessVariables.environmentPlan(snapshotRecordMode: recordSnapshots,
-                                                                        replayRecordMode: recordReplays,
-                                                                        duoDisplay: device?.duoDisplay))
+        try prepareTestProcess(fixtureCopies: fixtureCopiesPlan)
 
         // A failed test line is recorded, not thrown: xcsift still summarises a failed run.
         let testLine = await runTestLine(invocation: invocation, rawLog: rawLog)

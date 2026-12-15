@@ -851,6 +851,7 @@ policy is [`testing-strategy.md`](testing-strategy.md) § *Tuning flags, not env
   ▶ allowances: default 120 s · max 300 s
   ▶ slow tests: listing tests slower than 1.0 s
   ▶ recording: off — snapshots: record missing (library default), replays: playback
+  ▶ fixture copies: off
   ▶ xcodebuild: direct
   ```
 
@@ -888,6 +889,36 @@ policy is [`testing-strategy.md`](testing-strategy.md) § *Tuning flags, not env
   lane form is `mise run test-uitests --device duo-cover` (§ Tests); the direct form, which takes a
   selector and does not reset, is
   `mise run test ios <name>-Tests --label UITests-iOS --device duo-inner -testPlan UITests -only-testing:<Target>/<Class>`.
+- **Fixture copies: `--fixture-copies <folder> [--fixture-copies-each <n>]`** give the UI tests, on
+  every platform, a fresh copy of a tracked data folder for each launch (`FixtureCopiesPlan`,
+  ArmadorCore; the copying is `TestCommand+FixtureCopies.swift`). The test runner cannot always copy
+  the folders itself, since the macOS one is sandboxed, and a variable exported around the run breaks
+  the rule above, so armador copies. `<folder>` is relative to the repository root; its immediate
+  subfolders are the fixtures, and its top-level files and dot-folders are left out. Before the
+  xcodebuild line, armador empties `build/TestFixtures-<label>` (`build/TestFixtures` unlabelled), the
+  label being the run's, device suffix included, exactly as it names the result bundle, and copies each
+  fixture there `<n>` times (default 1), hidden files included, as `<fixture>-1` … `<fixture>-<n>`. The
+  copies stay after the run, for a look, until the next run with the same label empties the folder; so
+  two runs with different labels never share a folder, and the disk holds one run's copies per label.
+  armador sets `TEST_RUNNER_ARMADOR_FIXTURE_COPIES=<absolute folder>` on the xcodebuild it spawns and
+  clears it (both spellings) on every run without the flag (`TestProcessVariables`); the banner prints
+  `▶ fixture copies: 2 copies (1 each of First, Second) → <absolute folder>`, or `off`. Which copy a
+  launch takes is the app's own logic ([`app-conventions.md`](../reference/app-conventions.md)). The
+  parallel clones of one run, and the parallel test processes of a macOS run, share the run's folder,
+  so the app's claim of a copy must be atomic (`--fixture-copies-each` makes enough for them);
+  `test-parts` forwards both options to every child, whose labels are unique in the group, so each
+  child fills a folder of its own. Each stop happens before anything is built or booted, with exit 1
+  and one line:
+
+  ```text
+  ✗ --fixture-copies-each needs --fixture-copies <folder>
+  ✗ --fixture-copies-each must be 1 or more, not 0
+  ✗ --fixture-copies needs a run that runs tests; --build-for-testing runs none
+  ✗ --fixture-copies: no folder at <folder> (relative to the repository root)
+  ✗ --fixture-copies: <folder> holds no fixture (its subfolders are the fixtures; dot-folders do not count)
+  ```
+
+  A `--without-building` run makes the copies as any run does, from the checkout it runs in.
 - **No in-lane kill.** armador ends no run on its own: a single hung test is ended by its plan's
   per-test allowance, and a run that never exits runs on to its CI service's own job limit
   ([`testing-strategy.md`](testing-strategy.md) § *CI time budget*). A step killed from outside takes
@@ -1647,8 +1678,14 @@ idempotently.
   current simulators, and UI tests that need a permission reset and answer the prompt themselves
   ([`testing-strategy.md`](testing-strategy.md) § UI-test lane).
 - **The boot fails fast instead of hanging.** A failed `simctl boot` is fatal unless
-  `simctl list devices` reports the device `Booted` already (a warm run prints
-  `✓ <udid> was already booted` and carries on). `simctl boot` + `simctl bootstatus` share one **300 s**
+  `simctl list devices` reports the device `Booted` already. Every boot, of any platform's device and
+  of a watch's companion phone, first prints
+  `→ making sure <name> is booted (<udid>; boot + wait bounded at 300 s)`, true whether the device is
+  off or running, since only `simctl boot`'s answer tells which; then a warm run prints
+  `✓ <name> is already booted` and carries on, and a cold one
+  `→ waiting for <name> to finish booting (<n> s left)` (`SimulatorBootPlan.startLine`,
+  `.alreadyBootedLine`, `.waitLine`). An already-running device still gets the bounded `bootstatus`
+  check, without a line. `simctl boot` + `simctl bootstatus` share one **300 s**
   deadline (`SimulatorBootPlan.bootWaitLimit`); any failure or expiry exits non-zero with the UDID,
   simctl's exit status and text, and the device's listed state. armador's stdout is line-buffered, so
   its `→` / `✓` lines reach a CI log in order with the children's stderr (gotchas § *`simctl boot`*

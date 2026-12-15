@@ -388,6 +388,31 @@ for the test process, and clears it on every other run; inside the test process 
 The showcase flow does the same: its Duo canvases reach it through `--device`, and it turns every device
 with `XCUIDevice.shared.orientation` after the launch.
 
+### 4.7 Fresh data for each launch of the UI tests
+
+A UI test that launches the app on a stored data folder (a "profile") takes a fresh copy of it for each
+launch, on iOS, macOS and watchOS alike. The app never copies the folders in its own task and never
+exports a variable around the run: the test task passes `--fixture-copies <folder>` to `armador test` (or
+`test-parts`), with `--fixture-copies-each <n>` when one test launches the same fixture more than once.
+
+- `<folder>` is tracked, relative to the repository root, and each of its immediate subfolders is one
+  fixture; it sits with the UI tests that use it (the shared rules: what a test reads lives with the
+  test). Top-level files and dot-folders in it are ignored.
+- Before the run, armador empties `build/TestFixtures-<label>` and copies each fixture there `<n>` times
+  (default 1), hidden files included, as `<fixture>-1` … `<fixture>-<n>`. The copies stay after the run
+  until the next run with the same label.
+- Inside the test process, `ARMADOR_FIXTURE_COPIES` holds that folder's absolute path; armador sets it
+  as `TEST_RUNNER_ARMADOR_FIXTURE_COPIES` on xcodebuild and clears it on every run without the flag. The
+  UI tests read it, never a path of their own.
+- **Each launch takes the next unused copy: that is the app's own logic**, armador hands over only the
+  folder. The UI tests pick a `<fixture>-<n>` no earlier launch took, claim it so no other launch takes
+  it, and pass its path to the app at launch (for example in `launchEnvironment`). The parallel clones
+  of one run, and the parallel test processes of a macOS run, share the folder, so the claim must be
+  atomic (for example, renaming the copy, or creating a marker file that must not exist yet), and the
+  run asks for enough copies. A launch that finds no unused copy fails its test, naming the fixture.
+- Without the variable, a test that needs a fixture fails with a line naming the flag, rather than
+  falling back to the tracked folder, which a launch would change.
+
 ## Upgrading from 0.1.1
 
 Moving the pin from `0.1.1` to `0.1.2` takes these steps, in the commit that bumps the pin:

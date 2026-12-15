@@ -42,9 +42,10 @@ since the last rotation stand at the end until the next close-out rotates them. 
   run, the iOS targets included, which made most of the time outside the tests. A second run on the
   built products spent about a tenth of that time outside the tests, so the whole-scheme build costs
   only when the iOS side has to build. The suite ran with no clone and passed, and the run booted
-  the phone, then the watch (both already running; a cold boot was not seen). The boot line names a
-  device by its identifier and says "booting" for one that already runs, on every platform: to
-  reword. Still not observed: a cold boot of the pair, `sim-reset watchos` on a phone
+  the phone, then the watch (both already running; a cold boot was not seen). The fresh copies of a
+  tracked data folder that each UI-test launch takes are now an `armador test` flag,
+  `--fixture-copies <folder>` (also on `test-parts`), with the folder's place handed to the test
+  process; unverified in an app, whose own task still copies them. Still not observed: a cold boot of the pair, `sim-reset watchos` on a phone
   left with a synced configuration by an iOS UI run, a dedicated companion phone, and an iOS run's
   build of the watch target.
 

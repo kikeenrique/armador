@@ -48,6 +48,25 @@ public enum SimulatorBootPlan {
         return output.contains(alreadyBootedMessage) ? .alreadyBooted : .failed
     }
 
+    /// The line printed before `simctl boot`: the device by its name, its identifier beside it because
+    /// two devices can share a name, and the bound.
+    ///
+    /// Worded to be true whether the device is off or already running: the state is known only from
+    /// `simctl boot`'s own answer, which comes after this line.
+    public static func startLine(name: String, udid: String, limit: TimeInterval = bootWaitLimit) -> String {
+        "→ making sure \(name) is booted (\(udid); boot + wait bounded at \(Int(limit)) s)"
+    }
+
+    /// The line printed when `simctl boot` answered that the device already runs.
+    public static func alreadyBootedLine(name: String) -> String {
+        "✓ \(name) is already booted"
+    }
+
+    /// The line printed before the wait for a boot this call started, with the seconds left of the bound.
+    public static func waitLine(name: String, remaining: TimeInterval) -> String {
+        "→ waiting for \(name) to finish booting (\(Int(remaining.rounded())) s left)"
+    }
+
     /// The seconds left before `deadline`, or nil once it has passed — the bound the next step of the
     /// boot runs under.
     public static func remainingWait(until deadline: Date, now: Date) -> TimeInterval? {

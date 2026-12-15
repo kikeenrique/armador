@@ -29,13 +29,25 @@ public enum TestProcessVariables {
     /// `ARMADOR_DUO_DISPLAY`.
     public static let duoDisplayVariable = "TEST_RUNNER_ARMADOR_DUO_DISPLAY"
 
+    /// The variable naming the absolute folder holding a `--fixture-copies` run's fresh copies
+    /// (``FixtureCopiesPlan``); the test process reads it without the prefix, as
+    /// `ARMADOR_FIXTURE_COPIES`. A sandboxed macOS UI-test runner cannot always copy the fixtures itself,
+    /// so armador makes the copies and only their place travels.
+    public static let fixtureCopiesVariable = "TEST_RUNNER_ARMADOR_FIXTURE_COPIES"
+
     /// The `TEST_RUNNER_` names this command sets or clears on every run.
     private static var testRunnerVariables: [String] {
-        [SnapshotRecordMode.testRunnerVariable, ReplayRecordMode.testRunnerVariable, duoDisplayVariable]
+        [
+            SnapshotRecordMode.testRunnerVariable,
+            ReplayRecordMode.testRunnerVariable,
+            duoDisplayVariable,
+            fixtureCopiesVariable
+        ]
     }
 
     /// Every variable name this command owns, in both spellings — the exact set
-    /// ``environmentPlan(snapshotRecordMode:replayRecordMode:duoDisplay:)`` decides a value for.
+    /// ``environmentPlan(snapshotRecordMode:replayRecordMode:duoDisplay:fixtureCopies:)`` decides a
+    /// value for.
     public static var managedVariables: [String] {
         testRunnerVariables.flatMap { [$0, libraryVariable(for: $0)] }
     }
@@ -57,14 +69,17 @@ public enum TestProcessVariables {
     ///   - replayRecordMode: the `--record-replays` value, or `nil` when the flag was not passed.
     ///   - duoDisplay: the Duo display `--device` asks for (``TestDevice/duoDisplay``), or `nil` for any
     ///     other device and without `--device`.
+    ///   - fixtureCopies: the absolute path of the folder `--fixture-copies` filled
+    ///     (``FixtureCopiesPlan/destination``), or `nil` when the flag was not passed.
     /// - Returns: one entry per flag that was passed — empty when none was, in which case
-    ///   ``environmentPlan(snapshotRecordMode:replayRecordMode:duoDisplay:)`` CLEARS the names instead,
-    ///   so the libraries fall back to their own defaults (`missing` for swift-snapshot-testing, playback
-    ///   for Replay) and the UI tests leave the hinge alone, rather than following whatever the ambient
-    ///   environment carried.
+    ///   ``environmentPlan(snapshotRecordMode:replayRecordMode:duoDisplay:fixtureCopies:)`` CLEARS the
+    ///   names instead, so the libraries fall back to their own defaults (`missing` for
+    ///   swift-snapshot-testing, playback for Replay), the UI tests leave the hinge alone and find no
+    ///   copies, rather than following whatever the ambient environment carried.
     public static func variables(snapshotRecordMode: SnapshotRecordMode?,
                                  replayRecordMode: ReplayRecordMode?,
-                                 duoDisplay: String? = nil) -> [String: String] {
+                                 duoDisplay: String? = nil,
+                                 fixtureCopies: String? = nil) -> [String: String] {
         var variables: [String: String] = [:]
         if let snapshotRecordMode {
             variables[SnapshotRecordMode.testRunnerVariable] = snapshotRecordMode.rawValue
@@ -74,6 +89,9 @@ public enum TestProcessVariables {
         }
         if let duoDisplay {
             variables[duoDisplayVariable] = duoDisplay
+        }
+        if let fixtureCopies {
+            variables[fixtureCopiesVariable] = fixtureCopies
         }
         return variables
     }
@@ -87,10 +105,12 @@ public enum TestProcessVariables {
     /// absent.
     public static func environmentPlan(snapshotRecordMode: SnapshotRecordMode?,
                                        replayRecordMode: ReplayRecordMode?,
-                                       duoDisplay: String? = nil) -> [String: String?] {
+                                       duoDisplay: String? = nil,
+                                       fixtureCopies: String? = nil) -> [String: String?] {
         let requested = variables(snapshotRecordMode: snapshotRecordMode,
                                   replayRecordMode: replayRecordMode,
-                                  duoDisplay: duoDisplay)
+                                  duoDisplay: duoDisplay,
+                                  fixtureCopies: fixtureCopies)
         var plan: [String: String?] = [:]
         for name in testRunnerVariables {
             plan[name] = requested[name]

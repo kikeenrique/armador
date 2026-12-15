@@ -171,6 +171,7 @@ armador never sets these. A run counts as a CI run for its session id when `GITH
 | `TEST_RUNNER_REPLAY_RECORD_MODE` | Replay's record mode, set from `--record-replays` | cleared when the flag is absent | `TestProcessVariables`, `ReplayRecordMode` (`test`) | B&C § Recording flags |
 | `TUIST_DEVELOPMENT_TEAM` | The signing team for the app's Tuist manifests, which see only `TUIST_`-prefixed variables: added to every `tuist` armador starts, resolved like `DEVELOPMENT_TEAM` (the variable, then `[app.<name>] team`, then `[general] team`); never shown in a log line | left as it is when already set and not blank; not set when no team resolves | `TuistTeamEnvironment` (ArmadorCore), `TuistLaunchEnvironment`, `Shell` (ReleaseCore), `TuistTeam` (`generate`, and every command that reads the facts and runs `tuist`) | TF § Signing team |
 | `TEST_RUNNER_ARMADOR_DUO_DISPLAY` | The iPhone Duo display, `cover` or `inner`, the app's UI tests make active with `XCUIDevice.hinge`, set from `--device duo-cover` or `duo-inner` (a Duo showcase canvas passes it too) | cleared on every other run | `TestProcessVariables`, `TestDevice` (`test`, `test-parts`, `showcase`) | B&C § `armador test` — options, banner, exit codes |
+| `TEST_RUNNER_ARMADOR_FIXTURE_COPIES` | The absolute path of the folder holding the run's fresh fixture copies, `build/TestFixtures-<label>`, set from `--fixture-copies` | cleared when the flag is absent | `TestProcessVariables`, `FixtureCopiesPlan` (`test`, `test-parts`) | B&C § `armador test` — options, banner, exit codes |
 
 For one run, `test --device` and a showcase canvas also replace `SIM_DEVICE_TYPE_IOS` and `SIM_DEVICE_IOS`
 with the iPad or Duo model and its name (`ShowcaseSimulatorEnvironment`), and `BUILD_ENV`'s pairs reach
@@ -200,6 +201,7 @@ Read by `mise/tasks`, for building and releasing armador itself; an app never se
 | `SNAPSHOT_TESTING_RECORD` | swift-snapshot-testing's own spelling, read inside the test process; armador clears it on every run | — | swift-snapshot-testing | B&C § Recording flags |
 | `REPLAY_RECORD_MODE` | Replay's own spelling; armador clears it on every run | — | Replay | B&C § Recording flags |
 | `ARMADOR_DUO_DISPLAY` | The Duo display as the app's UI tests read it inside the test process; armador clears this spelling on every run | — (no hinge set) | the app's UI tests | [`reference/app-conventions.md`](app-conventions.md) |
+| `ARMADOR_FIXTURE_COPIES` | The fixture copies' folder as the app's UI tests read it inside the test process, one `<fixture>-<n>` subfolder per copy; armador clears this spelling on every run | — (no copies) | the app's UI tests | [`reference/app-conventions.md`](app-conventions.md) |
 | `TUIST_FULL_HANDLE` | The Tuist server project, `<account>/<project>`, in `.env.local` or the CI service | none (local cache only) | Tuist | B&C § Configuration |
 | `TUIST_TOKEN` | The CI account token for the Tuist server | none | Tuist | B&C § Configuration |
 | `GH_TOKEN` | The token `gh` posts the PR comment with | none | `gh` | B&C § Test sessions and the session report |

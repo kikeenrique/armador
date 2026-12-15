@@ -241,7 +241,8 @@ armador test-session start                     # a new session id → build/Test
 armador test-report [--session <id> | --all] [--output <path>]   # one report over a session's runs
 armador test-report --post [--job-name <name>] [--job-status <status>]   # GitHub Actions only
 armador test-parts <group> --file <parts file> --test-products <path> [--archive-results] \
-  [--xcodebuild direct|via-tuist] [--slow-threshold <s>]   # a group's parts at once, one simulator each
+  [--xcodebuild direct|via-tuist] [--slow-threshold <s>] \
+  [--fixture-copies <folder> [--fixture-copies-each <n>]]   # a group's parts at once, one simulator each
 armador test-cleanup [--dry-run]               # end the test processes this checkout left running
 mise run result-uploads <bundle>…              # shared task: armador result-uploads
 armador result-uploads <bundle>…               # CI: the listed result bundles at most 200 MB, for the upload step
@@ -262,6 +263,8 @@ armador snapshot-record <Module> [--suite <Suite>[/<case>]] [--visionos | --maco
   so it never compiles; build the bundle first with `--build-for-testing`. A
   run's optional `onlyTesting` selectors follow the plan as `-only-testing:<selector>`, narrowing it.
   Each line of a run is prefixed with `[<label>]`; the exit is the first red run's code, in file order.
+  `--fixture-copies` and `--fixture-copies-each` go to every run as typed; a group's labels are unique,
+  so each run fills its own `build/TestFixtures-<label>` and no two parts share a copy.
   Before any simulator or build starts it checks the `--file` it is given with `check-test-plans`' rules
   for a parts file, whatever the file's name, and on a broken file prints one `✗` line per problem and
   exits 1. A run's `erase` cleans its device first without shutting it down: `true` boots the device,
@@ -329,6 +332,14 @@ armador snapshot-record <Module> [--suite <Suite>[/<case>]] [--visionos | --maco
   that model, created on first use; suffixes the label. On the Duo it only hands the display to the
   test process (`TEST_RUNNER_ARMADOR_DUO_DISPLAY=cover|inner`); the UI tests set it with
   `XCUIDevice.hinge`, and armador never folds or turns the device.
+- `--fixture-copies <folder>` (none): before the run, copy each immediate subfolder of `<folder>`
+  (relative to the repository root) into `build/TestFixtures-<label>/<subfolder>-<n>`, hidden files
+  included, after emptying that folder; the test process reads the folder's absolute path from
+  `ARMADOR_FIXTURE_COPIES` (`TEST_RUNNER_ARMADOR_FIXTURE_COPIES`, cleared on a run without the flag).
+  Top-level files and dot-folders of `<folder>` are not fixtures. The copies stay until the next run
+  with the same label. Refused with `--build-for-testing`; works with `--without-building`.
+- `--fixture-copies-each <n>` (`1`): how many copies of each fixture, numbered from 1; at least 1, and
+  only with `--fixture-copies`.
 - `--build-for-testing --test-products <p>.xctestproducts`: build the tests into one bundle and run
   none; a build warning fails it.
 - `--without-building --test-products <p>.xctestproducts`: run the tests in that bundle without
