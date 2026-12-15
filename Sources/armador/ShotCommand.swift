@@ -53,6 +53,7 @@ struct ShotCommand: AsyncParsableCommand {
     var launchArguments: [String] = []
 
     func validate() throws {
+        try platform.requireSupported(by: "shot")
         try platform.requireDeclared(scheme: scheme)
     }
 

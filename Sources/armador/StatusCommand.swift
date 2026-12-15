@@ -90,6 +90,7 @@ struct StatusCommand: AsyncParsableCommand {
     /// Only a platform filter given is checked: without one, `status` lists every build the app record
     /// has, whatever the default scheme's platforms are.
     func validate() throws {
+        try platform?.requireSupported(by: "status")
         try platform?.requireDeclared()
     }
 
@@ -102,8 +103,8 @@ struct StatusCommand: AsyncParsableCommand {
         if let build {
             filters.append(.version([build]))
         }
-        if let platform {
-            filters.append(.preReleaseVersion_platform([platform.ascPlatform]))
+        if let ascPlatform = platform?.ascPlatform {
+            filters.append(.preReleaseVersion_platform([ascPlatform]))
         }
 
         let response = try await service.request(.listBuildsV1(

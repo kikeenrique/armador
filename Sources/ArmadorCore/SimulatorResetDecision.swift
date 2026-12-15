@@ -28,6 +28,13 @@ public struct SimulatorResetDecision: Sendable, Equatable {
     public let kind: SimulatorResetKind
     public let reason: Reason
 
+    /// Whether the companion phone gets the light reset too: a watch app's iOS app lives on the phone it
+    /// pairs with, so a clean watch run needs that phone clean as well. True for watchOS, whatever the
+    /// watch's own kind; the phone is never erased, since that would drop it out of the pair.
+    public var resetsCompanion: Bool {
+        platform == .watchOS
+    }
+
     /// The one line the command prints before it acts: which reset, and why.
     public var line: String {
         let what = switch kind {
@@ -42,7 +49,8 @@ public struct SimulatorResetDecision: Sendable, Equatable {
         case let .flag(flag):
             "forced by \(flag)"
         }
-        return "▶ sim-reset: \(what) — \(why)"
+        let companion = resetsCompanion ? "; the paired phone gets the light reset" : ""
+        return "▶ sim-reset: \(what) — \(why)\(companion)"
     }
 
     /// Decides the reset; throws when both flags are given or the platform has no simulator.

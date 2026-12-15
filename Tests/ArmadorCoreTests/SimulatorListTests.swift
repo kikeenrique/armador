@@ -50,6 +50,55 @@ struct TargetTests {
                                      environment: environment.filter { $0.key != "SIM_OS_VERSION" })
         }
     }
+
+    @Test("the watch reads its own variables and its own runtime pin")
+    func watch() throws {
+        // Given: an `[env]` with the watch's device, model and runtime pin beside the shared pin.
+        let watchEnvironment = environment.merging([
+            "SIM_DEVICE_WATCHOS": "Apple Watch Series 11 (46mm) (exampleapp-4-fourth)",
+            "SIM_DEVICE_TYPE_WATCHOS": "Apple Watch Series 11 (46mm)",
+            "SIM_OS_VERSION_WATCHOS": "12.5"
+        ]) { _, new in new }
+
+        // When: the watchOS target is read.
+        let target = try SimulatorList.target(for: .watchOS, environment: watchEnvironment)
+
+        // Then: the watch's runtime is its own pin, never SIM_OS_VERSION, and the variable is named.
+        #expect(target == SimulatorTarget(device: "Apple Watch Series 11 (46mm) (exampleapp-4-fourth)",
+                                          deviceType: "Apple Watch Series 11 (46mm)",
+                                          heading: "watchOS",
+                                          osVersion: "12.5",
+                                          runtimeVariable: "SIM_OS_VERSION_WATCHOS"))
+    }
+
+    @Test("a missing watch runtime pin stops with a line naming it; SIM_OS_VERSION does not stand in")
+    func watchPinMissing() {
+        // Given: the watch's device variables and the shared pin, but no SIM_OS_VERSION_WATCHOS.
+        let watchEnvironment = environment.merging([
+            "SIM_DEVICE_WATCHOS": "Apple Watch Series 11 (46mm) (exampleapp-4-fourth)",
+            "SIM_DEVICE_TYPE_WATCHOS": "Apple Watch Series 11 (46mm)"
+        ]) { _, new in new }
+
+        // When/Then: the read throws the watch pin's own error, whose line names the variable.
+        let expected = BuildDestinationError.missingRuntimePin(variable: "SIM_OS_VERSION_WATCHOS", heading: "watchOS")
+        #expect(throws: expected) {
+            try SimulatorList.target(for: .watchOS, environment: watchEnvironment)
+        }
+        #expect(expected.description.hasPrefix("SIM_OS_VERSION_WATCHOS is not set"))
+        #expect(expected.description.contains("SIM_OS_VERSION does not stand in"))
+    }
+
+    @Test("each simulator platform names its variables; macOS names none")
+    func variableNames() {
+        // Given/When: the variable functions per platform. Then: the watch has its own of each.
+        #expect(SimulatorList.deviceEnvironmentVariable(for: .watchOS) == "SIM_DEVICE_WATCHOS")
+        #expect(SimulatorList.deviceTypeEnvironmentVariable(for: .watchOS) == "SIM_DEVICE_TYPE_WATCHOS")
+        #expect(SimulatorList.runtimeEnvironmentVariable(for: .watchOS) == "SIM_OS_VERSION_WATCHOS")
+        #expect(SimulatorList.runtimeEnvironmentVariable(for: .iOS) == "SIM_OS_VERSION")
+        #expect(SimulatorList.runtimeEnvironmentVariable(for: .visionOS) == "SIM_OS_VERSION")
+        #expect(SimulatorList.runtimeEnvironmentVariable(for: .macOS) == nil)
+        #expect(SimulatorList.listHeading(for: .watchOS) == "watchOS")
+    }
 }
 
 @Suite("simctl identifier lookups (for `simctl create`)")

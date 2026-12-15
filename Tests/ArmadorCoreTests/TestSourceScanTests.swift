@@ -42,7 +42,7 @@ struct TestSourceScanTests {
         // comment's class and reason, joined onto one line.
         #expect(scan.problems.isEmpty, "\(scan.problems)")
         #expect(scan.declarations.map(\.name) == ["everywhere", "flatOnly"])
-        #expect(scan.declarations.map(\.platforms) == [Set(Platform.allCases), [.iOS, .macOS]])
+        #expect(scan.declarations.map(\.platforms) == [Set(Platform.releasable), [.iOS, .macOS]])
         #expect(scan.declarations[1].scopingGuardLine == 11)
         #expect(scan.guardAt(line: 11)?.role == .scopesTests)
         #expect(scan.guardAt(line: 11)?.scope == PlatformScope(
@@ -93,7 +93,7 @@ struct TestSourceScanTests {
 
         // Then: nothing is wrong, the test runs everywhere, and the guards are classified as such.
         #expect(scan.problems.isEmpty, "\(scan.problems)")
-        #expect(scan.declarations.first?.platforms == Set(Platform.allCases))
+        #expect(scan.declarations.first?.platforms == Set(Platform.releasable))
         #expect(scan.guards.map(\.role).sorted { "\($0)" < "\($1)" } == [.forksCode, .importOnly])
     }
 

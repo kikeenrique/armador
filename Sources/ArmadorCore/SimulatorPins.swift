@@ -19,15 +19,22 @@ public struct SimulatorPins: Equatable, Sendable {
     public let iOSDeviceType: String?
     /// `SIM_DEVICE_TYPE_VISIONOS`; nil when the app does not ship on visionOS.
     public let visionOSDeviceType: String?
+    /// `SIM_OS_VERSION_WATCHOS` — the watch's own runtime version; nil when the app has no watch.
+    public let watchOSVersion: String?
+    /// `SIM_DEVICE_TYPE_WATCHOS`; nil when the app has no watch.
+    public let watchOSDeviceType: String?
 
     /// Read the pins from `text`, the contents of `mise.toml`. Only the pins the app's `platforms` run
     /// on are required and read: an app without visionOS need not pin a visionOS device type.
     public init(miseToml text: String, platforms: [Platform] = AppPlatforms.declared) throws(TestMatrixProblem) {
-        osVersion = try AppPlatforms.simulatorPlatforms(platforms).isEmpty
-            ? nil : Self.value("SIM_OS_VERSION", in: text)
+        let sharesPin = platforms.contains { SimulatorList.runtimeEnvironmentVariable(for: $0) == "SIM_OS_VERSION" }
+        osVersion = try sharesPin ? Self.value("SIM_OS_VERSION", in: text) : nil
         iOSDeviceType = try platforms.contains(.iOS) ? Self.value("SIM_DEVICE_TYPE_IOS", in: text) : nil
         visionOSDeviceType = try platforms.contains(.visionOS)
             ? Self.value("SIM_DEVICE_TYPE_VISIONOS", in: text) : nil
+        let hasWatch = platforms.contains(.watchOS)
+        watchOSVersion = try hasWatch ? Self.value("SIM_OS_VERSION_WATCHOS", in: text) : nil
+        watchOSDeviceType = try hasWatch ? Self.value("SIM_DEVICE_TYPE_WATCHOS", in: text) : nil
     }
 
     /// The value `key = "…"` gives: the template's `default(value='…')`, or the quoted literal.
@@ -58,6 +65,8 @@ public struct SimulatorPins: Equatable, Sendable {
             "macOS on the host Mac (no simulator)"
         case .visionOS:
             "visionOS \(osVersion ?? "?") simulator (\(visionOSDeviceType ?? "?"))"
+        case .watchOS:
+            "watchOS \(watchOSVersion ?? "?") simulator (\(watchOSDeviceType ?? "?")), paired with an iPhone"
         }
     }
 }

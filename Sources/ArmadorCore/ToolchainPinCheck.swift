@@ -43,6 +43,19 @@ public enum ToolchainPinCheck {
         }
     }
 
+    /// A simulator runtime pinned by a variable of its own, not `SIM_OS_VERSION`.
+    public struct OwnRuntimePin: Sendable, Equatable {
+        /// The `simctl list runtimes` heading, e.g. `watchOS`.
+        public let heading: String
+        /// The `[env]` variable, e.g. `SIM_OS_VERSION_WATCHOS`.
+        public let variable: String
+
+        public init(heading: String, variable: String) {
+            self.heading = heading
+            self.variable = variable
+        }
+    }
+
     /// The `Xcode 26.6` line `xcodebuild -version` opens with, reduced to `26.6`.
     ///
     /// Only the first `Xcode <v>` line is read; `Build version …` is not what anyone pins. Returns
@@ -59,19 +72,62 @@ public enum ToolchainPinCheck {
         return nil
     }
 
-    /// The `simctl list runtimes` headings whose runtime at the pinned version the app's `platforms`
-    /// need: one per simulator platform (`iOS`, `visionOS`); none for macOS, which runs on the host.
+    /// The `simctl list runtimes` headings whose runtime at the `SIM_OS_VERSION` pin the app's
+    /// `platforms` need: one per simulator platform that shares that pin (`iOS`, `visionOS`); none for
+    /// macOS, which runs on the host, nor for a platform with a pin of its own (``ownRuntimePins(for:)``).
     public static func runtimeHeadings(for platforms: [Platform]) -> [String] {
-        AppPlatforms.simulatorPlatforms(platforms).map { platform in
-            switch platform {
-            case .iOS:
-                "iOS"
-            case .visionOS:
-                "visionOS"
-            case .macOS:
-                "macOS"
+        AppPlatforms.simulatorPlatforms(platforms).compactMap { platform in
+            guard SimulatorList.runtimeEnvironmentVariable(for: platform) == "SIM_OS_VERSION" else {
+                return nil
             }
+            return SimulatorList.listHeading(for: platform)
         }
+    }
+
+    /// The runtimes among `platforms` pinned by a variable of their own (watchOS), each once.
+    public static func ownRuntimePins(for platforms: [Platform]) -> [OwnRuntimePin] {
+        AppPlatforms.simulatorPlatforms(platforms).compactMap { platform in
+            guard let variable = SimulatorList.runtimeEnvironmentVariable(for: platform),
+                  variable != "SIM_OS_VERSION",
+                  let heading = SimulatorList.listHeading(for: platform) else {
+                return nil
+            }
+            return OwnRuntimePin(heading: heading, variable: variable)
+        }
+    }
+
+    /// The drift of one own-pinned runtime, nil when it agrees.
+    ///
+    /// - Parameters:
+    ///   - pin: the runtime and its variable.
+    ///   - version: the variable's value; nil or empty when `mise.toml` `[env]` does not set it, a stop
+    ///     of its own, since the shared pin never stands in for it.
+    ///   - installed: whether a runtime at `version` is installed under the pinned Xcode.
+    ///   - xcodeVersion: the pinned Xcode, named in the message.
+    public static func ownRuntimeFailure(pin: OwnRuntimePin,
+                                         version: String?,
+                                         installed: Bool,
+                                         xcodeVersion: String) -> Failure? {
+        guard let version, !version.isEmpty else {
+            return Failure(
+                subject: "\(pin.heading) runtime pin",
+                message: """
+                \(pin.variable) is not set, but the app tests on \(pin.heading). Set it in mise.toml [env] \
+                to the \(pin.heading) runtime version to test on: \(pin.heading) versions are not iOS's, so \
+                SIM_OS_VERSION does not stand in.
+                """
+            )
+        }
+        guard installed else {
+            return Failure(
+                subject: "\(pin.heading) simulator runtime",
+                message: """
+                \(pin.variable) pins \(version), but Xcode \(xcodeVersion) has no \(pin.heading) runtime \
+                at that version installed. Install it in Xcode ▸ Settings ▸ Components, or move the pin.
+                """
+            )
+        }
+        return nil
     }
 
     /// Every drift between the pins and what the host answered — empty when the graph agrees.

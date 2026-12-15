@@ -23,11 +23,11 @@ struct SimEnsureCommand: AsyncParsableCommand {
         abstract: "Create this worktree's canonical simulator on the pinned runtime if missing (idempotent)."
     )
 
-    @Argument(help: "Platform whose canonical simulator to ensure: ios | visionos (macos is a no-op).")
+    @Argument(help: "Platform whose canonical simulator to ensure: ios | visionos | watchos (macos is a no-op).")
     var platform: Platform
 
     func validate() throws {
-        try platform.requireDeclared()
+        try platform.requireTested()
     }
 
     func run() async throws {

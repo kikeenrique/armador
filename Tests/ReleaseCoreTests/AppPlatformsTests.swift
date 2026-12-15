@@ -14,12 +14,25 @@ struct AppPlatformsTests {
     private let context = AppContext(name: "Sample",
                                      schemePlatforms: ["Sample": [.iOS, .macOS], "SampleWatch": []])
 
-    @Test("without gathered facts the default scheme builds for every platform armador knows")
+    @Test("without gathered facts the default scheme builds for every platform an app ships on")
     func placeholder() {
         // Given: a test process, which installs no facts loader.
-        // When / Then: the placeholder's scheme covers every platform.
-        #expect(AppPlatforms.declared == Platform.allCases)
-        #expect(AppContext.placeholder.platforms == Platform.allCases)
+        // When / Then: the placeholder's scheme covers every releasable platform, not the watch.
+        #expect(AppPlatforms.declared == Platform.releasable)
+        #expect(AppContext.placeholder.platforms == Platform.releasable)
+    }
+
+    @Test("the tested platforms add the tests scheme's to the default scheme's")
+    func edPlatforms() {
+        // Given: an app whose watch UI-test target sits on the tests scheme only.
+        let app = AppContext(name: "Example",
+                             schemePlatforms: ["Example": [.iOS], "Example-Tests": [.iOS, .watchOS], "Other": [.macOS]])
+
+        // When / Then: the default scheme's plus the tests scheme's, in Platform order; other schemes do not
+        // count, and releases still follow the default scheme alone.
+        #expect(app.testedPlatforms == [.iOS, .watchOS])
+        #expect(app.platforms == [.iOS])
+        #expect(AppContext(name: "Example", schemePlatforms: ["Example": [.macOS]]).testedPlatforms == [.macOS])
     }
 
     @Test("a scheme's platforms come from the facts; an unknown scheme is an error naming it")
@@ -39,7 +52,7 @@ struct AppPlatformsTests {
         // Given/When/Then: macOS runs on the host, so it needs no simulator
         #expect(AppPlatforms.simulatorPlatforms([.iOS, .macOS]) == [.iOS])
         #expect(AppPlatforms.simulatorPlatforms([.macOS]).isEmpty)
-        #expect(AppPlatforms.simulatorPlatforms(Platform.allCases) == [.iOS, .visionOS])
+        #expect(AppPlatforms.simulatorPlatforms(Platform.allCases) == [.iOS, .visionOS, .watchOS])
     }
 
     @Test("the release default is the scheme's platforms")
@@ -48,8 +61,22 @@ struct AppPlatformsTests {
         // When: --platforms is absent
         // Then: the targets are the scheme's platforms
         #expect(try AppPlatforms.requested(nil, scheme: "Sample", declared: [.iOS, .macOS]) == [.iOS, .macOS])
-        #expect(try AppPlatforms.requested(nil, declared: Platform.allCases) == Platform.allCases)
+        #expect(try AppPlatforms.requested(nil, declared: Platform.releasable) == Platform.releasable)
         #expect(try AppPlatforms.requested("macos", scheme: "Sample", declared: [.iOS, .macOS]) == [.macOS])
+    }
+
+    @Test("the release default leaves out a watch the scheme also builds; naming it is refused")
+    func releaseLeavesOutWatch() throws {
+        // Given: a scheme that builds the iOS app and its watch app.
+        let declared: [Platform] = [.iOS, .watchOS]
+
+        // When: --platforms is absent. Then: iOS alone, since the watch app ships inside it.
+        #expect(try AppPlatforms.requested(nil, scheme: "Sample", declared: declared) == [.iOS])
+
+        // When: --platforms names the watch. Then: refused, with the test-and-build line.
+        #expect(throws: PlatformSupportError(platform: .watchOS, command: "--platforms")) {
+            try AppPlatforms.requested("ios,watchos", scheme: "Sample", declared: declared)
+        }
     }
 
     @Test("a platform outside the scheme's is refused naming the scheme, its platforms and the way out")

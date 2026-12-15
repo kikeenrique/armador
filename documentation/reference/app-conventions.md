@@ -168,12 +168,12 @@ before the line that holds the opening `{`, that starts `destinations: Destinati
 hops) to a `var <name>: Destinations {` / `var <name>: DeploymentTargets {` whose body, up to the line
 that starts with `}`, is the literal (`return` allowed).
 
-- **Destinations** must end as an array literal of `.iPhone`, `.iPad`, `.mac`, `.appleVision`; any other
-  destination (or a preset such as `.iOS`) is an error.
-- **Deployment targets** must be `.multiplatform(iOS: "…", macOS: "…", visionOS: "…")` (any subset of
-  labels) or `.iOS("…")`, `.macOS("…")`, `.visionOS("…")`.
+- **Destinations** must end as an array literal of `.iPhone`, `.iPad`, `.mac`, `.appleVision`,
+  `.appleWatch`; any other destination (or a preset such as `.iOS`) is an error.
+- **Deployment targets** must be `.multiplatform(iOS: "…", macOS: "…", visionOS: "…", watchOS: "…")`
+  (any subset of labels) or `.iOS("…")`, `.macOS("…")`, `.visionOS("…")`, `.watchOS("…")`.
 - **A kind that leaves out a platform says why.** A kind's destinations that do not cover every one of
-  the app's platforms (the default scheme's) need a
+  the app's platforms (the default scheme's, plus watchOS when the tests scheme builds it) need a
   `// Platform scope (<R1|R2|R3|Variant>): <why>` comment directly above the line that declares the
   literal; a kind that covers all of them must not carry one, and a destination on a platform outside
   them is an error. The same rule applies to every `#if` in a test file that keeps a test off one of
@@ -263,6 +263,41 @@ held back below armador. A `//` or `/* */` comment that names either is not read
   own platforms, so an app whose whole workspace does not build for the Mac types the scheme that does.
 - **The app's module** (the app target the default scheme builds, default `Application`): its UI-test
   target `<app module>UITests` holds the showcase flow, the test class `ShowcaseUITests`.
+
+### 3.1 A watch app
+
+watchOS is a test-and-build platform: `armador test watchos <scheme>`, `armador build watchos <scheme>`
+and `sim-ensure`, `sim-reset`, `sim-erase` drive a watch simulator. It is never archived, exported,
+uploaded or run on its own, since a watch app ships inside its iOS app: `archive`, `export`, `validate`,
+`upload`, `status`, `run`, `shot`, `crashes`, `sim-logs` and `sim-prep` refuse it, and `release-all`'s
+`--platforms` refuses `watchos` and leaves it out of its default.
+
+- **The watch UI tests are a kind folder like any other.** They sit in the watch module's own
+  `UITests` folder, one target per kind folder (`<WatchModule>UITests`, destination `.appleWatch`),
+  on the tests scheme `<app>-Tests`, and listed in its `UITests` plan beside the iPhone app's UI-test
+  target; the four plans stay disjoint. The run is `armador test watchos <app>-Tests -testPlan UITests`.
+  The tests scheme's platforms then include watchOS, and so do the runtimes and simulator pins
+  `machine` checks (the default scheme's platforms plus the tests scheme's) and the test matrix's
+  columns. Releases follow the default scheme alone.
+- **The app's `mise.toml` `[env]` declares** `SIM_DEVICE_WATCHOS` (this checkout's watch, named like the
+  other checkout devices), `SIM_DEVICE_TYPE_WATCHOS` (its model) and `SIM_OS_VERSION_WATCHOS` (the
+  watchOS runtime version, a pin of its own: `SIM_OS_VERSION` never stands in for it, and a watch run,
+  a watch `sim-*` command and `machine` stop naming it when it is missing).
+- **The app chooses the phone the watch pairs with.** With `SIM_DEVICE_WATCHOS_PHONE` set, the watch
+  pairs with a phone of its own under that name, created like any checkout device from
+  `SIM_DEVICE_TYPE_IOS` on `SIM_OS_VERSION`. Unset, it pairs with the checkout's iPhone,
+  `SIM_DEVICE_IOS`. armador pairs the two once (`simctl pair`) and keeps the pair; a watch found paired
+  with another phone stops the command, and armador never unpairs.
+- **A watch run** boots the phone first, then the watch, leaves both running, and never uses parallel
+  clones, as with `--no-parallel`. `sim-reset watchos` gives the watch the light reset by default and
+  the phone the light reset too, uninstalling there the default scheme's apps; `sim-erase watchos`
+  erases the watch only.
+- **The test matrix has a watchOS column when the app has a watch** (the default scheme or the tests
+  scheme builds for watchOS), under the same rules as the other platforms: `.appleWatch` in a kind's
+  destinations counts as watchOS, `.watchOS("…")` and a `watchOS:` label are read as deployment
+  targets, and a kind or a `#if` that leaves the watch out says why. `os(watchOS)` and
+  `canImport(WatchKit)` admit watchOS; `canImport(UIKit)` admits iOS, visionOS and watchOS. `test-matrix`
+  then requires `SIM_OS_VERSION_WATCHOS` and `SIM_DEVICE_TYPE_WATCHOS` in `mise.toml`.
 
 ## 4. The test plans
 
@@ -414,8 +449,9 @@ Moving the pin from `0.1.1` to `0.1.2` takes these steps, in the commit that bum
 - The four helper properties, the `target(name: <property>,` call shape, the `func target(name: String`
   defaults and the `var <name>: Destinations {` / `DeploymentTargets {` bodies; the call for every kind
   must exist.
-- The destinations `.iPhone`, `.iPad`, `.mac`, `.appleVision`, and the platforms armador knows (iOS,
-  macOS, visionOS); which of them a kind must cover or explain is the app's platforms (the default scheme's).
+- The destinations `.iPhone`, `.iPad`, `.mac`, `.appleVision`, `.appleWatch`, and the platforms armador
+  knows (iOS, macOS, visionOS, watchOS); which of them a kind must cover or explain is the app's
+  platforms (the default scheme's, plus watchOS when the tests scheme builds it, § 3.1).
 - `ProjectDescriptionHelpers/` as the helpers' folder inside the `Tuist/` folder.
 - The plan names, the container spelling, the tuning values and the `parallelizable` split; the
   `<app>-Tests` and `<app>-Workspace` scheme names. A plan's place follows the scheme that names it

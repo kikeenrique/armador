@@ -107,4 +107,23 @@ struct TestPlanCheckMembershipTests {
         // Then: both lanes are named.
         #expect(problems.contains("FeatureTests is in both Logic and Snapshot — a target belongs to one lane"))
     }
+
+    @Test("a watch module's UI tests belong in the UITests plan beside the iPhone app's")
+    func watchUITestsBesideTheApp() throws {
+        // Given: the modules plus a watch module with its own UITests folder.
+        var modules = Fixtures.modules
+        modules["ExampleWatch"] = ["Sources", "UITests"]
+        let expected = TestPlanCheck.expectedTargets(modules: modules)
+
+        // When: the UITests plan lists both UI-test targets, and when it lists only the app's.
+        let both = try plans(replacing: "UITests",
+                             with: [Fixtures.entry("ApplicationUITests"), Fixtures.entry("ExampleWatchUITests")])
+        let appOnly = try plans(replacing: "UITests", with: [Fixtures.entry("ApplicationUITests")])
+
+        // Then: the watch target is expected in UITests; both listed pass, and leaving it out is missing.
+        #expect(expected["UITests"] == ["ApplicationUITests", "ExampleWatchUITests"])
+        #expect(TestPlanCheck.membershipProblems(plans: both, expected: expected).isEmpty)
+        #expect(TestPlanCheck.membershipProblems(plans: appOnly, expected: expected)
+            == ["UITests.xctestplan is missing [\"ExampleWatchUITests\"] — those targets run in NO lane"])
+    }
 }

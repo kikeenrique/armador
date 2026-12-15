@@ -25,6 +25,16 @@ struct BuildDestinationTests {
         #expect(BuildDestination.environmentVariable(for: .macOS) == "DEST_MACOS")
         #expect(BuildDestination.environmentVariable(for: .iOS) == nil)
         #expect(BuildDestination.environmentVariable(for: .visionOS) == nil)
+        #expect(BuildDestination.environmentVariable(for: .watchOS) == nil)
+    }
+
+    @Test("a watch destination is the watchOS Simulator form, by UDID")
+    func watchDestination() throws {
+        // Given: the watch's resolved UDID.
+        let udid = "0A0B0C0D-1111-2222-3333-444455556666"
+        // When: resolving watchOS. Then: the UDID form under the watchOS Simulator platform.
+        #expect(try BuildDestination.resolve(.watchOS, simulatorUDID: udid, environment: [:])
+            == "platform=watchOS Simulator,id=\(udid)")
     }
 
     /// `id=<udid>` and no `name=`, so two devices sharing a name never make xcodebuild ambiguous; no

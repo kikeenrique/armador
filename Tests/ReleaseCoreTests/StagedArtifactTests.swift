@@ -80,7 +80,7 @@ struct StagedArtifactTests {
     @Test("targets are always cleared, even without a staged artifact")
     func clearsTargets() throws {
         let layout = try makeLayout()
-        let toClear = StagedArtifact.toClear(for: Platform.allCases, build: "2609261200", layout: layout)
-        #expect(toClear.count == Platform.allCases.count * DistributionType.allCases.count)
+        let toClear = StagedArtifact.toClear(for: Platform.releasable, build: "2609261200", layout: layout)
+        #expect(toClear.count == Platform.releasable.count * DistributionType.allCases.count)
     }
 }

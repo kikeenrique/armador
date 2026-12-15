@@ -28,6 +28,7 @@ struct ExportCommand: AsyncParsableCommand {
     var type: DistributionType
 
     func validate() throws {
+        try platform.requireSupported(by: "export")
         try platform.requireDeclared()
     }
 

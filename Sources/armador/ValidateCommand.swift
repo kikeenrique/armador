@@ -29,6 +29,7 @@ struct ValidateCommand: AsyncParsableCommand {
     var artifact: String?
 
     func validate() throws {
+        try platform.requireSupported(by: "validate")
         try platform.requireDeclared()
     }
 

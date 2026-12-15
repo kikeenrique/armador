@@ -14,9 +14,10 @@ import Foundation
 /// this value and ``AppContextStore`` holds it for the process. The ``placeholder`` stands in when no file
 /// was loaded, so a command that needs no app (and the package's own tests) still runs.
 public struct AppContext: Equatable, Sendable {
-    /// The values used when no gathered file is loaded: the `ExampleApp` placeholder on every platform.
+    /// The values used when no gathered file is loaded: the `ExampleApp` placeholder on every platform
+    /// an app ships on.
     public static let placeholder = AppContext(name: "ExampleApp",
-                                               schemePlatforms: ["ExampleApp": Platform.allCases])
+                                               schemePlatforms: ["ExampleApp": Platform.releasable])
 
     /// The app's name: the default scheme, the workspace's (else the project's) name.
     public let name: String
@@ -38,6 +39,24 @@ public struct AppContext: Equatable, Sendable {
     /// The platforms of the default scheme: what "the app's platforms" means when no scheme is named.
     public var platforms: [Platform] {
         schemePlatforms[name] ?? []
+    }
+
+    /// The default scheme's platforms plus those of `<name>-Tests`, in ``Platform`` order: the
+    /// simulators the app tests on, so the runtimes and simulator pins it needs. A watch UI-test target
+    /// sits on the tests scheme only, so the default scheme alone would miss watchOS. Releases still
+    /// follow ``platforms``.
+    public var testedPlatforms: [Platform] {
+        let found = Set(platforms + (schemePlatforms[name + "-Tests"] ?? []))
+        return Platform.allCases.filter(found.contains)
+    }
+
+    /// The platforms the test matrix has a column for: the default scheme's, plus watchOS when the tests
+    /// scheme builds it, since the watch UI-test target sits on the tests scheme only. No other platform
+    /// is added, so an app's columns move only when it gains a watch.
+    public var testMatrixPlatforms: [Platform] {
+        let watch: [Platform] = testedPlatforms.contains(.watchOS) ? [.watchOS] : []
+        let found = Set(platforms + watch)
+        return Platform.allCases.filter(found.contains)
     }
 
     public init(name: String,

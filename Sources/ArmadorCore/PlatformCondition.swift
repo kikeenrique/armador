@@ -7,11 +7,11 @@
 //
 
 //  The platforms a Swift `#if` / `#elseif` condition admits, for `armador test-matrix`. Only what
-//  the test sources use is understood: `os(…)`, `canImport(UIKit)` (iOS and visionOS) and
-//  `canImport(AppKit)` (macOS), `DEBUG` (every test lane builds Debug, so it admits every platform),
-//  `true` / `false`, and `!`, `&&`, `||` with parentheses (``PlatformConditionParser``). Anything else
-//  is an error rather than a guess, so a new kind of condition fails the measurement instead of
-//  miscounting it.
+//  the test sources use is understood: `os(…)`, `canImport(UIKit)` (iOS, visionOS and watchOS),
+//  `canImport(AppKit)` (macOS), `canImport(WatchKit)` (watchOS), `DEBUG` (every test lane builds
+//  Debug, so it admits every platform), `true` / `false`, and `!`, `&&`, `||` with parentheses
+//  (``PlatformConditionParser``). Anything else is an error rather than a guess, so a new kind of
+//  condition fails the measurement instead of miscounting it.
 //
 
 import ReleaseCore
@@ -55,15 +55,20 @@ public struct PlatformCondition: Equatable, Sendable {
             [.macOS]
         case ("os", "visionOS"):
             [.visionOS]
-        case ("os", "watchOS"),
-             ("os", "tvOS"),
+        case ("os", "watchOS"):
+            [.watchOS]
+        case ("os", "tvOS"),
              ("os", "Linux"),
              ("os", "Windows"):
             []
+        // Apple's framework pages: UIKit is available on iOS, visionOS and watchOS (and tvOS, which
+        // armador does not build); AppKit on macOS; WatchKit on watchOS alone.
         case ("canImport", "UIKit"):
-            [.iOS, .visionOS]
+            [.iOS, .visionOS, .watchOS]
         case ("canImport", "AppKit"):
             [.macOS]
+        case ("canImport", "WatchKit"):
+            [.watchOS]
         default:
             throw .unknown("\(name)(\(argument))", condition: text)
         }

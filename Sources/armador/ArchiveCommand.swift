@@ -44,6 +44,7 @@ struct ArchiveCommand: AsyncParsableCommand {
     var route: XcodebuildRoute = .archiveDefault
 
     func validate() throws {
+        try platform.requireSupported(by: "archive")
         try platform.requireDeclared()
     }
 
@@ -55,6 +56,9 @@ struct ArchiveCommand: AsyncParsableCommand {
     /// `release-all` passes `fromReleaseAll` because it runs the audit straight after
     /// (``ReleaseHook/pendingAuditLine(platform:audit:fromReleaseAll:)``).
     func archive(fromReleaseAll: Bool) async throws {
+        guard let destination = platform.archiveDestination else {
+            throw ValidationError(PlatformSupportError(platform: platform, command: "archive").description)
+        }
         try await XcodePinGate.require()
         let teamID = try ReleaseConfig.teamID()
         let layout = ReleaseLayout.fromEnvironment()
@@ -71,7 +75,7 @@ struct ArchiveCommand: AsyncParsableCommand {
 
         let invocation = ArchiveInvocation(
             scheme: ReleaseConfig.scheme,
-            destination: platform.archiveDestination,
+            destination: destination,
             workspace: WorkspaceLocation.workspace(in: layout.root),
             archivePath: archiveURL,
             teamID: teamID,

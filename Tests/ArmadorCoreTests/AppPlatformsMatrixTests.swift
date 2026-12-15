@@ -94,7 +94,12 @@ struct AppPlatformsMatrixTests {
     func baselineUnsetIsEveryPlatform() {
         // Given/When: the same tree measured for an app on every known platform
         let matrix = Self.matrix(platforms: Platform.allCases,
-                                 miseToml: Self.miseToml + "\nSIM_DEVICE_TYPE_VISIONOS = \"Apple Vision Pro\"")
+                                 miseToml: Self.miseToml + """
+
+                                 SIM_DEVICE_TYPE_VISIONOS = "Apple Vision Pro"
+                                 SIM_OS_VERSION_WATCHOS = "12.0"
+                                 SIM_DEVICE_TYPE_WATCHOS = "Apple Watch"
+                                 """)
 
         // Then: every kind's destinations and the iOS-and-macOS guard leave out visionOS without saying why
         #expect(matrix.problems.contains(.missingScope(path: "Projects/Kit/Tests/KitTests.swift",
@@ -158,5 +163,42 @@ struct AppPlatformsMatrixTests {
         #expect(ToolchainPinCheck.runtimeHeadings(for: Platform.allCases) == ["iOS", "visionOS"])
         #expect(ToolchainPinCheck.runtimeHeadings(for: [.iOS, .macOS]) == ["iOS"])
         #expect(ToolchainPinCheck.runtimeHeadings(for: [.macOS]).isEmpty)
+        // watchOS has a pin of its own, so it is not a SIM_OS_VERSION heading.
+        #expect(ToolchainPinCheck.runtimeHeadings(for: [.iOS, .watchOS]) == ["iOS"])
+    }
+
+    @Test("an app with a watch gets a watchOS column, and its kinds' .appleWatch destinations count")
+    func watchColumn() {
+        // Given: an app on iOS and watchOS, every kind built for the iPhone and the watch, and the watch
+        // pins in mise.toml.
+        let miseToml = Self.miseToml + "\nSIM_OS_VERSION_WATCHOS = \"12.0\"\nSIM_DEVICE_TYPE_WATCHOS = \"Apple Watch\""
+
+        // When: the matrix is measured.
+        let matrix = Self.matrix(platforms: [.iOS, .watchOS], unit: "[.iPhone, .appleWatch]", miseToml: miseToml)
+        let document = TestMatrixDocument(matrix: matrix)
+
+        // Then: a watchOS column; no kind leaves a platform out, and the guards that leave out the watch
+        // must say why, as for any platform.
+        #expect(matrix.platforms == [.iOS, .watchOS])
+        #expect(document.runsTable.hasPrefix("| Tests (plan) | iOS | watchOS |\n"))
+        #expect(!matrix.problems.contains {
+            if case .missingTargetScope = $0 {
+                true
+            } else {
+                false
+            }
+        })
+        #expect(matrix.problems.contains(.missingScope(path: "Projects/Kit/Tests/KitTests.swift",
+                                                       line: 4,
+                                                       condition: "os(iOS) || os(macOS)")))
+        #expect(matrix.pins?.testedOn(.watchOS) == "watchOS 12.0 simulator (Apple Watch), paired with an iPhone")
+    }
+
+    @Test("an app with a watch must pin the watch runtime and model")
+    func watchPins() {
+        // Given/When/Then: a mise.toml with only the iOS pins, read for an app with a watch.
+        #expect(throws: TestMatrixProblem.self) {
+            try SimulatorPins(miseToml: Self.miseToml, platforms: [.iOS, .watchOS])
+        }
     }
 }

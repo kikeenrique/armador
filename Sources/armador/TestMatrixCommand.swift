@@ -52,7 +52,7 @@ struct TestMatrixCommand: ParsableCommand {
             }
             throw ExitCode(1)
         }
-        let platforms = context.platforms
+        let platforms = context.testMatrixPlatforms
         let sources = try testSources(root: root, projects: projects, modules: modules.keys.sorted())
         let matrix = try TestMatrix(sources: sources.texts,
                                     manifests: TestTreeFiles.swiftFiles(under: manifests, of: root),

@@ -20,7 +20,7 @@ struct BuildCommand: AsyncParsableCommand {
         abstract: "Build a scheme for one platform's canonical destination (tuist xcodebuild | xcsift, or --xcodebuild direct)."
     )
 
-    @Argument(help: "Platform to build for: ios | macos | visionos.")
+    @Argument(help: "Platform to build for: ios | macos | visionos | watchos.")
     var platform: Platform
 
     @Argument(help: "Scheme to build (default: \(ReleaseConfig.scheme)).")

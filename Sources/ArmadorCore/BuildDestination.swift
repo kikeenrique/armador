@@ -27,13 +27,14 @@ public enum BuildDestination {
     }
 
     /// The mise `[env]` variable holding a platform's build destination, or nil for a platform whose
-    /// destination is composed from the resolved simulator UDID instead (iOS / visionOS).
+    /// destination is composed from the resolved simulator UDID instead (iOS / visionOS / watchOS).
     public static func environmentVariable(for platform: Platform) -> String? {
         switch platform {
         case .macOS:
             "DEST_MACOS"
         case .iOS,
-             .visionOS:
+             .visionOS,
+             .watchOS:
             nil
         }
     }

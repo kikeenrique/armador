@@ -141,7 +141,7 @@ struct TestMatrixTests {
         // Then: the destinations and minimum OS follow the property, the inline literal, and — for the
         // accessibility deployment target the call leaves out — the default; the destinations' site is
         // the property declaring them, whose comment is read.
-        #expect(unit.platforms == Set(Platform.allCases))
+        #expect(unit.platforms == Set(Platform.releasable))
         #expect(unit.deploymentTargets == [.iOS: "26.0", .macOS: "26.0", .visionOS: "26.0"])
         #expect(unit.destinationsPath == "Helpers/Module+UnitTests.swift" && unit.destinationsLine == 2)
         #expect(snapshot.destinations == ["iPhone", "iPad", "mac", "appleVision"])

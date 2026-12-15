@@ -51,6 +51,7 @@ struct CrashesCommand: AsyncParsableCommand {
     var failOnCrash: Bool = false
 
     func validate() throws {
+        try platform.requireSupported(by: "crashes")
         try platform.requireDeclared(scheme: scheme)
         if let refusal = device?.refusal(platform: platform) {
             throw ValidationError(refusal)

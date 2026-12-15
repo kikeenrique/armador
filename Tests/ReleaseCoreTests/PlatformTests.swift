@@ -44,6 +44,7 @@ struct PlatformTests {
         #expect(Platform.iOS.artifactExtension == "ipa")
         #expect(Platform.visionOS.artifactExtension == "ipa")
         #expect(Platform.macOS.artifactExtension == "pkg")
+        #expect(Platform.watchOS.archiveDestination == nil)
     }
 
     @Test("error descriptions name the cause")

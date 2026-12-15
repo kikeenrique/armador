@@ -12,9 +12,16 @@ import ReleaseCore
 public enum BuildDestinationError: Error, CustomStringConvertible, Equatable {
     case missing(variable: String)
     case unresolvedSimulator(platform: String)
+    /// A platform whose runtime has its own pin (watchOS) was run without it.
+    case missingRuntimePin(variable: String, heading: String)
 
     public var description: String {
         switch self {
+        case let .missingRuntimePin(variable, heading):
+            """
+            \(variable) is not set — a \(heading) simulator needs its own runtime pin in mise.toml [env] \
+            (\(heading) versions are not iOS's, so SIM_OS_VERSION does not stand in)
+            """
         case let .missing(variable):
             """
             environment variable \(variable) is not set — it is defined in mise.toml [env]; \

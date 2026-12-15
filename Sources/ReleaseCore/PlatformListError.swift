@@ -18,7 +18,7 @@ public enum PlatformListError: Error, CustomStringConvertible {
         case .empty:
             "No platforms given."
         case let .unknown(raw):
-            "Unknown platform '\(raw)'. Valid: \(Platform.allCases.map(\.rawValue).joined(separator: ", "))."
+            "Unknown platform '\(raw)'. Valid: \(Platform.releasable.map(\.rawValue).joined(separator: ", "))."
         }
     }
 }

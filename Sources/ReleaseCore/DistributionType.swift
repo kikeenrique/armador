@@ -54,9 +54,13 @@ public enum DistributionType: String, CaseIterable, Sendable {
     }
 
     /// Distribution-type availability per platform (from the `xcodebuild -help` matrix):
-    /// ad-hoc is iOS/visionOS only (not Mac); developer-id is macOS only.
+    /// ad-hoc is iOS/visionOS only (not Mac); developer-id is macOS only. None supports watchOS, whose
+    /// app ships inside its iOS app's artifact.
     public func supports(_ platform: Platform) -> Bool {
-        switch self {
+        guard platform.isReleasable else {
+            return false
+        }
+        return switch self {
         case .adHoc:
             platform != .macOS
         case .developerID:

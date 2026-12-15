@@ -23,11 +23,12 @@ struct SimResetCommand: AsyncParsableCommand {
         light (the default but on visionOS): boots the device if it is off, never shuts it down, then \
         uninstalls the scheme's app and extensions, resets their privacy grants and resets the keychain. \
         full (the default on visionOS): shutdown and factory erase, as sim-erase, then boot. --full and \
-        --light force either on any platform.
+        --light force either on any platform. On watchos the paired phone also gets the light reset, \
+        for the default scheme's apps.
         """
     )
 
-    @Argument(help: "Platform whose canonical simulator to reset: ios | visionos.")
+    @Argument(help: "Platform whose canonical simulator to reset: ios | visionos | watchos (also its paired phone).")
     var platform: Platform
 
     /// The iOS device to reset instead of the canonical iPhone, as `armador test --device` names it.
@@ -44,7 +45,7 @@ struct SimResetCommand: AsyncParsableCommand {
     var light: Bool = false
 
     func validate() throws {
-        try platform.requireDeclared()
+        try platform.requireTested()
         if let refusal = device?.refusal(platform: platform) {
             throw ValidationError(refusal)
         }
@@ -56,10 +57,17 @@ struct SimResetCommand: AsyncParsableCommand {
         // The light reset's bundle ids come from the facts, read before any device is touched so a
         // missing or unknown scheme stops the command first.
         let bundleIdentifiers = decision.kind == .light ? try schemeBundleIdentifiers() : []
+        // The companion phone holds the watch app's iOS app: the default scheme's apps.
+        let companionBundleIdentifiers = decision.resetsCompanion ? try defaultSchemeBundleIdentifiers() : []
         // The device belongs to an Xcode's CoreSimulator world, so every step is issued by the pinned one.
         let (developerDirectory, toolchainEnvironment) = try ToolchainEnvironment.resolve()
         let environment = try device?.applied(to: toolchainEnvironment) ?? toolchainEnvironment
         ArmadorLog.output.info("\(decision.line)")
+        if decision.resetsCompanion {
+            try await resetCompanion(bundleIdentifiers: companionBundleIdentifiers,
+                                     environment: environment,
+                                     developerDirectory: developerDirectory)
+        }
         if decision.kind == .full {
             try await SimulatorErase.erase(platform: platform, environment: environment)
         }
@@ -84,6 +92,24 @@ struct SimResetCommand: AsyncParsableCommand {
         } catch {
             throw ValidationError(error.description)
         }
+    }
+
+    /// Boots the watch's companion phone, first so the pair is up when the watch boots, and gives it the
+    /// light reset: never the full one, which would drop it out of the pair.
+    private func resetCompanion(bundleIdentifiers: [String],
+                                environment: [String: String],
+                                developerDirectory: DeveloperDirectory) async throws {
+        let phone = try await SimulatorEnsure.companion(environment: environment)
+        try await SimulatorBoot.bootAndWait(udid: phone.udid, target: phone.target, developerDirectory: developerDirectory)
+        try await SimulatorAppReset.reset(udid: phone.udid, bundleIdentifiers: bundleIdentifiers, environment: environment)
+        let apps = bundleIdentifiers.isEmpty ? "" : " (\(bundleIdentifiers.joined(separator: ", ")))"
+        ArmadorLog.output.info("✓ paired phone reset in place: \(phone.target.device)\(apps)")
+    }
+
+    /// What the default scheme installs, app first: the iOS app a watch app pairs with.
+    private func defaultSchemeBundleIdentifiers() throws -> [String] {
+        let facts = try FactsAccess.facts()
+        return facts.installedBundleIdentifiers(ofScheme: facts.defaultScheme)
     }
 
     /// What the scheme installs, app first, from the gathered facts; an unknown scheme stops the command.

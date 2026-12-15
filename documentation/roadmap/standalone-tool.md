@@ -30,6 +30,13 @@ since the last rotation stand at the end until the next close-out rotates them. 
   and its own task is gone. Waits on the owner's go to a stated design: how a watch app and its paired
   iPhone are modelled, and the watch runtime's pin (§ Decisions, the platforms). tvOS stays under
   "Later".
+  armador now models watchOS as a test-and-build platform (`build`, `test`, `sim-ensure`, `sim-reset`,
+  `sim-erase`; release, run and capture commands refuse it), with its own runtime pin
+  `SIM_OS_VERSION_WATCHOS`, the app's choice of companion phone, a once-only `simctl pair`, a
+  phone-then-watch boot, and the watch UI target in the `UITests` plan with a watchOS test-matrix column
+  (app-conventions § 3.1); unverified until a watch run: pairing and booting on a real simulator set,
+  the pair's activation, xcodebuild's watchOS destination, a `UITests` plan holding an iOS and a watch
+  target run on a watch destination, and that the watch suite runs with no clone.
 
 ## Can be done now
 

@@ -61,6 +61,9 @@ struct SnapshotRecordCommand: AsyncParsableCommand {
             "-macOS"
         case .visionOS:
             "-visionOS"
+        case .watchOS:
+            // No slice flag selects watchOS: its snapshots are not part of the test matrix.
+            "-watchOS"
         }
     }
 

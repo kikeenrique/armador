@@ -97,7 +97,7 @@ short rules; this file is the full surface. Test *strategy* (what to test, the r
   caller sets itself; no other child sees them. An entry without `=` or with an empty name is a
   configuration error that stops the launch and names the entry (`BuildEnvironment`).
 - **Simulator destinations are not in `[env]`**: armador composes
-  `platform=<iOS|visionOS> Simulator,id=<udid>` from the device `SimulatorEnsure` just resolved or
+  `platform=<iOS|visionOS|watchOS> Simulator,id=<udid>` from the device `SimulatorEnsure` just resolved or
   created, and logs it once per run. There is no `DEST_IOS`/`DEST_VISIONOS`, because a name-based
   destination fails outright (*multiple devices matched*, zero tests run) as soon as two devices share
   a name. Only `DEST_MACOS` lives in `[env]`, and only to override the default, the running Mac's
@@ -111,7 +111,14 @@ short rules; this file is the full surface. Test *strategy* (what to test, the r
   `SIM_OS_VERSION=<version> mise run …`, `SIM_DEVICE_IOS='<name>'` (taken verbatim, unsuffixed),
   `SIM_DEVICE_TYPE_IOS='<model>'` and the visionOS twins; a permanent change is an edit to `mise.toml`.
   See [`../reference/gotchas.md`](../reference/gotchas.md) § *Every checkout gets its OWN simulator*.
-- Platform is an **argument** to every task (`ios|macos|visionos`). No privileged default platform.
+- **The watch runtime has its own pin.** watchOS versions are not iOS's, so a watch device lives on
+  `SIM_OS_VERSION_WATCHOS`, never on `SIM_OS_VERSION`; a watch command and `machine` stop naming the
+  variable when an app that tests on watchOS (the default scheme's or the `<app>-Tests` scheme's
+  platforms) does not set it. The variable per platform is `SimulatorList.runtimeEnvironmentVariable`.
+- Platform is an **argument** to every task (`ios|macos|visionos`, and `watchos` for `build`, `test` and
+  the `sim-*` commands that manage its device). No privileged default platform. watchOS is a
+  test-and-build platform: every release, run and capture command refuses it first
+  ([`../reference/app-conventions.md`](../reference/app-conventions.md) § 3.1).
 - Don't re-wrap a `mise run` task: it already emits a structured TOON summary
   (errors/warnings/passed_tests/slow_tests, never coverage, because xcsift's coverage reader is
   SwiftPM-only; gotchas § *xcsift's `-c` produced NO coverage*). Piping it through `xcsift` or
@@ -740,7 +747,8 @@ Behaviour worth knowing before running them:
   window-drawn capture can come back with its Liquid Glass never composited. `test-snapshot` would
   report that as a flake; **`test-record` would write it as the reference**, which is why the record
   lane is serial too. A direct `armador test … --max-workers=2` reproduces the flake on demand;
-  visionOS is serial too, and native macOS has no clones.
+  visionOS is serial too, native macOS has no clones, and a watch run always tests on the paired watch
+  itself, as with `--no-parallel` (a clone is not paired).
 - Prefer **`mise run test-record`**: it passes `--record-snapshots`, runs serial, doesn't abort on the
   expected record "failure", and reports exactly which `__Snapshots__` refs changed (empty =
   ref-neutral). When only **new** tests were added to an existing suite, use **`--only-new`**: it
@@ -1622,10 +1630,19 @@ idempotently.
   the default on visionOS, is `SimulatorErase` then the bounded boot. `--full` / `--light` force
   either; both together, or `macos`, are refused before anything runs (`SimulatorResetDecision`). In a
   Swift package it stops with the guard's line, like every simulator command
-  ([`testing-strategy.md`](testing-strategy.md) § UI-test lane).
+  ([`testing-strategy.md`](testing-strategy.md) § UI-test lane). On `watchos` the light reset is the
+  default, and the companion phone is booted first and given the light reset too, for the default
+  scheme's apps, whatever the watch's own kind; the phone is never erased.
 - **`armador sim-erase <platform>`** factory-resets the platform's canonical simulator (by the pinned
   runtime's UDID) to a CI-equivalent clean state: the explicit full reset, run when a caller asks for it,
-  with no warning line.
+  with no warning line. On `watchos` it erases the watch, never its phone.
+- **A watch simulator is paired once.** Ensuring the watch (`sim-ensure watchos`, and implicitly every
+  watch command) ensures its companion phone first (`WatchCompanion`: `SIM_DEVICE_WATCHOS_PHONE` when
+  set, created from `SIM_DEVICE_TYPE_IOS` on `SIM_OS_VERSION`, else the checkout's iPhone), then the
+  watch, then reads `simctl list pairs -j` and runs `simctl pair <watch> <phone>` only when the watch has
+  no pair (`SimulatorPairDecision`). A watch paired with another phone stops the command with a line
+  naming both phones and the pair; armador never unpairs. A watch test run boots the phone, then the
+  watch, through the bounded boot, leaves both running, and never runs on clones.
 - **Nothing grants a permission before the app is installed**: a grant made then is not applied on the
   current simulators, and UI tests that need a permission reset and answer the prompt themselves
   ([`testing-strategy.md`](testing-strategy.md) § UI-test lane).

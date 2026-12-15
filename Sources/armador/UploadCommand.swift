@@ -32,6 +32,7 @@ struct UploadCommand: AsyncParsableCommand {
     var skipUploadCheck = false
 
     func validate() throws {
+        try platform.requireSupported(by: "upload")
         try platform.requireDeclared()
     }
 

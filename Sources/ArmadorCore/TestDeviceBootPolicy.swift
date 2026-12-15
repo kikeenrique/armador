@@ -17,6 +17,14 @@ import ReleaseCore
 /// clones are xcodebuild's. A run whose plan decides parallelism is booted too: armador does not read
 /// the plan, the direct case needs the boot, and a booted source device can still be cloned.
 public enum TestDeviceBootPolicy {
+    /// A device a pre-booting run boots.
+    public enum Device: Equatable, Sendable {
+        /// The watch's companion phone (``WatchCompanion``).
+        case companionPhone
+        /// The run's own destination device.
+        case destination
+    }
+
     /// Why the device is booted before the run — the tail of the `▶ device:` header line.
     public static let reason = "not an explicit clone run — xcodebuild leaves a device it did not boot running"
 
@@ -28,8 +36,21 @@ public enum TestDeviceBootPolicy {
     ///     `--no-parallel`, for a worker cap that resolved to exactly one
     ///     (``WorkerCap/runsDirectOnDevice(workers:)``), and for a `-testPlan` run with no typed
     ///     parallelism, where the plan decides.
-    /// - Returns: true for every simulator run that does not explicitly ask for clones.
+    /// - Returns: true for every simulator run that does not explicitly ask for clones, and for every
+    ///   watch run (``runsDirectOnly(_:)``).
     public static func preBoots(platform: Platform, requestsClones: Bool) -> Bool {
-        platform != .macOS && !requestsClones
+        platform != .macOS && (!requestsClones || runsDirectOnly(platform))
+    }
+
+    /// Whether the platform's runs always test directly on the destination device, never on parallel
+    /// clones, as with `--no-parallel`: a clone of a watch simulator is not paired with a phone.
+    public static func runsDirectOnly(_ platform: Platform) -> Bool {
+        platform == .watchOS
+    }
+
+    /// The devices a pre-booting run boots, in order: a watch run boots its companion phone first, so
+    /// the pair is up when the watch comes up; every other simulator run boots its destination alone.
+    public static func bootOrder(platform: Platform) -> [Device] {
+        platform == .watchOS ? [.companionPhone, .destination] : [.destination]
     }
 }

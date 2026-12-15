@@ -50,4 +50,30 @@ struct TestDeviceBootPolicyTests {
         // Given/When: a macOS run, which never asks for clones. Then: no boot.
         #expect(!TestDeviceBootPolicy.preBoots(platform: .macOS, requestsClones: false))
     }
+
+    @Test("a watch run always boots its devices, even when clones were asked for")
+    func watchAlwaysPreBoots() {
+        // Given/When: a watch run, with or without a request for clones. Then: armador boots, because a
+        // watch run never uses clones.
+        #expect(TestDeviceBootPolicy.preBoots(platform: .watchOS, requestsClones: false))
+        #expect(TestDeviceBootPolicy.preBoots(platform: .watchOS, requestsClones: true))
+    }
+
+    @Test("only watchOS runs direct whatever the flags say")
+    func watchRunsDirectOnly() {
+        // Given/When: each platform. Then: only watchOS is forced off clones (a clone is not paired).
+        #expect(TestDeviceBootPolicy.runsDirectOnly(.watchOS))
+        #expect(!TestDeviceBootPolicy.runsDirectOnly(.iOS))
+        #expect(!TestDeviceBootPolicy.runsDirectOnly(.visionOS))
+        #expect(!TestDeviceBootPolicy.runsDirectOnly(.macOS))
+    }
+
+    @Test("a watch run boots the companion phone before the watch; others boot the destination alone")
+    func bootOrder() {
+        // Given/When: the boot order per platform.
+        // Then: the phone comes first for the watch, so the pair is up when the watch boots.
+        #expect(TestDeviceBootPolicy.bootOrder(platform: .watchOS) == [.companionPhone, .destination])
+        #expect(TestDeviceBootPolicy.bootOrder(platform: .iOS) == [.destination])
+        #expect(TestDeviceBootPolicy.bootOrder(platform: .visionOS) == [.destination])
+    }
 }

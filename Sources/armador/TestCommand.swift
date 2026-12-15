@@ -31,7 +31,7 @@ struct TestCommand: AsyncParsableCommand {
         """
     )
 
-    @Argument(help: "Platform to test on: ios | macos | visionos.")
+    @Argument(help: "Platform to test on: ios | macos | visionos | watchos.")
     var platform: Platform
 
     @Argument(help: "Scheme to test (default: the <app>-Workspace scheme, on every platform).")
@@ -205,7 +205,7 @@ struct TestCommand: AsyncParsableCommand {
         // With `-testPlan`, only the typed tuning options are written over the plan's settings.
         let typedOptions = TestTuningOptions.typed(simulator: platform != .macOS,
                                                    maxWorkers: maxWorkers,
-                                                   noParallel: noParallel,
+                                                   noParallel: runsDirect,
                                                    defaultAllowance: defaultAllowance,
                                                    maxAllowance: maxAllowance)
         let (parallel, shape) = resolveParallelism(typedOptions: typedOptions, environment: environment)

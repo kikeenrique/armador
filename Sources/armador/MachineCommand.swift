@@ -155,8 +155,8 @@ struct MachineCommand: AsyncParsableCommand {
 
         let versionOutput = try await XcodePinGate.versionOutput(of: developerDirectory)
 
-        let missingRuntimes = try await missingRuntimeHeadings(pinnedRuntimeVersion: pins.runtimeVersion,
-                                                               developerDirectory: developerDirectory)
+        let runtimes = try await availableRuntimes(developerDirectory: developerDirectory)
+        let missingRuntimes = missingRuntimeHeadings(pinnedRuntimeVersion: pins.runtimeVersion, runtimes: runtimes)
 
         var failures = ToolchainPinCheck.failures(
             pins: pins,
@@ -165,6 +165,7 @@ struct MachineCommand: AsyncParsableCommand {
             missingRuntimeHeadings: missingRuntimes,
             serviceSelectedXcodeVersion: serviceXcode?.trimmingCharacters(in: .whitespacesAndNewlines)
         )
+        failures += ownRuntimeFailures(environment: environment, runtimes: runtimes, xcodeVersion: pins.xcodeVersion)
         let tuistVersion = await Self.tuistVersion()
         if let failure = TuistVersionFloor.failure(found: tuistVersion) {
             failures.append(failure)
@@ -180,21 +181,46 @@ struct MachineCommand: AsyncParsableCommand {
         }
     }
 
+    /// `simctl list runtimes available` under this Xcode; empty when the app tests on no simulator, so
+    /// a Mac-only app asks nothing.
+    private func availableRuntimes(developerDirectory: DeveloperDirectory) async throws -> String {
+        guard !AppPlatforms.simulatorPlatforms(AppPlatforms.tested).isEmpty else {
+            return ""
+        }
+        return try await Shell.run("xcrun",
+                                   ["simctl", "list", "runtimes", "available"],
+                                   environment: developerDirectory.environmentOverride,
+                                   echo: false,
+                                   stream: false)
+    }
+
+    /// The drifts of the runtimes pinned by a variable of their own (`SIM_OS_VERSION_WATCHOS`), for the
+    /// platforms the app tests on.
+    private func ownRuntimeFailures(environment: [String: String],
+                                    runtimes: String,
+                                    xcodeVersion: String) -> [ToolchainPinCheck.Failure] {
+        ToolchainPinCheck.ownRuntimePins(for: AppPlatforms.tested).compactMap { pin in
+            let version = environment[pin.variable]?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let installed = version.map {
+                SimulatorList.runtimeIdentifier(heading: pin.heading, osVersion: $0, inRuntimesOutput: runtimes) != nil
+            } ?? false
+            return ToolchainPinCheck.ownRuntimeFailure(pin: pin,
+                                                       version: version,
+                                                       installed: installed,
+                                                       xcodeVersion: xcodeVersion)
+        }
+    }
+
     /// The `simctl list runtimes` headings with no runtime at the pinned version under this Xcode.
     ///
-    /// Every simulator platform of the default scheme is required: each runtime is fatal to its own
-    /// lanes, and finding it missing here costs one `simctl list` instead of a build.
-    private func missingRuntimeHeadings(pinnedRuntimeVersion: String,
-                                        developerDirectory: DeveloperDirectory) async throws -> [String] {
-        let headings = ToolchainPinCheck.runtimeHeadings(for: AppPlatforms.declared)
+    /// Every simulator platform the app tests on is required (the default scheme's and the tests
+    /// scheme's, ``AppContext/testedPlatforms``): each runtime is fatal to its own lanes, and finding it
+    /// missing here costs one `simctl list` instead of a build.
+    private func missingRuntimeHeadings(pinnedRuntimeVersion: String, runtimes: String) -> [String] {
+        let headings = ToolchainPinCheck.runtimeHeadings(for: AppPlatforms.tested)
         guard !pinnedRuntimeVersion.isEmpty, !headings.isEmpty else {
             return []
         }
-        let runtimes = try await Shell.run("xcrun",
-                                           ["simctl", "list", "runtimes", "available"],
-                                           environment: developerDirectory.environmentOverride,
-                                           echo: false,
-                                           stream: false)
         return headings.filter { heading in
             SimulatorList.runtimeIdentifier(heading: heading,
                                             osVersion: pinnedRuntimeVersion,

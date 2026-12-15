@@ -24,6 +24,8 @@ public enum SimulatorList {
             "SIM_DEVICE_IOS"
         case .visionOS:
             "SIM_DEVICE_VISIONOS"
+        case .watchOS:
+            "SIM_DEVICE_WATCHOS"
         case .macOS:
             nil
         }
@@ -36,6 +38,25 @@ public enum SimulatorList {
             "iOS"
         case .visionOS:
             "visionOS"
+        case .watchOS:
+            "watchOS"
+        case .macOS:
+            nil
+        }
+    }
+
+    /// The mise `[env]` variable pinning a platform's simulator runtime version (nil for macOS).
+    ///
+    /// iOS and visionOS share `SIM_OS_VERSION`, because Apple versions them together. watchOS has its own
+    /// numbering, so its pin is its own and never falls back to `SIM_OS_VERSION`. A platform that gains
+    /// its own pin later is one more case here.
+    public static func runtimeEnvironmentVariable(for platform: Platform) -> String? {
+        switch platform {
+        case .iOS,
+             .visionOS:
+            "SIM_OS_VERSION"
+        case .watchOS:
+            "SIM_OS_VERSION_WATCHOS"
         case .macOS:
             nil
         }
@@ -64,6 +85,8 @@ public enum SimulatorList {
             "SIM_DEVICE_TYPE_IOS"
         case .visionOS:
             "SIM_DEVICE_TYPE_VISIONOS"
+        case .watchOS:
+            "SIM_DEVICE_TYPE_WATCHOS"
         case .macOS:
             nil
         }
@@ -76,16 +99,33 @@ public enum SimulatorList {
                               environment: [String: String]) throws -> SimulatorTarget {
         guard let deviceVariable = deviceEnvironmentVariable(for: platform),
               let typeVariable = deviceTypeEnvironmentVariable(for: platform),
+              let runtimeVariable = runtimeEnvironmentVariable(for: platform),
               let heading = listHeading(for: platform) else {
             throw SimulatorTargetError.noSimulator(platform: platform.rawValue)
         }
         return try SimulatorTarget(device: require(deviceVariable, in: environment),
                                    deviceType: require(typeVariable, in: environment),
                                    heading: heading,
-                                   osVersion: require("SIM_OS_VERSION", in: environment))
+                                   osVersion: requireRuntime(runtimeVariable, for: platform, in: environment),
+                                   runtimeVariable: runtimeVariable)
     }
 
-    private static func require(_ variable: String, in environment: [String: String]) throws -> String {
+    /// The runtime pin, or a stop line naming it. A platform with its own pin is told that the shared
+    /// `SIM_OS_VERSION` does not stand in for it.
+    static func requireRuntime(_ variable: String,
+                               for platform: Platform,
+                               in environment: [String: String]) throws -> String {
+        guard variable != "SIM_OS_VERSION" else {
+            return try require(variable, in: environment)
+        }
+        guard let value = environment[variable], !value.isEmpty else {
+            throw BuildDestinationError.missingRuntimePin(variable: variable,
+                                                          heading: listHeading(for: platform) ?? platform.rawValue)
+        }
+        return value
+    }
+
+    static func require(_ variable: String, in environment: [String: String]) throws -> String {
         guard let value = environment[variable], !value.isEmpty else {
             throw BuildDestinationError.missing(variable: variable)
         }

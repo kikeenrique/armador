@@ -86,6 +86,8 @@ public struct TestMatrixDocument: Sendable {
             "Mac"
         case "appleVision":
             "Apple Vision"
+        case "appleWatch":
+            "Apple Watch"
         default:
             name
         }
@@ -105,6 +107,8 @@ public struct TestMatrixDocument: Sendable {
             "macOS"
         case .visionOS:
             "visionOS"
+        case .watchOS:
+            "watchOS"
         }
     }
 

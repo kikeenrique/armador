@@ -70,5 +70,22 @@ struct SimulatorResetDecisionTests {
         #expect(light.line == "▶ sim-reset: light reset (the scheme's apps, their privacy grants and the keychain, "
             + "in place) — the default for ios")
         #expect(full.line == "▶ sim-reset: full reset (shutdown, factory erase, boot) — the default for visionos")
+        #expect(!light.resetsCompanion)
+        #expect(!full.resetsCompanion)
+    }
+
+    @Test("watchOS defaults to the light reset and resets its paired phone too, whatever the flag")
+    func watch() throws {
+        // Given/When: the watch's default, and the watch forced to the full reset.
+        let standard = try SimulatorResetDecision(platform: .watchOS, full: false, light: false)
+        let forced = try SimulatorResetDecision(platform: .watchOS, full: true, light: false)
+
+        // Then: light by default; the paired phone is reset in both, and the line says so.
+        #expect(standard.kind == .light)
+        #expect(standard.reason == .platformDefault)
+        #expect(standard.resetsCompanion)
+        #expect(forced.kind == .full)
+        #expect(forced.resetsCompanion)
+        #expect(standard.line.hasSuffix("— the default for watchos; the paired phone gets the light reset"))
     }
 }

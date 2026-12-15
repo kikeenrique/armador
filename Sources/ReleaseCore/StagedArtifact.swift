@@ -42,7 +42,7 @@ public enum StagedArtifact {
     public static func toClear(for targets: [Platform],
                                build: String,
                                layout: ReleaseLayout) -> [(Platform, DistributionType)] {
-        Platform.allCases.flatMap { platform in
+        Platform.releasable.flatMap { platform in
             DistributionType.allCases.compactMap { type -> (Platform, DistributionType)? in
                 if targets.contains(platform) {
                     return (platform, type)
@@ -60,7 +60,7 @@ public enum StagedArtifact {
     public static func platforms(stagedUnder build: String,
                                  _ type: DistributionType,
                                  layout: ReleaseLayout) -> [Platform] {
-        Platform.allCases.filter { self.build($0, type, layout: layout) == build }
+        Platform.releasable.filter { self.build($0, type, layout: layout) == build }
     }
 
     public static func remove(_ platform: Platform, _ type: DistributionType, layout: ReleaseLayout) {

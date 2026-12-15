@@ -50,7 +50,7 @@ struct RetainCommand: AsyncParsableCommand {
         var artifacts: [ReleaseManifest.Artifact] = []
         var assetPaths: [String] = []
         var platforms: [Platform] = []
-        for platform in Platform.allCases {
+        for platform in Platform.releasable {
             for type in DistributionType.allCases where type.supports(platform) {
                 let url = layout.artifactURL(platform, type)
                 guard fileManager.fileExists(atPath: url.path) else {

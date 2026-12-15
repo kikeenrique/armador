@@ -23,7 +23,7 @@ struct SimEraseCommand: AsyncParsableCommand {
         abstract: "Factory-reset the platform's canonical simulator (pinned-runtime UDID), CI-equivalent clean state."
     )
 
-    @Argument(help: "Platform whose canonical simulator to erase: ios | visionos.")
+    @Argument(help: "Platform whose canonical simulator to erase: ios | visionos | watchos (the watch only, never its phone).")
     var platform: Platform
 
     /// The iOS device to erase instead of the canonical iPhone, as `armador test --device` names it.
@@ -31,7 +31,7 @@ struct SimEraseCommand: AsyncParsableCommand {
     var device: TestDevice?
 
     func validate() throws {
-        try platform.requireDeclared()
+        try platform.requireTested()
         if let refusal = device?.refusal(platform: platform) {
             throw ValidationError(refusal)
         }

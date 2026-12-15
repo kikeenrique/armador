@@ -12,17 +12,21 @@ import Testing
 
 @Suite("PlatformCondition — the platforms a #if condition admits")
 struct PlatformConditionTests {
-    private static let all: Set<Platform> = [.iOS, .macOS, .visionOS]
+    private static let all: Set<Platform> = [.iOS, .macOS, .visionOS, .watchOS]
     private static let cases: [(String, Set<Platform>)] = [
         ("os(iOS)", [.iOS]),
         ("os(iOS) || os(macOS)", [.iOS, .macOS]),
-        ("os(iOS) || os(macOS) || os(visionOS)", all),
-        ("canImport(UIKit)", [.iOS, .visionOS]),
+        ("os(iOS) || os(macOS) || os(visionOS) || os(watchOS)", all),
+        ("canImport(UIKit)", [.iOS, .visionOS, .watchOS]),
         ("canImport(AppKit)", [.macOS]),
         ("DEBUG", all),
-        ("!(os(iOS))", [.macOS, .visionOS]),
+        ("!(os(iOS))", [.macOS, .visionOS, .watchOS]),
         ("(os(iOS) || os(macOS)) && canImport(UIKit)", [.iOS]),
-        ("os(visionOS) // trailing comment", [.visionOS])
+        ("os(visionOS) // trailing comment", [.visionOS]),
+        ("os(watchOS)", [.watchOS]),
+        ("!os(watchOS)", [.iOS, .macOS, .visionOS]),
+        ("canImport(WatchKit)", [.watchOS]),
+        ("canImport(UIKit) && !os(watchOS)", [.iOS, .visionOS])
     ]
 
     @Test("conditions the test sources use evaluate to their platforms", arguments: cases)

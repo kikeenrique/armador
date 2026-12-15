@@ -128,14 +128,14 @@ struct GatheredFactsTests {
         let scheme = try #require(facts.scheme(named: "ExampleSuite-Workspace"))
 
         // Then: every platform, the first app, the tests by kind.
-        #expect(scheme.platforms == [.iOS, .macOS, .visionOS])
+        #expect(scheme.platforms == [.iOS, .macOS, .visionOS, .watchOS])
         #expect(scheme.appTarget == "ExampleApp")
         #expect(scheme.testTargets[.ui] == ["ExampleUITests"])
         #expect(facts.schemeNames.first == "Example")
     }
 
-    @Test("A destination armador does not build for is kept by name, not dropped")
-    func unsupportedDestination() throws {
+    @Test("A watch app's scheme builds for watchOS, with no unsupported destination left")
+    func watchDestination() throws {
         // Given: the project's watch app.
         let facts = try facts(projects: [("", project())])
 
@@ -143,10 +143,10 @@ struct GatheredFactsTests {
         let scheme = try #require(facts.scheme(named: "ExampleWatch"))
         let target = try #require(facts.target(named: "ExampleWatch"))
 
-        // Then: no armador platform, and the destination listed as unsupported.
-        #expect(scheme.platforms.isEmpty)
-        #expect(scheme.unsupportedDestinations == ["appleWatch"])
-        #expect(target.unsupportedDestinations == ["appleWatch"] && target.platforms.isEmpty)
+        // Then: the watchOS platform, and nothing kept as unsupported.
+        #expect(scheme.platforms == [.watchOS])
+        #expect(scheme.unsupportedDestinations.isEmpty)
+        #expect(target.unsupportedDestinations.isEmpty && target.platforms == ["watchos"])
         #expect(scheme.bundleIdentifier == "com.example.watch")
     }
 
@@ -165,7 +165,9 @@ struct GatheredFactsTests {
     func destinations() {
         // Given / When / Then: each known name, and the ones armador does not build for.
         #expect(TuistDestination.platforms(of: ["mac", "iPad", "iPhone", "appleVision"]) == [.iOS, .macOS, .visionOS])
-        #expect(TuistDestination.unsupported(["appleTv", "iPhone", "appleWatch", "appleTv"]) == ["appleTv", "appleWatch"])
+        #expect(TuistDestination.platforms(of: ["appleWatch", "iPhone"]) == [.iOS, .watchOS])
+        #expect(TuistDestination.unsupported(["appleTv", "iPhone", "appleWatch", "appleTv", "macCatalyst"])
+            == ["appleTv", "macCatalyst"])
     }
 
     @Test("The generated file holds no secret from the manifests' settings")

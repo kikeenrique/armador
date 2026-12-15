@@ -16,6 +16,11 @@ import Foundation
 import ReleaseCore
 
 extension TestCommand {
+    /// `--no-parallel` as typed, or implied by a platform that never runs on clones (watchOS).
+    var runsDirect: Bool {
+        noParallel || TestDeviceBootPolicy.runsDirectOnly(platform)
+    }
+
     /// Whether this run asks for parallel clones, and the machine shape to print for it.
     ///
     /// Every run prints the shape, because a hosted VM label can hide two different machines; it is the
@@ -34,12 +39,12 @@ extension TestCommand {
                             environment: [String: String]) -> (parallel: Bool, shape: MachineShape) {
         let planDecides = TestTuningOptions.planDecidesParallelism(arguments: xcodebuildArguments,
                                                                    typed: typedOptions)
-        let requestsParallel = platform != .macOS && !noParallel && !planDecides
+        let requestsParallel = platform != .macOS && !runsDirect && !planDecides
         let resolvedCap = resolveWorkerCap(parallel: requestsParallel, planDecides: planDecides)
-        let runsDirect = requestsParallel && WorkerCap.runsDirectOnDevice(workers: resolvedCap.workers)
+        let capOfOne = requestsParallel && WorkerCap.runsDirectOnDevice(workers: resolvedCap.workers)
         let shape = MachineShape.current(environment: environment,
-                                         workerCap: runsDirect ? WorkerCap.directOnDevice(resolvedCap) : resolvedCap)
-        return (requestsParallel && !runsDirect, shape)
+                                         workerCap: capOfOne ? WorkerCap.directOnDevice(resolvedCap) : resolvedCap)
+        return (requestsParallel && !capOfOne, shape)
     }
 
     /// The cap plus the machine shape it came from, or a not-applicable reason for native macOS,
@@ -51,6 +56,8 @@ extension TestCommand {
         guard parallel else {
             let reason = if platform == .macOS {
                 "native macOS, in-process"
+            } else if TestDeviceBootPolicy.runsDirectOnly(platform) {
+                "watchOS, direct on the paired watch (a clone is not paired)"
             } else if planDecides {
                 "the test plan decides parallelism (no --max-workers)"
             } else {
@@ -68,12 +75,29 @@ extension TestCommand {
     /// Boots the run's device through the bounded `SimulatorBoot` and says whether it was already
     /// booted. A failure is fatal: nothing has started, so there is no summary to write. The device is
     /// never shut down afterwards.
+    ///
+    /// A watch run boots its companion phone first (``TestDeviceBootPolicy/bootOrder(platform:)``) and
+    /// leaves both running.
     func preBootDevice(udid: String,
                        environment: [String: String],
                        developerDirectory: DeveloperDirectory) async throws {
-        let target = try SimulatorList.target(for: platform, environment: environment)
-        let outcome = try await SimulatorBoot.bootAndWait(udid: udid, target: target, developerDirectory: developerDirectory)
-        let state = outcome == .alreadyBooted ? "was already booted" : "booted before the run"
-        ArmadorLog.diagnostics.info("▶ device: \(state) (\(TestDeviceBootPolicy.reason))")
+        for device in TestDeviceBootPolicy.bootOrder(platform: platform) {
+            switch device {
+            case .companionPhone:
+                let phone = try await SimulatorEnsure.companion(environment: environment)
+                let outcome = try await SimulatorBoot.bootAndWait(udid: phone.udid,
+                                                                  target: phone.target,
+                                                                  developerDirectory: developerDirectory)
+                let state = outcome == .alreadyBooted ? "was already booted" : "booted before the run"
+                ArmadorLog.diagnostics.info("▶ companion phone: \(state) — \(phone.target.device), \(phone.source.summary)")
+            case .destination:
+                let target = try SimulatorList.target(for: platform, environment: environment)
+                let outcome = try await SimulatorBoot.bootAndWait(udid: udid,
+                                                                  target: target,
+                                                                  developerDirectory: developerDirectory)
+                let state = outcome == .alreadyBooted ? "was already booted" : "booted before the run"
+                ArmadorLog.diagnostics.info("▶ device: \(state) (\(TestDeviceBootPolicy.reason))")
+            }
+        }
     }
 }

@@ -20,8 +20,16 @@ import ReleaseCore
 /// not the task shims, so no shim can forget it (testing-strategy.md § Simulator identity — one device
 /// per worktree).
 enum SimulatorEnsure {
+    /// A watch's companion phone, ensured: its simulator, where the choice came from, and its UDID.
+    struct Companion {
+        let target: SimulatorTarget
+        let source: WatchCompanion.Source
+        let udid: String
+    }
+
     /// The UDID of `platform`'s canonical simulator, creating the device if it doesn't exist yet.
-    /// Returns nil for macOS (no simulator — the host is the destination). Idempotent.
+    /// Returns nil for macOS (no simulator — the host is the destination). For watchOS it also ensures
+    /// the companion phone and pairs the two once. Idempotent.
     @discardableResult
     static func udid(for platform: Platform,
                      environment: [String: String],
@@ -30,7 +38,53 @@ enum SimulatorEnsure {
             return nil
         }
         let target = try SimulatorList.target(for: platform, environment: environment)
+        guard platform == .watchOS else {
+            return try await udid(of: target, announceNoOp: announceNoOp)
+        }
+        // The phone first, so a missing iOS pin stops the run before a watch is created that could not
+        // be paired.
+        let phone = try await companion(environment: environment, announceNoOp: announceNoOp)
+        let watch = try await udid(of: target, announceNoOp: announceNoOp)
+        try await pair(watch: (target.device, watch), phone: (phone.target.device, phone.udid), announceNoOp: announceNoOp)
+        return watch
+    }
 
+    /// The watch's companion phone (``WatchCompanion``), created if it does not exist yet; idempotent.
+    static func companion(environment: [String: String],
+                          announceNoOp: Bool = false) async throws -> Companion {
+        let (target, source) = try WatchCompanion.target(environment: environment)
+        return try await Companion(target: target, source: source, udid: udid(of: target, announceNoOp: announceNoOp))
+    }
+
+    /// Pairs the watch with the phone unless they already are; refuses a watch paired with another
+    /// phone (``SimulatorPairDecision``) and never unpairs.
+    private static func pair(watch: (name: String, udid: String),
+                             phone: (name: String, udid: String),
+                             announceNoOp: Bool) async throws {
+        let listing = try await Shell.run("xcrun", ["simctl", "list", "pairs", "-j"], echo: false, stream: false)
+        let pairs: [SimulatorPair]
+        do {
+            pairs = try SimulatorPair.pairs(inListOutput: listing)
+        } catch {
+            throw ValidationError("`xcrun simctl list pairs -j` printed no pair listing armador can read: \(error)")
+        }
+        let decision = SimulatorPairDecision.decide(watchUDID: watch.udid, phoneUDID: phone.udid, pairs: pairs)
+        switch decision {
+        case let .paired(pairUDID):
+            if announceNoOp {
+                ArmadorLog.output.info("✓ sim pair present: \(watch.name) ↔ \(phone.name) (\(pairUDID))")
+            }
+        case .pairNeeded:
+            let pairUDID = try await Shell.run("xcrun", ["simctl", "pair", watch.udid, phone.udid], echo: false, stream: false)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            ArmadorLog.output.info("✓ sim paired: \(watch.name) ↔ \(phone.name) (\(pairUDID))")
+        case .foreignPair:
+            throw ValidationError(decision.refusal(watch: watch.name, phone: phone.name) ?? "")
+        }
+    }
+
+    /// The UDID of the simulator `target` names, creating it if it doesn't exist yet. Idempotent.
+    private static func udid(of target: SimulatorTarget, announceNoOp: Bool) async throws -> String {
         // A miss in the `available` list is re-checked unfiltered before anything is created, so an
         // unavailable or duplicated same-named device fails loudly instead of gaining a twin.
         var decision = try await SimulatorEnsurePlan.decide(device: target.device,
@@ -110,7 +164,7 @@ enum SimulatorEnsure {
         guard !runtimeIDs.isEmpty else {
             throw ValidationError("""
             no \(target.heading) \(target.osVersion) simulator runtime installed \
-            (SIM_OS_VERSION in mise.toml [env]) — install it in Xcode ▸ Settings ▸ Components
+            (\(target.runtimeVariable) in mise.toml [env]) — install it in Xcode ▸ Settings ▸ Components
             """)
         }
 

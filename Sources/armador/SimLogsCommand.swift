@@ -57,6 +57,7 @@ struct SimLogsCommand: AsyncParsableCommand {
 
     /// The default `ios` is checked as well: an app without iOS has no iOS simulator log to read.
     func validate() throws {
+        try platform.requireSupported(by: "sim-logs")
         try platform.requireDeclared()
     }
 
@@ -94,6 +95,9 @@ struct SimLogsCommand: AsyncParsableCommand {
                                          echo: false,
                                          stream: false,
                                          mergeStandardError: false)
+        case .watchOS:
+            // `validate()` refuses watchOS first.
+            throw ValidationError(PlatformSupportError(platform: platform, command: "sim-logs").description)
         }
 
         let path = SimulatorLogPlan.archivePath(timestamp: SimulatorLogPlan.timestamp(for: Date()),
