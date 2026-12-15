@@ -19,8 +19,6 @@ since the last rotation stand at the end until the next close-out rotates them. 
   formula takes the new version and checksums, and each app's `mise.toml` takes the new armador pin
   and xcsift `1.7.6`, and manzanero `0.5.0` for `crashes`
   ([the steps](../reference/app-conventions.md#upgrading-from-011)). One app pins armador today.
-- [ ] `ci` **The pin check for `0.1.2`**, started by hand:
-  `gh workflow run pin-check.yml --repo kikeenrique/armador -f version=0.1.2`.
 
 ## Can be done now
 
@@ -87,7 +85,8 @@ test run.
   in a folder holding only the pin and runs it. Its first run, with `0.1.1`, passed on the three
   runners: on the glibc Linux runners mise picks the musl archives
   (`armador-x86_64-unknown-linux-musl.tar.gz` on x86_64, `armador-aarch64-unknown-linux-musl.tar.gz`
-  on aarch64), and on Apple silicon `armador-aarch64-apple-darwin.tar.gz`.
+  on aarch64), and on Apple silicon `armador-aarch64-apple-darwin.tar.gz`. Its run with `0.1.2`
+  passed on the three as well: the version, the fifteen generated files written and reported current.
 
 - [x] **A failed run no longer ends under "0 failed".** The second app's CI run failed three tests,
   with the right exit code, under xcsift's closing block reading `failed_tests: 0`: xcsift misses a
