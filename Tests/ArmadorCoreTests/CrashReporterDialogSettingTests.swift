@@ -31,6 +31,42 @@ struct CrashReporterDialogSettingTests {
         #expect(setting.line == line)
     }
 
+    @Test("a read that fails on the unset key is the unset mode, in either wording defaults uses", arguments: [
+        "Error: Could not find key 'DialogType' in domain 'com.apple.CrashReporter'.\n",
+        "The domain/default pair of (com.apple.CrashReporter, DialogType) does not exist\n"
+    ])
+    func unsetKeyRead(output: String) throws {
+        // Given/When: `defaults read` exited 1 with its message for the unset key on the captured stream.
+        let setting = try #require(CrashReporterDialogSetting(defaultsExitCode: 1, output: output))
+
+        // Then: the unset pass line, with nothing of the message in it.
+        #expect(setting.line == "✓ crash dialogs: unset (no dialog for background processes)")
+    }
+
+    @Test("a read that succeeds names the mode")
+    func successfulRead() {
+        // Given/When: `defaults read` exited 0 with the developer mode.
+        let setting = CrashReporterDialogSetting(defaultsExitCode: 0, output: "developer\n")
+
+        // Then: the developer mode.
+        #expect(setting?.showsBackgroundCrashes == true)
+    }
+
+    @Test("a read that fails for another reason is no setting, and its warning carries the exit and the message")
+    func failedRead() {
+        // Given: `defaults` that could not be launched.
+        let output = "defaults: Executable not found\n"
+
+        // When: the read is judged and its warning made.
+        let setting = CrashReporterDialogSetting(defaultsExitCode: 127, output: output)
+        let line = CrashReporterDialogSetting.readFailureLine(exitCode: 127, output: output)
+
+        // Then: no setting, and a warning saying what failed.
+        #expect(setting == nil)
+        #expect(line == "⚠︎ crash dialogs: `defaults read com.apple.CrashReporter DialogType` failed (exit 127): "
+            + "defaults: Executable not found")
+    }
+
     @Test("developer mode warns and names the remedy")
     func developerMode() {
         // Given/When: the developer mode.

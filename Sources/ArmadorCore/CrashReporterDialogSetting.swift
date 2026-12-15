@@ -24,6 +24,8 @@ public struct CrashReporterDialogSetting: Sendable, Codable, Equatable {
     public static let developerMode = "developer"
     /// The command that returns the Mac to the default mode.
     public static let remedy = "defaults delete com.apple.CrashReporter DialogType"
+    /// What `defaults` prints for a key that is not set: the current wording, and the older one.
+    private static let unsetKeyMarkers = ["Could not find key", "does not exist"]
 
     /// The value `defaults` printed, trimmed; nil when the key is unset, which is the default and the
     /// normal case (`defaults read` then fails).
@@ -49,10 +51,28 @@ public struct CrashReporterDialogSetting: Sendable, Codable, Equatable {
         dialogType = trimmed.isEmpty ? nil : trimmed
     }
 
+    /// The setting from a `defaults read` that ended with `exitCode` after printing `output`, its
+    /// standard output and error together; nil when the read failed for another reason than the key
+    /// being unset, a failure ``readFailureLine(exitCode:output:)`` reports. The error stream is captured
+    /// rather than passed through because `defaults` prints a line there for the unset key, the normal case.
+    public init?(defaultsExitCode exitCode: Int32, output: String) {
+        guard exitCode == 0 || Self.unsetKeyMarkers.contains(where: output.contains) else {
+            return nil
+        }
+        self.init(defaultsOutput: exitCode == 0 ? output : nil)
+    }
+
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let value = try container.decode(String.self, forKey: .dialogType)
         dialogType = value == "unset" ? nil : value
+    }
+
+    /// The warning `armador machine` prints when `defaults read` failed for another reason than the unset key.
+    public static func readFailureLine(exitCode: Int32, output: String) -> String {
+        let said = output.trimmingCharacters(in: .whitespacesAndNewlines)
+        return "⚠︎ crash dialogs: `defaults read com.apple.CrashReporter DialogType` failed (exit \(exitCode))"
+            + (said.isEmpty ? "" : ": \(said)")
     }
 
     /// `dialogType` is `"unset"` rather than absent, so a reader of the JSON need not know the default.

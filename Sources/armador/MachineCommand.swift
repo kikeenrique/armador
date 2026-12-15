@@ -44,15 +44,30 @@ struct MachineCommand: AsyncParsableCommand {
     @Flag(name: .customLong("no-pin-check"), help: "Print the shape only, without verifying the toolchain pin.")
     var noPinCheck: Bool = false
 
-    /// This Mac's crash-dialog mode; nil off macOS. A failed read is the key being unset, the default.
+    /// This Mac's crash-dialog mode; nil off macOS, or after a warning when `defaults` failed for another
+    /// reason than the key being unset, the default.
     static func crashReporterDialog() async -> CrashReporterDialogSetting? {
         #if os(macOS)
-            let output = try? await Shell.run("defaults",
-                                              ["read", "com.apple.CrashReporter", "DialogType"],
-                                              echo: false,
-                                              stream: false,
-                                              mergeStandardError: false)
-            return CrashReporterDialogSetting(defaultsOutput: output)
+            let exitCode: Int32
+            let output: String
+            do {
+                output = try await Shell.run("defaults",
+                                             ["read", "com.apple.CrashReporter", "DialogType"],
+                                             echo: false,
+                                             stream: false)
+                exitCode = 0
+            } catch let error as CommandError {
+                exitCode = error.exitCode
+                output = error.output
+            } catch {
+                ArmadorLog.diagnostics.warning("⚠︎ crash dialogs: `defaults read` could not run: \(error)")
+                return nil
+            }
+            if let setting = CrashReporterDialogSetting(defaultsExitCode: exitCode, output: output) {
+                return setting
+            }
+            ArmadorLog.diagnostics.warning("\(CrashReporterDialogSetting.readFailureLine(exitCode: exitCode, output: output))")
+            return nil
         #else
             return nil
         #endif
