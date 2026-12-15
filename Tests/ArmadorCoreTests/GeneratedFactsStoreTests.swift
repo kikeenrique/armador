@@ -247,9 +247,9 @@ struct GeneratedFactsStoreTests {
         #expect(notes.isEmpty)
     }
 
-    @Test("A file whose stamp has one combined hash, as 0.1.0 wrote it, is not a document this armador reads")
+    @Test("A file of this version whose stamp has another shape is not a document this armador reads")
     func combinedStamp() throws {
-        // Given: facts written, then their stamp put back in the one-hash shape.
+        // Given: facts written by this version, then their stamp put in the one-hash shape.
         let root = try repository()
         let store = GeneratedFactsStore(root: root)
         try store.write(gathered(root: root))
@@ -262,6 +262,22 @@ struct GeneratedFactsStoreTests {
                                                        reason: "it is not a document this armador writes")) {
             try store.load()
         }
+    }
+
+    @Test("A file of another version whose shape does not decode is refused as that version's")
+    func olderShape() throws {
+        // Given: facts written by an older armador, with the stamp in the one-hash shape it wrote.
+        let root = try repository()
+        let store = GeneratedFactsStore(root: root)
+        try store.write(gathered(root: root, version: "0.1.0"))
+        var document = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: store.file)) as? [String: Any])
+        document["stamp"] = ["inputs": ["mise.toml"], "digest": "0000"]
+        try JSONSerialization.data(withJSONObject: document).write(to: store.file)
+
+        // When / Then: loading names both versions, not a foreign file.
+        #expect(throws: GeneratedFactsError.otherVersion(path: "build/armador.json",
+                                                         gathered: "0.1.0",
+                                                         running: armadorVersion)) { try store.load() }
     }
 
     @Test("A new helper file makes the file stale too")

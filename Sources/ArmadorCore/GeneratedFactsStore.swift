@@ -11,6 +11,11 @@ import Foundation
 /// `build/armador.json`, the facts `armador generate` gathers. Plain `FileManager` and `Data`, so it
 /// builds on Linux.
 public struct GeneratedFactsStore: Sendable {
+    /// The one field every armador's document carries, read when the whole document does not decode.
+    private struct WriterVersion: Decodable {
+        let armadorVersion: String
+    }
+
     /// The file's path, repository-relative.
     public static let relativePath = "build/armador.json"
 
@@ -50,8 +55,9 @@ public struct GeneratedFactsStore: Sendable {
 
     /// The facts, when the file exists, decodes, was gathered by `armadorVersion` and the Tuist side
     /// of its inputs under ``root`` still hashes to its stamp; else the error saying which. A file
-    /// written by an armador whose stamp had one combined hash does not decode, and is reported as not
-    /// a document this armador writes. When only the mise side changed, the facts load and
+    /// written by another armador version is reported as that version's, even when its shape does not
+    /// decode; a file with no readable version, or this version's with another shape, as not a document
+    /// this armador writes. When only the mise side changed, the facts load and
     /// `onMiseChange` is called with ``miseChangedNote``.
     public func load(armadorVersion: String = ArmadorCore.armadorVersion,
                      fileManager: FileManager = .default,
@@ -64,6 +70,12 @@ public struct GeneratedFactsStore: Sendable {
         do {
             facts = try ArmadorJSON.decoder().decode(GatheredFacts.self, from: data)
         } catch {
+            // Every armador writes its version at the top level, so a document another version's shape
+            // keeps from decoding is still told apart from a file armador never wrote.
+            if let other = try? ArmadorJSON.decoder().decode(WriterVersion.self, from: data),
+               other.armadorVersion != armadorVersion {
+                throw .otherVersion(path: shown, gathered: other.armadorVersion, running: armadorVersion)
+            }
             throw .unreadable(path: shown, reason: "it is not a document this armador writes")
         }
         guard facts.armadorVersion == armadorVersion else {
