@@ -867,7 +867,7 @@ every machine. The hook, the locator, its ambiguity rule and armador's refusal t
 the default scheme's platforms list them) installed for that Xcode, and a service's
 own selector when given — and exits **5** naming both values on any drift; a green lane prints the pinned
 Xcode and its path. It also stops a run whose generated way-of-working file or shared tasks differ from
-what the pinned armador writes.
+what the running armador writes, the pinned one under `mise run`.
 
 **The bump procedure** is one edit, one mirror and one install: change `XCODE_VERSION` (and
 `SIM_OS_VERSION`) in `mise.toml`; change any service selector to match; install that Xcode and its

@@ -2038,7 +2038,9 @@ in-process (`sysctlbyname` / `ProcessInfo`). It then checks, in order:
   lowest supported Tuist (`TuistVersionFloor.lowest`, 4.217.0): a lower or missing Tuist is a
   `✗ Tuist version: …` failure naming both versions and the app's `mise.toml` as the place to pin it.
 - **The support files** (`armador support-check`, § *The support files*): `.armador/wow.md` and every
-  shared task must be what the pinned armador writes.
+  shared task must be what the running armador writes, the pinned one under `mise run`; both the
+  `✓ generated files: <n> current, as this armador writes them` line and the failure's first line
+  name the running armador, since a local build of it need not be the pin.
 
 `--no-pin-check` prints the shape alone, and no lane may pass it. Every test run and every release
 starts with `mise run machine`; CI runs it as a preamble step right after the tool install, in every

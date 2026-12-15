@@ -8,7 +8,7 @@
 
 import Foundation
 
-/// One generated file in an app that is not what the pinned armador writes.
+/// One generated file in an app that is not what this armador writes.
 public struct SupportDrift: Equatable, Sendable {
     public enum Kind: Equatable, Sendable {
         case missing

@@ -245,7 +245,7 @@ struct SupportFilesTests {
             SupportDrift(relativePath: "mise/tasks/release-tag", kind: .notExecutable)
         ])
         let lines = SupportSync.failureLines(drift)
-        #expect(lines.first == "✗ 3 generated file(s) are not what the pinned armador writes:")
+        #expect(lines.first == "✗ 3 generated file(s) are not what this armador writes:")
         #expect(lines.contains("  • mise/tasks/machine is missing"))
         #expect(lines.last?.contains("mise install") == true)
 
@@ -271,14 +271,14 @@ struct SupportFilesTests {
 
         // Then: the failure names the file, carries the report lines and exits 1, not the usage code.
         #expect(failure?.drift == [SupportDrift(relativePath: ".armador/wow.md", kind: .differs)])
-        #expect(failure?.lines.first == "✗ 1 generated file(s) are not what the pinned armador writes:")
+        #expect(failure?.lines.first == "✗ 1 generated file(s) are not what this armador writes:")
         #expect(failure?.exitCode == 1)
 
         // When: the files are written again. Then: the requirement holds, and `machine` has a passing line
         // in the form of its other checks.
         try SupportSync.write(files, root: root)
         try SupportSync.requireCurrent(files, root: root)
-        #expect(SupportSync.passLine(files) == "✓ generated files: \(files.count) current, as the pinned armador writes them")
+        #expect(SupportSync.passLine(files) == "✓ generated files: \(files.count) current, as this armador writes them")
     }
 
     @Test("an app's own task beside the shared ones is left alone")

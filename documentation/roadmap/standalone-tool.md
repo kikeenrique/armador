@@ -34,9 +34,15 @@ since the last rotation stand at the end until the next close-out rotates them. 
   `sim-erase`; release, run and capture commands refuse it), with its own runtime pin
   `SIM_OS_VERSION_WATCHOS`, the app's choice of companion phone, a once-only `simctl pair`, a
   phone-then-watch boot, and the watch UI target in the `UITests` plan with a watchOS test-matrix column
-  (app-conventions § 3.1); unverified until a watch run: pairing and booting on a real simulator set,
-  the pair's activation, xcodebuild's watchOS destination, a `UITests` plan holding an iOS and a watch
-  target run on a watch destination, and that the watch suite runs with no clone.
+  (app-conventions § 3.1). Observed in the second app's first run on a local build: the watch was
+  created and paired with the checkout's own iPhone while the phone was booted and the watch shut
+  down, the pair was active with no activation step, the destination by id was accepted, and a
+  `UITests` plan holding an iOS and a watch UI target ran only the watch target's tests on the watch
+  destination, with no error; xcodebuild still built the whole tests scheme's build action for that
+  run, the iOS targets included, which made most of the time outside the tests. The suite ran with
+  no clone and passed. Still not observed: the boot order's effect, `sim-reset watchos` on a phone
+  left with a synced configuration by an iOS UI run, a dedicated companion phone, and an iOS run's
+  build of the watch target.
 
 ## Can be done now
 

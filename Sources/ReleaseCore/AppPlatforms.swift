@@ -60,6 +60,19 @@ public enum AppPlatforms {
         return requested
     }
 
+    /// `requested` when every platform in it is one of `tested`, the platforms of `app`'s default scheme
+    /// and its tests scheme; otherwise throws ``AppPlatformsError/untested(_:app:tested:)`` naming the
+    /// others. For the simulator commands, which take no scheme to pass instead.
+    public static func requireTested(_ requested: [Platform],
+                                     app: String = AppContextStore.current.name,
+                                     tested: [Platform] = tested) throws(AppPlatformsError) -> [Platform] {
+        let outside = requested.filter { !tested.contains($0) }
+        guard outside.isEmpty else {
+            throw .untested(outside, app: app, tested: tested)
+        }
+        return requested
+    }
+
     /// The `--platforms` list of `release-all` / `upload-all`: `raw` parsed as ``Platform/parse(list:)``
     /// does and refused when it names a platform outside `declared`; the releasable platforms of
     /// `declared` when `raw` is nil, so a scheme that also builds the watch releases without it.

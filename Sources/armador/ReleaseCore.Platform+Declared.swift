@@ -49,16 +49,15 @@ extension ReleaseCore.Platform {
         }
     }
 
-    /// Throws, as ``requireDeclared(scheme:)`` does, when this platform is none of the simulators the
-    /// app tests on: the default scheme's platforms plus the tests scheme's
-    /// (``AppContext/testedPlatforms``). For the simulator commands, which serve the test runs, so a
-    /// watch that only the tests scheme builds is still a device they manage.
+    /// Throws, as a `ValidationError`, when this platform is none of the simulators the app tests on:
+    /// the default scheme's platforms plus the tests scheme's (``AppContext/testedPlatforms``). For the
+    /// simulator commands, which serve the test runs, so a watch that only the tests scheme builds is
+    /// still a device they manage; they take no scheme for this check, so the refusal names only the
+    /// manifest as the way out.
     func requireTested() throws {
         let context = try FactsAccess.require()
         do throws(AppPlatformsError) {
-            _ = try AppPlatforms.require([self],
-                                         scheme: "\(context.name) or \(context.name)-Tests",
-                                         declared: context.testedPlatforms)
+            _ = try AppPlatforms.requireTested([self], app: context.name, tested: context.testedPlatforms)
         } catch {
             throw ValidationError(error.description)
         }

@@ -100,4 +100,26 @@ struct AppPlatformsTests {
             try AppPlatforms.requested("tvos", declared: [.iOS])
         }
     }
+
+    @Test("a simulator command refuses a platform no tested scheme builds for, naming only the manifest as the way out")
+    func refusesUntested() throws {
+        // Given: an app whose default and tests schemes build for iOS and macOS.
+        let tested: [Platform] = [.iOS, .macOS]
+
+        // When: the watch is asked for. Then: refused, naming both schemes and their platforms.
+        let expected = AppPlatformsError.untested([.watchOS], app: "Sample", tested: tested)
+        #expect(throws: expected) {
+            try AppPlatforms.requireTested([.watchOS], app: "Sample", tested: tested)
+        }
+        // Then: the text offers no scheme to pass, since sim-ensure, sim-reset and sim-erase take none.
+        #expect(expected.description == """
+        The app's default scheme Sample and its tests scheme Sample-Tests do not build for watchos: their \
+        platforms are ios macos. Add the destination to a target of one of them in the Tuist manifest and \
+        run `mise run generate`.
+        """)
+        #expect(!expected.description.contains("Pass another scheme"))
+
+        // When: a tested platform is asked for. Then: it passes through.
+        #expect(try AppPlatforms.requireTested([.iOS], app: "Sample", tested: tested) == [.iOS])
+    }
 }
