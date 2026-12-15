@@ -13,20 +13,14 @@ order it is to be done, and on whom each item waits; what is done is in the arch
 since the last rotation stand at the end until the next close-out rotates them. Item states are those of
 [`ways-of-working.md`](../ways-of-working.md) § Roadmap item states.
 
-## Next: release v0.1.2
+## Next: hand v0.1.2 on
 
-- [ ] `owner` **Release `v0.1.2`.** It carries what landed after the tag `v0.1.1`: a test run ending
-  with the result bundle's counts, xcsift 1.7.6, the pin check, the `lib/` layout's check, showcase
-  pictures rounded to the nearest point, the shared `result-uploads` task, and the shared `crashes`
-  task through manzanero `0.5.0`. The
-  owner pushes, CI confirms, and the owner runs `mise run release v0.1.2`.
 - [ ] `owner` **Hand `v0.1.2` on.** Nothing that uses armador picks a release up by itself: the tap's
   formula takes the new version and checksums, and each app's `mise.toml` takes the new armador pin
-  and xcsift `1.7.6`, and manzanero `0.5.0` for `crashes`. One app pins armador today.
-- [ ] `ci` **The pin on Linux.** `pin-check.yml`, started by hand, installs a released version through
-  mise in an empty folder on Linux x86_64, Linux aarch64 and macOS and runs it. Whether mise picks the
-  musl archive on a glibc runner is what its first run shows, once the workflow is pushed:
-  `gh workflow run pin-check.yml --repo kikeenrique/armador -f version=0.1.1`.
+  and xcsift `1.7.6`, and manzanero `0.5.0` for `crashes`
+  ([the steps](../reference/app-conventions.md#upgrading-from-011)). One app pins armador today.
+- [ ] `ci` **The pin check for `0.1.2`**, started by hand:
+  `gh workflow run pin-check.yml --repo kikeenrique/armador -f version=0.1.2`.
 
 ## Can be done now
 
@@ -83,7 +77,17 @@ test run.
 
 ## Done since the last rotation
 
-### After `v0.1.1`, for `v0.1.2`
+### Released in `v0.1.2`
+
+- [x] **`v0.1.2` is released.** Its three archives match their checksums, the macOS binary is signed
+  with the Developer ID and notarized, and the smoke test of the published macOS archive passed: the
+  version, and `support-write` writing the fifteen generated files that `support-check` reports
+  current.
+- [x] **The pin on Linux.** `pin-check.yml`, started by hand, installs a released version through mise
+  in a folder holding only the pin and runs it. Its first run, with `0.1.1`, passed on the three
+  runners: on the glibc Linux runners mise picks the musl archives
+  (`armador-x86_64-unknown-linux-musl.tar.gz` on x86_64, `armador-aarch64-unknown-linux-musl.tar.gz`
+  on aarch64), and on Apple silicon `armador-aarch64-apple-darwin.tar.gz`.
 
 - [x] **A failed run no longer ends under "0 failed".** The second app's CI run failed three tests,
   with the right exit code, under xcsift's closing block reading `failed_tests: 0`: xcsift misses a
