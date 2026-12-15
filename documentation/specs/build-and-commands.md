@@ -45,7 +45,7 @@ short rules; this file is the full surface. Test *strategy* (what to test, the r
   | Platforms per scheme | The destinations of the targets each scheme builds; `<name>-Workspace` all of them |
   | Bundle id per scheme | The bundle id of the app target each scheme builds |
   | The app's module | The app target the default scheme builds; `Application` when none |
-  | The modules folder | The common parent of the module source folders; `Projects` when none |
+  | The modules folder | The common parent of the module folders, a module folder being the one holding a source folder's `Sources/` or test-kind folder below some folder (a package's `Package/Sources/<target>` names none); `Projects` when none |
   | The Tuist folder | The repository root when it holds `Workspace.swift` or `Project.swift`, else the one subfolder that does |
   | The app's tasks | `mise tasks ls --json`, for the release hooks |
   | The copyright owner, when the developer's app section names none | The project's `organizationName` |
@@ -677,7 +677,9 @@ Behaviour worth knowing before running them:
   `sim-restart-core` prints one neutral line before it acts, saying it shuts every simulator down.
   Crash dialogs for background processes come from the developer crash-report mode, which
   `armador machine` reports on macOS (`✓ crash dialogs: <mode or unset>`, or a warning naming
-  `defaults delete com.apple.CrashReporter DialogType`; never a failure)
+  `defaults delete com.apple.CrashReporter DialogType`; never a failure). The read's error stream is
+  captured, since `defaults` prints a line there for the unset key, the normal case; a read that fails
+  for another reason prints a warning with its exit and message instead of the line
   ([`../reference/commands.md`](../reference/commands.md)).
 - **`test-live` is scheduled, never a gate.** It runs the `Contract` plan (the suites that talk to the
   real service with no fixture behind them) serially, macOS by default. A red is a third-party incident

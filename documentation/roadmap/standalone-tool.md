@@ -41,6 +41,26 @@ test run.
   it is confirmed at that app's first archive with the new release: the team must appear nowhere.
 - [ ] `blocked` **The formula's install of `lib/`**, the tap's to check: a formula that installs only
   the entries it lists would leave `lib/` out the day an archive carries one.
+- [ ] `blocked` **`check-test-plans` and `test-matrix --check` in the second app**, once a release
+  carries the modules-folder fix: the folder must come out as `Apps` with no `--projects`. Two things
+  stand beyond the folder. `check-test-plans` derives the expected targets as `<Module><Kind>`, while
+  that app names its unit and UI test targets with a platform between the two (`<Module>IOSTests`,
+  `<Module>IOSUITests`) and builds three UI-test targets from one `UITests/` folder, one subfolder per
+  platform; its Snapshot and Accessibility plans match. `test-matrix` stops on the helper convention:
+  the app declares its test targets in its `Project.swift`, not through a
+  `target(name: <kind>TestsTargetName, …)` call in `Tuist/ProjectDescriptionHelpers`. Whether the
+  app adopts the convention's names and helper or armador reads the test targets from the gathered
+  facts is the owner's decision; both commands wait on it.
+- [ ] `blocked` **Which line shape xcsift misses.** In the second app, xcsift 1.7.6 still closed a run
+  that failed one test with `failed_tests: 0`; armador's line from the result bundle counted the
+  failure and named the test. The missed line starts at column 0, with no leading space and no escape
+  sequence. It is a parallel-testing clone's result line,
+  `Test case '<Suite>.<test>()' failed on 'Clone N of <device>' (<seconds> seconds)`, printed after
+  `** TEST FAILED **` in a second block that xcodebuild prints for the clone (`Testing started`,
+  `Test suite '<Suite>' started on 'Clone N of <device>'`); before that marker the failure appears only
+  as a tab-indented entry of the failure summary. Whether xcsift misses the result line after the end
+  marker or the tab-indented summary entry is not established. Waits on a report to xcsift's
+  maintainer or a reading of xcsift's parser.
 
 ## Decisions
 
@@ -75,6 +95,24 @@ test run.
   UI-test run passes through armador on each of the five platforms.
 
 ## Done since the last rotation
+
+### Found by the second app's move to `v0.1.2`, for `v0.1.3`
+
+- [x] **The modules folder is found when a target compiles a Swift package's sources.** The second
+  app keeps its modules in `Apps/`, beside its manifests, and one command-line target compiles
+  `Package/Sources/<target>`; that folder, taken as a module of `Package`, left the module folders no
+  common parent, so armador fell back to `Projects` and `check-test-plans` and `test-matrix` found no
+  module. A module folder is now the one holding a target's `Sources/` or test folder below some
+  folder, so the package's folder names none, and a UI-test folder's platform subfolder
+  (`UITests/iOS`) names its module. Not tried in an app.
+- [x] **A facts file written by another armador version is refused as that version's**, even when its
+  shape no longer decodes: it read "not a document this armador writes", while the upgrade page said
+  "gathered by another armador version". The message now names both versions; a file with no readable
+  version is still "not a document this armador writes". Not tried in an app.
+- [x] **`machine` no longer prints `defaults`'s error line** for the unset crash-dialog key, the normal
+  case, before its `✓ crash dialogs: unset`. The read's error stream is captured; a read that fails
+  for another reason prints a warning with its exit and message. armador's own `machine`, on a Mac
+  with the key unset, now prints the `✓` line alone; not tried in an app.
 
 ### Released in `v0.1.2`
 

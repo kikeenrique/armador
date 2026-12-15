@@ -30,7 +30,8 @@ Moving the pin from `0.1.0` to `0.1.1` takes these steps, in the commit that bum
 
 - **`mise install`, then `mise run generate` once.** The `postinstall` hook rewrites `.armador/wow.md`
   and the shared tasks. A `build/armador.json` gathered by another armador version is refused by every
-  command that reads it, with the remedy `mise run generate`. From then on a change to `mise.toml` or a
+  command that reads it (`✗ build/armador.json was gathered by armador <old>; this is armador <new>.`),
+  with the remedy `mise run generate`. From then on a change to `mise.toml` or a
   task file prints one note and the facts are used as gathered; only a change to a Tuist manifest
   stops a command.
 - **The first `mise run code-style-fix` rewrites every Swift file's header once.** The header gains
@@ -82,7 +83,11 @@ Moving the pin from `0.1.0` to `0.1.1` takes these steps, in the commit that bum
 ```
 
 - **The modules folder.** Every module is a folder directly under it: the common parent of the
-  module folders the manifests name (for example `Sources/Modules`), `Projects/` when none is found.
+  module folders the manifests name (for example `Sources/Modules`, or `Apps` when the manifests sit
+  there too), `Projects/` when none is found. A module folder is the one holding a target's `Sources/`
+  or test folder (`Apps/App/UITests/iOS` names `Apps/App`); a source folder whose module would sit at
+  the repository root, such as a Swift package's `Package/Sources/<target>` that a command-line target
+  compiles, names none and does not move the folder.
   `check-test-plans`, `test-matrix` (its `--projects` option too), the DocC commands,
   `code-style-headers` and `measures` all read it.
 - **A module is a folder that holds `Sources/`.** `check-test-plans` derives targets only from such

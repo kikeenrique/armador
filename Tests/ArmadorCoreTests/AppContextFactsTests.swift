@@ -80,11 +80,13 @@ struct AppContextFactsTests {
         ([["Sources/Modules/Kit/Sources"], ["Sources/Modules/App/Tests"]], "Sources/Modules"),
         ([["Apps/Kit/Sources"], ["Apps/Shared/Sources"]], "Apps"),
         ([["Sources"], ["App/Sources"]], "Projects"),
-        ([["Projects/Kit/Sources"], ["Other/App/Sources"]], "Projects")
+        ([["Projects/Kit/Sources"], ["Other/App/Sources"]], "Projects"),
+        ([["Apps/App/UITests/Shared", "Package/Sources/app-cli"], ["Apps/App/Sources", "Apps/Shared/Sources"]], "Apps")
     ])
     func modulesDirectory(folders: [[String]], expected: String) {
         // Given: targets whose sources sit in `folders`. When: the folder is derived.
-        // Then: the common parent, or the default when the folders share none or name no module.
+        // Then: the common parent, or the default when the folders share none or name no module; a Swift
+        // package's `Package/Sources/<target>` names no module.
         #expect(facts(sourceFolders: folders).modulesDirectory == expected)
     }
 
