@@ -21,6 +21,16 @@ since the last rotation stand at the end until the next close-out rotates them. 
   tap's formula is at `0.1.2`, its three checksums those of the release's `SHA256SUMS`; the install
   from it and `brew test armador` pass.
 
+## Before `v0.1.3`
+
+- [ ] `owner` **TASK-0013.2 — watchOS, first slice: a watch UI-test run through `armador test`.** The
+  owner decided that `v0.1.3` is not released without it: the shared rules it carries allow no
+  exception to running tasks, not tools, and the second app's watch UI-test task calls the tools
+  directly. Done when that app's watch UI suite builds and runs through armador on a watch simulator
+  and its own task is gone. Waits on the owner's go to a stated design: how a watch app and its paired
+  iPhone are modelled, and the watch runtime's pin (§ Decisions, the platforms). tvOS stays under
+  "Later".
+
 ## Can be done now
 
 - [ ] `owner` **`test-record --only-new`.** The build specification recommends that flag of an app's
@@ -98,9 +108,6 @@ test run.
   does not exist on tvOS.
 - [ ] `blocked` **tvOS run, screenshots, snapshots and release**, then **watchOS**. Done when a
   UI-test run passes through armador on each of the five platforms.
-- [ ] `blocked` **watchOS support removes an app's own watch UI-test task**, which calls the tools
-  directly; the shared rules allow no exception to running tasks, not tools, so that task breaks the
-  rule until armador drives the watch.
 
 ## Done since the last rotation
 
