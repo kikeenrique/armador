@@ -39,8 +39,12 @@ since the last rotation stand at the end until the next close-out rotates them. 
   down, the pair was active with no activation step, the destination by id was accepted, and a
   `UITests` plan holding an iOS and a watch UI target ran only the watch target's tests on the watch
   destination, with no error; xcodebuild still built the whole tests scheme's build action for that
-  run, the iOS targets included, which made most of the time outside the tests. The suite ran with
-  no clone and passed. Still not observed: the boot order's effect, `sim-reset watchos` on a phone
+  run, the iOS targets included, which made most of the time outside the tests. A second run on the
+  built products spent about a tenth of that time outside the tests, so the whole-scheme build costs
+  only when the iOS side has to build. The suite ran with no clone and passed, and the run booted
+  the phone, then the watch (both already running; a cold boot was not seen). The boot line names a
+  device by its identifier and says "booting" for one that already runs, on every platform: to
+  reword. Still not observed: a cold boot of the pair, `sim-reset watchos` on a phone
   left with a synced configuration by an iOS UI run, a dedicated companion phone, and an iOS run's
   build of the watch target.
 
