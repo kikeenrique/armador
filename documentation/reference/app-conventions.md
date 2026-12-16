@@ -22,7 +22,8 @@ armador itself reaches the app through its `mise.toml`: `"github:kikeenrique/arm
 [the README](../../README.md#support-files-the-way-of-working-and-the-shared-tasks) has the full lines.
 The tools armador runs by name, xcsift and manzanero, are pins of the app's `mise.toml` too, never a
 Homebrew install. What an app changes when it moves its pin is in the sections
-[Upgrading from 0.1.0](#upgrading-from-010) and [Upgrading from 0.1.1](#upgrading-from-011).
+[Upgrading from 0.1.0](#upgrading-from-010), [Upgrading from 0.1.1](#upgrading-from-011) and
+[Upgrading from 0.1.2](#upgrading-from-012).
 
 ## Upgrading from 0.1.0
 
@@ -352,6 +353,19 @@ A run with `-testPlan` takes its tuning from the plan alone, so each of the six 
 
 and on every entry `parallelizable`, stated: `true` in `Logic`, `false` in every other plan.
 
+The `UITests` plan carries two configurations, by these names, which `armador test` selects one of by
+platform on every run of the plan:
+
+| Configuration | `options` | Selected for |
+|---|---|---|
+| `ScreenCapture` | none of its own: XCTest's default capture, a video kept for a failed test | iOS, visionOS, watchOS |
+| `NoScreenCapture` | `"uiTestingScreenshotsLifetime" : "keepNever"` | macOS |
+
+On macOS XCTest's automatic screen capture records the whole desktop of the Mac running the tests, not
+the app, so no macOS run may keep it; the Showcase plan's Mac configuration, `Window`, sets the same
+`"uiTestingScreenshotsLifetime" : "keepNever"` (§ 4.4). `check-test-plans` fails a plan missing either
+`UITests` configuration or the `keepNever` of `NoScreenCapture` or `Window`.
+
 ### 4.4 The Contract and Showcase plans
 
 - **Contract:** at least one entry; every entry selects exactly one tag in `selectedTags`, the same tag
@@ -361,7 +375,8 @@ and on every entry `parallelizable`, stated: `true` in `Logic`, `false` in every
 - **Showcase:** lists `<app module>UITests` alone; `defaultOptions.arguments` is exactly
   `-showcaseCaptures YES`, and no other plan passes it; its configurations are exactly `Portrait`,
   `Landscape` and `Window`: `Portrait` and `Landscape` pass `-showcaseCaptures YES` and
-  `-showcaseOrientation portrait` / `landscape`, `Window` passes nothing.
+  `-showcaseOrientation portrait` / `landscape`, `Window` passes nothing and sets
+  `"uiTestingScreenshotsLifetime" : "keepNever"` in its `options`.
 
 ### 4.5 The parts file
 
@@ -428,6 +443,20 @@ Moving the pin from `0.1.1` to `0.1.2` takes these steps, in the commit that bum
   ([testing strategy](../specs/testing-strategy.md#result-bundle-uploads)).
 - **The iPhone Duo's inner showcase pictures are taken again once**: a capture is now divided to the
   nearest point, so those pictures gain the point they were short of.
+
+## Upgrading from 0.1.2
+
+Moving the pin from `0.1.2` to `0.1.3` takes these steps, in the commit that bumps the pin:
+
+- **The `UITests` plan gets its two configurations** (§ 4.3): the existing one renamed `ScreenCapture`,
+  its options left as they are, and a second, `NoScreenCapture`, with
+  `"uiTestingScreenshotsLifetime" : "keepNever"` in its `options`. The Showcase plan's `Window`
+  configuration gains the same option (§ 4.4). Without them `check-test-plans` fails, and a run of the
+  plan stops on xcodebuild's unknown configuration.
+- **A macOS UI run goes through a plan.** `armador test macos` refuses a run that names a UI-test target
+  outside the `UITests` and `Showcase` plans, and a typed `-only-test-configuration` or
+  `-skip-test-configuration` on the `UITests` plan; a task or a habit that used either form moves to
+  `-testPlan UITests`, narrowed with `-only-testing:` if needed.
 
 ## 5. Files outside the manifests
 

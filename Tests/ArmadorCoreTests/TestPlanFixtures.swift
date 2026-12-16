@@ -32,7 +32,7 @@ enum TestPlanFixtures {
     """
 
     /// The Showcase plan's passing configurations: each orientation repeats the switch beside its own
-    /// orientation, `Window` passes nothing.
+    /// orientation, `Window` passes nothing and keeps no screen capture.
     static var showcaseConfigurations: [[String: Any]] {
         [
             configuration("Portrait", options: ["commandLineArgumentEntries": [
@@ -41,7 +41,15 @@ enum TestPlanFixtures {
             configuration("Landscape", options: ["commandLineArgumentEntries": [
                 ["argument": TestPlanCheck.showcaseSwitch], ["argument": "-showcaseOrientation landscape"]
             ]]),
-            configuration("Window")
+            configuration("Window", options: ["uiTestingScreenshotsLifetime": "keepNever"])
+        ]
+    }
+
+    /// The UITests plan's passing configurations: the capture kept on the simulators, off on the Mac.
+    static var uiTestsConfigurations: [[String: Any]] {
+        [
+            configuration("ScreenCapture"),
+            configuration("NoScreenCapture", options: ["uiTestingScreenshotsLifetime": "keepNever"])
         ]
     }
 
@@ -54,7 +62,7 @@ enum TestPlanFixtures {
             ]),
             "Snapshot": json(entries: [entry("FeatureSnapshotTests")]),
             "Accessibility": json(entries: [entry("ApplicationAccessibilityTests")]),
-            "UITests": json(entries: [entry("ApplicationUITests")]),
+            "UITests": json(entries: [entry("ApplicationUITests")], configurations: uiTestsConfigurations),
             "Contract": json(entries: [entry("FeatureTests", selectedTags: [tag])]),
             "Showcase": json(entries: [entry("ApplicationUITests")],
                              options: options(arguments: [TestPlanCheck.showcaseSwitch]),

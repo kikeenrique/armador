@@ -175,6 +175,7 @@ struct TestCommand: AsyncParsableCommand {
         if let refusal = device?.refusal(platform: platform) {
             throw ValidationError(refusal)
         }
+        try validateScreenCapture()
     }
 
     func run() async throws {
@@ -231,7 +232,7 @@ struct TestCommand: AsyncParsableCommand {
         let recordingSummary = TestProcessVariables.summary(snapshotRecordMode: recordSnapshots,
                                                             replayRecordMode: recordReplays)
         ArmadorLog.diagnostics.info("▶ recording: \(recordingSummary)")
-        ArmadorLog.diagnostics.info("▶ xcodebuild: \(route.testSummary)")
+        logRouteAndScreenCapture()
 
         let rawLog = TestInvocation.rawLogURL(label: runLabel, buildDir: layout.buildDir)
 

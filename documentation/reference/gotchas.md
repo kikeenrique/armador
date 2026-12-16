@@ -1004,6 +1004,36 @@ locked, so its absence reads as unlocked: if a macOS release stops writing it, a
 preflight with its ok line, and this entry's symptom is back to read by eye. A lock taken by hand mid-run
 is not preventable and still fails the rest of the run.
 
+### On macOS, XCTest's automatic screen capture records the whole desktop of the Mac running the tests
+**The trap:** a test plan that sets no capture option gets XCTest's default: automatic screen capture, as
+video, kept for each failed test. On a simulator the video shows only the simulator's screen, which is
+what triage wants. On macOS the UI-automation runner captures the Mac's **whole desktop**: every window,
+notification and app open on that Mac lands in the `.xcresult`, and from there in CI artifacts and
+archives. Nothing in the test, the scheme or the xcodebuild line says so.
+
+**The switch is a plan configuration option, `"uiTestingScreenshotsLifetime" : "keepNever"`** in the
+configuration's `options` (the other values are `keepAlways` and `deleteOnSuccess`, the default), the Test
+Plan editor's *Automatic Screen Capture*. **Not `systemAttachmentLifetime`**, the name the same setting
+has in a scheme and in the `.xctestrun`: written into a plan, xcodebuild ignores it silently. The
+`.xctestrun` a `build-for-testing` run writes shows which one took
+(`plutil -p <products>/Tests/0/UITests.xctestrun`): with `systemAttachmentLifetime` in the plan every
+configuration still reads `SystemAttachmentLifetime => deleteOnSuccess`; with
+`uiTestingScreenshotsLifetime` the `NoScreenCapture` entries read `keepNever`. Apple's article *Improving
+code assessment by organizing tests into test plans* names the setting but not the JSON key.
+
+**What armador does:** xcodebuild has no flag for it, so an app's `UITests` plan carries two
+configurations, `ScreenCapture` (default options) and `NoScreenCapture` (`keepNever`), and `armador test`
+selects one by platform with `-only-test-configuration` on every run of the plan; the Showcase plan's Mac
+configuration, `Window`, sets `keepNever` too ([testing strategy](../specs/testing-strategy.md) § *UI-test
+lane*, which also lists what armador refuses). An explicit `XCTAttachment(screenshot:)` is a test's own
+attachment and is not governed by this option.
+
+**The Xcode GUI caveat (unverified):** Apple's article says Xcode runs a plan's tests once per
+configuration. Running the `UITests` plan from Xcode's Test action would then run every test twice, the
+`ScreenCapture` pass included, which on macOS records the desktop. Run macOS UI tests through the app's UI
+lane task or `armador test macos … -testPlan UITests`, or, in Xcode, run a single test from the
+`NoScreenCapture` configuration.
+
 ### macOS UI tests run 3–8× slower, or hang on a spinner, when Screen Time's App & Website Activity sync is on — `dmd` answers every policy query 10 s late
 **The trap:** every macOS UI test slows down by the same amount on every attempt, a test that took 15 s
 takes 60 s, and the run drags on with a different test named red each time. The app can sit on a spinner

@@ -648,9 +648,12 @@ Behaviour worth knowing before running them:
   fixtures): every target the folder convention implies is in exactly one structural plan; no plan selects
   or skips a test by name; every plan enables coverage, is version 1, and names in each entry a
   container that, read from the plan's folder, is a gathered project's `.xcodeproj` holding that target;
-  every plan carries its lane's tuning; the Contract plan, when there is
+  every plan carries its lane's tuning; the `UITests` plan has a `ScreenCapture` and a `NoScreenCapture`
+  configuration, the second with `uiTestingScreenshotsLifetime: keepNever`, so the configuration
+  `armador test` selects exists and a macOS run captures nothing; the Contract plan, when there is
   one, selects one tag and nothing else, and Logic skips that tag; the Showcase plan, when there is one,
-  lists only the showcase flow's target and is the only plan passing `-showcaseCaptures YES`; the parts
+  lists only the showcase flow's target, is the only plan passing `-showcaseCaptures YES`, and its
+  `Window` configuration keeps no capture either; the parts
   file breaks none of `test-parts`' rules; and no manifest generates a `skippedTests` list or builds a
   `-skip-testing:` argument, read in code and string literals, never in comments
   ([`testing-strategy.md`](testing-strategy.md) § *The lanes are five test plans on ONE scheme*).
@@ -841,6 +844,16 @@ policy is [`testing-strategy.md`](testing-strategy.md) § *Tuning flags, not env
   `-skip-testing:` narrow inside the plan. `test-unit`, `test-snapshot`, `test-accessibility` and
   `test-live` forward both selectors (single-token form); `test-uitests` refuses them, being one run of
   the whole plan ([`testing-strategy.md`](testing-strategy.md) § UI-test lane).
+- **Every run of the `UITests` plan gains `-only-test-configuration <name>`, chosen by platform.**
+  `NoScreenCapture` (automatic screen capture off) on macOS, where the capture records the Mac's whole
+  desktop; `ScreenCapture` (the default, video kept for a failed test) on iOS, visionOS and watchOS,
+  where it shows only the simulator (`UITestCaptureConfiguration`, ArmadorCore). armador appends it
+  after the caller's arguments in all three build modes, so the lane, a scoped
+  `armador test … -testPlan UITests` loop and every `test-parts` child carry it; without it the plan's
+  two configurations would run every test twice. `validate()` refuses (exit 64) a typed
+  `-only-test-configuration` / `-skip-test-configuration` on that plan, a macOS UI run outside the
+  `UITests` and `Showcase` plans, and a macOS `Showcase` run not selecting `Window` alone; the reasons
+  are in [`testing-strategy.md`](testing-strategy.md) § UI-test lane.
 - **The banner.** Before the `→ xcodebuild …` echo every run prints the bounds it applies, so "which
   bounds did this run have, and did anyone change them?" is answerable from the log:
 
@@ -852,7 +865,11 @@ policy is [`testing-strategy.md`](testing-strategy.md) § *Tuning flags, not env
   ▶ slow tests: listing tests slower than 1.0 s
   ▶ recording: off — snapshots: record missing (library default), replays: playback
   ▶ xcodebuild: direct
+  ▶ screen capture: UITests configuration NoScreenCapture — automatic screen capture off
   ```
+
+  The `▶ screen capture:` line is printed only by a run of the `UITests` plan; on a simulator it reads
+  `ScreenCapture — automatic screen capture kept for failed tests`.
 
   A moved bound reads `override <n>`. A serial run names its mode on the `▶ machine:` line:
   `workers=n/a (… — native macOS, in-process)`, `(… — --no-parallel, direct on device)`, or a cap that
@@ -1400,7 +1417,9 @@ shared one, `mise run crashes`, which every app receives and a Swift package doe
   - **Orientation is part of the canvas.** xcodebuild takes no test-runner launch argument on its
     command line, so the orientation rides the plan the way the capture switch does:
     `Showcase.xctestplan` has a `Portrait` and a `Landscape` configuration, each passing
-    `-showcaseOrientation portrait|landscape`, and a `Window` one (the Mac) passing none; armador selects
+    `-showcaseOrientation portrait|landscape`, and a `Window` one (the Mac) passing none and setting
+    `uiTestingScreenshotsLifetime: keepNever`, so the Mac's desktop is never captured
+    ([`testing-strategy.md`](testing-strategy.md) § UI-test lane); armador selects
     the canvas's with `-only-test-configuration`, so the plan offers both and fixes neither. A
     configuration's `commandLineArgumentEntries` REPLACE the plan's defaults (observed: a configuration
     listing only the orientation ran with the capture switch gone, and every test skipped), so each

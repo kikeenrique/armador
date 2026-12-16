@@ -245,6 +245,27 @@ The plan owns the lane's tuning (§ *The plans carry the lane's tuning*):
   `executionTimeAllowance` is still capped at 300 s, so a hang is bounded and red.
 - **`diagnosticCollectionPolicy: Never`** and **no test repetition** — a failed test is red on its first
   attempt, and no 600 s collection stall follows it.
+- **Two configurations, one per capture policy, and armador always selects exactly one.** XCTest's
+  automatic screen capture is on by default (video, kept for a failed test). On a simulator it shows
+  only the simulator, and that video is wanted for triage; on macOS it records the
+  **whole desktop of the Mac running the tests**, which must never happen (`../reference/gotchas.md`
+  § *On macOS, XCTest's automatic screen capture records the whole desktop*). `ScreenCapture` keeps the
+  default options and
+  serves the simulators (iOS, visionOS, watchOS); `NoScreenCapture` sets
+  `uiTestingScreenshotsLifetime: keepNever` and serves macOS. xcodebuild has no per-run capture flag,
+  and a plan runs every test once per configuration, so `armador test` appends
+  `-only-test-configuration <name>` to every run of the plan (every build mode, the lane, a scoped loop
+  and every `test-parts` child) and prints it as `▶ screen capture:` in the banner
+  (`UITestCaptureConfiguration`, a `switch` over the platform with no `default:`). It refuses with exit
+  `64`, before anything runs: a caller's own `-only-test-configuration` / `-skip-test-configuration` on
+  this plan, since a typed `ScreenCapture` on the Mac would record its desktop; a macOS UI run outside the
+  `UITests` and `Showcase` plans, which no configuration covers; and a macOS `Showcase` run that does not
+  select `Window` alone (the Showcase plan's `Window`, the Mac's canvas, also sets `keepNever`;
+  `Portrait` and `Landscape` run on simulators only and keep the capture). `check-test-plans` fails a
+  `UITests` plan without both configurations or whose `NoScreenCapture` lacks `keepNever`, and a
+  Showcase plan whose `Window` lacks it. The other plans host no UI-test target, so no capture runs in
+  them. An explicit `XCTAttachment(screenshot:)` a test writes is not automatic capture and is not
+  affected by this option.
 
 **Why serial — why no two RealityKit views may be co-resident.** A 3D UI test mounts a live
 `RealityView`, and parallel simulator clones put several RealityKit render contexts on the host's shared

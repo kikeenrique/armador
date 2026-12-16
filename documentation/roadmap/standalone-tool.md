@@ -161,6 +161,16 @@ test run.
   the shared tests scheme, since every iOS build of such an app builds the watch app. With the
   setting in that app's projects and package dependencies, an iOS run after a watch build compiled
   no `x86_64` slice and its suites passed; the failing sequence itself was not reproduced again.
+- [x] **TASK-0013.6 — A macOS UI run captures nothing of the Mac's screen**, ported from the app
+  armador came from. XCTest's default automatic screen capture records the whole desktop of the Mac
+  running a macOS UI test. An app's `UITests` plan now carries a `ScreenCapture` and a `NoScreenCapture`
+  configuration (`uiTestingScreenshotsLifetime: keepNever`; `systemAttachmentLifetime` is silently
+  ignored in a plan), and `armador test` appends `-only-test-configuration` by platform to every run of
+  the plan: `NoScreenCapture` on macOS, `ScreenCapture` on the three simulators. It refuses a typed
+  configuration flag on that plan, a macOS UI run outside the `UITests` and `Showcase` plans, and a
+  macOS `Showcase` run not selecting `Window` alone. `check-test-plans` fails a `UITests` plan without
+  both configurations, or a `NoScreenCapture` or Showcase `Window` without `keepNever`; the conventions
+  page (§ 4.3, § 4.4, *Upgrading from 0.1.2*) says what an app adds. No UI run was made in armador.
 
 ### Found by the second app's move to `v0.1.2`, for `v0.1.3`
 

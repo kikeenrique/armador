@@ -345,6 +345,13 @@ A macOS run that runs UI tests is checked first: no user at the console, a locke
 display asleep stops it before anything is built, with exit `75`. A run that starts holds a
 display-sleep assertion until it ends.
 
+Every run of `-testPlan UITests`, in every build mode, gains `-only-test-configuration NoScreenCapture`
+on macOS (automatic screen capture off: on the Mac it records the whole desktop) and
+`-only-test-configuration ScreenCapture` on the simulators (video kept for a failed test); the banner
+prints it as `▶ screen capture: UITests configuration <name> — …`. A typed `-only-test-configuration` /
+`-skip-test-configuration` on that plan, a macOS UI run outside the `UITests` and `Showcase` plans, and a
+macOS `Showcase` run not selecting `Window` alone exit `64` before anything runs.
+
 ## Run, screenshot & simulators
 
 ```bash

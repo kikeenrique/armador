@@ -101,6 +101,7 @@ public struct TestPlanCheck: Sendable {
             let others = (Self.structuralPlanNames + [Self.contractPlanName]).compactMap { decoded[$0] }
             problems += Self.showcaseProblems(showcase: showcase, otherPlans: others)
         }
+        problems += Self.screenCaptureProblems(uiTests: decoded["UITests"], showcase: decoded[Self.showcasePlanName])
         problems += Self.partsFileProblems(partsFile)
         problems += Self.manifestProblems(manifests)
         return problems
