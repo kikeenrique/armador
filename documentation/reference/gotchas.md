@@ -1188,16 +1188,19 @@ process tree as activity up to its own 600 s, and a CI step limit must stay abov
 ### A `-only-testing` filter that matches nothing exits 0 — a *vacuous* "success" that runs and records nothing
 **The trap:** `xcodebuild test -only-testing:<id>` with an id that matches nothing exits 0 ("TEST
 SUCCEEDED", 0 tests), so a re-record "succeeds", runs nothing and rewrites no PNG. Ids that cannot match:
-- **a function-level filter for Swift Testing** (`Target/Suite/testFunc` — it works only for XCTest);
-  filter at the suite level;
+- **a Swift Testing function named without its parentheses** (`Target/Suite/testFunc`, which works only
+  for XCTest); a Swift Testing function is named `Target/Suite/testFunc()`, or filter at the suite level;
 - **a two-segment XCTest id** where target and class share a name — the id is always
   `<target>/<class>/<method>` (`FooUITests/FooUITests/testBar`).
 
 **The rule:** armador's tripwire fails an `-only-testing` run that executed 0 tests (`TestCommand`, from
-the bundle's `totalTestCount`); xcodebuild alone does not. Record snapshots with
-`armador snapshot-record` for the whole target, no per-test id, and check `git status` shows the PNG
-changed. `-only-testing` scopes execution, never the build: a plan run still compiles every test target,
-so use a per-module scheme for targeted work.
+the bundle's `totalTestCount`); xcodebuild alone does not. When some selectors match and others do not,
+the run is green and armador names each dead one:
+`⚠︎ -only-testing:<selector> matched no test that ran`, with the `()` spelling when the selector looks
+like a Swift Testing function without it. Record snapshots with `armador snapshot-record` for the whole
+target, no per-test id, and check `git status` shows the PNG changed. `-only-testing` scopes execution,
+never the build: a plan run still compiles every test target, so use a per-module scheme for targeted
+work.
 
 ### An `-only-testing` suite with ZERO runnable tests costs xcodebuild's full 600 s timeout — and still reports success
 **The trap:** an `-only-testing` list names a suite that exists but has no runnable test on this platform
@@ -1209,6 +1212,37 @@ the CI cost. armador's 0-tests tripwire fires only when that suite is the whole 
 **The rule:** keep hand-forwarded suite lists per platform and exclude the empty class, never lengthen a
 timeout. The tell in a raw log: a trailing `Test suite '…' started` with no `passed` line and an
 `IDETestOperationsObserverDebug … elapsed` about 600 s past the last test.
+
+### UI tests written with Swift Testing run from Xcode 27.3 — and differ from XCTest in four ways
+Xcode 27.3's release notes: "Xcode now supports writing UI tests with Swift Testing and
+`XCUIAutomation`." Xcode 27.2 does not. A probe in an app, on the iPhone and watch simulators (macOS
+not tried), ran Swift Testing UI tests beside XCTest ones in one run, counted right, and a failed
+`#expect` failed its test with its message, file and line. What differs:
+
+- **`-only-testing` names a function with its parentheses**: `<Target>/<Suite>/<function>()`. Without
+  them the selector matches nothing, silently. armador prints
+  `⚠︎ -only-testing:<selector> matched no test that ran — Swift Testing names a function with its`
+  `parentheses: …` for each such selector, and the 0-test tripwire still stops a run that ran nothing.
+- **An assertion of the other framework is a warning on a passing test.** An `XCTFail` or `XCTAssert…`
+  inside a Swift Testing test, the usual shape of a shared UI-test helper, is recorded with warning
+  severity and the test passes. The release notes: "When you call an XCTest or Swift Testing assertion
+  within a test from the opposite framework, you will see a runtime issue with warning severity if the
+  assertion failed. Control this behavior with the new Swift Testing and XCTest Interoperability setting
+  in your test plan." The plan key is `testInteropMode` (`none`, `limited`, `complete`, `strict`;
+  absent reads as `limited`), read from Xcode's own plan model; every plan sets `complete`
+  ([conventions § 4.3](app-conventions.md#43-the-tuning-every-plan-carries)), so such an assertion
+  fails its test. armador lists what passed tests recorded:
+  `⚠︎ N passed tests recorded M warnings (a warning does not fail a test):`.
+- **An automation failure does not end the test at that line.** The test goes on past the failed call,
+  then the runner exits; xcodebuild prints
+  `Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous`
+  `launches.`, starts a new runner, and the tests after the failing one run again there. State a suite
+  keeps is rebuilt, and data a failed test left in the runner's temporary folder is gone. armador prints
+  `⚠︎ the test runner was relaunched N times …` whenever the raw log holds that line.
+- **xcsift counts the old runner's results too.** The result bundle counts each test once; xcsift's
+  failed count adds the failures of the tests the old runner started before it exited, and it loses the
+  automation failure's message, file and line. armador's mismatch line then names the relaunch and says
+  the bundle's figure is the one to trust.
 
 ### Record MISSING snapshot refs (`record=missing`), never blanket `record=all` — it launders regressions into the golden file
 **The trap:** `--record-snapshots all` overwrites **every** reference in the run with the current render,

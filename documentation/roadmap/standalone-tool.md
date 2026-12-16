@@ -45,26 +45,13 @@ since the last rotation stand at the end until the next close-out rotates them. 
   the phone, then the watch (both already running; a cold boot was not seen). Still not observed: a
   cold boot of the pair, `sim-reset watchos` on a phone left with a synced configuration by an iOS UI
   run, and a dedicated companion phone.
-- [ ] `owner` **TASK-0013.10 — UI tests written with Swift Testing: what a probe showed.** The pinned
-  Xcode's release notes say it supports them; the second app ran a probe on the iPhone and watch
-  simulators, macOS not tried. They build, run and are counted right, beside XCTest ones in one run.
-  `-only-testing` names one as `<Target>/<Suite>/<func>()`, with the parentheses. A failed
-  expectation fails the test with its message, file and line. Three things need a decision or a fix:
-  - **An assertion of the other framework does not fail the test.** An `XCTFail` inside a Swift
-    Testing test is recorded as a warning and the test passes, so a shared helper stops guarding
-    unnoticed. Xcode has a test plan setting for this interoperability; its key is not yet looked up.
-    To decide: the plans carry it as an error and `check-test-plans` checks it, and a suite moves
-    together with its helpers.
-  - **An automation failure restarts the runner.** The test goes on past the failed call, the tests
-    after it start in the old process and one failed there, then the relaunched runner runs them
-    again and they pass. The result bundle counts one failure; xcsift counts the old process's too,
-    and armador's line about the two counts does not name the relaunch as the cause. xcsift also
-    loses the failure's message, file and line.
-  - **armador's output read wrong in places**: an `-only-testing` entry that matches nothing is
-    silent when another entry matches; a warning recorded on a passed test is not shown; "near
-    allowance" prints when no test ran; a plan without the capture configurations is found only
-    after the device is booted; and the device line says "booted before the run" for a watch the
-    run had just booted itself.
+- [ ] `blocked` **TASK-0013.10 — What remains of UI tests written with Swift Testing.** Not seen in a
+  run: armador's new lines, `testInteropMode: complete` failing a Swift Testing UI test on an `XCTFail`,
+  and the shape the bundle gives a warning-severity issue (a `Runtime Warning` node or a failure
+  message on a passed test; armador reads both). Waits on the second app's first UI run with the
+  setting in its plans. Upstream, to report to xcsift's maintainer: after a runner relaunch it counts
+  the old process's failures beside the reruns', and it loses an automation failure's message, file
+  and line.
 
 ## Can be done now
 
@@ -212,6 +199,19 @@ test run.
   `armador test-cleanup`, and exits `75`; it ends nothing. A live `xcodebuild` of another platform,
   the app opened from the build products and a debug build's extensions do not stop it. No UI run
   was made and no process was ended in armador.
+- [x] **TASK-0013.10 — UI tests written with Swift Testing are the rule, and `armador test` says what**
+  **they showed.** A probe in the second app, on the iPhone and watch simulators, found them counted
+  right beside XCTest ones, an `-only-testing` function named with its `()`, an `XCTFail` in a Swift
+  Testing test only a warning on a passing test, and an automation failure relaunching the runner. The
+  shared rule now makes Swift Testing the framework for UI tests too, while every Xcode a test must run
+  on supports it. Every plan sets `testInteropMode: complete` (the key and its values `none`,
+  `limited`, `complete`, `strict` read from Xcode's own plan model; absent is `limited`), and
+  `check-test-plans` checks it. `armador test` names each `-only-testing` selector that matched no test
+  that ran, with the `()` spelling; lists the warnings passed tests recorded; names a runner relaunch
+  from the raw log, in its own line and in the xcsift mismatch line; says "no test ran" instead of a
+  near-allowance pass; says whether it booted the device or found it running; and stops a `UITests` run
+  whose plan lacks the configuration it selects before any device is created or booted. The test
+  matrix names the UI kind `UI`. The gotchas page has the findings. No UI run was made in armador.
 
 ### Found by the second app's move to `v0.1.2`, for `v0.1.3`
 

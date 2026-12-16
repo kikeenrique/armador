@@ -82,8 +82,10 @@ mise owns every task and every tool pin (`mise.toml`); armador implements the ta
 
 ## Tests
 
-- **Swift Testing is the framework.** UI tests use XCTest until the pinned Xcode supports them
-  in Swift Testing.
+- **Swift Testing is the framework, UI tests included.** A UI test stays on XCTest only while an
+  Xcode it must run on, the pinned one or the CI's, does not support UI tests in Swift Testing. A
+  suite moves together with its helpers: an XCTest assertion inside a Swift Testing test does not
+  fail it.
 - **Every test reads Given / When / Then**: a descriptive name, and comments saying what each step
   needs and does.
 - **Every platform runs the same suites.** A test is scoped to fewer platforms only when running it
