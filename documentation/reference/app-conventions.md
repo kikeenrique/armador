@@ -299,7 +299,8 @@ uploaded or run on its own, since a watch app ships inside its iOS app: `archive
   architecture, while a watch run builds only the one it runs on and writes its link stubs for that
   one; an iOS build that then finds such a library up to date stops at link time on
   `missing required architecture x86_64`. With one architecture the two builds agree, and an iOS run
-  builds half as much for the watch.
+  builds half as much for the watch. Changing `Tuist/Package.swift` changes the `originHash` of
+  `Tuist/Package.resolved`, which goes in the same commit.
 - **The test matrix has a watchOS column when the app has a watch** (the default scheme or the tests
   scheme builds for watchOS), under the same rules as the other platforms: `.appleWatch` in a kind's
   destinations counts as watchOS, `.watchOS("…")` and a `watchOS:` label are read as deployment

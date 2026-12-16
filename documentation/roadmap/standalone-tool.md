@@ -45,21 +45,6 @@ since the last rotation stand at the end until the next close-out rotates them. 
   the phone, then the watch (both already running; a cold boot was not seen). Still not observed: a
   cold boot of the pair, `sim-reset watchos` on a phone left with a synced configuration by an iOS UI
   run, and a dedicated companion phone.
-- [ ] `blocked` **TASK-0013.4 — an iOS run fails to link after a watch build.** Both ran on the same
-  build products. Seen in the second app: a watch-destination build wrote eager-linking stubs for the
-  watch simulator with the active architecture only, and the iOS run of the tests scheme, which
-  builds the watch targets for both simulator architectures, reused them and stopped on the missing
-  `x86_64` (`tapi error: missing required architecture x86_64`, then undefined symbols). Removing the
-  watch simulator's stub folder under the build intermediates cleared it. It is not a cost of the
-  shared tests scheme: an iOS app that embeds its watch app builds the watch app and its libraries
-  for the watch simulator on every iOS build, and the target that failed was one of those libraries,
-  not the watch UI-test target. A watch-destination test run writes a one-architecture stub for what
-  it relinks; an iOS build rewrites the stub of a target it relinks, so the failure needs a library
-  the watch build relinked and the iOS build finds up to date. One try of a watch run and then an
-  iOS run, both through the tests scheme, did not fail; the reading says it still can. The owner
-  decided the way out: the app builds its simulator targets for `arm64` only, its package
-  dependencies included, which the conventions page now asks of an app with an embedded watch app
-  (§ 3.1). Waits on the second app adopting it; the setting is not yet seen at work in an app.
 
 ## Can be done now
 
@@ -160,6 +145,14 @@ test run.
   tracked fixture at each launch into its own temporary folder, on the iOS simulator and inside the
   macOS runner's sandbox, so no count of copies has to be kept in step; the conventions page (§ 4.7)
   says so. Not probed: a watch runner.
+- [x] **TASK-0013.4 — Simulator targets build for `arm64` only in an app with a watch app**
+  (conventions § 3.1, for an iPhone app that embeds one), decided by the owner. In the second app an iOS run stopped at link time
+  after a watch build (`tapi error: missing required architecture x86_64`): the iOS build builds the
+  embedded watch app's libraries for both simulator architectures, a watch run writes its link stubs
+  for one, and an iOS build that finds such a library up to date reuses them. It is not a cost of
+  the shared tests scheme, since every iOS build of such an app builds the watch app. With the
+  setting in that app's projects and package dependencies, an iOS run after a watch build compiled
+  no `x86_64` slice and its suites passed; the failing sequence itself was not reproduced again.
 
 ### Found by the second app's move to `v0.1.2`, for `v0.1.3`
 
