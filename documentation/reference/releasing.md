@@ -38,14 +38,18 @@ and continues from where it stopped when run again:
    fails stops the task with the commands to rerun it or to build on the Mac. When no run appears, or
    the run is still queued at three minutes, it says which in one line and runs
    `mise run release:ci <tag>` on the Mac instead, which builds all three archives there and creates
-   the draft; that costs about ten minutes more than a CI build. A release that exists already is not
-   waited for.
+   the draft; that costs about ten minutes more than a CI build. A queued run is cancelled first
+   (`gh run cancel`), so it cannot start later and create a second draft for the tag while the Mac
+   builds; a cancel that fails because the run started or ended meanwhile is reported in one line and
+   does not stop the release. A release that exists already is not waited for.
 4. `mise run release:notarize <tag>`: signs, notarizes and publishes ([below](#the-tasks)).
 
 **A workflow run that GitHub cancels later needs nothing.** When no hosted macOS runner takes the tag's
-workflow (the preview `xcode-27` image runs short of them), the Mac builds the release as in step 3, and
-GitHub may cancel the queued run afterwards with "The job was not acquired by Runner of type hosted even
-after multiple attempts". The release is already published by then. That run is not rerun: its
+workflow (the preview `xcode-27` image runs short of them), the Mac builds the release as in step 3 and
+cancels the queued run when it takes over, so it cannot start later and create a second draft; a run
+whose cancel failed may instead be cancelled by GitHub afterwards with "The job was not acquired by
+Runner of type hosted even after multiple attempts". The release is already published by then. That
+run is not rerun: its
 `release:ci` would find the release and stop, and a run on the tag adds nothing.
 
 Nothing in the flow touches the Homebrew tap; the published release is what the tap pulls from

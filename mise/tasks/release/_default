@@ -80,6 +80,13 @@ if ! gh release view "$tag" --repo "$repository" >/dev/null 2>&1; then
       || { echo "The release workflow failed (gh run view $run --log-failed). Rerun it (gh run rerun $run --failed) or build here (mise run release:ci $tag), then run this again." >&2; exit 1; }
   elif [ -n "$run" ]; then
     echo "The release workflow run $run for $tag is still queued after three minutes (no runner has taken it); running release:ci here."
+    # A queued run that starts while the Mac builds would create a second draft for the tag. The cancel
+    # sits in an if, so a run that started or ended meanwhile does not stop the release under set -e.
+    if gh run cancel "$run" --repo "$repository" >/dev/null 2>&1; then
+      echo "Cancelled the queued run $run."
+    else
+      echo "Could not cancel run $run; if it starts, check for a second draft of $tag before publishing."
+    fi
     mise run release:ci "$tag"
   else
     echo "No release workflow run for $tag after three minutes; running release:ci here."
