@@ -50,11 +50,15 @@ since the last rotation stand at the end until the next close-out rotates them. 
   watch simulator with the active architecture only, and the iOS run of the tests scheme, which
   builds the watch targets for both simulator architectures, reused them and stopped on the missing
   `x86_64` (`tapi error: missing required architecture x86_64`, then undefined symbols). Removing the
-  watch simulator's stub folder under the build intermediates cleared it. The failing order went
-  through the watch app's own scheme; the runs through the tests scheme alone did not fail, so the
-  trigger is not isolated. Ways out: the app builds its simulator targets for `arm64` only, which
-  also halves what an iOS run builds for the watch; armador removes the stubs; or the watch target
-  leaves the shared scheme.
+  watch simulator's stub folder under the build intermediates cleared it. It is not a cost of the
+  shared tests scheme: an iOS app that embeds its watch app builds the watch app and its libraries
+  for the watch simulator on every iOS build, and the target that failed was one of those libraries,
+  not the watch UI-test target. A watch-destination test run writes a one-architecture stub for what
+  it relinks; an iOS build rewrites the stub of a target it relinks, so the failure needs a library
+  the watch build relinked and the iOS build finds up to date. One try of a watch run and then an
+  iOS run, both through the tests scheme, did not fail; the reading says it still can. Ways out: the
+  app builds its simulator targets for `arm64` only, which also halves what an iOS run builds for
+  the watch; or armador removes the watch simulator's stubs before an iOS run.
 
 ## Can be done now
 
