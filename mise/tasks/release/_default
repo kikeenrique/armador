@@ -56,21 +56,31 @@ else
 fi
 git push --atomic origin main "refs/tags/$tag"
 
-# 3. The draft release from CI's release workflow; when no run comes for the tag, the same task runs
-# here and builds every archive on this Mac.
+# 3. The draft release from CI's release workflow; when no job of a run for the tag starts, the same
+# task runs here and builds every archive on this Mac.
 if ! gh release view "$tag" --repo "$repository" >/dev/null 2>&1; then
+  # A run can be listed while every job waits for a hosted macOS runner that never comes; GitHub
+  # cancels such a run only after about a quarter of an hour, so the bound is on a job starting.
   run=""
+  started=0
   for attempt in $(seq 1 18); do
-    run=$(gh run list --repo "$repository" --workflow release.yml --event push --limit 20 \
+    [ -n "$run" ] || run=$(gh run list --repo "$repository" --workflow release.yml --event push --limit 20 \
       --json databaseId,headBranch,headSha --jq ".[] | select(.headBranch == \"$tag\" and .headSha == \"$head\") | .databaseId" | head -1)
-    [ -n "$run" ] && break
+    if [ -n "$run" ]; then
+      started=$(gh run view "$run" --repo "$repository" --json jobs \
+        --jq '[.jobs[] | select(.status == "in_progress" or .status == "completed")] | length')
+      [ "$started" -gt 0 ] && break
+    fi
     [ "$attempt" -eq 1 ] && echo "Waiting for the release workflow of $tag to start…"
     sleep 10
   done
-  if [ -n "$run" ]; then
+  if [ "$started" -gt 0 ]; then
     echo "Following the release workflow (run $run)…"
     gh run watch "$run" --repo "$repository" --exit-status --interval 30 >/dev/null \
       || { echo "The release workflow failed (gh run view $run --log-failed). Rerun it (gh run rerun $run --failed) or build here (mise run release:ci $tag), then run this again." >&2; exit 1; }
+  elif [ -n "$run" ]; then
+    echo "The release workflow run $run for $tag is still queued after three minutes (no runner has taken it); running release:ci here."
+    mise run release:ci "$tag"
   else
     echo "No release workflow run for $tag after three minutes; running release:ci here."
     mise run release:ci "$tag"
@@ -80,4 +90,4 @@ fi
 
 # 4. Developer ID signing, notarization and publication, on this Mac only.
 mise run release:notarize "$tag"
-echo "Released $tag. Hand it over to the Homebrew tap's maintainer, who updates the formula: documentation/reference/releasing.md#homebrew-formula."
+echo "Released $tag; the Homebrew tap picks it up from GitHub, and its maintainer needs a word only if the archives' layout changed: documentation/reference/releasing.md#homebrew-formula."

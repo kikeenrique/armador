@@ -166,6 +166,13 @@ Each with laia-LLM's recommendation.
   and a device listed `Booted` gets no boot call. `sim-ensure watchos` created the dedicated phone
   before refusing a watch paired with another project's phone: the refusal now comes from the listings
   before anything is created.
+- [x] **TASK-0013.14 — `mise run release` builds on the Mac when the workflow run stays queued.** Its
+  new bound is not seen at a release yet. The three minutes now bound a job of the tag's run starting,
+  not the run being listed: a run whose jobs wait for a hosted macOS runner was followed until GitHub
+  cancelled it and the task then stopped as failed, and a rerun found the same cancelled run. A run
+  still queued at three minutes is now named in one line and `release:ci` runs here. The closing line
+  says the tap picks the release up from GitHub and needs a word only when the archives' layout
+  changes.
 
 ### Released in `v0.1.3`
 

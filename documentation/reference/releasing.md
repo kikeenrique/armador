@@ -32,10 +32,14 @@ and continues from where it stopped when run again:
 2. Sets `armadorVersion` to the version and commits it ("chore: the version is <version>") unless it is
    set already; creates the tag, or reuses it when it points at HEAD (a tag is never moved); pushes `main`
    and the tag in one atomic push.
-3. Waits for the release workflow the tag started and for its draft release. When no run appears within
-   three minutes, runs `mise run release:ci <tag>` on the Mac instead, which builds all three archives
-   there and creates the draft; that costs about ten minutes more than a CI build. A release that exists
-   already is not waited for.
+3. Waits up to three minutes for a job of the tag's release workflow run to start (`in_progress` or
+   `completed` in `gh run view <run> --json jobs`); a run that is listed but still fully queued does not
+   count. When a job starts, it follows the run to its end and waits for its draft release; a run that
+   fails stops the task with the commands to rerun it or to build on the Mac. When no run appears, or
+   the run is still queued at three minutes, it says which in one line and runs
+   `mise run release:ci <tag>` on the Mac instead, which builds all three archives there and creates
+   the draft; that costs about ten minutes more than a CI build. A release that exists already is not
+   waited for.
 4. `mise run release:notarize <tag>`: signs, notarizes and publishes ([below](#the-tasks)).
 
 **A workflow run that GitHub cancels later needs nothing.** When no hosted macOS runner takes the tag's
