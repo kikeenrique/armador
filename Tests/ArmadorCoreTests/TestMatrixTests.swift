@@ -186,6 +186,80 @@ struct TestMatrixTests {
         #expect(corpus.contains("| Kit | 1 | 0 | 0 | 0 | 0 | 1 | 2 |"))
     }
 
+    @Test("a suite scoped by its target and by its own guard is one row, ticking the target's platforms its guard keeps")
+    func suiteScopedTwiceIsOneRow() {
+        // Given: accessibility targets that build for iOS and macOS, and a suite whose own guard admits
+        // iOS and visionOS — so it runs on iOS alone — beside one unguarded test.
+        var manifests = Self.manifests(accessibilityScope: "// Platform scope (R2): the framework has no visionOS.")
+        let accessibility = "Helpers/Module+AccessibilityTests.swift"
+        manifests[accessibility] = manifests[accessibility]?.replacingOccurrences(of: "[.iPhone, .iPad]",
+                                                                                  with: "[.iPhone, .iPad, .mac]")
+        var sources = Self.sources
+        sources["Projects/Kit/AccessibilityTests/KitTouchAccessibilityTests.swift"] = """
+        // Platform scope (R1): touch input only.
+        #if os(iOS) || os(visionOS)
+            @Suite struct KitTouchAccessibilityTests {
+                @Test func tap() {}
+                @Test func swipe() {}
+            }
+        #endif
+        """
+        let matrix = TestMatrix(sources: sources,
+                                manifests: manifests,
+                                plans: Self.plans,
+                                miseToml: Self.miseToml,
+                                referenceImages: [])
+
+        // When: the scoped-tests table is rendered.
+        let scoped = TestMatrixDocument(matrix: matrix).scopedTable
+
+        // Then: the target's row counts only the unguarded test, and the suite's own row ticks iOS
+        // alone — not macOS, which its guard denies, nor visionOS, which its target never builds for.
+        #expect(matrix.problems.isEmpty, "\(matrix.problems)")
+        #expect(scoped.contains("| Accessibility | Kit | `KitAccessibilityTests` (1 test) | ✓ | ✓ | — | R2 |"))
+        let suiteRow = "| Accessibility | Kit | `KitTouchAccessibilityTests` (2 tests) | ✓ | — | — | R1 | touch input only. |"
+        #expect(scoped.contains(suiteRow))
+        #expect(scoped.components(separatedBy: "KitTouchAccessibilityTests").count == 2)
+    }
+
+    @Test("a guard that narrows no further than its target adds no row of its own")
+    func guardWithinTargetScopeIsNoRow() {
+        // Given: the iOS-only accessibility targets, and a suite guarded to iOS and visionOS.
+        var sources = Self.sources
+        sources["Projects/Kit/AccessibilityTests/KitTouchAccessibilityTests.swift"] = """
+        // Platform scope (R1): touch input only.
+        #if os(iOS) || os(visionOS)
+            @Suite struct KitTouchAccessibilityTests {
+                @Test func tap() {}
+            }
+        #endif
+        """
+        let manifests = Self.manifests(accessibilityScope: "// Platform scope (R2): the framework is iOS-only.")
+        let matrix = TestMatrix(sources: sources,
+                                manifests: manifests,
+                                plans: Self.plans,
+                                miseToml: Self.miseToml,
+                                referenceImages: [])
+
+        // When: the scoped-tests table is rendered.
+        let scoped = TestMatrixDocument(matrix: matrix).scopedTable
+
+        // Then: the suite runs where its target does, so the target's row holds it and it has none.
+        #expect(scoped.contains("| Accessibility | Kit | `KitAccessibilityTests` (2 tests) | ✓ | — | — | R2 |"))
+        #expect(!scoped.contains("KitTouchAccessibilityTests"))
+    }
+
+    @Test("the banner names armador's own command and the runs note cites nothing the page lacks")
+    func bannerAndRunsNote() {
+        // Given/When: the generated text.
+        let runs = TestMatrixDocument(matrix: Self.matrix()).runsTable
+
+        // Then: the command always exists, and no section number dangles.
+        #expect(TestMatrixDocument.command == "armador test-matrix")
+        #expect(!runs.contains("§"))
+        #expect(runs.contains("is the app's CI configuration's to say, not this table's."))
+    }
+
     @Test("a kind whose destinations leave a platform out must state its scope at the declaration")
     func targetScopeRequired() {
         // Given/When: the matrix with the accessibility destinations' scope comment removed.

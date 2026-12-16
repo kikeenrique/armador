@@ -14,8 +14,9 @@ import ReleaseCore
 /// Each section is owned by its heading (``MarkdownGeneratedSections``); the rest of the page is
 /// hand-written. Full module names and plain ✓ / — marks keep the page readable without a glossary.
 public struct TestMatrixDocument: Sendable {
-    /// The command that writes the sections, as the banner names it.
-    public static let command = "mise run test-matrix"
+    /// The command that writes the sections, as the banner names it: armador's own, which every app has,
+    /// rather than a mise task an app may not define.
+    public static let command = "armador test-matrix"
     /// The heading of the per-kind targets table.
     public static let targetsHeading = "### Test targets by kind"
     /// The heading of the per-module counts table.

@@ -461,6 +461,10 @@ Moving the pin from `0.1.2` to `0.1.3` takes these steps, in the commit that bum
   outside the `UITests` and `Showcase` plans, and a typed `-only-test-configuration` or
   `-skip-test-configuration` on the `UITests` plan; a task or a habit that used either form moves to
   `-testPlan UITests`, narrowed with `-only-testing:` if needed.
+- **The test-matrix page is regenerated** (`armador test-matrix`, or the app's task for it). Its banner
+  now names `armador test-matrix`, the note under *What runs where* no longer cites a section the page
+  lacks, and *Tests that don't run on every platform* lists each test once, with the platforms its
+  target builds for narrowed by its own guard. Until then `test-matrix --check` fails on those sections.
 
 ## 5. Files outside the manifests
 
