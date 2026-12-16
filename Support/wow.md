@@ -74,9 +74,9 @@ mise owns every task and every tool pin (`mise.toml`); armador implements the ta
   armador). Where the app differs by habit, the app changes; armador changes only for a real property
   of the app.
 - **An agent never shuts down, erases or deletes a simulator, or restarts CoreSimulator, unasked.**
-  When a reset looks needed, say so and let the owner run it. A test run boots the checkout's device
-  and leaves it running; the UI lane prepares it with `sim-reset`; `sim-erase` and `sim-restart-core`
-  are repair commands.
+  When a reset looks needed, say so and let the owner run it. A direct test run boots the checkout's
+  device and leaves it running, and a run that tests on clones boots nothing; the UI lane prepares
+  the device with `sim-reset`; `sim-erase` and `sim-restart-core` are repair commands.
 - **`.armador/wow.md` and the shared tasks are generated.** Never edit them; a change is made in
   armador and arrives with the next pin bump, in the commit that bumps the pin.
 
@@ -84,8 +84,8 @@ mise owns every task and every tool pin (`mise.toml`); armador implements the ta
 
 - **Swift Testing is the framework, UI tests included.** A UI test stays on XCTest only while an
   Xcode it must run on, the pinned one or the CI's, does not support UI tests in Swift Testing. A
-  suite moves together with its helpers: an XCTest assertion inside a Swift Testing test does not
-  fail it.
+  suite moves together with its helpers: the plans make an assertion of the other framework fail
+  its test.
 - **Every test reads Given / When / Then**: a descriptive name, and comments saying what each step
   needs and does.
 - **Every platform runs the same suites.** A test is scoped to fewer platforms only when running it
