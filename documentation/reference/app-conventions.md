@@ -292,6 +292,14 @@ uploaded or run on its own, since a watch app ships inside its iOS app: `archive
   clones, as with `--no-parallel`. `sim-reset watchos` gives the watch the light reset by default and
   the phone the light reset too, uninstalling there the default scheme's apps; `sim-erase watchos`
   erases the watch only.
+- **An app whose iPhone app embeds a watch app builds its simulator targets for `arm64` only**:
+  `"EXCLUDED_ARCHS[sdk=*simulator*]": "x86_64"` in the base settings of its projects and of its
+  package dependencies (`PackageSettings(baseSettings:)` in `Tuist/Package.swift`), so the libraries
+  the watch app links carry it too. An iOS build builds the embedded watch app for every simulator
+  architecture, while a watch run builds only the one it runs on and writes its link stubs for that
+  one; an iOS build that then finds such a library up to date stops at link time on
+  `missing required architecture x86_64`. With one architecture the two builds agree, and an iOS run
+  builds half as much for the watch.
 - **The test matrix has a watchOS column when the app has a watch** (the default scheme or the tests
   scheme builds for watchOS), under the same rules as the other platforms: `.appleWatch` in a kind's
   destinations counts as watchOS, `.watchOS("…")` and a `watchOS:` label are read as deployment

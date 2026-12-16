@@ -45,7 +45,7 @@ since the last rotation stand at the end until the next close-out rotates them. 
   the phone, then the watch (both already running; a cold boot was not seen). Still not observed: a
   cold boot of the pair, `sim-reset watchos` on a phone left with a synced configuration by an iOS UI
   run, and a dedicated companion phone.
-- [ ] `owner` **TASK-0013.4 — an iOS run fails to link after a watch build.** Both ran on the same
+- [ ] `blocked` **TASK-0013.4 — an iOS run fails to link after a watch build.** Both ran on the same
   build products. Seen in the second app: a watch-destination build wrote eager-linking stubs for the
   watch simulator with the active architecture only, and the iOS run of the tests scheme, which
   builds the watch targets for both simulator architectures, reused them and stopped on the missing
@@ -56,9 +56,10 @@ since the last rotation stand at the end until the next close-out rotates them. 
   not the watch UI-test target. A watch-destination test run writes a one-architecture stub for what
   it relinks; an iOS build rewrites the stub of a target it relinks, so the failure needs a library
   the watch build relinked and the iOS build finds up to date. One try of a watch run and then an
-  iOS run, both through the tests scheme, did not fail; the reading says it still can. Ways out: the
-  app builds its simulator targets for `arm64` only, which also halves what an iOS run builds for
-  the watch; or armador removes the watch simulator's stubs before an iOS run.
+  iOS run, both through the tests scheme, did not fail; the reading says it still can. The owner
+  decided the way out: the app builds its simulator targets for `arm64` only, its package
+  dependencies included, which the conventions page now asks of an app with an embedded watch app
+  (§ 3.1). Waits on the second app adopting it; the setting is not yet seen at work in an app.
 
 ## Can be done now
 
