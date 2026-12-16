@@ -45,6 +45,26 @@ since the last rotation stand at the end until the next close-out rotates them. 
   the phone, then the watch (both already running; a cold boot was not seen). Still not observed: a
   cold boot of the pair, `sim-reset watchos` on a phone left with a synced configuration by an iOS UI
   run, and a dedicated companion phone.
+- [ ] `owner` **TASK-0013.10 — UI tests written with Swift Testing: what a probe showed.** The pinned
+  Xcode's release notes say it supports them; the second app ran a probe on the iPhone and watch
+  simulators, macOS not tried. They build, run and are counted right, beside XCTest ones in one run.
+  `-only-testing` names one as `<Target>/<Suite>/<func>()`, with the parentheses. A failed
+  expectation fails the test with its message, file and line. Three things need a decision or a fix:
+  - **An assertion of the other framework does not fail the test.** An `XCTFail` inside a Swift
+    Testing test is recorded as a warning and the test passes, so a shared helper stops guarding
+    unnoticed. Xcode has a test plan setting for this interoperability; its key is not yet looked up.
+    To decide: the plans carry it as an error and `check-test-plans` checks it, and a suite moves
+    together with its helpers.
+  - **An automation failure restarts the runner.** The test goes on past the failed call, the tests
+    after it start in the old process and one failed there, then the relaunched runner runs them
+    again and they pass. The result bundle counts one failure; xcsift counts the old process's too,
+    and armador's line about the two counts does not name the relaunch as the cause. xcsift also
+    loses the failure's message, file and line.
+  - **armador's output read wrong in places**: an `-only-testing` entry that matches nothing is
+    silent when another entry matches; a warning recorded on a passed test is not shown; "near
+    allowance" prints when no test ran; a plan without the capture configurations is found only
+    after the device is booted; and the device line says "booted before the run" for a watch the
+    run had just booted itself.
 
 ## Can be done now
 
