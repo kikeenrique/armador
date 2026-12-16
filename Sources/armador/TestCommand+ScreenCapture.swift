@@ -7,8 +7,9 @@
 //
 
 //  The `UITests` plan configuration a run selects, which keeps XCTest's automatic screen capture off
-//  the Mac's desktop (`UITestCaptureConfiguration`; specs/testing-strategy.md § UI-test lane). Internal
-//  rather than private only because they live in their own file.
+//  the Mac's desktop (`UITestCaptureConfiguration`; specs/testing-strategy.md § UI-test lane), and the
+//  one reading of the run's plan that check shares with the device boot. Internal rather than private
+//  only because they live in their own file.
 //
 
 import ArgumentParser
@@ -28,22 +29,28 @@ extension TestCommand {
         }
     }
 
-    /// Stops a run of the `UITests` plan whose plan file lacks the configuration armador selects, before
-    /// any device is created or booted. The plan is found as `check-test-plans` finds it: where a
-    /// generated scheme places it, else in the Tuist folder. When the facts or the plan cannot be read,
-    /// or the run reads built test products instead of the workspace, xcodebuild stays the judge.
-    func stopOnMissingCaptureConfiguration(root: URL) throws {
-        guard !withoutBuilding, TestInvocation.testPlan(in: xcodebuildArguments) == UITestCaptureConfiguration.plan,
+    /// The plan the run's forwarded `-testPlan` names, read once before the run for both the capture
+    /// configuration check and the device boot (``deviceUse(typedOptions:planFile:)``). The plan is found
+    /// as `check-test-plans` finds it: where a generated scheme places it, else in the Tuist folder.
+    /// Nil when no plan is forwarded, when the facts or the plan cannot be read, or when the run reads
+    /// built test products instead of the workspace; xcodebuild then stays the judge.
+    func forwardedPlanFile(root: URL) -> TestPlanFile? {
+        guard !withoutBuilding, let name = TestInvocation.testPlan(in: xcodebuildArguments),
               let facts = try? FactsAccess.store().load() else {
-            return
+            return nil
         }
         let paths = TuistManifestPaths(facts: facts,
                                        tuistFolder: TuistFolder.helpersFolder(root: root,
                                                                               tuistDirectory: facts.tuistDirectory))
-        let name = UITestCaptureConfiguration.plan
         let path = TestPlanLocation.path(of: name, located: TestPlanLocation.paths(facts: facts), paths: paths)
-        let planFile = (try? String(contentsOf: root.appendingPathComponent(path), encoding: .utf8))
+        return (try? String(contentsOf: root.appendingPathComponent(path), encoding: .utf8))
             .flatMap { try? TestPlanFile(name: name, json: $0) }
+    }
+
+    /// Stops a run of the `UITests` plan whose plan file (``forwardedPlanFile(root:)``) lacks the
+    /// configuration armador selects, before any device is created or booted. A plan that could not be
+    /// read leaves xcodebuild the judge.
+    func stopOnMissingCaptureConfiguration(planFile: TestPlanFile?) throws {
         if let refusal = UITestCaptureConfiguration.missingConfigurationRefusal(platform: platform,
                                                                                 arguments: xcodebuildArguments,
                                                                                 planFile: planFile) {

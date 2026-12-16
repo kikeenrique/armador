@@ -682,7 +682,12 @@ Behaviour worth knowing before running them:
   says which) before xcodebuild starts, because xcodebuild shuts down a device it booted itself and
   that shutdown leaves simulator daemon crash reports behind. armador never shuts a device down; clone
   runs stay xcodebuild's ([`../reference/gotchas.md`](../reference/gotchas.md) § *Simulator daemon*
-  *crash reports (SIGTERM_TIMEOUT)*).
+  *crash reports (SIGTERM_TIMEOUT)*). A `-testPlan` run with no typed parallelism reads the plan it
+  names before the boot, in the same reading as the `UITests` capture-configuration check: a plan with
+  a `parallelizable` target tests on clones and is not booted, a plan whose every target is explicitly
+  serial is a direct run, and a plan that cannot be located or read (no gathered facts,
+  `--without-building`, an unreadable file) or that leaves a target's setting out is booted as before,
+  with the plan-decides line (`TestDeviceBootPolicy`).
 - **A parallel run creates, boots and deletes clones on every run.** On a simulator platform a run with
   no `-testPlan` and no option passes `-parallel-testing-enabled YES` and the memory-aware cap; unless
   that cap resolves to one, xcodebuild clones the device (`Clone N of <device>`), boots the clones and
@@ -905,9 +910,13 @@ policy is [`testing-strategy.md`](testing-strategy.md) § *Tuning flags, not env
   found (§ Tests). A direct run (`--no-parallel`, a cap of one, a watch run) prints
   `▶ device: booted by this run, left running (a direct run — xcodebuild leaves a device it did not boot`
   `running)` or `▶ device: was already running (a direct run — …)`; a watch run prints the same for its
-  `▶ companion phone:` first. A `-testPlan` run with no typed parallelism promises nothing about the
-  device afterwards, because a parallelizable plan tests on clones and xcodebuild may shut the original
-  down to clone it: `▶ device: booted by this run (the test plan decides parallelism — a plan that tests`
+  `▶ companion phone:` first. A `-testPlan` run with no typed parallelism is decided by its plan: a
+  plan that tests in parallel boots nothing and prints `▶ device: not booted by this run (the test plan`
+  `tests in parallel, on clones, so the checkout's device is not booted first)`; a plan whose every
+  target is serial prints the direct run's lines. When armador cannot read the plan, or a target leaves
+  its setting out, the run is booted and promises nothing about the device afterwards, because a
+  parallelizable plan tests on clones and xcodebuild may shut the original down to clone it:
+  `▶ device: booted by this run (the test plan decides parallelism — a plan that tests`
   `in parallel runs on clones, and xcodebuild may shut this device down to clone it)`, or
   `▶ device: was already running (the test plan decides parallelism — …)` (`TestDeviceBootPolicy`). The
   `▶ machine:` line is the one-line rendering of the `MachineShape` that `mise run machine` prints in

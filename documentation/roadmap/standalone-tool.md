@@ -55,13 +55,6 @@ since the last rotation stand at the end until the next close-out rotates them. 
   after a runner relaunch it counts the old process's failures beside the reruns'; it loses an
   automation failure's message, file and line; on a parallel run it counted 0 failed tests where the
   result bundle recorded 2 Swift Testing failures.
-- [ ] `owner` **TASK-0013.11 — whether a run that tests on clones boots the checkout's device first.**
-  A run whose plan decides parallelism boots the device before xcodebuild starts, since armador does
-  not read the plan and a direct run needs the boot. In the second app such a run, of a plan that
-  tests in parallel, left the device shut down, and the next run booted it again: the boot wait
-  bought nothing, and the shutdown is what the boot exists to avoid (that xcodebuild shuts the device
-  down to clone it is inferred). To decide: armador reads the plan's parallel setting before the
-  boot and skips it for a plan that tests on clones, or it stays as it is.
 
 ## Can be done now
 
@@ -222,6 +215,16 @@ test run.
   near-allowance pass; says whether it booted the device or found it running; and stops a `UITests` run
   whose plan lacks the configuration it selects before any device is created or booted. The test
   matrix names the UI kind `UI`. The gotchas page has the findings. No UI run was made in armador.
+- [x] **TASK-0013.11 — A test run whose plan tests in parallel does not boot the checkout's device.**
+  In the second app a run whose plan decided parallelism, of a plan that tests in parallel, was booted
+  first and left the device shut down (that xcodebuild shuts it down to clone it is inferred), so the
+  boot wait bought nothing. Decided by the owner: a `-testPlan` run with no typed parallelism now reads
+  its plan before the boot, in the one reading the `UITests` capture-configuration check uses. A plan
+  with a parallelizable target boots nothing and says so on its `▶ device:` line; a plan whose every
+  target is explicitly serial is a direct run, booted and left running; a plan armador cannot locate
+  or read, or one that leaves a target's setting out, is booted with the plan-decides line as before.
+  A watch run stays direct, and a typed `--no-parallel` or `--max-workers` still decides. Not yet
+  seen in a run.
 
 ### Found by the second app's move to `v0.1.2`, for `v0.1.3`
 

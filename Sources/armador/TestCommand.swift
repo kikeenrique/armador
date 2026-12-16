@@ -188,8 +188,10 @@ struct TestCommand: AsyncParsableCommand {
         // A macOS UI run on a locked or sleeping Mac, or beside a runner an earlier run left, would fail
         // every test after its timeout, and a UITests plan without the configuration armador selects
         // would fail after the device is booted, so both stop here, before anything is built or booted;
-        // a run that may start keeps the display awake until it ends.
-        let (mode, displayAssertion) = try await preflightedBuildMode(root: layout.root)
+        // a run that may start keeps the display awake until it ends. The plan is read once, for that
+        // check and for the device boot below.
+        let planFile = forwardedPlanFile(root: layout.root)
+        let (mode, displayAssertion) = try await preflightedBuildMode(root: layout.root, planFile: planFile)
         defer { releaseDisplayAssertion(displayAssertion) }
         // Read once, before anything can move `build/TestSession.json` (`TestSession` holds the rules).
         let processEnvironment = ProcessInfo.processInfo.environment
@@ -205,21 +207,16 @@ struct TestCommand: AsyncParsableCommand {
         let resolvedDestination = try await SimulatorEnsure.destination(for: platform, environment: environment)
 
         // With `-testPlan`, only the typed tuning options are written over the plan's settings.
-        let typedOptions = TestTuningOptions.typed(simulator: platform != .macOS,
-                                                   maxWorkers: maxWorkers,
-                                                   noParallel: runsDirect,
-                                                   defaultAllowance: defaultAllowance,
-                                                   maxAllowance: maxAllowance)
+        let typedOptions = typedTuningOptions
         let (parallel, shape) = resolveParallelism(typedOptions: typedOptions, environment: environment)
         ArmadorLog.diagnostics.info("▶ machine: \(shape.workerSummary)")
-        // Boot the device before xcodebuild does: xcodebuild shuts down a device it booted itself, which
-        // leaves `SIGTERM_TIMEOUT` crash reports, and leaves running one it found booted
-        // (`TestDeviceBootPolicy`). A build-for-testing run has no device to boot.
-        if mode.runsTests,
-           TestDeviceBootPolicy.preBoots(platform: platform, requestsClones: parallel),
-           let udid = resolvedDestination.udid {
-            let use = deviceUse(typedOptions: typedOptions)
-            try await preBootDevice(udid: udid, use: use, environment: environment, developerDirectory: developerDirectory)
+        // A build-for-testing run has no device to boot.
+        if mode.runsTests {
+            try await prepareDevice(udid: resolvedDestination.udid,
+                                    requestsClones: parallel,
+                                    use: deviceUse(typedOptions: typedOptions, planFile: planFile),
+                                    environment: environment,
+                                    developerDirectory: developerDirectory)
         }
 
         let invocation = makeInvocation(layout: layout,

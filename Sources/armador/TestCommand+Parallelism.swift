@@ -21,6 +21,15 @@ extension TestCommand {
         noParallel || TestDeviceBootPolicy.runsDirectOnly(platform)
     }
 
+    /// The tuning options this command line typed (`TestTuningOptions.typed`).
+    var typedTuningOptions: TestTuningOptions {
+        TestTuningOptions.typed(simulator: platform != .macOS,
+                                maxWorkers: maxWorkers,
+                                noParallel: runsDirect,
+                                defaultAllowance: defaultAllowance,
+                                maxAllowance: maxAllowance)
+    }
+
     /// Whether this run asks for parallel clones, and the machine shape to print for it.
     ///
     /// Every run prints the shape, because a hosted VM label can hide two different machines; it is the
@@ -72,11 +81,30 @@ extension TestCommand {
                                     memoryBytes: SystemInfo.memoryBytes)
     }
 
-    /// How a pre-booting run uses its device. Clone runs are never pre-booted, so a run that does not
-    /// leave parallelism to the plan is direct.
-    func deviceUse(typedOptions: TestTuningOptions) -> TestDeviceBootPolicy.DeviceUse {
-        TestTuningOptions.planDecidesParallelism(arguments: xcodebuildArguments, typed: typedOptions)
-            ? .planDecides : .direct
+    /// How the run uses its device: a run that does not leave parallelism to the plan is direct (an
+    /// explicit clone run is never pre-booted), and one that does is decided by `planFile`, the plan
+    /// the run names as read before the run (``forwardedPlanFile(root:)``).
+    func deviceUse(typedOptions: TestTuningOptions, planFile: TestPlanFile?) -> TestDeviceBootPolicy.DeviceUse {
+        TestDeviceBootPolicy.use(platform: platform,
+                                 planDecides: TestTuningOptions.planDecidesParallelism(arguments: xcodebuildArguments,
+                                                                                       typed: typedOptions),
+                                 plan: planFile)
+    }
+
+    /// Boots the device before xcodebuild does, when the run pre-boots: xcodebuild shuts down a device it
+    /// booted itself, which leaves `SIGTERM_TIMEOUT` crash reports, and leaves running one it found
+    /// booted (``TestDeviceBootPolicy``). A run whose plan tests on clones boots none, since xcodebuild
+    /// may shut the source down to clone it, and says so on its `▶ device:` line.
+    func prepareDevice(udid: String?,
+                       requestsClones: Bool,
+                       use: TestDeviceBootPolicy.DeviceUse,
+                       environment: [String: String],
+                       developerDirectory: DeveloperDirectory) async throws {
+        if TestDeviceBootPolicy.preBoots(platform: platform, requestsClones: requestsClones, use: use), let udid {
+            try await preBootDevice(udid: udid, use: use, environment: environment, developerDirectory: developerDirectory)
+        } else if use == .planOnClones {
+            ArmadorLog.diagnostics.info("\(TestDeviceBootPolicy.notBootedLine)")
+        }
     }
 
     /// Boots the run's device through the bounded `SimulatorBoot` and says whether it was already

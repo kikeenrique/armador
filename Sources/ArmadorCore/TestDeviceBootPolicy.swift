@@ -14,9 +14,11 @@ import ReleaseCore
 /// xcodebuild shuts down a device it booted, and that shutdown leaves simulator daemon crash reports
 /// behind; a device it finds booted it leaves running (`reference/gotchas.md` § *Simulator daemon
 /// crash reports (SIGTERM_TIMEOUT) pile up…*). An explicit clone run gains nothing from it, since the
-/// clones are xcodebuild's. A run whose plan decides parallelism is booted too: armador does not read
-/// the plan, the direct case needs the boot, and a booted source device can still be cloned, though
-/// xcodebuild may shut it down to clone it, so only a direct run's line promises it stays running.
+/// clones are xcodebuild's. A run whose plan decides parallelism is decided from the plan the run
+/// names: a plan with a parallelizable target tests on clones and is not booted, since xcodebuild may
+/// shut the source down to clone it; a plan whose every target is explicitly serial is direct. When the
+/// plan cannot be read, or leaves a target's setting to the editor default, the run is booted, because
+/// the direct case needs the boot, and its line promises nothing about the device after the run.
 public enum TestDeviceBootPolicy {
     /// A device a pre-booting run boots.
     public enum Device: Equatable, Sendable {
@@ -26,16 +28,49 @@ public enum TestDeviceBootPolicy {
         case destination
     }
 
-    /// How a pre-booting run uses its device, which decides what its `▶ device:` line can promise.
+    /// How a run uses its device, which decides whether it is booted first and what its `▶ device:`
+    /// line can promise.
     public enum DeviceUse: Equatable, Sendable {
-        /// armador makes the run test on the device itself: `--no-parallel`, a worker cap of one, a watch.
+        /// The run tests on the device itself: `--no-parallel`, a worker cap of one, a watch, or a plan
+        /// whose every target is explicitly serial.
         case direct
-        /// A `-testPlan` run with no typed parallelism: a plan whose targets are parallelizable tests on
-        /// clones, and xcodebuild may shut the original down to clone it.
+        /// A `-testPlan` run with no typed parallelism whose plan could not be read, or leaves a target's
+        /// "Execute in parallel" to the editor default: it may test on clones, and xcodebuild may shut
+        /// the original down to clone it.
         case planDecides
+        /// A `-testPlan` run with no typed parallelism whose plan has a parallelizable target: it tests
+        /// on clones, so the checkout's device is not booted first.
+        case planOnClones
     }
 
-    /// Why the device is booted before the run, and what the run does with it — the tail of the
+    /// The `▶ device:` line of a run that tests on clones by its plan, printed in place of a boot.
+    public static let notBootedLine = "▶ device: not booted by this run (\(reason(.planOnClones)))"
+
+    /// How the run uses its device.
+    ///
+    /// - Parameters:
+    ///   - platform: The platform under test; a watch run is always direct (``runsDirectOnly(_:)``).
+    ///   - planDecides: Whether a forwarded `-testPlan` decides parallelism, with none typed
+    ///     (``TestTuningOptions/planDecidesParallelism(arguments:typed:)``).
+    ///   - plan: The plan the run names, as read before the run; nil when it could not be located or
+    ///     read, or was not read (`--without-building`).
+    /// - Returns: ``DeviceUse/direct`` for a run that does not leave parallelism to the plan, else what
+    ///   the plan says, or ``DeviceUse/planDecides`` when it says nothing certain.
+    public static func use(platform: Platform, planDecides: Bool, plan: TestPlanFile?) -> DeviceUse {
+        // Native macOS has no device to boot or clone, whatever its plan says.
+        guard planDecides, platform != .macOS, !runsDirectOnly(platform) else {
+            return .direct
+        }
+        guard let plan else {
+            return .planDecides
+        }
+        if plan.entries.contains(where: { $0.parallelizable == true }) {
+            return .planOnClones
+        }
+        return plan.entries.allSatisfy { $0.parallelizable == false } ? .direct : .planDecides
+    }
+
+    /// Why the device is booted before the run, or not, and what the run does with it — the tail of the
     /// `▶ device:` header line.
     public static func reason(_ use: DeviceUse) -> String {
         switch use {
@@ -44,6 +79,8 @@ public enum TestDeviceBootPolicy {
         case .planDecides:
             "the test plan decides parallelism — a plan that tests in parallel runs on clones, and "
                 + "xcodebuild may shut this device down to clone it"
+        case .planOnClones:
+            "the test plan tests in parallel, on clones, so the checkout's device is not booted first"
         }
     }
 
@@ -73,10 +110,11 @@ public enum TestDeviceBootPolicy {
     ///     `--no-parallel`, for a worker cap that resolved to exactly one
     ///     (``WorkerCap/runsDirectOnDevice(workers:)``), and for a `-testPlan` run with no typed
     ///     parallelism, where the plan decides.
-    /// - Returns: true for every simulator run that does not explicitly ask for clones, and for every
-    ///   watch run (``runsDirectOnly(_:)``).
-    public static func preBoots(platform: Platform, requestsClones: Bool) -> Bool {
-        platform != .macOS && (!requestsClones || runsDirectOnly(platform))
+    ///   - use: How the run uses its device (``use(platform:planDecides:plan:)``).
+    /// - Returns: true for every simulator run that neither asks for clones nor names a plan that tests
+    ///   on them, and for every watch run (``runsDirectOnly(_:)``).
+    public static func preBoots(platform: Platform, requestsClones: Bool, use: DeviceUse) -> Bool {
+        platform != .macOS && (runsDirectOnly(platform) || (!requestsClones && use != .planOnClones))
     }
 
     /// Whether the platform's runs always test directly on the destination device, never on parallel

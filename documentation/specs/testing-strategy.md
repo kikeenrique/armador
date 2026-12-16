@@ -172,9 +172,10 @@ way from Xcode's test navigator and from the command line, and the tuning is rea
   *be run because the test plan … could not be read"* before any test runs.
 - **armador's rule** — with `-testPlan`, an untyped tuning option writes nothing and the plan's setting
   stands; a typed one overrides it (`--no-parallel`, or a `--max-workers` that resolves to one, writes
-  `-parallel-testing-enabled NO`); the banner says which. A plan-decided simulator run still boots its
-  device first. Details: [`build-and-commands.md`](build-and-commands.md) § *`armador test` — options,*
-  *banner, exit codes*.
+  `-parallel-testing-enabled NO`); the banner says which. A plan-decided simulator run boots its device
+  first unless its plan has a `parallelizable` target: that run tests on clones and boots nothing. A
+  plan armador cannot read is booted, as the direct case needs. Details:
+  [`build-and-commands.md`](build-and-commands.md) § *`armador test` — options, banner, exit codes*.
 - **`armador check-test-plans`** fails on a plan that loses any of the values in the table (the
   `Showcase` plan carries the serial column too), so the tuning cannot drift out of a plan silently.
 
@@ -502,7 +503,8 @@ checkout owns its **own** device, and nothing has to be provisioned by hand:
   each part on one of them. A worktree never gets a second simulator of one model.
 - **A device is booted before xcodebuild when the run asks for no clones.** xcodebuild shuts down a
   device it booted itself and leaves running one it found booted, so armador boots the destination first
-  for every simulator run that does not request clones.
+  for every simulator run that does not request clones, and whose test plan, when it decides, has no
+  parallelizable target.
 - **CI needs no special case.** One checkout per runner means no contention there; the ensure step is the
   same idempotent call, so the device is created once on a persistent runner and on every build of an
   ephemeral VM — which is where a defect in the create path shows.

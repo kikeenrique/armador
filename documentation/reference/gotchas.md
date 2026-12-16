@@ -684,9 +684,12 @@ mode (§ *Crash dialogs for background processes on a Mac in developer crash-rep
 **The rule: a direct run must find its device booted, and nothing shuts it down.** `armador test` boots
 the destination before any direct run (`--no-parallel` or a worker cap of one) and leaves it booted; its
 header says `▶ device: booted by this run, left running (…)` or `▶ device: was already running (…)`
-(`TestDeviceBootPolicy`). A `-testPlan` run with no typed parallelism is booted too, but a parallelizable
-plan tests on clones: in an app, such a run left the original device Shutdown after the run, its log
-naming `Clone 1 of <device>`, so its line promises nothing about the device afterwards. Clone runs
+(`TestDeviceBootPolicy`). A parallelizable plan tests on clones: in an app, such a run left the original
+device Shutdown after the run, its log naming `Clone 1 of <device>`, so the boot bought nothing. A
+`-testPlan` run with no typed parallelism therefore reads its plan first: a plan with a parallelizable
+target is not booted (`▶ device: not booted by this run (the test plan tests in parallel, on clones, …)`),
+a plan whose every target is serial is a direct run, and a plan armador cannot read is booted with a
+line that promises nothing about the device afterwards. Clone runs
 still produce the reports by design; a run that must avoid them is
 `armador test <platform> <App>-Tests -testPlan <Plan> --no-parallel`.
 
