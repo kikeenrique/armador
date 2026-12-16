@@ -13,14 +13,6 @@ order it is to be done, and on whom each item waits; what is done is in the arch
 since the last rotation stand at the end until the next close-out rotates them. Item states are those of
 [`ways-of-working.md`](../ways-of-working.md) § Roadmap item states.
 
-## Next: hand v0.1.2 on
-
-- [ ] `owner` **Hand `v0.1.2` on to the app that pins armador.** Its `mise.toml` takes the new armador
-  pin, xcsift `1.7.6`, and manzanero `0.5.0` for `crashes`
-  ([the steps](../reference/app-conventions.md#upgrading-from-011)). One app pins armador today. The
-  tap's formula is at `0.1.2`, its three checksums those of the release's `SHA256SUMS`; the install
-  from it and `brew test armador` pass.
-
 ## Before `v0.1.3`
 
 - [ ] `owner` **TASK-0013.2 — watchOS, first slice: a watch UI-test run through `armador test`.** The
@@ -43,18 +35,23 @@ since the last rotation stand at the end until the next close-out rotates them. 
   built products spent about a tenth of that time outside the tests, so the whole-scheme build costs
   only when the iOS side has to build. The suite ran with no clone and passed, and the run booted
   the phone, then the watch (both already running; a cold boot was not seen). Still not observed: a
-  cold boot of the pair, `sim-reset watchos` on a phone left with a synced configuration by an iOS UI
-  run, and a dedicated companion phone.
+  cold boot of the pair, and `sim-reset watchos` on a phone left with a synced configuration by an iOS
+  UI run. Observed in the second app's run on the released `v0.1.3`: the watch suite passed through
+  armador with a dedicated companion phone on a newly created pair; the unit, snapshot, accessibility
+  and iOS UI plans passed, the iOS UI run with no watch test; the capture configuration line, the
+  companion line and the no-boot line read as designed. What it found wrong is TASK-0013.12. The item
+  stays open until the app's own two watch tasks are gone.
 - [ ] `blocked` **TASK-0013.10 — What remains of UI tests written with Swift Testing.** Seen in a run,
   in an app: `testInteropMode: complete` made an `XCTFail` and an `XCTAssertEqual` inside a Swift
   Testing test fail it (exit 65, with file and line), while an XCTest class in the same plan passed as
   before; without the setting the run passed and armador listed the warnings, two of one test under a
   `Runtime Warning` node named "Multiple Runtime Warnings" (its children's JSON was not captured).
   Not tried: a UI test under the setting, `strict`, and armador's new lines in a UI run. Waits on the
-  second app's first UI run with the setting in its plans. Upstream, to report to xcsift's maintainer:
-  after a runner relaunch it counts the old process's failures beside the reruns'; it loses an
-  automation failure's message, file and line; on a parallel run it counted 0 failed tests where the
-  result bundle recorded 2 Swift Testing failures.
+  second app's first UI run with the setting in its plans; its run on the released `v0.1.3` brought
+  nothing new under `complete`. Upstream, to report to xcsift's maintainer: after a runner relaunch it
+  counts the old process's failures beside the reruns'; it loses an automation failure's message, file
+  and line; on a parallel run it counted 0 failed tests where the result bundle recorded 2 Swift
+  Testing failures; its summary says "warnings: 0" on a run whose bundle records a runtime warning.
 
 ## Can be done now
 
@@ -74,8 +71,6 @@ test run.
   console showed no such lines from xcodebuild (its header never reached the console in armador's piped
   output); the team appeared only in armador's own echo, now redacted. Its raw output was not kept, so
   it is confirmed at that app's first archive with the new release: the team must appear nowhere.
-- [ ] `blocked` **The formula's install of `lib/`**, the tap's to check: a formula that installs only
-  the entries it lists would leave `lib/` out the day an archive carries one.
 - [ ] `blocked` **`check-test-plans` and `test-matrix --check` in the second app**, once a release
   carries the modules-folder fix: the folder must come out as `Apps` with no `--projects`. Two things
   stand beyond the folder. `check-test-plans` derives the expected targets as `<Module><Kind>`, while
@@ -135,6 +130,29 @@ test run.
   UI-test run passes through armador on each of the five platforms.
 
 ## Done since the last rotation
+
+### For `v0.1.4`
+
+- [x] **TASK-0013.12 — Four things the second app's run on `v0.1.3` read or did wrong are fixed.** None
+  is seen in a run yet. `sim-reset watchos` listed the iOS app, the iOS widget and the watch widget but
+  not the watch app, which the iOS app embeds as an app of its own on another platform: the reset now
+  lists what the scheme installs on the device's platform, the watch app, its extensions and the
+  UI-test runner (`<UI-test bundle id>.xctrunner`) on a watch, the iOS app, its extensions and runner on
+  the phone, from the facts already gathered. A "Multiple Runtime Warnings" node has no children in
+  Xcode's bundles: its texts are now read from the test's activities that match the bundle summary's
+  runtime warnings, and a group no read lists says so and makes the count "at least". A device already
+  booted read as booted by the run: the state in `simctl list devices` before the boot now decides,
+  and a device listed `Booted` gets no boot call. `sim-ensure watchos` created the dedicated phone
+  before refusing a watch paired with another project's phone: the refusal now comes from the listings
+  before anything is created.
+- [x] **`v0.1.2` and `v0.1.3` are handed on.** The second app pins `v0.1.3`, and its unit, snapshot,
+  accessibility and UI plans passed on it. The tap's formula is at `0.1.3`: the three checksums match
+  the release's `SHA256SUMS`, and the install from it and `brew test armador` pass. The tap found each
+  release on GitHub without a message from armador, which holds while the archives' layout stays the
+  same; a release that changes the layout is announced to the tap, as the releasing page says.
+- [x] **No archive carries a `lib/` folder.** The tap checked the three archives of `v0.1.3`: the top
+  level is flat. A formula that installs only the entries it lists would leave `lib/` out the day an
+  archive carries one, and that day is a layout change, announced to the tap.
 
 ### For `v0.1.3`
 

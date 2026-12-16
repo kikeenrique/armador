@@ -14,6 +14,32 @@ import Testing
 /// bundle identifiers a scheme installs.
 @Suite("SimulatorAppResetPlan and the parts file's erase values")
 struct SimulatorAppResetPlanTests {
+    /// A target with its Tuist product, bundle identifier and destinations.
+    private static func target(_ name: String,
+                               _ product: String,
+                               _ bundleId: String,
+                               _ destinations: [String]) -> GatheredTarget {
+        GatheredTarget(name: name, product: product, bundleId: bundleId, destinations: destinations)
+    }
+
+    /// Facts holding one project with `targets` and `schemes`, the first scheme the default.
+    private static func facts(targets: [GatheredTarget], schemes: [GatheredScheme]) -> GatheredFacts {
+        let project = GatheredProject(name: "Example", path: "", organizationName: nil, targets: targets, schemes: schemes)
+        return GatheredFacts(armadorVersion: "1.0.0",
+                             stamp: GeneratedFactsStamp(contents: [:], miseSide: []),
+                             tuistDirectory: "",
+                             workspaceName: nil,
+                             workspaceSchemes: [],
+                             projects: [project],
+                             organizationName: nil,
+                             fileHeaderTemplate: nil,
+                             fileHeaderTemplateFile: nil,
+                             compatibleXcodeVersions: nil,
+                             defaultScheme: schemes.first?.name ?? "",
+                             tasks: [],
+                             taskFiles: [])
+    }
+
     @Test("the reset uninstalls and resets the privacy of each identifier, then resets the keychain, never a shutdown")
     func steps() {
         // Given: a booted device and an app with one extension.
@@ -95,5 +121,38 @@ struct SimulatorAppResetPlanTests {
         // Then: the app first, then its widget; an unknown scheme installs nothing.
         #expect(identifiers == ["com.example.app", "com.example.app.widget"])
         #expect(facts.installedBundleIdentifiers(ofScheme: "Missing").isEmpty)
+    }
+
+    @Test("on a watch the app's scheme installs its embedded watch app, the watch's extensions and UI-test runner")
+    func watchInstalledBundleIdentifiers() {
+        // Given: the shape an iOS app that embeds a watch app gathers: the app's scheme builds the iOS app
+        // only; the watch app is an app of its own, under the iOS app's identifier, built by its own scheme
+        // with the watch UI tests; a Mac-only sibling app shares the prefix and a platform with the iOS app.
+        let targets = [
+            Self.target("ExampleApp", "app", "com.example.app", ["iPhone", "mac"]),
+            Self.target("ExampleWatch", "app", "com.example.app.watch", ["appleWatch"]),
+            Self.target("ExampleWatchKit", "framework", "com.example.app.watch.kit", ["appleWatch"]),
+            Self.target("ExampleWatchWidget", "app_extension", "com.example.app.watch.widget", ["appleWatch"]),
+            Self.target("ExampleWidget", "app_extension", "com.example.app.widget", ["iPhone", "mac"]),
+            Self.target("ExampleMacTool", "app", "com.example.app.tool", ["mac"]),
+            Self.target("ExampleUITests", "ui_tests", "com.example.app.ios-ui-tests", ["iPhone"]),
+            Self.target("ExampleWatchUITests", "ui_tests", "com.example.app.watch-ui-tests", ["appleWatch"])
+        ]
+        let schemes = [
+            GatheredScheme(name: "Example", buildTargets: ["ExampleApp"], testTargets: ["ExampleUITests"]),
+            GatheredScheme(name: "ExampleWatch", buildTargets: ["ExampleWatch"], testTargets: ["ExampleWatchUITests"])
+        ]
+        let facts = Self.facts(targets: targets, schemes: schemes)
+
+        // When: the app's scheme is asked what it installs on a watch and on the companion phone.
+        let watch = facts.installedBundleIdentifiers(ofScheme: "Example", platform: .watchOS)
+        let phone = facts.installedBundleIdentifiers(ofScheme: "Example", platform: .iOS)
+
+        // Then: on the watch, the watch app, its widget and the runner xcodebuild installs for the watch UI
+        // tests; on the phone, the iOS app, its widget and its runner. Never the Mac-only sibling app.
+        #expect(watch == ["com.example.app.watch", "com.example.app.watch.widget", "com.example.app.watch-ui-tests.xctrunner"])
+        #expect(phone == ["com.example.app", "com.example.app.widget", "com.example.app.ios-ui-tests.xctrunner"])
+        // And the watch app's own scheme lists the same on the watch.
+        #expect(facts.installedBundleIdentifiers(ofScheme: "ExampleWatch", platform: .watchOS) == watch)
     }
 }

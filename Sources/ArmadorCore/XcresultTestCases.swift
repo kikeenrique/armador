@@ -22,11 +22,19 @@ public struct XcresultTestCases: Sendable, Equatable {
     static let failureMessageNodeType = "Failure Message"
     static let expectedFailureNodeType = "Expected Failure"
     static let runtimeWarningNodeType = "Runtime Warning"
+    /// The name of the `Runtime Warning` node a test with several warnings gets in their place.
+    static let groupedRuntimeWarningsName = "Multiple Runtime Warnings"
     /// Child node types that carry no issue text of their own, so they never stand in for a warning.
     static let nonIssueNodeTypes: Set<String> = ["Source Code Reference", "Attachment", "Test Value"]
 
     /// Every `Test Case` node in the document, in document order.
     public let all: [XcresultTestCase]
+
+    /// The identifiers of the passed tests whose bundle grouped their runtime warnings without listing
+    /// them (``XcresultTestCase/unlistedRuntimeWarningGroups``): the only tests worth a further read.
+    public var unlistedRuntimeWarningTests: [String] {
+        all.filter { $0.result == XcresultTestCase.passedResult && $0.unlistedRuntimeWarningGroups > 0 }.map(\.identifier)
+    }
 
     public init(_ all: [XcresultTestCase]) {
         self.all = all
@@ -62,7 +70,12 @@ public struct XcresultTestCases: Sendable, Equatable {
             var failures: [XcresultFailureMessage] = []
             var reasons: [String] = []
             var warnings: [XcresultFailureMessage] = []
-            collectIssues(children, failures: &failures, expectedFailureReasons: &reasons, warnings: &warnings)
+            var unlistedGroups = 0
+            collectIssues(children,
+                          failures: &failures,
+                          expectedFailureReasons: &reasons,
+                          warnings: &warnings,
+                          unlistedWarningGroups: &unlistedGroups)
             cases.append(XcresultTestCase(identifierURL: node["nodeIdentifierURL"] as? String ?? "",
                                           identifier: node["nodeIdentifier"] as? String ?? "",
                                           name: node["name"] as? String ?? "",
@@ -71,7 +84,8 @@ public struct XcresultTestCases: Sendable, Equatable {
                                           duration: node["durationInSeconds"] as? Double,
                                           failureMessages: failures,
                                           expectedFailureReasons: reasons,
-                                          runtimeWarnings: warnings))
+                                          runtimeWarnings: warnings,
+                                          unlistedRuntimeWarningGroups: unlistedGroups))
         }
     }
 
@@ -82,7 +96,8 @@ public struct XcresultTestCases: Sendable, Equatable {
     static func collectIssues(_ nodes: [[String: Any]],
                               failures: inout [XcresultFailureMessage],
                               expectedFailureReasons: inout [String],
-                              warnings: inout [XcresultFailureMessage]) {
+                              warnings: inout [XcresultFailureMessage],
+                              unlistedWarningGroups: inout Int) {
         for node in nodes {
             let name = node["name"] as? String ?? ""
             switch node["nodeType"] as? String {
@@ -92,7 +107,11 @@ public struct XcresultTestCases: Sendable, Equatable {
                     failures.append(failure)
                 }
             case runtimeWarningNodeType:
-                for warning in runtimeWarnings(node) where !warnings.contains(warning) {
+                let held = runtimeWarnings(node)
+                if held.isEmpty {
+                    unlistedWarningGroups += 1
+                }
+                for warning in held where !warnings.contains(warning) {
                     warnings.append(warning)
                 }
             case expectedFailureNodeType:
@@ -103,21 +122,24 @@ public struct XcresultTestCases: Sendable, Equatable {
                 collectIssues(node["children"] as? [[String: Any]] ?? [],
                               failures: &failures,
                               expectedFailureReasons: &expectedFailureReasons,
-                              warnings: &warnings)
+                              warnings: &warnings,
+                              unlistedWarningGroups: &unlistedWarningGroups)
             }
         }
     }
 
     /// The warnings one `Runtime Warning` node holds. A test that recorded several warnings gets one
-    /// grouping node, named "Multiple Runtime Warnings", whose children carry the real texts: those are
-    /// listed, each with its own location, and the grouping text is not. A node with no such child is a
-    /// warning itself.
+    /// grouping node, named ``groupedRuntimeWarningsName``. When it has children they carry the real
+    /// texts: those are listed, each with its own location, and the grouping text is not. Xcode's own
+    /// bundles give the grouping node no children: then it holds no text here (empty), and the caller
+    /// counts it as a group the tree does not list. Any other node with no child is a warning itself.
     static func runtimeWarnings(_ node: [String: Any]) -> [XcresultFailureMessage] {
         let children = (node["children"] as? [[String: Any]] ?? []).filter {
             !nonIssueNodeTypes.contains($0["nodeType"] as? String ?? "")
         }
         guard !children.isEmpty else {
-            return [issue(node, message: node["name"] as? String ?? "")]
+            let name = node["name"] as? String ?? ""
+            return name == groupedRuntimeWarningsName ? [] : [issue(node, message: name)]
         }
         return children.flatMap(runtimeWarnings)
     }
@@ -128,5 +150,13 @@ public struct XcresultTestCases: Sendable, Equatable {
         return XcresultFailureMessage(message: message,
                                       file: location?["filePath"] as? String,
                                       line: location?["lineNumber"] as? Int)
+    }
+
+    /// The cases with the runtime-warning texts read elsewhere for a test whose bundle grouped them,
+    /// keyed by test identifier (``XcresultTestCase/listingRuntimeWarnings(_:)``).
+    public func listingRuntimeWarnings(_ texts: [String: [String]]) -> XcresultTestCases {
+        XcresultTestCases(all.map { test in
+            texts[test.identifier].map(test.listingRuntimeWarnings) ?? test
+        })
     }
 }

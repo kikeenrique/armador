@@ -411,12 +411,14 @@ armador crashes <ios|macos|visionos> [scheme] [--device <d>] [--since <d>] [--li
   unified log. A simulator's debug and info lines are not persisted, so the app must still be running.
 - `sim-reset` prepares the device for a UI-test run (the UI lane runs it, then `sim-prep`) and prints one
   line naming the reset and why. The light reset, the default on iOS, boots the device if it is off,
-  never shuts it down, and uninstalls the scheme's app and extensions (`--scheme`, default the app's),
-  resets their privacy grants and resets the keychain; other apps' data, system settings, the pasteboard
-  and the locale stay. The full reset, the default on visionOS, is `sim-erase` then a boot. `--full` /
-  `--light` force either; both together are refused. `sim-reset watchos` also gives the phone the watch
-  pairs with the light reset, uninstalling there the default scheme's apps; `sim-erase watchos` erases
-  the watch only.
+  never shuts it down, and uninstalls what the scheme (`--scheme`, default the app's) installs on that
+  device: its apps and extensions, a watch app its iOS app embeds, and each UI-test runner
+  (`<UI-test bundle id>.xctrunner`). It resets their privacy grants and resets the keychain; other apps'
+  data, system settings, the pasteboard and the locale stay. The full reset, the default on visionOS,
+  is `sim-erase` then a boot. `--full` / `--light` force either; both together are refused.
+  `sim-reset watchos` resets on the watch the watch app, its extensions and its UI-test runner, and
+  also gives the phone the watch pairs with the light reset, uninstalling there the default scheme's
+  iOS app, extensions and runner; `sim-erase watchos` erases the watch only.
 - The shared way of working keeps `sim-erase`, `sim-restart-core` and any simulator shutdown for the
   owner to run, outside the lane's own preparation. `sim-erase` prints no warning; `sim-restart-core`
   prints one line saying it shuts every simulator down.

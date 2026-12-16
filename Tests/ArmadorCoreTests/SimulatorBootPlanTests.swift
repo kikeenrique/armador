@@ -29,6 +29,30 @@ struct SimulatorBootPlanTests {
     Unable to boot device in current state: Booted
     """
 
+    @Test("a device listed Booted before the call was already running, and no boot is issued")
+    func listedBootedBeforeTheCallWasAlreadyRunning() {
+        // Given: simctl list devices reports the device Booted before any boot call.
+        // When: the state before the boot is weighed.
+        let outcome = SimulatorBootPlan.outcomeBeforeBoot(listedState: "Booted")
+
+        // Then: the run did not boot it, whatever simctl boot would have answered.
+        #expect(outcome == .alreadyBooted)
+        #expect(TestDeviceBootPolicy.deviceLine(outcome ?? .booted, use: .direct).contains("was already running"))
+    }
+
+    @Test("a device listed Shutdown, or not read, before the call is booted by the run",
+          arguments: ["Shutdown", nil] as [String?])
+    func notListedBootedIsBootedByTheRun(state: String?) {
+        // Given: the device is off before the call, or its state could not be read.
+        // When: the state before the boot is weighed, and the boot then exits 0.
+        let before = SimulatorBootPlan.outcomeBeforeBoot(listedState: state)
+        let outcome = before ?? SimulatorBootPlan.classify(exitCode: 0, output: "", listedState: nil)
+
+        // Then: the boot runs, and the run says it booted the device.
+        #expect(before == nil)
+        #expect(TestDeviceBootPolicy.deviceLine(outcome, use: .direct).contains("booted by this run, left running"))
+    }
+
     @Test("a zero exit is a boot this run started")
     func zeroExitBoots() {
         // Given/When: simctl boot exited 0.

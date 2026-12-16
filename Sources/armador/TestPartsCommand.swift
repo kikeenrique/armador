@@ -95,7 +95,7 @@ struct TestPartsCommand: AsyncParsableCommand {
         let devices = try TestPartsDevices(developerDirectory: developerDirectory,
                                            toolchainEnvironment: toolchainEnvironment,
                                            bundleIdentifiers: FactsAccess.facts()
-                                               .installedBundleIdentifiers(ofScheme: partsFile.scheme))
+                                               .installedBundleIdentifiers(ofScheme: partsFile.scheme, platform: .iOS))
         let unprepared = await devices.prepareFirstRuns(of: selected.parts)
 
         let context = TestPartsContext(scheme: partsFile.scheme,

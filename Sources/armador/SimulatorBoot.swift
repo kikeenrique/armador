@@ -21,7 +21,8 @@ enum SimulatorBoot {
     /// inside ``SimulatorBootPlan/bootWaitLimit``. Throws ``SimulatorBootError`` otherwise.
     ///
     /// - Returns: ``SimulatorBootOutcome/booted`` when this call started the device,
-    ///   ``SimulatorBootOutcome/alreadyBooted`` when it was booted already; never
+    ///   ``SimulatorBootOutcome/alreadyBooted`` when `simctl list devices` listed it `Booted` before the
+    ///   call (then no `simctl boot` is issued) or the boot refused it as booted; never
     ///   ``SimulatorBootOutcome/failed``, which throws instead.
     @discardableResult
     static func bootAndWait(udid: String,
@@ -32,16 +33,23 @@ enum SimulatorBoot {
         let deadline = Date().addingTimeInterval(limit)
         ArmadorLog.output.info("\(SimulatorBootPlan.startLine(name: target.device, udid: udid, limit: limit))")
 
+        // The state before the call decides "already running"; the boot's own answer only for a device
+        // that was not listed as booted.
+        var outcome = await SimulatorBootPlan.outcomeBeforeBoot(listedState: listedState(udid, target)) ?? .booted
+        if outcome == .alreadyBooted {
+            ArmadorLog.output.info("\(SimulatorBootPlan.alreadyBootedLine(name: target.device))")
+        }
         // Captured, not streamed: the benign already-booted refusal would otherwise print as an error
         // on every warm run, and a real failure's text is carried in the thrown error instead.
-        var outcome = SimulatorBootOutcome.booted
         do {
-            try await Shell.run("xcrun",
-                                ["simctl", "boot", udid],
-                                environment: toolchain,
-                                echo: false,
-                                stream: false,
-                                timeout: limit)
+            if outcome == .booted {
+                try await Shell.run("xcrun",
+                                    ["simctl", "boot", udid],
+                                    environment: toolchain,
+                                    echo: false,
+                                    stream: false,
+                                    timeout: limit)
+            }
         } catch let error as CommandError {
             let state = await listedState(udid, target)
             if error.timedOutAfter != nil {

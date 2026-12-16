@@ -41,12 +41,49 @@ enum SimulatorEnsure {
         guard platform == .watchOS else {
             return try await udid(of: target, announceNoOp: announceNoOp)
         }
-        // The phone first, so a missing iOS pin stops the run before a watch is created that could not
-        // be paired.
-        let phone = try await companion(environment: environment, announceNoOp: announceNoOp)
-        let watch = try await udid(of: target, announceNoOp: announceNoOp)
-        try await pair(watch: (target.device, watch), phone: (phone.target.device, phone.udid), announceNoOp: announceNoOp)
+        // Read before anything is created, so a refused pair leaves no new device behind.
+        let (phoneTarget, _) = try WatchCompanion.target(environment: environment)
+        let steps = try await SimulatorWatchEnsurePlan.steps(watchUDID: existingUDID(of: target),
+                                                             phoneUDID: existingUDID(of: phoneTarget),
+                                                             pairs: listPairs())
+        var phone: Companion?
+        var watch: String?
+        for step in steps {
+            switch step {
+            case let .refuse(pair):
+                throw ValidationError(SimulatorPairDecision.foreignPair(pair)
+                    .refusal(watch: target.device, phone: phoneTarget.device) ?? "")
+            case .ensurePhone:
+                phone = try await companion(environment: environment, announceNoOp: announceNoOp)
+            case .ensureWatch:
+                watch = try await udid(of: target, announceNoOp: announceNoOp)
+            case .pair:
+                guard let phone, let watch else {
+                    throw ValidationError("internal: SimulatorWatchEnsurePlan pairs before both devices exist")
+                }
+                try await pair(
+                    watch: (target.device, watch),
+                    phone: (phone.target.device, phone.udid),
+                    announceNoOp: announceNoOp
+                )
+            }
+        }
         return watch
+    }
+
+    /// The UDID of the device `target` names when it exists, never creating it.
+    private static func existingUDID(of target: SimulatorTarget) async throws -> String? {
+        try await listDevices(target, filter: ["available"]).first { $0.name == target.device }?.udid
+    }
+
+    /// `simctl list pairs -j`, parsed.
+    private static func listPairs() async throws -> [SimulatorPair] {
+        let listing = try await Shell.run("xcrun", ["simctl", "list", "pairs", "-j"], echo: false, stream: false)
+        do {
+            return try SimulatorPair.pairs(inListOutput: listing)
+        } catch {
+            throw ValidationError("`xcrun simctl list pairs -j` printed no pair listing armador can read: \(error)")
+        }
     }
 
     /// The watch's companion phone (``WatchCompanion``), created if it does not exist yet; idempotent.
@@ -61,14 +98,7 @@ enum SimulatorEnsure {
     private static func pair(watch: (name: String, udid: String),
                              phone: (name: String, udid: String),
                              announceNoOp: Bool) async throws {
-        let listing = try await Shell.run("xcrun", ["simctl", "list", "pairs", "-j"], echo: false, stream: false)
-        let pairs: [SimulatorPair]
-        do {
-            pairs = try SimulatorPair.pairs(inListOutput: listing)
-        } catch {
-            throw ValidationError("`xcrun simctl list pairs -j` printed no pair listing armador can read: \(error)")
-        }
-        let decision = SimulatorPairDecision.decide(watchUDID: watch.udid, phoneUDID: phone.udid, pairs: pairs)
+        let decision = try await SimulatorPairDecision.decide(watchUDID: watch.udid, phoneUDID: phone.udid, pairs: listPairs())
         switch decision {
         case let .paired(pairUDID):
             if announceNoOp {

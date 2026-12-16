@@ -27,6 +27,17 @@ public enum SimulatorBootPlan {
     /// `SimError` 405, `simctl` exit 149).
     public static let alreadyBootedMessage = "Unable to boot device in current state: Booted"
 
+    /// What the device's state before any boot call already decides: ``SimulatorBootOutcome/alreadyBooted``
+    /// for a device `simctl list devices` lists as `Booted`, so no `simctl boot` is issued; nil when the
+    /// boot has to run (any other state, or no state read).
+    ///
+    /// The state before the call is the truth for "was already running": `simctl boot`'s answer is not,
+    /// since its exit status for a device that already runs is not reliably the refusal
+    /// ``alreadyBootedMessage`` names, and a 0 there would read as a boot this run made.
+    public static func outcomeBeforeBoot(listedState: String?) -> SimulatorBootOutcome? {
+        listedState == "Booted" ? .alreadyBooted : nil
+    }
+
     /// Classify one `simctl boot` result.
     ///
     /// - Parameters:
@@ -51,8 +62,8 @@ public enum SimulatorBootPlan {
     /// The line printed before `simctl boot`: the device by its name, its identifier beside it because
     /// two devices can share a name, and the bound.
     ///
-    /// Worded to be true whether the device is off or already running: the state is known only from
-    /// `simctl boot`'s own answer, which comes after this line.
+    /// Worded to be true whether the device is off or already running: the state is read after this
+    /// line.
     public static func startLine(name: String, udid: String, limit: TimeInterval = bootWaitLimit) -> String {
         "→ making sure \(name) is booted (\(udid); boot + wait bounded at \(Int(limit)) s)"
     }

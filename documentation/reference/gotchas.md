@@ -662,7 +662,10 @@ Read CoreSimulator's side with
 boot is fatal unless the device then lists `Booted`; boot + `bootstatus` share one deadline
 (`SimulatorBootPlan.bootWaitLimit`); each failure names the UDID, simctl's status and text and the
 device's state; stdout is line-buffered with UTC timestamps. It does not retry a refused boot — a retry
-would hide a CoreSimulator fault.
+would hide a CoreSimulator fault. Whether the device was already running is read from
+`simctl list devices` before the boot, never from `simctl boot`'s answer: a device listed `Booted` gets
+no boot call and reads `was already running` (`SimulatorBootPlan.outcomeBeforeBoot`); trusting the
+boot's answer reads `booted by this run` for devices that were already up.
 
 ### `simctl list devices booted` with no `--set` cannot see a test lane's clones
 **The trap:** `xcrun simctl list devices booted` shows no devices while a lane's clones are booted —
@@ -692,6 +695,21 @@ a plan whose every target is serial is a direct run, and a plan armador cannot r
 line that promises nothing about the device afterwards. Clone runs
 still produce the reports by design; a run that must avoid them is
 `armador test <platform> <App>-Tests -testPlan <Plan> --no-parallel`.
+
+### "Multiple Runtime Warnings" with no children: the test tree does not say which warnings a test had
+**The trap:** a test that recorded several runtime warnings gets one node in
+`xcrun xcresulttool get test-results tests`,
+`{"name": "Multiple Runtime Warnings", "nodeType": "Runtime Warning"}`, with no children in Xcode's own
+bundles, so reading the tree alone prints the grouping text as if it were a warning.
+`get test-results test-details --test-id <id>` holds no warning either. `get test-results summary` lists
+every runtime warning of the bundle (`runtimeWarnings[].message`) without naming the test, and
+`get test-results activities --test-id <id>` holds each of the test's as an activity titled with its text,
+nested under a step such as "Wait for <app> to idle".
+
+**armador's read** (`XcresultRuntimeWarningTexts`): one summary call per bundle, then one activities call
+per test whose node is the childless group, at most 20; an activity title that is one of the summary's
+messages is one of the test's warnings. A group no read lists stays one line, `— several runtime
+warnings (the result bundle does not list them here)`, and the count says `at least`.
 
 ### Crash dialogs for background processes on a Mac in developer crash-report mode
 **The trap:** the desktop fills with crash dialogs, simulator services among them. With

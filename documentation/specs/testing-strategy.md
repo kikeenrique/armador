@@ -225,8 +225,9 @@ lane grants no permission: a test that triggers a system prompt answers it itsel
 flag):
 
 - **The light reset, the default on iOS.** It boots the worktree's device if it is off and never shuts it
-  down, then, on the booted device, uninstalls the scheme's app and its extensions (which takes their
-  data containers), resets their privacy grants and resets the device's keychain
+  down, then, on the booted device, uninstalls what the scheme installs there: its apps and extensions,
+  a watch app its iOS app embeds (on a watch), and the UI-test runners (which takes their data
+  containers), resets their privacy grants and resets the device's keychain
   (`SimulatorAppResetPlan`, the reset `test-parts` gives `erase: true`). It leaves what a factory erase
   would clear: other apps' data, system settings, the pasteboard and a changed locale.
 - **The full reset, the default on visionOS.** Shutdown and factory erase, what `armador sim-erase` does,

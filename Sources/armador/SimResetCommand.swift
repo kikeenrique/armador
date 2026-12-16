@@ -21,10 +21,11 @@ struct SimResetCommand: AsyncParsableCommand {
         abstract: "Reset the platform's canonical simulator for a UI-test run: light in place, full for visionOS.",
         discussion: """
         light (the default but on visionOS): boots the device if it is off, never shuts it down, then \
-        uninstalls the scheme's app and extensions, resets their privacy grants and resets the keychain. \
+        uninstalls every app, extension and UI-test runner the scheme installs on that device (on watchos \
+        the watch app its iOS app embeds), resets their privacy grants and resets the keychain. \
         full (the default on visionOS): shutdown and factory erase, as sim-erase, then boot. --full and \
         --light force either on any platform. On watchos the paired phone also gets the light reset, \
-        for the default scheme's apps.
+        for the default scheme's iOS apps, extensions and UI-test runners.
         """
     )
 
@@ -106,19 +107,20 @@ struct SimResetCommand: AsyncParsableCommand {
         ArmadorLog.output.info("✓ paired phone reset in place: \(phone.target.device)\(apps)")
     }
 
-    /// What the default scheme installs, app first: the iOS app a watch app pairs with.
+    /// What the default scheme installs on the phone, app first: the iOS app a watch app pairs with.
     private func defaultSchemeBundleIdentifiers() throws -> [String] {
         let facts = try FactsAccess.facts()
-        return facts.installedBundleIdentifiers(ofScheme: facts.defaultScheme)
+        return facts.installedBundleIdentifiers(ofScheme: facts.defaultScheme, platform: .iOS)
     }
 
-    /// What the scheme installs, app first, from the gathered facts; an unknown scheme stops the command.
+    /// What the scheme installs on this platform's device, app first, from the gathered facts; an unknown
+    /// scheme stops the command.
     private func schemeBundleIdentifiers() throws -> [String] {
         let facts = try FactsAccess.facts()
         let schemeName = scheme ?? facts.defaultScheme
         guard facts.scheme(named: schemeName) != nil else {
             throw ValidationError("--scheme: no scheme '\(schemeName)' (known: \(facts.schemeNames.joined(separator: ", ")))")
         }
-        return facts.installedBundleIdentifiers(ofScheme: schemeName)
+        return facts.installedBundleIdentifiers(ofScheme: schemeName, platform: platform)
     }
 }

@@ -43,4 +43,39 @@ struct SimulatorPairDecisionTests {
         #expect(refusal.contains("xcrun simctl unpair pair-one"))
         #expect(SimulatorPairDecision.pairNeeded.refusal(watch: "Watch", phone: "My Phone") == nil)
     }
+
+    @Test("a watch paired with another phone is refused before the companion phone is created")
+    func refusalBeforeCreatingThePhone() {
+        // Given: the watch exists and is paired, and this checkout's phone does not exist yet, so the
+        // pair is necessarily with another phone.
+        // When: the ensure is planned from the listings.
+        let steps = SimulatorWatchEnsurePlan.steps(watchUDID: "watch-udid", phoneUDID: nil, pairs: [pair])
+
+        // Then: the refusal is the only step; nothing is created.
+        #expect(steps == [.refuse(pair)])
+    }
+
+    @Test("a watch paired with a phone other than the existing companion is refused before anything else")
+    func refusalBeforeAnythingWhenBothExist() {
+        // Given/When: both devices exist and the watch's pair names another phone.
+        let steps = SimulatorWatchEnsurePlan.steps(watchUDID: "watch-udid", phoneUDID: "phone-udid", pairs: [pair])
+
+        // Then: refused first, with no ensure or pair step.
+        #expect(steps == [.refuse(pair)])
+    }
+
+    @Test("with nothing to refuse the phone is ensured, then the watch, then the pair",
+          arguments: [
+              (watch: nil, phone: nil),
+              (watch: "watch-udid", phone: "other-phone-udid"),
+              (watch: "unpaired-watch", phone: nil)
+          ] as [(watch: String?, phone: String?)])
+    func orderWithoutRefusal(devices: (watch: String?, phone: String?)) {
+        // Given: no watch yet, a watch paired with this checkout's phone, or an existing unpaired watch.
+        // When: the ensure is planned.
+        let steps = SimulatorWatchEnsurePlan.steps(watchUDID: devices.watch, phoneUDID: devices.phone, pairs: [pair])
+
+        // Then: the phone first, so a missing iOS pin stops before a watch is created, then the pair.
+        #expect(steps == [.ensurePhone, .ensureWatch, .pair])
+    }
 }

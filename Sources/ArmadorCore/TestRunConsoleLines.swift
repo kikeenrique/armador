@@ -92,7 +92,8 @@ public struct TestRunConsoleLines: Sendable, Equatable {
             + "or test timeout; the tests after the one it stopped in ran again in a new runner"
     }
 
-    /// `⚠︎ N passed tests recorded warnings:` and one line per warning, at most
+    /// `⚠︎ N passed tests recorded M warnings:` (`at least M` when a group stays unlisted) and one line
+    /// per warning, at most
     /// ``TestRunSummary/failedTestLimit`` of them and a closing `… and N more`; empty when no passed test
     /// recorded one, without a bundle, or on a build-for-testing run. A warning never fails a test: an
     /// assertion of the other test framework is one, so a helper that no longer guards is seen here.
@@ -108,7 +109,12 @@ public struct TestRunConsoleLines: Sendable, Equatable {
         let shown = entries.prefix(TestRunSummary.failedTestLimit)
         let rest = entries.count - shown.count
         let tests = warned.count == 1 ? "1 passed test" : "\(warned.count) passed tests"
-        let warnings = entries.count == 1 ? "1 warning" : "\(entries.count) warnings"
+        // A group the bundle did not list is one line but at least two warnings, so with one the count
+        // is a lower bound and says so.
+        let groups = warned.reduce(0) { $0 + $1.unlistedRuntimeWarningGroups }
+        let count = entries.count + groups
+        let bound = groups > 0 ? "at least " : ""
+        let warnings = count == 1 ? "1 warning" : "\(bound)\(count) warnings"
         return ["⚠︎ \(tests) recorded \(warnings) (a warning does not fail a test):"]
             + shown.map { warningLine(test: $0.test, issue: $0.issue) }
             + (rest > 0 ? ["  … and \(rest) more"] : [])

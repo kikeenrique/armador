@@ -288,15 +288,18 @@ uploaded or run on its own, since a watch app ships inside its iOS app: `archive
   pairs with a phone of its own under that name, created like any checkout device from
   `SIM_DEVICE_TYPE_IOS` on `SIM_OS_VERSION`. Unset, it pairs with the checkout's iPhone,
   `SIM_DEVICE_IOS`. armador pairs the two once (`simctl pair`) and keeps the pair; a watch found paired
-  with another phone stops the command, and armador never unpairs. The choice shows in the iOS UI
+  with another phone stops the command before anything is created (the dedicated phone included), and
+  armador never unpairs. The choice shows in the iOS UI
   run: on an iPhone that has a paired watch, xcodebuild also runs the plan's watch UI-test target, on
   that watch, and counts its tests in the iOS result; on an iPhone with no pair it says it cannot
   test that target there and runs the iPhone tests alone. A dedicated phone therefore keeps the iOS
   run to the iOS tests.
 - **A watch run** boots the phone first, then the watch, leaves both running, and never uses parallel
-  clones, as with `--no-parallel`. `sim-reset watchos` gives the watch the light reset by default and
-  the phone the light reset too, uninstalling there the default scheme's apps; `sim-erase watchos`
-  erases the watch only.
+  clones, as with `--no-parallel`. `sim-reset watchos` gives the watch the light reset by default,
+  uninstalling the watch app the iOS app embeds, its extensions and its UI-test runner, and the phone
+  the light reset too, uninstalling there the default scheme's iOS app, extensions and runner. The watch
+  app is found because its bundle identifier starts with the iOS app's, as Apple requires;
+  `sim-erase watchos` erases the watch only.
 - **An app whose iPhone app embeds a watch app builds its simulator targets for `arm64` only**:
   `"EXCLUDED_ARCHS[sdk=*simulator*]": "x86_64"` in the base settings of its projects and of its
   package dependencies (`PackageSettings(baseSettings:)` in `Tuist/Package.swift`), so the libraries

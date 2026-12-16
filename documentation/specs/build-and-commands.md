@@ -910,8 +910,11 @@ policy is [`testing-strategy.md`](testing-strategy.md) § *Tuning flags, not env
   found (§ Tests). A direct run (`--no-parallel`, a cap of one, a watch run) prints
   `▶ device: booted by this run, left running (a direct run — xcodebuild leaves a device it did not boot`
   `running)` or `▶ device: was already running (a direct run — …)`; a watch run prints the same for its
-  `▶ companion phone:` first. A `-testPlan` run with no typed parallelism is decided by its plan: a
-  plan that tests in parallel boots nothing and prints `▶ device: not booted by this run (the test plan`
+  `▶ companion phone:` first. Which of the two is decided by the device's state in `simctl list devices`
+  before the boot (`SimulatorBootPlan.outcomeBeforeBoot`): listed `Booted`, it was already running and
+  no `simctl boot` is issued; `simctl boot`'s own answer is never what says so. A `-testPlan` run
+  with no typed parallelism is decided by its plan: a plan that tests in parallel boots nothing and
+  prints `▶ device: not booted by this run (the test plan`
   `tests in parallel, on clones, so the checkout's device is not booted first)`; a plan whose every
   target is serial prints the direct run's lines. When armador cannot read the plan, or a target leaves
   its setting out, the run is booted and promises nothing about the device afterwards, because a
@@ -1363,9 +1366,16 @@ and failed tests (sample in [`../reference/commands.md`](../reference/commands.m
 - **Warnings on passed tests are listed.** A passed test's `Runtime Warning` nodes in the bundle, and
   its failure messages when no attempt of it failed (the shape of a warning-severity issue, such as an
   assertion of the other test framework under `limited` interoperability), follow the results. A test
-  with several warnings has one `Runtime Warning` node named "Multiple Runtime Warnings" whose children
-  hold the texts: each child is listed with its own place, the grouping text is not, and the count is of
-  the children:
+  with several warnings has one `Runtime Warning` node named "Multiple Runtime Warnings". When it has
+  children they hold the texts: each child is listed with its own place and the grouping text is not.
+  Xcode's own bundles give it no children, so the texts are read elsewhere
+  (`XcresultRuntimeWarningTexts`): `get test-results summary` lists the bundle's runtime warnings
+  without naming a test, and `get test-results activities --test-id <id>` holds each of the test's as
+  an activity titled with its text; an activity title that is one of the summary's messages is listed.
+  That costs one summary call per bundle and one activities call per such test, at most 20. A group no
+  read lists stays one line,
+  `— several runtime warnings (the result bundle does not list them here)`, counted as two, and the
+  count then reads `at least M`:
   `⚠︎ N passed tests recorded M warnings (a warning does not fail a test):`, then
   `  ⚠︎ <Target.Class method> — <message> — <file:line>`, the first 30 and then `  … and N more`.
 - **An `-only-testing` selector that matched nothing is named**, on an `-only-testing` run with a
@@ -1558,9 +1568,9 @@ shared one, `mise run crashes`, which every app receives and a Swift package doe
   (observed on the Duo); launch the app first.
 - **`crashes`** keeps to what armador alone knows: reading and grouping crash reports is manzanero's
   (`manzanero crashes`, from manzanero `0.5.0`). armador resolves the bundle identifiers of the scheme's
-  app and extensions (`GatheredFacts.installedBundleIdentifiers(ofScheme:)`, the lookup `sim-reset`
-  and `test-parts` use) and the target: `--mac` for macOS, `--simulator <udid>` for iOS and visionOS,
-  the worktree's device found by name on the pinned runtime (`SimulatorEnsure.existingUDID`, never
+  app and extensions (`GatheredFacts.installedBundleIdentifiers(ofScheme:platform:)`, the lookup
+  `sim-reset` and `test-parts` use) and the target: `--mac` for macOS, `--simulator <udid>` for iOS
+  and visionOS, the worktree's device found by name on the pinned runtime (`SimulatorEnsure.existingUDID`, never
   creating, booting or touching it; `--device` picks another iOS model, as for `test`). It builds the
   arguments in `CrashesInvocation` (ArmadorCore) and runs manzanero through the shell runner with the
   `→` echo on stderr; `--since`, `--limit`, `--symbols` and `--fail-on-crash` pass through verbatim, so
@@ -1707,14 +1717,21 @@ idempotently.
   worktree's device for a UI-test run, before `sim-prep`, and prints one line naming the reset and why
   (`▶ sim-reset: light reset (…) — the default for ios`, `… — forced by --full`). The light reset, the
   default on iOS, boots the device if it is off, never shuts it down, and runs `SimulatorAppResetPlan`
-  for the bundle identifiers the scheme installs (the default scheme unless `--scheme` names another;
-  from `build/armador.json`), the same in-place reset as `test-parts`' `erase: true`. The full reset,
+  for the bundle identifiers the scheme installs on that platform's device (the default scheme unless
+  `--scheme` names another; from `build/armador.json`,
+  `GatheredFacts.installedBundleIdentifiers(ofScheme:platform:)`), the same in-place reset as
+  `test-parts`' `erase: true`. Those are the scheme's apps and extensions, every bundle under an app's
+  identifier that the app embeds (an app counts only when it runs on none of its host's platforms: a
+  watch app inside its iOS app), and the runner xcodebuild installs
+  for each UI-test target a scheme building one of those apps tests (`<UI-test bundle id>.xctrunner`),
+  each kept only when it runs on the device's platform. The full reset,
   the default on visionOS, is `SimulatorErase` then the bounded boot. `--full` / `--light` force
   either; both together, or `macos`, are refused before anything runs (`SimulatorResetDecision`). In a
   Swift package it stops with the guard's line, like every simulator command
   ([`testing-strategy.md`](testing-strategy.md) § UI-test lane). On `watchos` the light reset is the
-  default, and the companion phone is booted first and given the light reset too, for the default
-  scheme's apps, whatever the watch's own kind; the phone is never erased.
+  default: the watch loses the watch app, its extensions and its UI-test runner, and the companion phone
+  is booted first and given the light reset too, for what the default scheme installs on iOS, whatever
+  the watch's own kind; the phone is never erased.
 - **`armador sim-erase <platform>`** factory-resets the platform's canonical simulator (by the pinned
   runtime's UDID) to a CI-equivalent clean state: the explicit full reset, run when a caller asks for it,
   with no warning line. On `watchos` it erases the watch, never its phone.
@@ -1723,7 +1740,10 @@ idempotently.
   set, created from `SIM_DEVICE_TYPE_IOS` on `SIM_OS_VERSION`, else the checkout's iPhone), then the
   watch, then reads `simctl list pairs -j` and runs `simctl pair <watch> <phone>` only when the watch has
   no pair (`SimulatorPairDecision`). A watch paired with another phone stops the command with a line
-  naming both phones and the pair; armador never unpairs. A watch test run boots the phone, then the
+  naming both phones and the pair; armador never unpairs. That refusal is decided from the listings
+  before anything is created (`SimulatorWatchEnsurePlan`): an existing watch paired with a phone other
+  than the checkout's stops the command first, and when the checkout's phone does not exist yet, any
+  pair the watch has is with another phone. A watch test run boots the phone, then the
   watch, through the bounded boot, leaves both running, and never runs on clones.
 - **Nothing grants a permission before the app is installed**: a grant made then is not applied on the
   current simulators, and UI tests that need a permission reset and answer the prompt themselves
@@ -1732,8 +1752,10 @@ idempotently.
   `simctl list devices` reports the device `Booted` already. Every boot, of any platform's device and
   of a watch's companion phone, first prints
   `→ making sure <name> is booted (<udid>; boot + wait bounded at 300 s)`, true whether the device is
-  off or running, since only `simctl boot`'s answer tells which; then a warm run prints
-  `✓ <name> is already booted` and carries on, and a cold one
+  off or running; then it reads the device's state in `simctl list devices`. A device listed `Booted`
+  gets no `simctl boot`: a warm run prints `✓ <name> is already booted` and carries on, and the run
+  reads it as already running (`SimulatorBootPlan.outcomeBeforeBoot`), whatever `simctl boot` would
+  have answered for it. A cold one prints
   `→ waiting for <name> to finish booting (<n> s left)` (`SimulatorBootPlan.startLine`,
   `.alreadyBootedLine`, `.waitLine`). An already-running device still gets the bounded `bootstatus`
   check, without a line. `simctl boot` + `simctl bootstatus` share one **300 s**
