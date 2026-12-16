@@ -45,6 +45,14 @@ since the last rotation stand at the end until the next close-out rotates them. 
   the phone, then the watch (both already running; a cold boot was not seen). Still not observed: a
   cold boot of the pair, `sim-reset watchos` on a phone left with a synced configuration by an iOS UI
   run, and a dedicated companion phone.
+- [ ] `owner` **TASK-0013.5 — an iPhone run of the `UITests` plan also runs the watch UI tests.**
+  Seen in the second app: on the checkout's iPhone, which is paired with the checkout's watch, the
+  plan ran the iPhone app's UI tests and the watch target's as well, each counted in the iOS result;
+  on the watch destination it ran the watch target's only. Not tried: an iPhone with no paired
+  watch. So the watch tests run twice when both platforms run, and an iOS count includes them. To
+  decide: armador leaves out of a run the plan's test targets that do not build for the run's
+  platform (it knows each target's platforms from the gathered facts, and `-skip-testing` does it),
+  or each platform's run names its own target, or the watch target gets a plan of its own.
 
 ## Can be done now
 
@@ -144,7 +152,7 @@ test run.
   owner before any release carried the flag. A probe in the second app showed a UI test can copy its
   tracked fixture at each launch into its own temporary folder, on the iOS simulator and inside the
   macOS runner's sandbox, so no count of copies has to be kept in step; the conventions page (§ 4.7)
-  says so. Not probed: a watch runner.
+  says so. The second app's suites then copied for themselves, the watch runner's included.
 - [x] **TASK-0013.4 — Simulator targets build for `arm64` only in an app with a watch app**
   (conventions § 3.1, for an iPhone app that embeds one), decided by the owner. In the second app an iOS run stopped at link time
   after a watch build (`tapi error: missing required architecture x86_64`): the iOS build builds the

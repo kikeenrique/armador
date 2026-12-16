@@ -410,9 +410,9 @@ at each launch. No task copies fixtures, and no variable is exported around `arm
   gets a copy no other launch touches, and the tracked folder is never changed.
 - The test passes the copy's path to the app at launch (for example in `launchEnvironment`), and the app
   opens that path instead of its usual data.
-- This works on the iOS simulator and inside the macOS test runner's sandbox, which can read the
-  repository but cannot write into it: the copy goes to the runner's own temporary folder, not to the
-  checkout. It is not yet seen on a watch runner.
+- This works on the iOS and watch simulators and inside the macOS test runner's sandbox, which can
+  read the repository but cannot write into it: the copy goes to the runner's own temporary folder,
+  not to the checkout.
 
 ## Upgrading from 0.1.1
 
