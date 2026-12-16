@@ -218,7 +218,8 @@ struct TestCommand: AsyncParsableCommand {
         if mode.runsTests,
            TestDeviceBootPolicy.preBoots(platform: platform, requestsClones: parallel),
            let udid = resolvedDestination.udid {
-            try await preBootDevice(udid: udid, environment: environment, developerDirectory: developerDirectory)
+            let use = deviceUse(typedOptions: typedOptions)
+            try await preBootDevice(udid: udid, use: use, environment: environment, developerDirectory: developerDirectory)
         }
 
         let invocation = makeInvocation(layout: layout,

@@ -901,9 +901,15 @@ policy is [`testing-strategy.md`](testing-strategy.md) § *Tuning flags, not env
   resolved to one, which keeps its bounds beside the reason
   (`override 1 — resolved cap 1, direct on device`). A `-testPlan` run with no typed parallelism reads
   `workers=n/a (perf cores 8, RAM 32 GB — the test plan decides parallelism (no --max-workers))` and
-  `▶ allowances: from the test plan (<Plan>)`. A direct simulator run adds
-  `▶ device: booted by this run, left running (…)` or `▶ device: was already running (…)`, from the
-  boot's own answer (§ Tests); a watch run prints the same for its `▶ companion phone:` first. The
+  `▶ allowances: from the test plan (<Plan>)`. A simulator run that boots its device says what the boot
+  found (§ Tests). A direct run (`--no-parallel`, a cap of one, a watch run) prints
+  `▶ device: booted by this run, left running (a direct run — xcodebuild leaves a device it did not boot`
+  `running)` or `▶ device: was already running (a direct run — …)`; a watch run prints the same for its
+  `▶ companion phone:` first. A `-testPlan` run with no typed parallelism promises nothing about the
+  device afterwards, because a parallelizable plan tests on clones and xcodebuild may shut the original
+  down to clone it: `▶ device: booted by this run (the test plan decides parallelism — a plan that tests`
+  `in parallel runs on clones, and xcodebuild may shut this device down to clone it)`, or
+  `▶ device: was already running (the test plan decides parallelism — …)` (`TestDeviceBootPolicy`). The
   `▶ machine:` line is the one-line rendering of the `MachineShape` that `mise run machine` prints in
   full (§ Style, docs, housekeeping); `armador machine --max-workers <n>` reports the cap a run would
   resolve to without starting one.
@@ -1347,7 +1353,10 @@ and failed tests (sample in [`../reference/commands.md`](../reference/commands.m
   `after the one it stopped in ran again in a new runner` (`XcodebuildRunnerRelaunch`).
 - **Warnings on passed tests are listed.** A passed test's `Runtime Warning` nodes in the bundle, and
   its failure messages when no attempt of it failed (the shape of a warning-severity issue, such as an
-  assertion of the other test framework under `limited` interoperability), follow the results:
+  assertion of the other test framework under `limited` interoperability), follow the results. A test
+  with several warnings has one `Runtime Warning` node named "Multiple Runtime Warnings" whose children
+  hold the texts: each child is listed with its own place, the grouping text is not, and the count is of
+  the children:
   `⚠︎ N passed tests recorded M warnings (a warning does not fail a test):`, then
   `  ⚠︎ <Target.Class method> — <message> — <file:line>`, the first 30 and then `  … and N more`.
 - **An `-only-testing` selector that matched nothing is named**, on an `-only-testing` run with a

@@ -72,6 +72,13 @@ extension TestCommand {
                                     memoryBytes: SystemInfo.memoryBytes)
     }
 
+    /// How a pre-booting run uses its device. Clone runs are never pre-booted, so a run that does not
+    /// leave parallelism to the plan is direct.
+    func deviceUse(typedOptions: TestTuningOptions) -> TestDeviceBootPolicy.DeviceUse {
+        TestTuningOptions.planDecidesParallelism(arguments: xcodebuildArguments, typed: typedOptions)
+            ? .planDecides : .direct
+    }
+
     /// Boots the run's device through the bounded `SimulatorBoot` and says whether it was already
     /// booted. A failure is fatal: nothing has started, so there is no summary to write. The device is
     /// never shut down afterwards.
@@ -79,6 +86,7 @@ extension TestCommand {
     /// A watch run boots its companion phone first (``TestDeviceBootPolicy/bootOrder(platform:)``) and
     /// leaves both running.
     func preBootDevice(udid: String,
+                       use: TestDeviceBootPolicy.DeviceUse,
                        environment: [String: String],
                        developerDirectory: DeveloperDirectory) async throws {
         for device in TestDeviceBootPolicy.bootOrder(platform: platform) {
@@ -88,15 +96,15 @@ extension TestCommand {
                 let outcome = try await SimulatorBoot.bootAndWait(udid: phone.udid,
                                                                   target: phone.target,
                                                                   developerDirectory: developerDirectory)
-                let state = TestDeviceBootPolicy.bootState(outcome)
+                // Only a watch run boots a companion phone, and a watch run is always direct.
+                let state = TestDeviceBootPolicy.bootState(outcome, use: .direct)
                 ArmadorLog.diagnostics.info("▶ companion phone: \(state) — \(phone.target.device), \(phone.source.summary)")
             case .destination:
                 let target = try SimulatorList.target(for: platform, environment: environment)
                 let outcome = try await SimulatorBoot.bootAndWait(udid: udid,
                                                                   target: target,
                                                                   developerDirectory: developerDirectory)
-                let state = TestDeviceBootPolicy.bootState(outcome)
-                ArmadorLog.diagnostics.info("▶ device: \(state) (\(TestDeviceBootPolicy.reason))")
+                ArmadorLog.diagnostics.info("\(TestDeviceBootPolicy.deviceLine(outcome, use: use))")
             }
         }
     }

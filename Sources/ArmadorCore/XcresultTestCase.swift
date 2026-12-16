@@ -42,7 +42,8 @@ public struct XcresultTestCase: Sendable, Equatable {
     public let failureMessages: [XcresultFailureMessage]
     /// The reason of every distinct `Expected Failure` under the test, in order.
     public let expectedFailureReasons: [String]
-    /// Every distinct `Runtime Warning` under the test, in order.
+    /// Every distinct runtime warning under the test, in order: a `Runtime Warning` node's own, or its
+    /// children's when it groups several (``XcresultTestCases/runtimeWarnings(_:)``).
     public let runtimeWarnings: [XcresultFailureMessage]
 
     /// The issues a test that passed still recorded: its runtime warnings, then any failure message

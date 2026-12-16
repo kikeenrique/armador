@@ -15,7 +15,8 @@ import ReleaseCore
 /// behind; a device it finds booted it leaves running (`reference/gotchas.md` § *Simulator daemon
 /// crash reports (SIGTERM_TIMEOUT) pile up…*). An explicit clone run gains nothing from it, since the
 /// clones are xcodebuild's. A run whose plan decides parallelism is booted too: armador does not read
-/// the plan, the direct case needs the boot, and a booted source device can still be cloned.
+/// the plan, the direct case needs the boot, and a booted source device can still be cloned, though
+/// xcodebuild may shut it down to clone it, so only a direct run's line promises it stays running.
 public enum TestDeviceBootPolicy {
     /// A device a pre-booting run boots.
     public enum Device: Equatable, Sendable {
@@ -25,19 +26,43 @@ public enum TestDeviceBootPolicy {
         case destination
     }
 
-    /// Why the device is booted before the run — the tail of the `▶ device:` header line.
-    public static let reason = "not an explicit clone run — xcodebuild leaves a device it did not boot running"
+    /// How a pre-booting run uses its device, which decides what its `▶ device:` line can promise.
+    public enum DeviceUse: Equatable, Sendable {
+        /// armador makes the run test on the device itself: `--no-parallel`, a worker cap of one, a watch.
+        case direct
+        /// A `-testPlan` run with no typed parallelism: a plan whose targets are parallelizable tests on
+        /// clones, and xcodebuild may shut the original down to clone it.
+        case planDecides
+    }
+
+    /// Why the device is booted before the run, and what the run does with it — the tail of the
+    /// `▶ device:` header line.
+    public static func reason(_ use: DeviceUse) -> String {
+        switch use {
+        case .direct:
+            "a direct run — xcodebuild leaves a device it did not boot running"
+        case .planDecides:
+            "the test plan decides parallelism — a plan that tests in parallel runs on clones, and "
+                + "xcodebuild may shut this device down to clone it"
+        }
+    }
 
     /// What the boot found, for the `▶ device:` and `▶ companion phone:` lines: `was already running`, or
-    /// `booted by this run, left running`; either way the run leaves the device running.
-    public static func bootState(_ outcome: SimulatorBootOutcome) -> String {
+    /// `booted by this run`, which a direct run follows with `, left running`. A run whose plan decides
+    /// promises nothing about the device's state after it.
+    public static func bootState(_ outcome: SimulatorBootOutcome, use: DeviceUse) -> String {
         switch outcome {
         case .alreadyBooted:
             "was already running"
         case .booted,
              .failed:
-            "booted by this run, left running"
+            use == .direct ? "booted by this run, left running" : "booted by this run"
         }
+    }
+
+    /// The whole `▶ device:` line.
+    public static func deviceLine(_ outcome: SimulatorBootOutcome, use: DeviceUse) -> String {
+        "▶ device: \(bootState(outcome, use: use)) (\(reason(use)))"
     }
 
     /// Whether the run boots its destination device before xcodebuild starts.

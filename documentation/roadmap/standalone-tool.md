@@ -45,13 +45,23 @@ since the last rotation stand at the end until the next close-out rotates them. 
   the phone, then the watch (both already running; a cold boot was not seen). Still not observed: a
   cold boot of the pair, `sim-reset watchos` on a phone left with a synced configuration by an iOS UI
   run, and a dedicated companion phone.
-- [ ] `blocked` **TASK-0013.10 — What remains of UI tests written with Swift Testing.** Not seen in a
-  run: armador's new lines, `testInteropMode: complete` failing a Swift Testing UI test on an `XCTFail`,
-  and the shape the bundle gives a warning-severity issue (a `Runtime Warning` node or a failure
-  message on a passed test; armador reads both). Waits on the second app's first UI run with the
-  setting in its plans. Upstream, to report to xcsift's maintainer: after a runner relaunch it counts
-  the old process's failures beside the reruns', and it loses an automation failure's message, file
-  and line.
+- [ ] `blocked` **TASK-0013.10 — What remains of UI tests written with Swift Testing.** Seen in a run,
+  in an app: `testInteropMode: complete` made an `XCTFail` and an `XCTAssertEqual` inside a Swift
+  Testing test fail it (exit 65, with file and line), while an XCTest class in the same plan passed as
+  before; without the setting the run passed and armador listed the warnings, two of one test under a
+  `Runtime Warning` node named "Multiple Runtime Warnings" (its children's JSON was not captured).
+  Not tried: a UI test under the setting, `strict`, and armador's new lines in a UI run. Waits on the
+  second app's first UI run with the setting in its plans. Upstream, to report to xcsift's maintainer:
+  after a runner relaunch it counts the old process's failures beside the reruns'; it loses an
+  automation failure's message, file and line; on a parallel run it counted 0 failed tests where the
+  result bundle recorded 2 Swift Testing failures.
+- [ ] `owner` **TASK-0013.11 — whether a run that tests on clones boots the checkout's device first.**
+  A run whose plan decides parallelism boots the device before xcodebuild starts, since armador does
+  not read the plan and a direct run needs the boot. In the second app such a run, of a plan that
+  tests in parallel, left the device shut down, and the next run booted it again: the boot wait
+  bought nothing, and the shutdown is what the boot exists to avoid (that xcodebuild shuts the device
+  down to clone it is inferred). To decide: armador reads the plan's parallel setting before the
+  boot and skips it for a plan that tests on clones, or it stays as it is.
 
 ## Can be done now
 

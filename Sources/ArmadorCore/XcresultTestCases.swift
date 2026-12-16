@@ -22,6 +22,8 @@ public struct XcresultTestCases: Sendable, Equatable {
     static let failureMessageNodeType = "Failure Message"
     static let expectedFailureNodeType = "Expected Failure"
     static let runtimeWarningNodeType = "Runtime Warning"
+    /// Child node types that carry no issue text of their own, so they never stand in for a warning.
+    static let nonIssueNodeTypes: Set<String> = ["Source Code Reference", "Attachment", "Test Value"]
 
     /// Every `Test Case` node in the document, in document order.
     public let all: [XcresultTestCase]
@@ -90,8 +92,7 @@ public struct XcresultTestCases: Sendable, Equatable {
                     failures.append(failure)
                 }
             case runtimeWarningNodeType:
-                let warning = issue(node, message: name)
-                if !warnings.contains(warning) {
+                for warning in runtimeWarnings(node) where !warnings.contains(warning) {
                     warnings.append(warning)
                 }
             case expectedFailureNodeType:
@@ -105,6 +106,20 @@ public struct XcresultTestCases: Sendable, Equatable {
                               warnings: &warnings)
             }
         }
+    }
+
+    /// The warnings one `Runtime Warning` node holds. A test that recorded several warnings gets one
+    /// grouping node, named "Multiple Runtime Warnings", whose children carry the real texts: those are
+    /// listed, each with its own location, and the grouping text is not. A node with no such child is a
+    /// warning itself.
+    static func runtimeWarnings(_ node: [String: Any]) -> [XcresultFailureMessage] {
+        let children = (node["children"] as? [[String: Any]] ?? []).filter {
+            !nonIssueNodeTypes.contains($0["nodeType"] as? String ?? "")
+        }
+        guard !children.isEmpty else {
+            return [issue(node, message: node["name"] as? String ?? "")]
+        }
+        return children.flatMap(runtimeWarnings)
     }
 
     /// An issue node's text and its `sourceLocation`, when the bundle recorded one.

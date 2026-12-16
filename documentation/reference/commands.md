@@ -315,10 +315,13 @@ armador snapshot-record <Module> [--suite <Suite>[/<case>]] [--visionos | --maco
   ⚠︎ -only-testing:ExampleUITests/LaunchTests/opensTheList matched no test that ran — Swift Testing names a function with its parentheses: -only-testing:ExampleUITests/LaunchTests/opensTheList()
   ```
 
-  A run that boots its device says whether it did, `▶ device: booted by this run, left running (…)`, or
-  found it running, `▶ device: was already running (…)`. A run of the `UITests` plan whose plan file
-  lacks the configuration armador selects stops before any device is created or booted, with a `✗` line
-  naming it, exit 64.
+  A run that boots its device says whether it did or found it running. A direct run (`--no-parallel`, a
+  cap of one, a watch run) reads `▶ device: booted by this run, left running (a direct run — …)` or
+  `▶ device: was already running (a direct run — …)`. A `-testPlan` run with no typed parallelism reads
+  `▶ device: booted by this run (the test plan decides parallelism — …)`: a parallelizable plan tests on
+  clones, and xcodebuild may shut the device down to clone it. A run of the `UITests` plan whose plan
+  file lacks the configuration armador selects stops before any device is created or booted, with a `✗`
+  line naming it, exit 64.
 
 ### `armador test` options
 

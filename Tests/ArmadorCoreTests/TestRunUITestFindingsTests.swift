@@ -118,6 +118,46 @@ struct TestRunUITestFindingsTests {
         #expect(cases.all[1].warningsOnPass == [XcresultFailureMessage(message: "XCTAssertTrue failed")])
     }
 
+    @Test("a Runtime Warning node grouping several warnings is read as its children, each with its place")
+    func groupedWarningsAreParsed() throws {
+        // Given: a passed test whose two warnings the bundle groups under one "Multiple Runtime Warnings"
+        // node, the children shaped like a failure message (a text and an optional `sourceLocation`), and
+        // a passed test with one warning and no child.
+        let json = #"""
+        {"testNodes":[{"nodeType":"Test Plan","name":"Logic","children":[
+          {"nodeType":"Test Case","name":"assertsInside()","nodeIdentifier":"ProbeTests/assertsInside()",
+           "nodeIdentifierURL":"test://com.apple.xcode/Example/ExampleTests/ProbeTests/assertsInside()",
+           "result":"Passed","children":[{"nodeType":"Runtime Warning","name":"Multiple Runtime Warnings",
+           "sourceLocation":{"filePath":"/repo/Tests/ProbeTests.swift","lineNumber":20},"children":[
+             {"nodeType":"Runtime Warning","name":"failed - first text",
+              "sourceLocation":{"filePath":"/repo/Tests/ProbeTests.swift","lineNumber":21}},
+             {"nodeType":"Runtime Warning","name":"second text"}]}]},
+          {"nodeType":"Test Case","name":"warnsOnce()","nodeIdentifier":"ProbeTests/warnsOnce()",
+           "nodeIdentifierURL":"test://com.apple.xcode/Example/ExampleTests/ProbeTests/warnsOnce()",
+           "result":"Passed","children":[{"nodeType":"Runtime Warning","name":"single text",
+           "sourceLocation":{"filePath":"/repo/Tests/ProbeTests.swift","lineNumber":30}}]}
+        ]}]}
+        """#
+        let cases = try #require(XcresultTestCases(testsJSON: Data(json.utf8)))
+
+        // When: the console lines are built from the bundle.
+        let results = TestRunResults(bundle: cases, report: nil, repositoryRoot: "/repo")
+        let lines = TestRunConsoleLines(results: results).passedTestWarningLines
+
+        // Then: the grouping node's text is gone, each child keeps its own place (none when it has
+        // none), the single warning reads as before, and the count is of the three real warnings.
+        #expect(cases.all[0].warningsOnPass == [
+            XcresultFailureMessage(message: "failed - first text", file: "/repo/Tests/ProbeTests.swift", line: 21),
+            XcresultFailureMessage(message: "second text")
+        ])
+        #expect(lines == [
+            "⚠︎ 2 passed tests recorded 3 warnings (a warning does not fail a test):",
+            "  ⚠︎ ExampleTests.ProbeTests assertsInside() — failed - first text — Tests/ProbeTests.swift:21",
+            "  ⚠︎ ExampleTests.ProbeTests assertsInside() — second text",
+            "  ⚠︎ ExampleTests.ProbeTests warnsOnce() — single text — Tests/ProbeTests.swift:30"
+        ])
+    }
+
     @Test("a retried test's failed attempt and a failed test are not warnings on a pass")
     func failuresAreNotWarnings() {
         // Given: a test a retry rescued, and a failed one, each with a failure message.
@@ -219,9 +259,29 @@ struct TestRunUITestFindingsTests {
 
     @Test("the device line says whether the run booted the device or found it running")
     func bootState() {
-        // Given/When/Then: each boot outcome reads true.
-        #expect(TestDeviceBootPolicy.bootState(.alreadyBooted) == "was already running")
-        #expect(TestDeviceBootPolicy.bootState(.booted) == "booted by this run, left running")
+        // Given/When/Then: on a direct run each boot outcome reads true, and the device stays running.
+        #expect(TestDeviceBootPolicy.bootState(.alreadyBooted, use: .direct) == "was already running")
+        #expect(TestDeviceBootPolicy.bootState(.booted, use: .direct) == "booted by this run, left running")
+        #expect(TestDeviceBootPolicy.deviceLine(.booted, use: .direct)
+            == "▶ device: booted by this run, left running (a direct run — xcodebuild leaves a device it did "
+            + "not boot running)")
+    }
+
+    @Test("on a run whose plan decides parallelism the device line does not promise the device stays running")
+    func planDecidedDeviceLine() {
+        // Given: a `-testPlan` run with no typed parallelism, whose plan may test on clones, for which
+        // xcodebuild may shut the original device down.
+        let use = TestDeviceBootPolicy.DeviceUse.planDecides
+
+        // When: the line is built for each boot outcome.
+        let booted = TestDeviceBootPolicy.deviceLine(.booted, use: use)
+        let running = TestDeviceBootPolicy.deviceLine(.alreadyBooted, use: use)
+
+        // Then: neither says "left running", and both say why the device may be shut down.
+        let reason = "(the test plan decides parallelism — a plan that tests in parallel runs on clones, and "
+            + "xcodebuild may shut this device down to clone it)"
+        #expect(booted == "▶ device: booted by this run \(reason)")
+        #expect(running == "▶ device: was already running \(reason)")
     }
 
     @Test("a UITests run stops before the device when the plan lacks the platform's configuration")
