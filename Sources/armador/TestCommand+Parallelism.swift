@@ -88,14 +88,14 @@ extension TestCommand {
                 let outcome = try await SimulatorBoot.bootAndWait(udid: phone.udid,
                                                                   target: phone.target,
                                                                   developerDirectory: developerDirectory)
-                let state = outcome == .alreadyBooted ? "was already booted" : "booted before the run"
+                let state = TestDeviceBootPolicy.bootState(outcome)
                 ArmadorLog.diagnostics.info("▶ companion phone: \(state) — \(phone.target.device), \(phone.source.summary)")
             case .destination:
                 let target = try SimulatorList.target(for: platform, environment: environment)
                 let outcome = try await SimulatorBoot.bootAndWait(udid: udid,
                                                                   target: target,
                                                                   developerDirectory: developerDirectory)
-                let state = outcome == .alreadyBooted ? "was already booted" : "booted before the run"
+                let state = TestDeviceBootPolicy.bootState(outcome)
                 ArmadorLog.diagnostics.info("▶ device: \(state) (\(TestDeviceBootPolicy.reason))")
             }
         }

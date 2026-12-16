@@ -302,9 +302,23 @@ armador snapshot-record <Module> [--suite <Suite>[/<case>]] [--visionos | --maco
   ⚠︎ xcsift counted 0 failed tests; the result bundle records 3
   ```
 
-  The names stop at 30, then `… and N more`; a green run prints the counts line alone; the `⚠︎` line
-  appears only when xcsift's failed count differs from the bundle's. An unreadable bundle reads
-  `▶ results (xcsift's reading of the log — result bundle unreadable): …`.
+  The names stop at 30, then `… and N more`; a green run prints the counts line alone; the `⚠︎ xcsift`
+  line appears only when xcsift's failed count differs from the bundle's, and names the test runner's
+  relaunch when the raw log records one. An unreadable bundle reads
+  `▶ results (xcsift's reading of the log — result bundle unreadable): …`. Other `⚠︎` lines can follow,
+  none of which changes the exit code:
+
+  ```text
+  ⚠︎ 1 passed test recorded 1 warning (a warning does not fail a test):
+    ⚠︎ ExampleUITests.LaunchTests opensTheList() — XCTFail: no list — UITests/LaunchTests.swift:12
+  ⚠︎ the test runner was relaunched once after an unexpected exit, crash or test timeout; the tests after the one it stopped in ran again in a new runner
+  ⚠︎ -only-testing:ExampleUITests/LaunchTests/opensTheList matched no test that ran — Swift Testing names a function with its parentheses: -only-testing:ExampleUITests/LaunchTests/opensTheList()
+  ```
+
+  A run that boots its device says whether it did, `▶ device: booted by this run, left running (…)`, or
+  found it running, `▶ device: was already running (…)`. A run of the `UITests` plan whose plan file
+  lacks the configuration armador selects stops before any device is created or booted, with a `✗` line
+  naming it, exit 64.
 
 ### `armador test` options
 

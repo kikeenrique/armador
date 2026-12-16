@@ -21,9 +21,11 @@ extension TestCommand {
     /// same command succeeds once the Mac is unlocked and awake and the left-over runners are ended.
     static let preflightExitCode: Int32 = 75
 
-    /// The run's build mode (``resolvedBuildMode(root:)``), after ``macUIPreflight(mode:root:)`` has passed it,
-    /// with the display assertion the caller releases when the run ends.
+    /// The run's build mode (``resolvedBuildMode(root:)``), after ``stopOnMissingCaptureConfiguration(root:)``
+    /// and ``macUIPreflight(mode:root:)`` have passed it, with the display assertion the caller releases
+    /// when the run ends.
     func preflightedBuildMode(root: URL) async throws -> (TestBuildMode, DisplaySleepAssertion?) {
+        try stopOnMissingCaptureConfiguration(root: root)
         let mode = resolvedBuildMode(root: root)
         return try await (mode, macUIPreflight(mode: mode, root: root))
     }

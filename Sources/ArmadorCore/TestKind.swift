@@ -40,7 +40,7 @@ public enum TestKind: String, CaseIterable, Sendable {
         case .accessibility:
             "Accessibility"
         case .ui:
-            "UI (XCUITest)"
+            "UI"
         }
     }
 

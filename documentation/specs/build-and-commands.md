@@ -501,10 +501,11 @@ Behaviour worth knowing before running them:
 - **A lane's tuning is its PLAN's, not the task's or armador's**
   ([ADR-0004](../decisions/0004-xcode-primitives-carry-the-test-strategy.md)): each plan carries its
   targets' "Execute in parallel", the test timeouts (120 s default / 300 s maximum),
-  `diagnosticCollectionPolicy: Never` and no test repetition. With `-testPlan` forwarded, `armador test`
-  writes none of the parallel, timeout, allowance or diagnostics flags; the lane tasks accept no tuning
-  flag at all (an unknown argument exits 2). Typed on a direct `armador test` / `mise run test` call,
-  `--max-workers`, `--no-parallel`, `--default-allowance` or `--max-allowance` still override the plan;
+  `diagnosticCollectionPolicy: Never`, no test repetition and `testInteropMode: complete`. With
+  `-testPlan` forwarded, `armador test` writes none of the parallel, timeout, allowance or diagnostics
+  flags; the lane tasks accept no tuning flag at all (an unknown argument exits 2). Typed on a direct
+  `armador test` / `mise run test` call, `--max-workers`, `--no-parallel`, `--default-allowance` or
+  `--max-allowance` still override the plan;
   without a plan armador's own defaults apply ([`testing-strategy.md`](testing-strategy.md) § *The plans*
   *carry the lane's tuning*).
 - **`--device iphone|ipad|duo-cover|duo-inner` is a destination, not a tuning flag.** Like `--macos` /
@@ -871,7 +872,13 @@ policy is [`testing-strategy.md`](testing-strategy.md) § *Tuning flags, not env
   two configurations would run every test twice. `validate()` refuses (exit 64) a typed
   `-only-test-configuration` / `-skip-test-configuration` on that plan, a macOS UI run outside the
   `UITests` and `Showcase` plans, and a macOS `Showcase` run not selecting `Window` alone; the reasons
-  are in [`testing-strategy.md`](testing-strategy.md) § UI-test lane.
+  are in [`testing-strategy.md`](testing-strategy.md) § UI-test lane. Before anything is created or
+  booted, a run of the plan reads the plan file where `check-test-plans` finds it (a generated scheme's
+  reference, else the Tuist folder) and stops with exit 64 when it lacks the configuration armador
+  would select: `✗ UITests.xctestplan has no ScreenCapture configuration, which armador test ios`
+  `selects on every run of the plan; nothing was created or booted. Add it as armador's conventions`
+  `page says (app-conventions § 4.3) and run armador check-test-plans`. A plan or facts file it cannot
+  read, and a `--without-building` run, leave the judgement to xcodebuild.
 - **The banner.** Before the `→ xcodebuild …` echo every run prints the bounds it applies, so "which
   bounds did this run have, and did anyone change them?" is answerable from the log:
 
@@ -895,7 +902,8 @@ policy is [`testing-strategy.md`](testing-strategy.md) § *Tuning flags, not env
   (`override 1 — resolved cap 1, direct on device`). A `-testPlan` run with no typed parallelism reads
   `workers=n/a (perf cores 8, RAM 32 GB — the test plan decides parallelism (no --max-workers))` and
   `▶ allowances: from the test plan (<Plan>)`. A direct simulator run adds
-  `▶ device: booted before the run (…)` or `▶ device: was already booted (…)` (§ Tests). The
+  `▶ device: booted by this run, left running (…)` or `▶ device: was already running (…)`, from the
+  boot's own answer (§ Tests); a watch run prints the same for its `▶ companion phone:` first. The
   `▶ machine:` line is the one-line rendering of the `MachineShape` that `mise run machine` prints in
   full (§ Style, docs, housekeeping); `armador machine --max-workers <n>` reports the cap a run would
   resolve to without starting one.
@@ -1227,10 +1235,11 @@ and failed tests (sample in [`../reference/commands.md`](../reference/commands.m
   `    <test> — 101.2 s, 84 % of the 120 s default allowance`, closed by
   `    (measured against the default; a test that sets its own executionTimeAllowance is not read)`. A
   failed test is listed only if a retry rescued it. `--default-allowance 0` prints
-  `▶ near allowance: off`. **Every test is measured against the default, never its own allowance**: a
-  test that raises its own `executionTimeAllowance` can be listed while far from its real limit, so
-  discount it. Its own value is not readable: xcsift does not report it, and
-  `xcresulttool get test-results tests` carries no allowance field. **A warning only: it never changes**
+  `▶ near allowance: off`, and a run whose result bundle records no test `▶ near allowance: no test ran`.
+  **Every test is measured against the default, never its own allowance**: a test that raises its own
+  `executionTimeAllowance` can be listed while far from its real limit, so discount it. Its own value is
+  not readable: xcsift does not report it, and `xcresulttool get test-results tests` carries no
+  allowance field. **A warning only: it never changes**
   **the exit code.** The durations come from xcsift (its only per-test durations are `slow_tests` above
   the threshold, so the summary pass asks for the lower of the user's threshold and 84 s and filters),
   not the bundle, because a killed run leaves the bundle unreadable while the tee'd log exists up to the
@@ -1329,7 +1338,25 @@ and failed tests (sample in [`../reference/commands.md`](../reference/commands.m
   `⚠︎ xcsift counted N failed tests; the result bundle records M`. The failed count only: xcsift's
   passed count miscounts routinely in both directions, so comparing it would warn on ordinary runs. A
   retried test's failed attempts stay in the log, so a retry-rescued run can also warn; the bundle's
-  figure is the run's. A warning only: it never changes the exit code.
+  figure is the run's. When the raw log holds xcodebuild's `Restarting after unexpected exit, crash, or`
+  `test timeout` line, the warning goes on: `— the test runner was relaunched once and the tests after`
+  `the failing one ran again; the result bundle's figure is the one to trust`. A warning only: it never
+  changes the exit code.
+- **A relaunched runner is stated.** Whenever the raw log holds that line, mismatch or not:
+  `⚠︎ the test runner was relaunched N times after an unexpected exit, crash or test timeout; the tests`
+  `after the one it stopped in ran again in a new runner` (`XcodebuildRunnerRelaunch`).
+- **Warnings on passed tests are listed.** A passed test's `Runtime Warning` nodes in the bundle, and
+  its failure messages when no attempt of it failed (the shape of a warning-severity issue, such as an
+  assertion of the other test framework under `limited` interoperability), follow the results:
+  `⚠︎ N passed tests recorded M warnings (a warning does not fail a test):`, then
+  `  ⚠︎ <Target.Class method> — <message> — <file:line>`, the first 30 and then `  … and N more`.
+- **An `-only-testing` selector that matched nothing is named**, on an `-only-testing` run with a
+  readable bundle: `⚠︎ -only-testing:<selector> matched no test that ran`. A selector matches a test when
+  its components lead the test's identifier URL path; an XCTest method's URL has no parentheses and a
+  Swift Testing function's has them, so a selector with three components or more and no parentheses
+  adds `— Swift Testing names a function with its parentheses: -only-testing:<selector>()` when that
+  function ran, and `— if it names a Swift Testing function, add its parentheses: …` otherwise
+  (`OnlyTestingCoverage`). A warning only; the 0-test tripwire still exits 3 when nothing ran.
 - **The bundle reads are best-effort, bounded at 30 s, Darwin-only**, and cannot change the exit code.
 - How it is built: a second, silent `xcsift -f json --slow-threshold <lower>` pass over the saved log
   (`TestInvocation.xcsiftSummaryArguments`), read as data. Types: `XcsiftTestReport`, `TestLaneTiming`,

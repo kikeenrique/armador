@@ -21,6 +21,7 @@ public struct XcresultTestCases: Sendable, Equatable {
     static let repetitionNodeType = "Repetition"
     static let failureMessageNodeType = "Failure Message"
     static let expectedFailureNodeType = "Expected Failure"
+    static let runtimeWarningNodeType = "Runtime Warning"
 
     /// Every `Test Case` node in the document, in document order.
     public let all: [XcresultTestCase]
@@ -58,7 +59,8 @@ public struct XcresultTestCases: Sendable, Equatable {
                 .compactMap { $0["result"] as? String }
             var failures: [XcresultFailureMessage] = []
             var reasons: [String] = []
-            collectIssues(children, failures: &failures, expectedFailureReasons: &reasons)
+            var warnings: [XcresultFailureMessage] = []
+            collectIssues(children, failures: &failures, expectedFailureReasons: &reasons, warnings: &warnings)
             cases.append(XcresultTestCase(identifierURL: node["nodeIdentifierURL"] as? String ?? "",
                                           identifier: node["nodeIdentifier"] as? String ?? "",
                                           name: node["name"] as? String ?? "",
@@ -66,26 +68,31 @@ public struct XcresultTestCases: Sendable, Equatable {
                                           attemptResults: attempts,
                                           duration: node["durationInSeconds"] as? Double,
                                           failureMessages: failures,
-                                          expectedFailureReasons: reasons))
+                                          expectedFailureReasons: reasons,
+                                          runtimeWarnings: warnings))
         }
     }
 
     /// The `Failure Message` and `Expected Failure` nodes under one test case, at any depth — a retried
     /// test keeps them under its `Repetition` children, a parameterized Swift Testing test under its
-    /// `Arguments` children. Duplicates (the same failure on every attempt) are kept once.
+    /// `Arguments` children. Duplicates (the same failure on every attempt) are kept once. A
+    /// `Runtime Warning` node is collected the same way, apart from the failures.
     static func collectIssues(_ nodes: [[String: Any]],
                               failures: inout [XcresultFailureMessage],
-                              expectedFailureReasons: inout [String]) {
+                              expectedFailureReasons: inout [String],
+                              warnings: inout [XcresultFailureMessage]) {
         for node in nodes {
             let name = node["name"] as? String ?? ""
             switch node["nodeType"] as? String {
             case failureMessageNodeType:
-                let location = node["sourceLocation"] as? [String: Any]
-                let failure = XcresultFailureMessage(message: name,
-                                                     file: location?["filePath"] as? String,
-                                                     line: location?["lineNumber"] as? Int)
+                let failure = issue(node, message: name)
                 if !failures.contains(failure) {
                     failures.append(failure)
+                }
+            case runtimeWarningNodeType:
+                let warning = issue(node, message: name)
+                if !warnings.contains(warning) {
+                    warnings.append(warning)
                 }
             case expectedFailureNodeType:
                 if !expectedFailureReasons.contains(name) {
@@ -94,8 +101,17 @@ public struct XcresultTestCases: Sendable, Equatable {
             default:
                 collectIssues(node["children"] as? [[String: Any]] ?? [],
                               failures: &failures,
-                              expectedFailureReasons: &expectedFailureReasons)
+                              expectedFailureReasons: &expectedFailureReasons,
+                              warnings: &warnings)
             }
         }
+    }
+
+    /// An issue node's text and its `sourceLocation`, when the bundle recorded one.
+    static func issue(_ node: [String: Any], message: String) -> XcresultFailureMessage {
+        let location = node["sourceLocation"] as? [String: Any]
+        return XcresultFailureMessage(message: message,
+                                      file: location?["filePath"] as? String,
+                                      line: location?["lineNumber"] as? Int)
     }
 }

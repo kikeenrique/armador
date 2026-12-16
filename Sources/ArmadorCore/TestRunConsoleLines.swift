@@ -61,6 +61,9 @@ public struct TestRunConsoleLines: Sendable, Equatable {
     /// one that matters.
     /// A failed count can still differ for a known reason — a retried test's failed attempts stay in the
     /// log — and the warning stands then too: the bundle's figure is the run's.
+    ///
+    /// After a relaunch of the test runner the log holds the old process's failures beside the reruns', so
+    /// the line names the relaunch as the likely cause.
     public var disagreementWarning: String? {
         guard !buildOnly, let bundle = results.bundle, let report = results.report else {
             return nil
@@ -70,12 +73,67 @@ public struct TestRunConsoleLines: Sendable, Equatable {
             return nil
         }
         let counted = report.failedCount == 1 ? "1 failed test" : "\(report.failedCount) failed tests"
-        return "⚠︎ xcsift counted \(counted); the result bundle records \(recorded)"
+        let line = "⚠︎ xcsift counted \(counted); the result bundle records \(recorded)"
+        guard runnerRelaunches > 0 else {
+            return line
+        }
+        return line + " — the test runner was relaunched \(Self.times(runnerRelaunches)) and the tests after "
+            + "the failing one ran again; the result bundle's figure is the one to trust"
     }
 
-    public init(results: TestRunResults, buildOnly: Bool = false) {
+    /// `⚠︎ the test runner was relaunched N time(s) …`, whenever the raw log says xcodebuild relaunched it,
+    /// or `nil`. Printed whether or not the counts disagree: a relaunch reruns tests, so a state a suite
+    /// keeps is rebuilt and what a failed test left in the runner's temporary folder is gone.
+    public var relaunchWarning: String? {
+        guard !buildOnly, runnerRelaunches > 0 else {
+            return nil
+        }
+        return "⚠︎ the test runner was relaunched \(Self.times(runnerRelaunches)) after an unexpected exit, crash "
+            + "or test timeout; the tests after the one it stopped in ran again in a new runner"
+    }
+
+    /// `⚠︎ N passed tests recorded warnings:` and one line per warning, at most
+    /// ``TestRunSummary/failedTestLimit`` of them and a closing `… and N more`; empty when no passed test
+    /// recorded one, without a bundle, or on a build-for-testing run. A warning never fails a test: an
+    /// assertion of the other test framework is one, so a helper that no longer guards is seen here.
+    public var passedTestWarningLines: [String] {
+        guard !buildOnly, let bundle = results.bundle else {
+            return []
+        }
+        let warned = bundle.all.filter { !$0.warningsOnPass.isEmpty }
+        let entries = warned.flatMap { test in test.warningsOnPass.map { (test: test.displayName, issue: $0) } }
+        guard !entries.isEmpty else {
+            return []
+        }
+        let shown = entries.prefix(TestRunSummary.failedTestLimit)
+        let rest = entries.count - shown.count
+        let tests = warned.count == 1 ? "1 passed test" : "\(warned.count) passed tests"
+        let warnings = entries.count == 1 ? "1 warning" : "\(entries.count) warnings"
+        return ["⚠︎ \(tests) recorded \(warnings) (a warning does not fail a test):"]
+            + shown.map { warningLine(test: $0.test, issue: $0.issue) }
+            + (rest > 0 ? ["  … and \(rest) more"] : [])
+    }
+
+    /// How many times xcodebuild relaunched the test runner, read from the raw log
+    /// (``XcodebuildRunnerRelaunch``).
+    public let runnerRelaunches: Int
+
+    public init(results: TestRunResults, buildOnly: Bool = false, runnerRelaunches: Int = 0) {
         self.results = results
         self.buildOnly = buildOnly
+        self.runnerRelaunches = runnerRelaunches
+    }
+
+    /// `once`, `2 times`.
+    static func times(_ count: Int) -> String {
+        count == 1 ? "once" : "\(count) times"
+    }
+
+    /// `  ⚠︎ <test> — <message> — <file:line>`; the location only when the bundle gives one.
+    func warningLine(test: String, issue: XcresultFailureMessage) -> String {
+        let place = TestRunSummary.location(file: issue.file, line: issue.line, repositoryRoot: results.repositoryRoot)
+        let location = place.isEmpty ? "" : " — \(TestRunSummary.bounded(place))"
+        return "  ⚠︎ \(TestRunSummary.bounded(test)) — \(TestRunSummary.bounded(issue.message))\(location)"
     }
 
     /// `  ✗ <test> — <file:line>`; the location only when the source gives one. Both bounded like a

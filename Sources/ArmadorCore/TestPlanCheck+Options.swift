@@ -9,6 +9,15 @@
 import Foundation
 
 public extension TestPlanCheck {
+    /// The plan option that sets the Swift Testing and XCTest interoperability mode: Xcode's plan model
+    /// reads it as one of `none`, `limited`, `complete` and `strict`, and takes `limited` when it is
+    /// absent.
+    static let interopModeKey = "testInteropMode"
+    /// The mode every plan sets: an assertion of the other framework that fails, fails its test.
+    /// `limited` only records a warning on a test that passes; `strict` stops the runner at any use of
+    /// XCTest's API in a Swift Testing test, a helper that passes included.
+    static let interopMode = "complete"
+
     /// No plan holds a test back by name: `selectedTests` / `skippedTests` rot silently, as a renamed
     /// test quietly stops being held back, or stops running (ADR-0004).
     static func identifierListProblems(_ plan: TestPlanFile) -> [String] {
@@ -83,8 +92,10 @@ public extension TestPlanCheck {
     /// type (`TestInvocation.planOwnsTuning`): per-test timeouts on at armador's own allowances, so the
     /// near-allowance warning measures against the allowance the plan really applies; diagnostics
     /// collection `Never`, exactly that spelling, because the on-failure default can stall after every
-    /// failed test and any other spelling makes the plan unreadable; no repetition mode anywhere; and
-    /// every target's parallelism stated explicitly as `parallel`.
+    /// failed test and any other spelling makes the plan unreadable; no repetition mode anywhere; the
+    /// interoperability mode ``interopMode`` in the defaults and in no configuration changed, so a helper
+    /// of the other framework still fails the test it guards; and every target's parallelism stated
+    /// explicitly as `parallel`.
     static func tuningProblems(_ plan: TestPlanFile, parallel: Bool) -> [String] {
         var problems: [String] = []
         let file = "\(plan.name).xctestplan"
@@ -106,6 +117,15 @@ public extension TestPlanCheck {
         }
         for configuration in plan.configurations where configuration.options.testRepetitionMode != nil {
             problems.append("\(file)'s \(configuration.name) repeats tests")
+        }
+        if options.testInteropMode != interopMode {
+            problems.append("\(file) does not set \(interopModeKey) to \(interopMode) — an assertion of the other "
+                + "test framework would only warn, and its test pass")
+        }
+        for configuration in plan.configurations {
+            if let mode = configuration.options.testInteropMode, mode != interopMode {
+                problems.append("\(file)'s \(configuration.name) sets \(interopModeKey) to \(mode), not \(interopMode)")
+            }
         }
         for entry in plan.entries where entry.parallelizable != parallel {
             problems.append("\(file) gives \(entry.target) parallelizable "

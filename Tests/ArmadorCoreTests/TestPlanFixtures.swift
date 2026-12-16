@@ -105,8 +105,10 @@ enum TestPlanFixtures {
                         defaultAllowance: Double? = 120,
                         maximumAllowance: Double? = 300,
                         diagnostics: String? = "Never",
-                        repetition: String? = nil) -> [String: Any] {
+                        repetition: String? = nil,
+                        interop: String? = "complete") -> [String: Any] {
         var options: [String: Any] = [:]
+        options["testInteropMode"] = interop
         options["codeCoverage"] = coverage
         options["testTimeoutsEnabled"] = timeouts
         options["defaultTestExecutionTimeAllowance"] = defaultAllowance

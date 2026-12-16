@@ -24,10 +24,18 @@ enum TestRunSummaryPublisher {
         }
     }
 
-    /// Prints the result bundle's counts and failed tests, then the xcsift disagreement warning if any.
+    /// Prints the result bundle's counts and failed tests, the warnings passed tests recorded, then the
+    /// runner-relaunch and xcsift disagreement warnings if any.
     static func print(_ console: TestRunConsoleLines) {
         for line in console.lines {
             ArmadorLog.diagnostics.info("\(line)")
+        }
+        let passedWarnings = console.passedTestWarningLines
+        if !passedWarnings.isEmpty {
+            ArmadorLog.diagnostics.warning("\(passedWarnings.joined(separator: "\n"))")
+        }
+        if let relaunch = console.relaunchWarning {
+            ArmadorLog.diagnostics.warning("\(relaunch)")
         }
         if let warning = console.disagreementWarning {
             ArmadorLog.diagnostics.warning("\(warning)")

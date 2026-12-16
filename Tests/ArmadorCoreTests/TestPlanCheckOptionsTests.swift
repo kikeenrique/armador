@@ -92,9 +92,11 @@ struct TestPlanCheckOptionsTests {
                                                                defaultAllowance: 60,
                                                                maximumAllowance: nil,
                                                                diagnostics: "never",
-                                                               repetition: "retryOnFailure"),
+                                                               repetition: "retryOnFailure",
+                                                               interop: nil),
                                      configurations: [Fixtures.configuration("Retry", options: [
-                                         "testRepetitionMode": "untilFailure"
+                                         "testRepetitionMode": "untilFailure",
+                                         "testInteropMode": "limited"
                                      ])])
 
         // When: the tuning rule runs.
@@ -107,7 +109,10 @@ struct TestPlanCheckOptionsTests {
             "UITests.xctestplan's maximum allowance is not 300.0 s",
             "UITests.xctestplan does not set diagnosticCollectionPolicy to Never",
             "UITests.xctestplan repeats tests (retryOnFailure)",
-            "UITests.xctestplan's Retry repeats tests"
+            "UITests.xctestplan's Retry repeats tests",
+            "UITests.xctestplan does not set testInteropMode to complete — an assertion of the other test "
+                + "framework would only warn, and its test pass",
+            "UITests.xctestplan's Retry sets testInteropMode to limited, not complete"
         ])
     }
 

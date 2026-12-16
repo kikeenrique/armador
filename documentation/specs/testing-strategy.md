@@ -155,6 +155,7 @@ way from Xcode's test navigator and from the command line, and the tuning is rea
 | `maximumTestExecutionTimeAllowance` (s) | `300` | `300` | `300` | `300` | `300` |
 | `diagnosticCollectionPolicy` | `Never` | `Never` | `Never` | `Never` | `Never` |
 | `testRepetitionMode` | absent | absent | absent | absent | absent |
+| `testInteropMode` | `complete` | `complete` | `complete` | `complete` | `complete` |
 
 - **Serial where the failure mode is contention.** Snapshot, Accessibility, UITests and Contract run
   serially, direct on the device; two app-hosted bundles on one simulator clone can render incompletely,
@@ -245,6 +246,10 @@ The plan owns the lane's tuning (§ *The plans carry the lane's tuning*):
   `executionTimeAllowance` is still capped at 300 s, so a hang is bounded and red.
 - **`diagnosticCollectionPolicy: Never`** and **no test repetition** — a failed test is red on its first
   attempt, and no 600 s collection stall follows it.
+- **`testInteropMode: complete`** — an assertion of the other framework (an `XCTFail` in a Swift Testing
+  test, an `#expect` in an XCTest one) that fails, fails its test. Absent, the mode is `limited`, which
+  only records a warning on a test that passes, so a helper shared across a suite's move to Swift Testing
+  would stop guarding unnoticed.
 - **Two configurations, one per capture policy, and armador always selects exactly one.** XCTest's
   automatic screen capture is on by default (video, kept for a failed test). On a simulator it shows
   only the simulator, and that video is wanted for triage; on macOS it records the
@@ -263,9 +268,10 @@ The plan owns the lane's tuning (§ *The plans carry the lane's tuning*):
   select `Window` alone (the Showcase plan's `Window`, the Mac's canvas, also sets `keepNever`;
   `Portrait` and `Landscape` run on simulators only and keep the capture). `check-test-plans` fails a
   `UITests` plan without both configurations or whose `NoScreenCapture` lacks `keepNever`, and a
-  Showcase plan whose `Window` lacks it. The other plans host no UI-test target, so no capture runs in
-  them. An explicit `XCTAttachment(screenshot:)` a test writes is not automatic capture and is not
-  affected by this option.
+  Showcase plan whose `Window` lacks it; `armador test` reads the `UITests` plan where `check-test-plans`
+  finds it and stops a run whose plan lacks the configuration it selects, before any device is created
+  or booted. The other plans host no UI-test target, so no capture runs in them. An explicit
+  `XCTAttachment(screenshot:)` a test writes is not automatic capture and is not affected by this option.
 
 **Why serial — why no two RealityKit views may be co-resident.** A 3D UI test mounts a live
 `RealityView`, and parallel simulator clones put several RealityKit render contexts on the host's shared
@@ -659,8 +665,11 @@ report*.
   of an interleaved log and wobbles run to run, and its `failed_tests` can read `0` on a red run. On the
   console the figures to quote are the last ones printed, the `▶ results (result bundle): …` line and the
   failed tests' names under it; a `⚠︎ xcsift counted N failed tests; the result bundle records M` line
-  marks a run where the two disagree. A genuinely missing test shows up as a diff of test *names*, not as
-  a count delta.
+  marks a run where the two disagree, and names the test runner's relaunch when the raw log records
+  one (xcsift counts the old process's results beside the reruns'). Under the results, `⚠︎` lines name
+  the warnings passed tests recorded (an assertion of the other test framework under `limited`
+  interoperability), each relaunch of the runner, and each `-only-testing` selector that matched no test
+  that ran. A genuinely missing test shows up as a diff of test *names*, not as a count delta.
 - **Totals are not comparable across platforms or lanes.** How a parameterized `@Test(arguments:)` is
   counted is not stable across lanes (per argument on some, per function on others), and each platform runs
   a legitimately different set. To ask "did this test run on that platform", diff the executed sets taken

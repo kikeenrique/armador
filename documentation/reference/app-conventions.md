@@ -354,8 +354,15 @@ A run with `-testPlan` takes its tuning from the plan alone, so each of the six 
 | `maximumTestExecutionTimeAllowance` | `300` |
 | `diagnosticCollectionPolicy` | `"Never"`, exactly |
 | `testRepetitionMode` | absent, here and in every configuration |
+| `testInteropMode` | `"complete"`; a configuration that sets it sets the same |
 
 and on every entry `parallelizable`, stated: `true` in `Logic`, `false` in every other plan.
+
+`testInteropMode` is Xcode's *Swift Testing and XCTest Interoperability Mode* setting. Absent, it is
+`limited`: an assertion of the other framework that fails is only a warning and its test passes, so a
+shared helper stops guarding unnoticed. `complete` makes that assertion fail the test; `strict` would
+also stop the runner at any XCTest call in a Swift Testing test, a passing helper included, and `none`
+turns the bridge off.
 
 The `UITests` plan carries two configurations, by these names, which `armador test` selects one of by
 platform on every run of the plan:
@@ -455,8 +462,11 @@ Moving the pin from `0.1.2` to `0.1.3` takes these steps, in the commit that bum
 - **The `UITests` plan gets its two configurations** (§ 4.3): the existing one renamed `ScreenCapture`,
   its options left as they are, and a second, `NoScreenCapture`, with
   `"uiTestingScreenshotsLifetime" : "keepNever"` in its `options`. The Showcase plan's `Window`
-  configuration gains the same option (§ 4.4). Without them `check-test-plans` fails, and a run of the
-  plan stops on xcodebuild's unknown configuration.
+  configuration gains the same option (§ 4.4). Without them `check-test-plans` fails, and
+  `armador test` stops a run of the plan before it creates or boots a device.
+- **Every plan sets `"testInteropMode" : "complete"`** in its `defaultOptions` (§ 4.3), in Xcode the
+  plan's *Swift Testing and XCTest Interoperability Mode*. Without it `check-test-plans` fails, and an
+  XCTest assertion inside a Swift Testing test only warns.
 - **A macOS UI run goes through a plan.** `armador test macos` refuses a run that names a UI-test target
   outside the `UITests` and `Showcase` plans, and a typed `-only-test-configuration` or
   `-skip-test-configuration` on the `UITests` plan; a task or a habit that used either form moves to
@@ -464,7 +474,8 @@ Moving the pin from `0.1.2` to `0.1.3` takes these steps, in the commit that bum
 - **The test-matrix page is regenerated** (`armador test-matrix`, or the app's task for it). Its banner
   now names `armador test-matrix`, the note under *What runs where* no longer cites a section the page
   lacks, and *Tests that don't run on every platform* lists each test once, with the platforms its
-  target builds for narrowed by its own guard. Until then `test-matrix --check` fails on those sections.
+  target builds for narrowed by its own guard; the UI kind is named `UI`, true of XCTest and Swift
+  Testing UI tests alike. Until then `test-matrix --check` fails on those sections.
 
 ## 5. Files outside the manifests
 

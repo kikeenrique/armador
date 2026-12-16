@@ -14,7 +14,6 @@
 import ArgumentParser
 import ArmadorCore
 import Foundation
-import Logging
 import ReleaseCore
 
 struct TestCommand: AsyncParsableCommand {
@@ -187,8 +186,9 @@ struct TestCommand: AsyncParsableCommand {
         let startedAt = Date()
         let layout = ReleaseLayout.fromEnvironment()
         // A macOS UI run on a locked or sleeping Mac, or beside a runner an earlier run left, would fail
-        // every test after its timeout, so it stops here, before anything is built; a run that may start
-        // keeps the display awake until it ends.
+        // every test after its timeout, and a UITests plan without the configuration armador selects
+        // would fail after the device is booted, so both stop here, before anything is built or booted;
+        // a run that may start keeps the display awake until it ends.
         let (mode, displayAssertion) = try await preflightedBuildMode(root: layout.root)
         defer { releaseDisplayAssertion(displayAssertion) }
         // Read once, before anything can move `build/TestSession.json` (`TestSession` holds the rules).
@@ -281,10 +281,9 @@ struct TestCommand: AsyncParsableCommand {
                                           xcsiftTestTime: report?.testTime,
                                           wallTime: Double(elapsed.seconds) + Double(elapsed.attoseconds) / 1e18)
         ArmadorLog.diagnostics.info("⏱ timing: \(timing.line)")
-        // A `⚠︎` report is a warning, its test lines in the same message; the other answers are info.
-        let nearAllowanceLines = invocation.nearAllowanceCheck.warningLines(for: report)
-        let nearAllowanceLevel: Logger.Level = nearAllowanceLines.first?.hasPrefix("⚠︎") == true ? .warning : .info
-        ArmadorLog.diagnostics.log(level: nearAllowanceLevel, "\(nearAllowanceLines.joined(separator: "\n"))")
+        // One read of the bundle's test tree serves the near-allowance check and the run summary below.
+        let readings = await TestRunReadings.read(report: report, bundle: invocation.resultBundle, rawLog: rawLog)
+        printNearAllowance(invocation: invocation, readings: readings)
 
         let exitCode = await verdict(xcodebuildFailure: xcodebuildFailure,
                                      pipelineError: pipelineError,
@@ -296,11 +295,11 @@ struct TestCommand: AsyncParsableCommand {
                                      testPlan: invocation.testPlan,
                                      ci: TestRunRecord.CIRun(environment: processEnvironment),
                                      buildOnly: !invocation.mode.runsTests)
-        await publishSummary(timing: timing,
-                             invocation: invocation,
-                             report: report,
-                             status: TestLaneStatus(exitCode: exitCode),
-                             context: context)
+        publishSummary(timing: timing,
+                       invocation: invocation,
+                       readings: readings,
+                       status: TestLaneStatus(exitCode: exitCode),
+                       context: context)
 
         // After the summary is written, so the archive holds this run's, and before any exit path, so a
         // red run is archived too. Best-effort: it cannot change the exit code.
@@ -345,44 +344,6 @@ struct TestCommand: AsyncParsableCommand {
         // lane's colour is xcodebuild's exit code alone. Build-for-testing: also a warning in the build
         // log, which its `-W -E` post-pass turns into a non-zero exit (`TestInvocation.xcsiftArguments`).
         return xcsiftFailure?.exitCode
-    }
-
-    /// Reads the bundle's attempts, prints what they say, then builds the run's record and writes it to
-    /// `build/TestRun-<label>.json`, and its Markdown rendering to `build/TestSummary-<label>.md`, plus
-    /// the GitHub step summary when the runner set one, and prints the bundle's counts and failed tests
-    /// (``TestRunConsoleLines``). Best-effort: it cannot change the exit code.
-    private func publishSummary(timing: TestLaneTiming,
-                                invocation: TestInvocation,
-                                report: XcsiftTestReport?,
-                                status: TestLaneStatus,
-                                context: TestRunContext) async {
-        let layout = ReleaseLayout.fromEnvironment()
-        // One read of the bundle checks xcsift's `flaky_tests` against the recorded attempts and gives
-        // the summary its counts and Failed table; `nil` falls back to xcsift's, marked as such.
-        let bundleTestCases = await XcresultTestCasesPass.read(bundle: invocation.resultBundle)
-        let flaky = FlakyTestReconciliation(xcsiftFlakyTests: report?.flakyTests ?? [], bundle: bundleTestCases)
-        for line in flaky.lines {
-            ArmadorLog.diagnostics.log(level: line.hasPrefix("⚠︎") ? .warning : .info, "\(line)")
-        }
-        let summary = TestRunSummary(timing: timing,
-                                     scheme: invocation.scheme,
-                                     status: status,
-                                     report: report,
-                                     nearAllowance: invocation.nearAllowanceCheck,
-                                     slowThreshold: invocation.slowThreshold,
-                                     repositoryRoot: layout.root.path,
-                                     flaky: flaky,
-                                     bundle: bundleTestCases,
-                                     context: context)
-        // `GITHUB_STEP_SUMMARY` is a delivery address GitHub's runner sets per step, not a lane switch;
-        // read here so the core type never reads the environment.
-        let stepSummaryPath = ProcessInfo.processInfo.environment[TestRunSummaryDestinations.stepSummaryVariable]
-        let destinations = TestRunSummaryDestinations(label: runLabel,
-                                                      buildDir: layout.buildDir,
-                                                      stepSummaryPath: stepSummaryPath)
-        TestRunSummaryPublisher.publish(summary.record, to: destinations)
-        // Printed last, after xcsift's closing block, so the counts a reader ends on are the bundle's.
-        TestRunSummaryPublisher.print(TestRunConsoleLines(results: summary.results, buildOnly: context.buildOnly))
     }
 
     /// Tripwire: an `-only-testing` run that executed 0 tests means the filter matched nothing — a

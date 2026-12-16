@@ -41,16 +41,7 @@ public enum MacUITestPreflight {
     /// The target of every `-only-testing` selector, in the single-token (`-only-testing:T/C`) and the
     /// two-token (`-only-testing T/C`) spelling.
     static func selectedTargets(in arguments: [String]) -> [String] {
-        let flag = "-only-testing"
-        var identifiers: [String] = []
-        for (index, argument) in arguments.enumerated() {
-            if argument.hasPrefix(flag + ":") {
-                identifiers.append(String(argument.dropFirst(flag.count + 1)))
-            } else if argument == flag, index + 1 < arguments.count {
-                identifiers.append(arguments[index + 1])
-            }
-        }
-        return identifiers.map { String($0.prefix { $0 != "/" }) }
+        OnlyTestingCoverage.selectors(in: arguments).map { String($0.prefix { $0 != "/" }) }
     }
 
     /// The verdict on `conditions`: blocked when a read condition fails, every failure named on the one

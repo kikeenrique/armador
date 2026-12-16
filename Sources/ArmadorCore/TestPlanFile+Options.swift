@@ -30,6 +30,8 @@ public extension TestPlanFile {
         public let testRepetitionMode: String?
         /// `uiTestingScreenshotsLifetime`, XCTest's automatic screen capture policy.
         public let uiTestingScreenshotsLifetime: String?
+        /// `testInteropMode`, the Swift Testing and XCTest interoperability mode.
+        public let testInteropMode: String?
 
         /// The options read from an `options` / `defaultOptions` object; nil reads as all absent.
         init(_ value: Any?) {
@@ -43,6 +45,7 @@ public extension TestPlanFile {
             diagnosticCollectionPolicy = object["diagnosticCollectionPolicy"] as? String
             testRepetitionMode = object["testRepetitionMode"] as? String
             uiTestingScreenshotsLifetime = object[UITestCaptureConfiguration.lifetimeKey] as? String
+            testInteropMode = object[TestPlanCheck.interopModeKey] as? String
         }
     }
 

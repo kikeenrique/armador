@@ -28,6 +28,18 @@ public enum TestDeviceBootPolicy {
     /// Why the device is booted before the run — the tail of the `▶ device:` header line.
     public static let reason = "not an explicit clone run — xcodebuild leaves a device it did not boot running"
 
+    /// What the boot found, for the `▶ device:` and `▶ companion phone:` lines: `was already running`, or
+    /// `booted by this run, left running`; either way the run leaves the device running.
+    public static func bootState(_ outcome: SimulatorBootOutcome) -> String {
+        switch outcome {
+        case .alreadyBooted:
+            "was already running"
+        case .booted,
+             .failed:
+            "booted by this run, left running"
+        }
+    }
+
     /// Whether the run boots its destination device before xcodebuild starts.
     ///
     /// - Parameters:

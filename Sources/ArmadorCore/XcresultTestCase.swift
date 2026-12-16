@@ -42,6 +42,20 @@ public struct XcresultTestCase: Sendable, Equatable {
     public let failureMessages: [XcresultFailureMessage]
     /// The reason of every distinct `Expected Failure` under the test, in order.
     public let expectedFailureReasons: [String]
+    /// Every distinct `Runtime Warning` under the test, in order.
+    public let runtimeWarnings: [XcresultFailureMessage]
+
+    /// The issues a test that passed still recorded: its runtime warnings, then any failure message
+    /// when no attempt failed — the bundle's shape for a warning-severity issue, such as an assertion of
+    /// the other test framework. Empty for any other result, and for a test a retry rescued, whose
+    /// messages belong to its failed attempt.
+    public var warningsOnPass: [XcresultFailureMessage] {
+        guard result == Self.passedResult else {
+            return []
+        }
+        let failedAttempt = attemptResults.contains(Self.failedResult)
+        return runtimeWarnings + (failedAttempt ? [] : failureMessages.filter { !runtimeWarnings.contains($0) })
+    }
 
     /// Flaky in the bundle's own words: more than one attempt, at least one of them `Failed` and at
     /// least one not (`Passed`, `Expected Failure`). A single attempt is never flaky, whatever it
@@ -94,7 +108,8 @@ public struct XcresultTestCase: Sendable, Equatable {
                 attemptResults: [String] = [],
                 duration: TimeInterval? = nil,
                 failureMessages: [XcresultFailureMessage] = [],
-                expectedFailureReasons: [String] = []) {
+                expectedFailureReasons: [String] = [],
+                runtimeWarnings: [XcresultFailureMessage] = []) {
         self.identifierURL = identifierURL
         self.identifier = identifier
         self.name = name
@@ -103,6 +118,7 @@ public struct XcresultTestCase: Sendable, Equatable {
         self.duration = duration
         self.failureMessages = failureMessages
         self.expectedFailureReasons = expectedFailureReasons
+        self.runtimeWarnings = runtimeWarnings
     }
 
     static func droppingParentheses(_ text: String) -> String {

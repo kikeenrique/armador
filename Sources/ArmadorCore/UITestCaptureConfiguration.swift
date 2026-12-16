@@ -109,6 +109,30 @@ public enum UITestCaptureConfiguration: String, CaseIterable, Sendable {
         return nil
     }
 
+    /// Why a run of the `UITests` plan must not start because the plan file lacks the configuration
+    /// ``arguments(platform:forwarded:)`` selects, or nil: xcodebuild would otherwise fail on the unknown
+    /// configuration only after the device was created and booted.
+    ///
+    /// - Parameters:
+    ///   - platform: The platform under test.
+    ///   - arguments: The xcodebuild arguments the caller forwarded.
+    ///   - planFile: The run's plan file as read, or nil when it could not be located or parsed; then
+    ///     xcodebuild remains the judge.
+    public static func missingConfigurationRefusal(platform: Platform,
+                                                   arguments: [String],
+                                                   planFile: TestPlanFile?) -> String? {
+        guard TestInvocation.testPlan(in: arguments) == plan, let planFile else {
+            return nil
+        }
+        let wanted = configuration(for: platform).rawValue
+        guard !planFile.configurations.contains(where: { $0.name == wanted }) else {
+            return nil
+        }
+        return "\(planFile.name).xctestplan has no \(wanted) configuration, which armador test \(platform.rawValue) "
+            + "selects on every run of the plan; nothing was created or booted. Add it as armador's conventions "
+            + "page says (app-conventions § 4.3) and run armador check-test-plans"
+    }
+
     /// Every configuration flag in `arguments`, each with its value when one follows it. Apple's
     /// article spells the flags with two dashes and `xcodebuild -help` with one, so both count.
     static func configurationSelections(in arguments: [String]) -> [String] {

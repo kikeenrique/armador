@@ -79,10 +79,16 @@ public struct NearAllowanceCheck: Sendable, Equatable {
     /// The lines printed after the run. Always at least one, so a log states the check ran and what it
     /// found rather than leaving silence to be read as "nothing to report".
     ///
-    /// - Parameter report: the parsed xcsift document, or `nil` when none could be read.
-    public func warningLines(for report: XcsiftTestReport?) -> [String] {
+    /// - Parameters:
+    ///   - report: the parsed xcsift document, or `nil` when none could be read.
+    ///   - recordedTests: how many tests the result bundle records, or `nil` when it was unreadable. With
+    ///     none recorded no test ran, and a "no passing test over" answer would read as a check passed.
+    public func warningLines(for report: XcsiftTestReport?, recordedTests: Int? = nil) -> [String] {
         guard threshold != nil else {
             return ["▶ near allowance: \(thresholdSummary)"]
+        }
+        if recordedTests == 0 {
+            return ["▶ near allowance: no test ran"]
         }
         guard let report else {
             return ["▶ near allowance: unknown — no xcsift summary could be read"]
