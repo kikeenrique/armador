@@ -281,7 +281,10 @@ they need the console session unlocked and the display awake: before a macOS UI 
 any `-only-testing` selector naming a `…UITests` target) `armador test` reads the console user, the screen
 lock and the displays, stops at once with exit `75` and one `❌ preflight:` line when one of them is wrong,
 and otherwise holds a display-sleep assertion until the run ends
-([`build-and-commands.md`](build-and-commands.md) § *Tests*).
+([`build-and-commands.md`](build-and-commands.md) § *Tests*). The same check stops the run, with exit `75`
+and a line naming them, when a UI-test runner an earlier run of the checkout left running is still alive:
+it keeps the app from the foreground just as a lock does. `armador test` ends nothing; the line says to run
+`armador test-cleanup`.
 
 **The iPad and the iPhone Duo run the same plan on demand, one run per device.** `armador test --device
 ipad|duo-cover|duo-inner` (iOS only; `iphone` is the default) swaps the simulator model and name for that

@@ -341,8 +341,10 @@ diagnostics collection) and armador writes none of those flags, except an option
 line, which overrides the plan. Every test switch is one of these options; an exported environment
 variable does nothing.
 
-A macOS run that runs UI tests is checked first: no user at the console, a locked screen or every
-display asleep stops it before anything is built, with exit `75`. A run that starts holds a
+A macOS run that runs UI tests is checked first: no user at the console, a locked screen, every
+display asleep, or a UI-test runner an earlier run of this checkout left running stops it before
+anything is built, with exit `75`; the line names the runners by name and pid and says to run
+`armador test-cleanup`, since `armador test` itself ends nothing. A run that starts holds a
 display-sleep assertion until it ends.
 
 Every run of `-testPlan UITests`, in every build mode, gains `-only-test-configuration NoScreenCapture`

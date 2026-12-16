@@ -39,9 +39,9 @@ struct TestCleanupCommand: AsyncParsableCommand {
 
     func run() async throws {
         let root = ReleaseLayout.fromEnvironment().root.standardizedFileURL.path
-        let workspace = (root as NSString).appendingPathComponent(WorkspaceLocation.workspacePath())
-        let products = productsDirectories(for: workspace)
-        ArmadorLog.diagnostics.info("▶ test-cleanup: workspace \(workspace)")
+        let listing = LeftoverTestProcessListing(root: root)
+        let products = listing.productsDirectories
+        ArmadorLog.diagnostics.info("▶ test-cleanup: workspace \(listing.workspace)")
         if products.isEmpty {
             ArmadorLog.diagnostics.info("▶ test-cleanup: no DerivedData folder names this workspace — matching by arguments only")
         } else {
@@ -50,17 +50,13 @@ struct TestCleanupCommand: AsyncParsableCommand {
 
         let table: [ProcessTableEntry]
         do {
-            table = try await processTable()
+            table = try await LeftoverTestProcessListing.processTable()
         } catch {
             // Nothing can be selected without the list, so this is the one failure that is not exit 0.
             ArmadorLog.diagnostics.error("✗ test-cleanup: cannot list processes — \(error)")
             throw ExitCode(1)
         }
-        let plan = LeftoverTestProcessPlan(table: table,
-                                           workspacePath: workspace,
-                                           buildDirectory: (root as NSString).appendingPathComponent("build"),
-                                           productsDirectories: products,
-                                           ownPID: ProcessInfo.processInfo.processIdentifier)
+        let plan = listing.plan(table: table)
         guard !plan.selected.isEmpty else {
             ArmadorLog.output.info("✓ test-cleanup: nothing left running for this checkout")
             return
@@ -89,36 +85,6 @@ struct TestCleanupCommand: AsyncParsableCommand {
         }
     }
 
-    /// The build-products directories of this workspace's folders in Xcode's default DerivedData; none
-    /// when the directory cannot be read.
-    private func productsDirectories(for workspace: String) -> [String] {
-        let fileManager = FileManager.default
-        let derivedData = XcodeDerivedData.defaultDirectory(home: fileManager.homeDirectoryForCurrentUser.path)
-        guard let names = try? fileManager.contentsOfDirectory(atPath: derivedData) else {
-            return []
-        }
-        var infoPlists: [String: Data] = [:]
-        for name in names where XcodeDerivedData.isCandidateFolder(name) {
-            let folder = (derivedData as NSString).appendingPathComponent(name)
-            if let data = fileManager.contents(atPath: (folder as NSString).appendingPathComponent("info.plist")) {
-                infoPlists[folder] = data
-            }
-        }
-        return XcodeDerivedData.productsDirectories(for: workspace, infoPlists: infoPlists)
-    }
-
-    /// Every process on the machine, as `ps` lists it.
-    private func processTable() async throws -> [ProcessTableEntry] {
-        let output = try await Shell.run(
-            "ps",
-            ProcessTableEntry.psArguments,
-            echo: false,
-            stream: false,
-            mergeStandardError: false
-        )
-        return ProcessTableEntry.parse(output)
-    }
-
     /// Sends `SIG<name>` to every process of `processes`. A process that has already exited makes
     /// `kill` fail, which is the outcome wanted, so the failure is not reported here; whoever is still
     /// running shows up in the next listing.
@@ -134,7 +100,7 @@ struct TestCleanupCommand: AsyncParsableCommand {
         let deadline = Date().addingTimeInterval(seconds)
         while !remaining.isEmpty, Date() < deadline {
             try? await Task.sleep(for: .milliseconds(250))
-            guard let table = try? await processTable() else {
+            guard let table = try? await LeftoverTestProcessListing.processTable() else {
                 break
             }
             remaining = LeftoverTestProcessPlan.survivors(of: remaining, in: table)

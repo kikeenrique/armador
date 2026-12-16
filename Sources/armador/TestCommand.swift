@@ -186,9 +186,10 @@ struct TestCommand: AsyncParsableCommand {
         // The record's UTC start, on the wall clock.
         let startedAt = Date()
         let layout = ReleaseLayout.fromEnvironment()
-        // A macOS UI run on a locked or sleeping Mac would fail every test after its timeout, so it stops
-        // here, before anything is built; a run that may start keeps the display awake until it ends.
-        let (mode, displayAssertion) = try preflightedBuildMode(root: layout.root)
+        // A macOS UI run on a locked or sleeping Mac, or beside a runner an earlier run left, would fail
+        // every test after its timeout, so it stops here, before anything is built; a run that may start
+        // keeps the display awake until it ends.
+        let (mode, displayAssertion) = try await preflightedBuildMode(root: layout.root)
         defer { releaseDisplayAssertion(displayAssertion) }
         // Read once, before anything can move `build/TestSession.json` (`TestSession` holds the rules).
         let processEnvironment = ProcessInfo.processInfo.environment
