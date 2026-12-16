@@ -30,6 +30,9 @@ Swift package (a root `Package.swift`, no Tuist manifest) gets the commands that
 from `swift package dump-package`, headers, format, measures, the support files); the rest stop with one
 line saying the repository is a Swift package.
 
+The platforms are iOS, macOS and visionOS, and watchOS for building and testing only: a watch app
+ships inside its iOS app, so no release command takes `watchos`. tvOS is not supported yet.
+
 What the manifests do not say stays in the `[env]` table of `mise.toml`:
 
 | Variable | Meaning |
@@ -129,16 +132,16 @@ read by `manzanero crashes` (manzanero `0.5.0` or later) for the scheme's bundle
 | `machine` | Runs the same check after verifying the toolchain pin |
 
 An app pins armador in the `[tools]` table of its `mise.toml`, with the version without the `v` (mise
-resolves the `v0.1.2` tag of the GitHub release):
+resolves the `v0.1.3` tag of the GitHub release):
 
 ```toml
 [tools]
-"github:kikeenrique/armador" = "0.1.2"
+"github:kikeenrique/armador" = "0.1.3"
 ```
 
-`mise install` then provides `armador` on macOS arm64 from the release archive
-`armador-aarch64-apple-darwin.tar.gz`, support bundle included. The pin is tried on macOS arm64 only,
-not yet on Linux; the `pin-check.yml` workflow tries it on both
+`mise install` then provides `armador` from the release archive for the machine, support bundle
+included: `armador-aarch64-apple-darwin.tar.gz` on Apple silicon, and the static musl archives on x86_64
+and aarch64 Linux. The `pin-check.yml` workflow proves the pin on the three
 ([releasing](documentation/reference/releasing.md#the-workflows)).
 
 The app runs `armador support-write` from the `postinstall` hook of its `mise.toml`, so the files are

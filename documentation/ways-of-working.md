@@ -21,9 +21,11 @@ keyed by number, and the chronological record lives in `git log` — not in a do
 | `specs/` | How a subsystem works **today** | topic | edited to track current truth |
 | `reference/` | External facts, how-to pages (releasing, capturing, recovering a device's logs), raw evidence in `reference/<topic>/` folders with an index, the command index (`commands.md`) and the gotchas (`gotchas.md`) | topic | stable; a how-to page is edited in place |
 | `plans/` | Forward-looking implementation plans for work in flight | feature | archived or removed when shipped (created as needed) |
+| `design/` | Design hand-offs, and the showcase's pictures, which `armador showcase` writes to `design/current/` | topic | replaced by the next capture (created as needed) |
+| `releases/` | The tracked record of every retained release, which `armador retain` writes | release | one per release, never edited (created as needed) |
 
-An app may add folders of its own (design hand-offs, release manifests, a glossary); the ones above are
-the ones armador's commands and this convention rely on. Two things stay out of the tree: what a test
+An app may add folders of its own (a glossary, for one); the ones above are the ones armador's commands
+and this convention rely on. Two things stay out of the tree: what a test
 reads (a fixture, a recorded capture) lives in the test folder that uses it, and an app's own scripts
 and tools live under `tools/` at the repository root.
 

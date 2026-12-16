@@ -33,7 +33,7 @@ enablers, not the place the strategy lives
 | **Logic** | every logic `<Module>Tests` target, skipping `.integrationContract` | every push |
 | **Snapshot** | the `<Module>SnapshotTests` targets, by target *name* | every pull request |
 | **Accessibility** | the hosted `<Module>AccessibilityTests` targets | every pull request |
-| **UITests** | the `<Module>UITests` XCUITest bundles | every pull request |
+| **UITests** | the `<Module>UITests` UI-test bundles (Swift Testing or XCTest) | every pull request |
 | **Contract** | `selectedTags: [".integrationContract"]` and nothing else | scheduled, **never a gate** |
 
 Each gating lane runs on every platform whose destinations its targets declare; a target-level platform
@@ -50,10 +50,13 @@ since it puts several app-hosted bundles in one run.
 `armador test <platform> <app>-Tests -testPlan <Plan>`, with `-testPlan` placed **before** any
 selector the caller forwards, so `-only-testing:` / `-skip-testing:` keep working *inside* a plan.
 armador forwards every argument it does not know to `xcodebuild` verbatim. With `-testPlan` it leaves
-the run's tuning to the plan (§ *The plans carry the lane's tuning*); the only command that reads a plan
-file is `armador test-matrix`, which reads each plan's targets and tag filters (§ *Platform scope
-comments*). Both CI services call the same tasks, so a lane cannot drift between them. A plan belongs to
-`<app>-Tests`: naming one against another scheme is an xcodebuild error.
+the run's tuning to the plan (§ *The plans carry the lane's tuning*). A run reads the plan it names
+only to decide whether to boot the device (a plan with a parallelizable target tests on clones) and
+which `UITests` capture configuration it selects ([build and commands](build-and-commands.md) § Tests);
+`check-test-plans` checks every plan, and `armador test-matrix` reads each plan's targets and tag
+filters (§ *Platform scope comments*). Both CI services call the same tasks, so a lane cannot drift
+between them. A plan belongs to `<app>-Tests`: naming one against another scheme is an xcodebuild
+error.
 
 **Membership semantics — what a plan selects, and what rots.** A plan lists **targets**; every test in a
 listed target runs by default. Three key pairs narrow that, and they behave very differently under
@@ -218,8 +221,10 @@ flags when the caller passes them, and nothing else: no `-only-testing` / `-skip
 worker, retry or iteration flags. **Each simulator is prepared the same way**: `armador sim-reset
 <platform>`, then `armador sim-prep <platform>` (boot, awaited, bounded —
 [`build-and-commands.md`](build-and-commands.md) § *Simulator boot and preparation*). A failed reset or
-boot aborts the task before the run, because a run on an unprepared simulator only produces noise. The
-lane grants no permission: a test that triggers a system prompt answers it itself.
+boot aborts the task before the run, because a run on an unprepared simulator only produces noise. A
+watch is prepared by `armador sim-reset watchos` alone: `sim-prep` refuses `watchos`, and the watch run
+boots the phone and then the watch itself. The lane grants no permission: a test that triggers a
+system prompt answers it itself.
 
 `sim-reset` runs one of two resets and prints one line naming it and why (the platform's default, or a
 flag):
@@ -899,8 +904,9 @@ every machine. The hook, the locator, its ambiguity rule and armador's refusal t
 
 **The tripwire: `armador machine`**, the first step of every test run and every release (`Support/wow.md`
 § Commands). It puts `XCODE_VERSION` and `SIM_OS_VERSION` against what the host answers — `xcodebuild
--version` under `DEVELOPER_DIR`, the runtime of every simulator platform of the app (iOS, visionOS, as
-the default scheme's platforms list them) installed for that Xcode, and a service's
+-version` under `DEVELOPER_DIR`, the runtime of every simulator platform of the app (iOS, visionOS and
+watchOS, as the default scheme's and the tests scheme's platforms list them; watchOS against
+`SIM_OS_VERSION_WATCHOS`) installed for that Xcode, and a service's
 own selector when given — and exits **5** naming both values on any drift; a green lane prints the pinned
 Xcode and its path. It also stops a run whose generated way-of-working file or shared tasks differ from
 what the running armador writes, the pinned one under `mise run`.

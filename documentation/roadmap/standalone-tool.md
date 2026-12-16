@@ -13,60 +13,105 @@ order it is to be done, and on whom each item waits; what is done is in the arch
 since the last rotation stand at the end until the next close-out rotates them. Item states are those of
 [`ways-of-working.md`](../ways-of-working.md) § Roadmap item states.
 
-## Before `v0.1.3`
+## Open, in the order to do them
 
-- [ ] `owner` **TASK-0013.2 — watchOS, first slice: a watch UI-test run through `armador test`.** The
-  owner decided that `v0.1.3` is not released without it: the shared rules it carries allow no
-  exception to running tasks, not tools, and the second app's watch UI-test task calls the tools
-  directly. Done when that app's watch UI suite builds and runs through armador on a watch simulator
-  and its own task is gone. Waits on the owner's go to a stated design: how a watch app and its paired
-  iPhone are modelled, and the watch runtime's pin (§ Decisions, the platforms). tvOS stays under
-  "Later".
-  armador now models watchOS as a test-and-build platform (`build`, `test`, `sim-ensure`, `sim-reset`,
-  `sim-erase`; release, run and capture commands refuse it), with its own runtime pin
+### 1. `v0.1.4`
+
+- [ ] `owner` **`v0.1.4` is pushed and released.** TASK-0013.12, the four fixes the second app's run on
+  `v0.1.3` asked for, is committed on `main` and not pushed; the push and `mise run release v0.1.4` are
+  the owner's. Then, at the second app's pin bump, each fix is seen in a run, as none has been yet:
+  `sim-reset watchos` uninstalling the watch app and its UI-test runner; a test's grouped runtime
+  warnings listed from its activities ("Multiple Runtime Warnings" has no children); "was already
+  running" on a device booted before the run; `sim-ensure watchos` refusing a watch paired with another
+  project's phone before it creates anything. No step of an app's upgrade comes with it.
+
+### 2. watchOS in the second app
+
+- [ ] `blocked` **TASK-0013.2 — watchOS, first slice: a watch UI-test run through `armador test`.** Built
+  and released in `v0.1.3`: watchOS is a test-and-build platform (`build`, `test`, `sim-ensure`,
+  `sim-reset`, `sim-erase`; release, run and capture commands refuse it), with its own runtime pin
   `SIM_OS_VERSION_WATCHOS`, the app's choice of companion phone, a once-only `simctl pair`, a
-  phone-then-watch boot, and the watch UI target in the `UITests` plan with a watchOS test-matrix column
-  (app-conventions § 3.1). Observed in the second app's first run on a local build: the watch was
-  created and paired with the checkout's own iPhone while the phone was booted and the watch shut
-  down, the pair was active with no activation step, the destination by id was accepted, and a
-  `UITests` plan holding an iOS and a watch UI target ran only the watch target's tests on the watch
-  destination, with no error; xcodebuild still built the whole tests scheme's build action for that
-  run, the iOS targets included, which made most of the time outside the tests. A second run on the
-  built products spent about a tenth of that time outside the tests, so the whole-scheme build costs
-  only when the iOS side has to build. The suite ran with no clone and passed, and the run booted
-  the phone, then the watch (both already running; a cold boot was not seen). Still not observed: a
-  cold boot of the pair, and `sim-reset watchos` on a phone left with a synced configuration by an iOS
-  UI run. Observed in the second app's run on the released `v0.1.3`: the watch suite passed through
-  armador with a dedicated companion phone on a newly created pair; the unit, snapshot, accessibility
-  and iOS UI plans passed, the iOS UI run with no watch test; the capture configuration line, the
-  companion line and the no-boot line read as designed. What it found wrong is TASK-0013.12. The item
-  stays open until the app's own two watch tasks are gone.
+  phone-then-watch boot, and the watch UI target in the `UITests` plan with a watchOS test-matrix
+  column (app-conventions § 3.1). Observed in the second app on a local build: the watch was created
+  and paired with the checkout's own iPhone while the phone was booted and the watch shut down, the
+  pair was active with no activation step, the destination by id was accepted, and a `UITests` plan
+  holding an iOS and a watch UI target ran only the watch target's tests on the watch destination;
+  xcodebuild still built the whole tests scheme's build action, the iOS targets included, which costs
+  only when the iOS side has to build (a second run on the built products spent about a tenth of the
+  time outside the tests). On the released `v0.1.3` the watch suite passed through armador with a
+  dedicated companion phone on a newly created pair, and the iOS UI run had no watch test. Never
+  observed: a cold boot of the pair by armador (both devices were already running), and
+  `sim-reset watchos` on a phone an iOS UI run left with a synced configuration. Done when that
+  app's own two watch tasks are gone. Waits on that app: its own watch simulator is paired with another
+  project's phone, which armador refuses and never unpairs; unpairing it is that app's owner's
+  decision.
+
+### 3. UI tests written with Swift Testing, and xcsift
+
 - [ ] `blocked` **TASK-0013.10 — What remains of UI tests written with Swift Testing.** Seen in a run,
   in an app: `testInteropMode: complete` made an `XCTFail` and an `XCTAssertEqual` inside a Swift
   Testing test fail it (exit 65, with file and line), while an XCTest class in the same plan passed as
   before; without the setting the run passed and armador listed the warnings, two of one test under a
-  `Runtime Warning` node named "Multiple Runtime Warnings" (its children's JSON was not captured).
-  Not tried: a UI test under the setting, `strict`, and armador's new lines in a UI run. Waits on the
-  second app's first UI run with the setting in its plans; its run on the released `v0.1.3` brought
-  nothing new under `complete`. Upstream, to report to xcsift's maintainer: after a runner relaunch it
-  counts the old process's failures beside the reruns'; it loses an automation failure's message, file
-  and line; on a parallel run it counted 0 failed tests where the result bundle recorded 2 Swift
-  Testing failures; its summary says "warnings: 0" on a run whose bundle records a runtime warning.
+  `Runtime Warning` node named "Multiple Runtime Warnings". The second app reports its UI tests are now
+  Swift Testing suites, and its run on `v0.1.3` brought nothing new under `complete`. Never seen in a
+  run: a Swift Testing UI test failing under `complete`, `strict`, the runner-relaunch lines, a macOS
+  UI run under `NoScreenCapture`, the stop on a UI-test runner an earlier run left, and the
+  `-only-testing` line for a selector that matched no test. Waits on the apps' UI runs that reach each
+  case. Upstream, to report to xcsift's maintainer: after a runner relaunch it counts the old
+  process's failures beside the reruns'; it loses an automation failure's message, file and line; on
+  a parallel run it counted 0 failed tests where the result bundle recorded 2 Swift Testing failures;
+  its summary says "warnings: 0" on a run whose bundle records a runtime warning.
+- [ ] `blocked` **Which line shape xcsift misses.** In the second app, xcsift 1.7.6 still closed a run
+  that failed one test with `failed_tests: 0`; armador's line from the result bundle counted the
+  failure and named the test. The missed line starts at column 0, with no leading space and no escape
+  sequence. It is a parallel-testing clone's result line,
+  `Test case '<Suite>.<test>()' failed on 'Clone N of <device>' (<seconds> seconds)`, printed after
+  `** TEST FAILED **` in a second block that xcodebuild prints for the clone (`Testing started`,
+  `Test suite '<Suite>' started on 'Clone N of <device>'`); before that marker the failure appears only
+  as a tab-indented entry of the failure summary. Whether xcsift misses the result line after the end
+  marker or the tab-indented summary entry is not established. Waits on a report to xcsift's
+  maintainer or a reading of xcsift's parser.
 
-## Can be done now
+### 4. CI
 
+- [ ] `external` **CI's macOS job on the `v0.1.3` release commit.** It never ran: no hosted runner of the
+  preview `xcode-27` image took it in three attempts, and GitHub cancelled it
+  ([gotchas](../reference/gotchas.md) § *A job cancelled after about 15 minutes with no runner*).
+  Rerun it when the image has capacity.
+- [ ] `external` **CI moves to the newer Xcode** when GitHub's macOS image lists it: CI runs Xcode 27.2,
+  and UI tests in Swift Testing need 27.3. Until then a UI suite that must run on CI stays on XCTest,
+  as the shared rules allow.
+
+### 5. The owner's decisions
+
+Each with laia-LLM's recommendation.
+
+- [ ] `owner` **`BUILD_ENV` has no known user.** The second app removed its use, and a search of the
+  app armador came from finds none in its `mise.toml` or its tasks. Recommended: remove it, without
+  waiting further on that app's maintainer.
 - [ ] `owner` **`test-record --only-new`.** The build specification recommends that flag of an app's
-  own task; nothing in armador has it. Whether the apps' tasks still offer it, or the page drops it.
+  own task; nothing in armador has it. Recommended: drop it from the specification, since it was
+  never built.
+- [ ] `owner` **The platforms** the plan lists under step 11. watchOS is done as a test-and-build
+  platform with a pin of its own; tvOS is open (one platform set or two, the tvOS test scheme, the
+  runtime pin). Recommended: close the watchOS half of the decision and keep tvOS open.
+- [ ] `owner` **`ways-of-working.md` and the shared rules overlap.** The page repeats rules that
+  `wow.md` § Docs states, so the two can disagree. Recommended: the page keeps only the detail that
+  § Docs does not state, and links to it for the rest.
+- [ ] `owner` **This board is rotated under `TASK-0013`** when its last task closes: it is over the
+  150-line budget, and `armador roadmap` says so. Recommended: rotate then, continuing the existing
+  chunk, after its facts have reached the specs.
 
-## In the apps, after the release
+### 6. In the apps
 
-Nothing added since `v0.1.0` has run in an app. The second app's move to the new release tries most of
-it at once: the header rewrite, the reset on a device, the hooks' variables and the closing lines of a
-test run.
-
-- [ ] `blocked` **The apps' UI-test tasks call `sim-reset`** where they call `sim-erase`, each at its
-  new pin; a test that then turns flaky needed the full reset and gets `--full`. It is the first run of
-  the light reset on a device.
+- [ ] `blocked` **The app armador came from** still runs its own copy of armador inside its repository
+  and has not been told of the new rules (the commit header, task ids, the docs layout, the plan
+  settings). In order: its pending merge, then a pin of a published armador and deleting its copy,
+  then a real run. Its layout has no `Workspace.swift`, untried with the scheme files. Until then,
+  each change it makes to its copy is ported here by hand.
+- [ ] `blocked` **The apps' UI-test tasks call `sim-reset`** where they called `sim-erase`, each at its
+  new pin; a test that then turns flaky needed the full reset and gets `--full`. The light reset has
+  run on a device once, as `sim-reset watchos` in the second app, which found what TASK-0013.12 fixes.
 - [ ] `blocked` **xcodebuild prints the signing team in its own output.** The second app's dry-run
   console showed no such lines from xcodebuild (its header never reached the console in armador's piped
   output); the team appeared only in armador's own echo, now redacted. Its raw output was not kept, so
@@ -83,55 +128,31 @@ test run.
   one target per kind folder, declares them through the helper, and adds its test-matrix page
   ([the conventions](../reference/app-conventions.md#2-the-tuist-manifests)). Done when both commands
   pass there.
-- [ ] `blocked` **Which line shape xcsift misses.** In the second app, xcsift 1.7.6 still closed a run
-  that failed one test with `failed_tests: 0`; armador's line from the result bundle counted the
-  failure and named the test. The missed line starts at column 0, with no leading space and no escape
-  sequence. It is a parallel-testing clone's result line,
-  `Test case '<Suite>.<test>()' failed on 'Clone N of <device>' (<seconds> seconds)`, printed after
-  `** TEST FAILED **` in a second block that xcodebuild prints for the clone (`Testing started`,
-  `Test suite '<Suite>' started on 'Clone N of <device>'`); before that marker the failure appears only
-  as a tab-indented entry of the failure summary. Whether xcsift misses the result line after the end
-  marker or the tab-indented summary entry is not established. Waits on a report to xcsift's
-  maintainer or a reading of xcsift's parser.
-
-## Decisions
-
-- [ ] `owner` **The platforms** the plan lists under step 11: tvOS and watchOS (one platform set or
-  two, the tvOS test scheme, how a watch app is modelled) and the runtime pin (one, or one per
-  platform). armador models iOS, macOS and visionOS today.
-- [ ] `blocked` **`BUILD_ENV` has no known user.** The second app removed its use, and a search of the
-  app armador came from finds none in its `mise.toml` or its tasks. It is removed once that app's
-  maintainer confirms.
-
-## Adoption
-
-- [ ] `blocked` **A real run in the app armador came from**, on that app's pending merge, then its
-  migration. Its layout has no `Workspace.swift`, untried with the scheme files. Until it pins a
-  published armador and deletes its copy, each change it makes to that copy is ported here by hand.
 - [ ] `blocked` **The remaining two apps' migration**, after the second app's: each pins a published
   armador, runs `support-write`, adds the four test kinds, its test plans and `@.armador/wow.md` in its
   `AGENTS.md`. Done when each app's `machine`, `check-test-plans` and `test-matrix --check` pass.
 - [ ] `blocked` **The first tag-first release of an app** through the merged flow; it has shipped none.
 - [ ] `blocked` **Each app adapts to the new commit and docs rules** at the pin bump that brings them:
-  the commit form, the docs layout, and tasks with ids. The two apps' sessions are told, with the
-  release that carries the rules.
+  the commit form, the docs layout, tasks with ids and the plan settings. The second app took them
+  with `v0.1.3`, and how far it has adapted is not reported; the app armador came from has not been
+  told, and is told with the pin it first takes.
 - [ ] `blocked` **Two apps of one repository releasing separately** (a tag prefix): untried, until a
   repository needs it.
 
-## Later
+### 7. Later
 
-- [ ] `blocked` **CI's Linux tests on aarch64**, on an aarch64 Linux build of the pinned xcsift: until
-  one is published, mise cannot install it on `ubuntu-26.04-arm`, so `build-test-linux` runs on x86_64
-  only. xcsift 1.7.6 publishes none.
-- [ ] `blocked` **tvOS, first slice**, on the platform decisions: one UI-test run through
+- [ ] `blocked` **tvOS, first slice**, on the platform decision: one UI-test run through
   `armador test`, about 15 sites. The app's UI tests must be written for focus and the remote: `tap()`
   does not exist on tvOS.
-- [ ] `blocked` **tvOS run, screenshots, snapshots and release**, then **watchOS**. Done when a
-  UI-test run passes through armador on each of the five platforms.
+- [ ] `blocked` **tvOS run, screenshots, snapshots and release.** Done when a UI-test run passes
+  through armador on each of the five platforms; watchOS's already does.
+- [ ] `external` **CI's Linux tests on aarch64**, on an aarch64 Linux build of the pinned xcsift: until
+  one is published, mise cannot install it on `ubuntu-26.04-arm`, so `build-test-linux` runs on x86_64
+  only. xcsift 1.7.6 publishes none.
 
 ## Done since the last rotation
 
-### For `v0.1.4`
+### For `v0.1.4`, committed and not released
 
 - [x] **TASK-0013.12 — Four things the second app's run on `v0.1.3` read or did wrong are fixed.** None
   is seen in a run yet. `sim-reset watchos` listed the iOS app, the iOS widget and the watch widget but
@@ -145,17 +166,23 @@ test run.
   and a device listed `Booted` gets no boot call. `sim-ensure watchos` created the dedicated phone
   before refusing a watch paired with another project's phone: the refusal now comes from the listings
   before anything is created.
+
+### Released in `v0.1.3`
+
+- [x] **`v0.1.3` is released.** Signed with the Developer ID, notarized, and published with its four
+  assets: the three archives and `SHA256SUMS`. No hosted macOS runner took the tag's workflow within
+  three minutes, so `mise run release` built every archive on the Mac; GitHub later cancelled the
+  queued run, which needs no rerun ([releasing](../reference/releasing.md) § The flow).
 - [x] **`v0.1.2` and `v0.1.3` are handed on.** The second app pins `v0.1.3`, and its unit, snapshot,
-  accessibility and UI plans passed on it. The tap's formula is at `0.1.3`: the three checksums match
+  accessibility, iOS UI and watch UI plans passed on it, the watch suite on a dedicated companion phone
+  in a newly created pair; it reports that its UI tests are now Swift Testing suites. What the run found
+  wrong is TASK-0013.12. The tap's formula is at `0.1.3`: the three checksums match
   the release's `SHA256SUMS`, and the install from it and `brew test armador` pass. The tap found each
   release on GitHub without a message from armador, which holds while the archives' layout stays the
   same; a release that changes the layout is announced to the tap, as the releasing page says.
 - [x] **No archive carries a `lib/` folder.** The tap checked the three archives of `v0.1.3`: the top
   level is flat. A formula that installs only the entries it lists would leave `lib/` out the day an
   archive carries one, and that day is a layout change, announced to the tap.
-
-### For `v0.1.3`
-
 - [x] **TASK-0013.1 — The shared rules' commit and docs sections are rewritten.** A commit header was
   `type — subject` with em dashes, an id in the middle where an app tracked work by one, six types,
   and a closing line naming the test runs; the docs root was a list of folders. A header is now the
@@ -244,7 +271,7 @@ test run.
   A watch run stays direct, and a typed `--no-parallel` or `--max-workers` still decides. Not yet
   seen in a run.
 
-### Found by the second app's move to `v0.1.2`, for `v0.1.3`
+### Found by the second app's move to `v0.1.2`, released in `v0.1.3`
 
 - [x] **The modules folder is found when a target compiles a Swift package's sources.** The second
   app keeps its modules in `Apps/`, beside its manifests, and one command-line target compiles

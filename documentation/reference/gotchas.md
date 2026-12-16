@@ -495,6 +495,13 @@ started because recent account payments have failed or your spending limit needs
 Nothing ran, so there is nothing to triage. It clears at the monthly reset or with a spending-limit change.
 Read a job's annotations with `gh api`.
 
+### A job cancelled after about 15 minutes with no runner is GitHub's shortage, not the code
+Signature: a job on a preview macOS image (`xcode-27`) stays queued, then ends `cancelled` with no steps
+and the annotation *"The job was not acquired by Runner of type hosted even after multiple attempts"*.
+No runner of that image was free; nothing of the code ran. Rerun the job later, when the image has
+capacity. A release workflow cancelled this way after `mise run release` built the release on the Mac
+needs no rerun ([releasing](releasing.md) § The flow).
+
 ### `cmagic build logs` can SILENTLY TRUNCATE a failing step — triage from the artefact's own raw log
 The served step log can stop mid-step with no truncation marker — no `Test case '` lines, no
 `** TEST FAILED **` — and read as a complete log of a step that never reached the tests; it is not a

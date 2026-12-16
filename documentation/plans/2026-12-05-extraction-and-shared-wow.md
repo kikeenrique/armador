@@ -9,11 +9,12 @@
 > armador's own file). Where this plan and those records differ, the records and the specs hold.
 
 - Date: 2026-12-05
-- Status: steps 1 to 10 done, with step 6's follow-ups listed under it: `v0.1.0` and `v0.1.1` are
+- Status: steps 1 to 10 done, with step 6's follow-ups listed under it: `v0.1.0` to `v0.1.3` are
   released, apps pin the published armador, and one has run its tests and a release dry run (archive,
   audit hook, export, validate; no upload). Step 11 investigated and its default-platform question
-  settled (first by `APP_PLATFORMS`, now by the default scheme's platforms), nothing of tvOS or watchOS
-  built. What is open, and on whom it waits, is on the board
+  settled (first by `APP_PLATFORMS`, now by the default scheme's platforms); watchOS is built as a
+  test-and-build platform and released in `v0.1.3`, and tvOS is not started (step 11's status). What
+  is open, and on whom it waits, is on the board
   [`../roadmap/standalone-tool.md`](../roadmap/standalone-tool.md)
 - Authors: the human owner (decisions), laia-LLM (survey and drafting)
 
@@ -485,10 +486,22 @@ tvOS and watchOS simulators and their UI tests, and add what is missing.
     sits in the iOS archive.
   - **Order proposed**: the tvOS test slice; tvOS run, screenshots and snapshots; the tvOS release;
     per-platform runtime pins; watchOS build and unit tests; watchOS pairing and UI tests.
+  - **Status, 2026-12-16**: watchOS went first, at the owner's call, because the second app's watch
+    UI-test task ran the tools directly. Done and released in `v0.1.3`: watchOS is a test-and-build
+    platform apart from the release set (decision 1), refused by every release, run and capture command;
+    its runtime has a pin of its own, `SIM_OS_VERSION_WATCHOS`, with no fallback to `SIM_OS_VERSION`
+    (decision 3); the watch app is the one an iOS app embeds, and the watch pairs once with the
+    checkout's iPhone or with a companion phone of the app's own choosing (decision 5). A real run
+    answered part of what was left: the pair was active with no activation step, a watch run boots the
+    phone then the watch, and armador never uses clones on watchOS. The second app's watch UI suite
+    passed through armador on the released `v0.1.3`. Still open: tvOS (decisions 1, 3 and 4 for it,
+    and every step of its order), and a cold boot of the pair, never seen. The specs hold what is built
+    ([build and commands](../specs/build-and-commands.md) § Simulator boot and preparation, and
+    [the conventions](../reference/app-conventions.md) § 3.1).
 
 ## Not yet verified
 
-- Whether armador supports tvOS and watchOS today (step 11).
+- tvOS support (step 11); watchOS is supported for building and testing.
 - An upload to App Store Connect through the published armador: the one release dry run in an app stopped
   before it. What else has and has not run in an app is on the board.
 - That Gitleaks is in maintenance mode, as search results say; its own README was not read.

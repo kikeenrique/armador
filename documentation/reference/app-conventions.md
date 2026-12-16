@@ -14,7 +14,7 @@ is found as Tuist finds it, the first one from the Tuist folder up to the reposi
 that remain (defaults, where each is read) are listed once, in
 [`environment.md`](environment.md). The closing section, *Fixed today*, collects what nothing moves.
 
-armador itself reaches the app through its `mise.toml`: `"github:kikeenrique/armador" = "0.1.2"` in
+armador itself reaches the app through its `mise.toml`: `"github:kikeenrique/armador" = "0.1.3"` in
 `[tools]` (the version without the `v`), then `mise install`. The `postinstall` hook runs
 `armador xcode-pin && armador support-write`. `xcode-pin` is optional there: it rewrites only its own
 `DEVELOPER_DIR` line in the untracked `.env.local`, and an app that treats that file as hand-written runs
@@ -80,7 +80,7 @@ Moving the pin from `0.1.0` to `0.1.1` takes these steps, in the commit that bum
         │   └── __Snapshots__/…/*.png  ← reference images
         ├── AccessibilityTests/        ← accessibility     → FeatureAccessibilityTests
         │   └── __Snapshots__/…/*.png
-        └── UITests/                   ← XCUITest bundles  → FeatureUITests
+        └── UITests/                   ← UI tests          → FeatureUITests
 ```
 
 - **The modules folder.** Every module is a folder directly under it: the common parent of the
@@ -103,7 +103,7 @@ Moving the pin from `0.1.0` to `0.1.1` takes these steps, in the commit that bum
   | `Tests/` | unit (logic) tests, offline, in parallel | `<Module>Tests` | `Logic` |
   | `SnapshotTests/` | views compared with committed images | `<Module>SnapshotTests` | `Snapshot` |
   | `AccessibilityTests/` | accessibility checks | `<Module>AccessibilityTests` | `Accessibility` |
-  | `UITests/` | XCUITest bundles that drive the app | `<Module>UITests` | `UITests` |
+  | `UITests/` | UI tests that drive the app (Swift Testing, or XCTest) | `<Module>UITests` | `UITests` |
 
   A module may have any subset of them. `test-matrix` reads every `.swift` file under them;
   `check-test-plans` expects one target per folder present.
@@ -479,6 +479,22 @@ Moving the pin from `0.1.2` to `0.1.3` takes these steps, in the commit that bum
   lacks, and *Tests that don't run on every platform* lists each test once, with the platforms its
   target builds for narrowed by its own guard; the UI kind is named `UI`, true of XCTest and Swift
   Testing UI tests alike. Until then `test-matrix --check` fails on those sections.
+- **An app with a watch app declares the watch's variables** in its `mise.toml` `[env]`:
+  `SIM_DEVICE_WATCHOS`, `SIM_DEVICE_TYPE_WATCHOS`, `SIM_OS_VERSION_WATCHOS` and, for a companion phone
+  of its own, `SIM_DEVICE_WATCHOS_PHONE` (§ 3.1). Its watch UI-test target joins the `UITests` plan, and
+  a task that ran the watch tests with the tools directly becomes `armador test watchos`.
+- **An app whose iPhone app embeds a watch app builds its simulator targets for `arm64` only**
+  (§ 3.1), in its projects and its package dependencies, with `Tuist/Package.resolved` in the same
+  commit.
+- **The shared rules that arrive in `.armador/wow.md` change how the app commits and files its docs.**
+  A commit header is `type(scope): subject`, the scope a task's id or an area the app's `AGENTS.md`
+  lists; work is tracked as tasks with ids; the docs root is `documentation/`, with a how-to page and
+  raw evidence under `reference/`, and one board and one log per feature under `roadmap/`. The change
+  applies forward from the pin bump: earlier commits and archived boards stay as they are.
+- **UI tests are written with Swift Testing** wherever every Xcode they must run on, the pinned one
+  and the CI's, supports it; a suite moves with its helpers. Swift Testing UI tests need Xcode 27.3
+  ([the gotchas](gotchas.md) § *UI tests written with Swift Testing run from Xcode 27.3*). A UI test
+  that launches the app on tracked data copies that data itself (§ 4.7).
 
 ## 5. Files outside the manifests
 

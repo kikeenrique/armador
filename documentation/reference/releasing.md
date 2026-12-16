@@ -34,8 +34,15 @@ and continues from where it stopped when run again:
    and the tag in one atomic push.
 3. Waits for the release workflow the tag started and for its draft release. When no run appears within
    three minutes, runs `mise run release:ci <tag>` on the Mac instead, which builds all three archives
-   there. A release that exists already is not waited for.
+   there and creates the draft; that costs about ten minutes more than a CI build. A release that exists
+   already is not waited for.
 4. `mise run release:notarize <tag>`: signs, notarizes and publishes ([below](#the-tasks)).
+
+**A workflow run that GitHub cancels later needs nothing.** When no hosted macOS runner takes the tag's
+workflow (the preview `xcode-27` image runs short of them), the Mac builds the release as in step 3, and
+GitHub may cancel the queued run afterwards with "The job was not acquired by Runner of type hosted even
+after multiple attempts". The release is already published by then. That run is not rerun: its
+`release:ci` would find the release and stop, and a run on the tag adds nothing.
 
 Nothing in the flow touches the Homebrew tap; the published release is what the tap pulls from
 ([below](#homebrew-formula)).
@@ -243,8 +250,9 @@ tap: its install steps, checksums and tests are not armador's to maintain. The m
 updates the formula there from the release's assets and `SHA256SUMS`, checks the archive's top-level
 entries against what the formula installs, and commits in the tap. The owner pushes the tap.
 
-What armador hands over after publishing: the tag, the asset names, `SHA256SUMS`, and any change in an
-archive's layout.
+The tap finds a published release on GitHub by itself: a release that keeps the archives' layout needs
+no message from armador. A message to the tap's maintainer is owed only when the layout changes, as
+below, and it goes with the release.
 
 What a release keeps stable for the formula:
 
