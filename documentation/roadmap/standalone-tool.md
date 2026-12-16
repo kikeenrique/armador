@@ -45,14 +45,15 @@ since the last rotation stand at the end until the next close-out rotates them. 
   the phone, then the watch (both already running; a cold boot was not seen). Still not observed: a
   cold boot of the pair, `sim-reset watchos` on a phone left with a synced configuration by an iOS UI
   run, and a dedicated companion phone.
-- [ ] `owner` **TASK-0013.5 — an iPhone run of the `UITests` plan also runs the watch UI tests.**
-  Seen in the second app: on the checkout's iPhone, which is paired with the checkout's watch, the
-  plan ran the iPhone app's UI tests and the watch target's as well, each counted in the iOS result;
-  on the watch destination it ran the watch target's only. Not tried: an iPhone with no paired
-  watch. So the watch tests run twice when both platforms run, and an iOS count includes them. To
-  decide: armador leaves out of a run the plan's test targets that do not build for the run's
-  platform (it knows each target's platforms from the gathered facts, and `-skip-testing` does it),
-  or each platform's run names its own target, or the watch target gets a plan of its own.
+- [ ] `external` **TASK-0013.5 — xcodebuild runs the plan's watch target on an iPhone's paired watch.**
+  The watch UI tests drive the watch app alone; none tests the phone and the watch together, and
+  the pair exists only because a watch simulator installs and launches through a phone. Seen in the
+  second app: an iOS run of the `UITests` plan on the checkout's iPhone, which is the watch's phone,
+  also ran the watch target's tests and counted them in the iOS result, which nobody asked for; a
+  watch run runs the watch target's alone. Waits on one fact from that app: whether an iOS run on an
+  iPhone with no paired watch runs the iPhone tests only. If so, a dedicated companion phone
+  (`SIM_DEVICE_WATCHOS_PHONE`) removes the side effect with no change here; if not, armador leaves
+  out of a run the plan's test targets that do not build for the run's platform.
 
 ## Can be done now
 
@@ -143,9 +144,9 @@ test run.
   id or an area from the app's `AGENTS.md` as the scope (none when neither applies), a present-tense
   claim as the subject, and a closing line that starts `Runs:`. The docs rules now spell the root
   `documentation/`, put a how-to page and raw evidence under `reference/`, a test's data with the test
-  and an app's tools under `tools/`, track work as tasks with ids, rotate a closed piece of work into one archive file named by its id,
-  and allow a date only in a frozen archive record. The documentation convention follows, and armador's
-  own how-to moved to `reference/releasing.md`. armador has no area list: its own commits carry the
+  and an app's tools under `tools/`, track work as tasks with ids, rotate a closed piece of work
+  into one archive file named by its id, and allow a date only in a frozen archive record. The
+  documentation convention follows, and armador's own how-to moved to `reference/releasing.md`. armador has no area list: its own commits carry the
   task's id when there is a task and no scope otherwise, from the commit that carries this change,
   forward only; its release task's commit is `chore: the version is <version>`.
 - [x] **TASK-0013.3 — A UI test copies its own fixture; `--fixture-copies` is gone**, decided by the
@@ -154,9 +155,9 @@ test run.
   macOS runner's sandbox, so no count of copies has to be kept in step; the conventions page (§ 4.7)
   says so. The second app's suites then copied for themselves, the watch runner's included.
 - [x] **TASK-0013.4 — Simulator targets build for `arm64` only in an app with a watch app**
-  (conventions § 3.1, for an iPhone app that embeds one), decided by the owner. In the second app an iOS run stopped at link time
-  after a watch build (`tapi error: missing required architecture x86_64`): the iOS build builds the
-  embedded watch app's libraries for both simulator architectures, a watch run writes its link stubs
+  (conventions § 3.1, for an iPhone app that embeds one), decided by the owner. In the second app
+  an iOS run stopped at link time after a watch build
+  (`tapi error: missing required architecture x86_64`): the iOS build builds the embedded watch app's libraries for both simulator architectures, a watch run writes its link stubs
   for one, and an iOS build that finds such a library up to date reuses them. It is not a cost of
   the shared tests scheme, since every iOS build of such an app builds the watch app. With the
   setting in that app's projects and package dependencies, an iOS run after a watch build compiled
