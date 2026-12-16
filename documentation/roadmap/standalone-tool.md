@@ -45,15 +45,11 @@ since the last rotation stand at the end until the next close-out rotates them. 
   the phone, then the watch (both already running; a cold boot was not seen). Still not observed: a
   cold boot of the pair, `sim-reset watchos` on a phone left with a synced configuration by an iOS UI
   run, and a dedicated companion phone.
-- [ ] `external` **TASK-0013.5 — xcodebuild runs the plan's watch target on an iPhone's paired watch.**
-  The watch UI tests drive the watch app alone; none tests the phone and the watch together, and
-  the pair exists only because a watch simulator installs and launches through a phone. Seen in the
-  second app: an iOS run of the `UITests` plan on the checkout's iPhone, which is the watch's phone,
-  also ran the watch target's tests and counted them in the iOS result, which nobody asked for; a
-  watch run runs the watch target's alone. Waits on one fact from that app: whether an iOS run on an
-  iPhone with no paired watch runs the iPhone tests only. If so, a dedicated companion phone
-  (`SIM_DEVICE_WATCHOS_PHONE`) removes the side effect with no change here; if not, armador leaves
-  out of a run the plan's test targets that do not build for the run's platform.
+- [ ] `ready` **TASK-0013.7 — the test matrix page reads wrong in two places**, seen in the second
+  app. "Tests that don't run on every platform" lists a suite twice when its target's destinations
+  and its own `#if` both scope it: the target's row ticks a platform the suite's row then denies.
+  And the generated text names `mise run test-matrix` as its source, a task an app need not have,
+  and cites a "§ 3" its page lacks.
 
 ## Can be done now
 
@@ -162,6 +158,13 @@ test run.
   the shared tests scheme, since every iOS build of such an app builds the watch app. With the
   setting in that app's projects and package dependencies, an iOS run after a watch build compiled
   no `x86_64` slice and its suites passed; the failing sequence itself was not reproduced again.
+- [x] **TASK-0013.5 — An iOS UI run on an iPhone with a paired watch also runs the watch tests.**
+  The watch UI tests drive the watch app alone, and the pair exists only because a watch simulator
+  installs and launches through a phone; xcodebuild still ran the plan's watch target on the paired
+  watch and counted it in the iOS result. On an iPhone with no pair it said it could not test that
+  target there and ran the iPhone tests alone, one run of each in the second app. Nothing changes in
+  armador: a dedicated companion phone keeps the iOS run to the iOS tests, and the conventions page
+  (§ 3.1) says what each choice of phone does.
 - [x] **TASK-0013.6 — A macOS UI run captures nothing of the Mac's screen**, ported from the app
   armador came from. XCTest's default automatic screen capture records the whole desktop of the Mac
   running a macOS UI test. An app's `UITests` plan now carries a `ScreenCapture` and a `NoScreenCapture`

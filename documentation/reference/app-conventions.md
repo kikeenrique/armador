@@ -288,7 +288,11 @@ uploaded or run on its own, since a watch app ships inside its iOS app: `archive
   pairs with a phone of its own under that name, created like any checkout device from
   `SIM_DEVICE_TYPE_IOS` on `SIM_OS_VERSION`. Unset, it pairs with the checkout's iPhone,
   `SIM_DEVICE_IOS`. armador pairs the two once (`simctl pair`) and keeps the pair; a watch found paired
-  with another phone stops the command, and armador never unpairs.
+  with another phone stops the command, and armador never unpairs. The choice shows in the iOS UI
+  run: on an iPhone that has a paired watch, xcodebuild also runs the plan's watch UI-test target, on
+  that watch, and counts its tests in the iOS result; on an iPhone with no pair it says it cannot
+  test that target there and runs the iPhone tests alone. A dedicated phone therefore keeps the iOS
+  run to the iOS tests.
 - **A watch run** boots the phone first, then the watch, leaves both running, and never uses parallel
   clones, as with `--no-parallel`. `sim-reset watchos` gives the watch the light reset by default and
   the phone the light reset too, uninstalling there the default scheme's apps; `sim-erase watchos`
