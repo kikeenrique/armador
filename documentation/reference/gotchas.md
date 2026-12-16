@@ -1004,6 +1004,23 @@ locked, so its absence reads as unlocked: if a macOS release stops writing it, a
 preflight with its ok line, and this entry's symptom is back to read by eye. A lock taken by hand mid-run
 is not preventable and still fails the rest of the run.
 
+### Every test of a macOS UI run fails to activate the app — a left-over test host, or a locked screen
+**The trap:** every test of a macOS UI run fails the same way,
+`Failed to activate application '<bundle id>' … (current state: Running Background)`, and none has an
+assertion of its own. It reads as a broken app; it is the Mac's state. Two causes were seen in an app:
+
+- **A test host left over from an earlier run** held the foreground. Quitting it made the next run pass.
+  `armador test` now stops a macOS UI run before building when a UI-test runner of an earlier run of the
+  same checkout is still alive, naming it by name and pid; it ends nothing itself. `armador test-cleanup`
+  ends what the checkout's test runs left running (`--dry-run` lists it first). The check sees only the
+  `<Target>-Runner.app` processes; another app left in front is not detected, and still fails the run
+  this way.
+- **A locked screen**: the window server's session carried `CGSSessionScreenIsLocked`. The preflight
+  reads that key and stops the run (the entry above); unlock the Mac and run again.
+
+A real failure has an assertion of its own. The shared rules (`Support/wow.md` § Tests) carry the same
+reading for every app.
+
 ### On macOS, XCTest's automatic screen capture records the whole desktop of the Mac running the tests
 **The trap:** a test plan that sets no capture option gets XCTest's default: automatic screen capture, as
 video, kept for each failed test. On a simulator the video shows only the simulator's screen, which is

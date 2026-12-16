@@ -45,11 +45,6 @@ since the last rotation stand at the end until the next close-out rotates them. 
   the phone, then the watch (both already running; a cold boot was not seen). Still not observed: a
   cold boot of the pair, `sim-reset watchos` on a phone left with a synced configuration by an iOS UI
   run, and a dedicated companion phone.
-- [ ] `ready` **TASK-0013.7 — the test matrix page reads wrong in two places**, seen in the second
-  app. "Tests that don't run on every platform" lists a suite twice when its target's destinations
-  and its own `#if` both scope it: the target's row ticks a platform the suite's row then denies.
-  And the generated text names `mise run test-matrix` as its source, a task an app need not have,
-  and cites a "§ 3" its page lacks.
 
 ## Can be done now
 
@@ -142,9 +137,10 @@ test run.
   `documentation/`, put a how-to page and raw evidence under `reference/`, a test's data with the test
   and an app's tools under `tools/`, track work as tasks with ids, rotate a closed piece of work
   into one archive file named by its id, and allow a date only in a frozen archive record. The
-  documentation convention follows, and armador's own how-to moved to `reference/releasing.md`. armador has no area list: its own commits carry the
-  task's id when there is a task and no scope otherwise, from the commit that carries this change,
-  forward only; its release task's commit is `chore: the version is <version>`.
+  documentation convention follows, and armador's own how-to moved to `reference/releasing.md`.
+  armador has no area list: its own commits carry the task's id when there is a task and no scope
+  otherwise, from the commit that carries this change, forward only; its release task's commit is
+  `chore: the version is <version>`.
 - [x] **TASK-0013.3 — A UI test copies its own fixture; `--fixture-copies` is gone**, decided by the
   owner before any release carried the flag. A probe in the second app showed a UI test can copy its
   tracked fixture at each launch into its own temporary folder, on the iOS simulator and inside the
@@ -153,8 +149,9 @@ test run.
 - [x] **TASK-0013.4 — Simulator targets build for `arm64` only in an app with a watch app**
   (conventions § 3.1, for an iPhone app that embeds one), decided by the owner. In the second app
   an iOS run stopped at link time after a watch build
-  (`tapi error: missing required architecture x86_64`): the iOS build builds the embedded watch app's libraries for both simulator architectures, a watch run writes its link stubs
-  for one, and an iOS build that finds such a library up to date reuses them. It is not a cost of
+  (`tapi error: missing required architecture x86_64`): the iOS build builds the embedded watch
+  app's libraries for both simulator architectures, a watch run writes its link stubs for one, and
+  an iOS build that finds such a library up to date reuses them. It is not a cost of
   the shared tests scheme, since every iOS build of such an app builds the watch app. With the
   setting in that app's projects and package dependencies, an iOS run after a watch build compiled
   no `x86_64` slice and its suites passed; the failing sequence itself was not reproduced again.
@@ -175,6 +172,26 @@ test run.
   macOS `Showcase` run not selecting `Window` alone. `check-test-plans` fails a `UITests` plan without
   both configurations, or a `NoScreenCapture` or Showcase `Window` without `keepNever`; the conventions
   page (§ 4.3, § 4.4, *Upgrading from 0.1.2*) says what an app adds. No UI run was made in armador.
+- [x] **TASK-0013.7 — The test matrix page says one true thing per suite**, seen in the second app.
+  "Tests that don't run on every platform" listed a suite twice when its target's destinations and
+  its own `#if` both scoped it: the target's row counted it, and the suite's row ticked the platforms
+  its guard admits, unaware of the target's. A test now has a row of its own only when its guard
+  narrows it below its target's platforms, and that row ticks the target's platforms its guard keeps;
+  the target's row counts only the tests no guard narrows further. The banner names
+  `armador test-matrix`, which every app has, instead of `mise run test-matrix`, and the note under
+  *What runs where* says the CI jobs are the app's CI configuration's to say instead of citing a § 3
+  the page lacks. An app regenerates its page at the pin bump (*Upgrading from 0.1.2*).
+- [x] **TASK-0013.8 — A macOS UI run failing to activate the app is the Mac's state**, a rule of the
+  shared rules (§ Tests). "Failed to activate application … Running Background" on every test came,
+  in an app, from a test host left over from an earlier run and from a locked screen; the rule says
+  to run `armador test-cleanup`, unlock the Mac and run again, and the gotchas page has the finding
+  with what armador does about each cause.
+- [x] **TASK-0013.9 — `armador test macos` stops on a UI-test runner an earlier run left**, before
+  it builds, in the same runs the macOS UI preflight checks. It takes `test-cleanup`'s selection and
+  keeps only the `<Target>-Runner.app` processes, names at most three by name and pid, says to run
+  `armador test-cleanup`, and exits `75`; it ends nothing. A live `xcodebuild` of another platform,
+  the app opened from the build products and a debug build's extensions do not stop it. No UI run
+  was made and no process was ended in armador.
 
 ### Found by the second app's move to `v0.1.2`, for `v0.1.3`
 

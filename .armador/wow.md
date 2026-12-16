@@ -100,6 +100,10 @@ mise owns every task and every tool pin (`mise.toml`); armador implements the ta
 - **A verifying test run never records.** A missing snapshot reference is a red test. To change a
   reference on purpose, delete it, record it, and look at the new image, dark against light.
 - **A red run is read from its result bundle**, not guessed from the log.
+- **A macOS UI run where every test fails to activate the app is the Mac's state, not the app.**
+  "Failed to activate application … Running Background" on every test means a test host left from
+  an earlier run, or a locked screen: run `armador test-cleanup`, unlock the Mac, and run again. A
+  real failure has an assertion of its own.
 - **"Empty" never doubles as "loading" or "failed".** A caught async error becomes an explicit failure
   state the view shows, with a test of that path.
 
