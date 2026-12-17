@@ -163,6 +163,17 @@ Each with laia-LLM's recommendation.
   or date. Each is drafted against that app's text and the code first. Decided at the same time: "one
   type per file" stays out of `wow.md` for now, so no app restructures during its move, and
   TASK-0013.18 is done after `v0.1.4`, not before it.
+- [ ] `ready` **TASK-0013.22 — armador delivers the shared lint rules and checks that an app keeps them.**
+  Decided by the owner, for the release after `v0.1.4`. Today an app keeps its own lint file and
+  armador only checks that it names rules that exist, so the custom rules behind `wow.md` § Code
+  (positive platform conditions, the log prefix, no machine-local paths, no ids in comments) are
+  checked in one app only. The form: a generated lint file with the shared custom rules, written as
+  `wow.md` is; the app's file names it as its `parent_config`; `machine` fails on a stale copy; the
+  style check fails when the app's file disables or redefines a shared rule. Seen in a trial with the
+  pinned SwiftLint: a child file gets the parent's custom rules beside its own, `--only-rule` selects
+  a parent's rule, and a child can switch a parent's rule off through `disabled_rules` or replace it
+  by redefining it, without a word from SwiftLint, which is why the last check is needed. Not tried:
+  whether the formatter can take a shared settings file the same way.
 
 ## Done since the last rotation
 
