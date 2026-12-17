@@ -22,8 +22,8 @@ armador itself reaches the app through its `mise.toml`: `"github:kikeenrique/arm
 [the README](../../README.md#support-files-the-way-of-working-and-the-shared-tasks) has the full lines.
 The tools armador runs by name, xcsift and manzanero, are pins of the app's `mise.toml` too, never a
 Homebrew install. What an app changes when it moves its pin is in the sections
-[Upgrading from 0.1.0](#upgrading-from-010), [Upgrading from 0.1.1](#upgrading-from-011) and
-[Upgrading from 0.1.2](#upgrading-from-012).
+[Upgrading from 0.1.0](#upgrading-from-010), [Upgrading from 0.1.1](#upgrading-from-011),
+[Upgrading from 0.1.2](#upgrading-from-012) and [Upgrading from 0.1.3](#upgrading-from-013).
 
 ## Upgrading from 0.1.0
 
@@ -494,7 +494,19 @@ Moving the pin from `0.1.2` to `0.1.3` takes these steps, in the commit that bum
 - **UI tests are written with Swift Testing** wherever every Xcode they must run on, the pinned one
   and the CI's, supports it; a suite moves with its helpers. Swift Testing UI tests need Xcode 27.3
   ([the gotchas](gotchas.md) § *UI tests written with Swift Testing run from Xcode 27.3*). A UI test
-  that launches the app on tracked data copies that data itself (§ 4.7).
+  that launches the app on tracked data copies that data itself (§ 4.7). A Swift Testing UI test can
+  start inside the previous test's teardown and lose every wait about 30 s in; a suite waits for that
+  teardown before each test ([the gotchas](gotchas.md) § *A Swift Testing UI test can start inside*
+  *the previous test's teardown*).
+
+## Upgrading from 0.1.3
+
+Moving the pin from `0.1.3` to `0.1.4` takes these steps, in the commit that bumps the pin:
+
+- **The board's shape and the id rules are now in `.armador/wow.md`** § Docs: the `<KIND>-NNNN` id and
+  its one sequence, a task's `<ID>.n`, the branch names, a board's frontmatter, and an open item's
+  line with its state in backticks. `armador roadmap` checks the states: it exits 1 on an open item
+  with no state or an unknown one, so a board that went without them gets them in the same commit.
 
 ## 5. Files outside the manifests
 

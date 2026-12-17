@@ -139,14 +139,30 @@ mise owns every task and every tool pin (`mise.toml`); armador implements the ta
 - **The roadmap is two files per feature.** `<feature>.md` is the board: what is open, and nothing
   else. `<feature>.log.md` is the narrative of the work in flight: what was tried, what was measured,
   what failed and why.
-- **Work is tracked as tasks with ids.** A piece of work has an id, and each of its tasks takes that
-  id with a counter. A task's id names its item on the board and the scope of its commits.
+- **A piece of work has an id, `<KIND>-NNNN`.** The kind is `FEAT` for a new capability, `FIX` for a
+  defect, `TASK` for a chore, tooling, docs or a refactor, and `ADR` for a decision record, whose
+  number is its id. The number has four digits and comes from one sequence shared by every kind: a
+  new piece of work takes one past the highest number spent in any board, archive, decision record or
+  branch, in every worktree. Whoever picks a number says which and how it was found.
+- **Each task takes its work's id with a counter**: `<ID>.1`, `<ID>.2`, in one sequence for the life
+  of the work. A task's id names its item on the board and the scope of its commits. Ids start when
+  the app adopts them: earlier work keeps none.
+- **A repository that cuts a branch per piece of work names it by kind and id**: `feature/<ID>-…`,
+  `fix/<ID>-…` or `task/<ID>-…`, and `feature/<ID>-…` for a branch that executes a decision record.
+  A repository that works on one branch takes its ids the same way, with no branch.
+- **A board opens with frontmatter**: `feature`, `branch`, and `depends_on: [<board>]` when it waits
+  on another board.
+- **An open item is `- [ ] `, its state in backticks, then `**<ID>.n — headline.**`** A done item is
+  `- [x]` with no state. The states are `ready` (can be done now), `ci` (closes when a CI run confirms
+  it), `device` (needs a real device or a person's judgement), `owner` (waits on the owner),
+  `external` (waits on a third party), `blocked` (waits on another item or board) and `kept` (kept
+  open on purpose). `armador roadmap` fails on an open item with no state or an unknown one.
 - **The log never repeats a commit.** What a change does and why belongs in its commit message; the
   log holds what no commit carries.
 - **The log is rotated, not kept.** When a piece of work closes, `armador roadmap rotate` moves its
   done items and its narrative to the archive, in one file named by that work's id, after anything
-  still true in them has reached a spec or decision record. The roadmap is never the only copy of a
-  current fact.
+  still true in them has reached a spec or decision record. It takes the work's id, never a task's
+  dotted counter. The roadmap is never the only copy of a current fact.
 - **History is frozen, not grown.** The archive is the only place where a document carries a date, and
   only when the date is part of what it records: a protocol run, a device session, a field check. A
   frozen record is never edited, and no living document grows by date.

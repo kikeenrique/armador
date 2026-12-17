@@ -23,7 +23,8 @@ since the last rotation stand at the end until the next close-out rotates them. 
   `sim-reset watchos` uninstalling the watch app and its UI-test runner; a test's grouped runtime
   warnings listed from its activities ("Multiple Runtime Warnings" has no children); "was already
   running" on a device booted before the run; `sim-ensure watchos` refusing a watch paired with another
-  project's phone before it creates anything. No step of an app's upgrade comes with it.
+  project's phone before it creates anything. No step of an app's upgrade comes with those fixes; the
+  one step `v0.1.4` asks of an app is TASK-0013.15's.
 
 ### 2. The second app's UI runs
 
@@ -166,6 +167,15 @@ Each with laia-LLM's recommendation.
   run is cancelled, so no second draft can appear while the Mac builds. The closing line
   says the tap picks the release up from GitHub and needs a word only when the archives' layout
   changes.
+- [x] **TASK-0013.15 — The id and board rules armador's commands enforce reach `wow.md`.** An app
+  receives only `wow.md`, while the id format, a board's frontmatter, the item line and the state tags
+  were stated only in this repository's `ways-of-working.md`, although `armador roadmap` exits 1 on an
+  open item with no state and `roadmap rotate` accepts only `<KIND>-NNNN`. § Docs now states them,
+  checked against the code, and the conventions page gives an app moving from `0.1.3` the step.
+- [x] **TASK-0013.16 — A Swift Testing UI test can start inside the previous test's teardown.**
+  Reported by the second app on iOS and macOS, not observed by armador: about 30 s into a test every
+  wait returns at once. The gotchas page has the entry, with the stack-sampling suite trait that app
+  uses, and the conventions page points at it.
 
 ### Released in `v0.1.3`
 
