@@ -156,6 +156,13 @@ Each with laia-LLM's recommendation.
   without the owner's word.
 - [ ] `ready` **TASK-0013.20 — A retry flag forwarded through `armador test` is not refused**, and a
   retried attempt only prints a line. Decide whether the command should refuse the flag or fail the run.
+- [ ] `ready` **TASK-0013.21 — Five short code rules of the app armador came from join `wow.md` § Code.**
+  Decided by the owner, for the release after `v0.1.4`: a `switch` over a set that grows has no
+  `default:`; a non-personal id is logged as public; a test finds its data from its own file path; a
+  control shown in several places keeps one accessibility identifier; a comment carries no informal id
+  or date. Each is drafted against that app's text and the code first. Decided at the same time: "one
+  type per file" stays out of `wow.md` for now, so no app restructures during its move, and
+  TASK-0013.18 is done after `v0.1.4`, not before it.
 
 ## Done since the last rotation
 
