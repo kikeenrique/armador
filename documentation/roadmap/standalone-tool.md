@@ -25,26 +25,18 @@ since the last rotation stand at the end until the next close-out rotates them. 
   running" on a device booted before the run; `sim-ensure watchos` refusing a watch paired with another
   project's phone before it creates anything. No step of an app's upgrade comes with it.
 
-### 2. watchOS in the second app
+### 2. The second app's UI runs
 
-- [ ] `blocked` **TASK-0013.2 — watchOS, first slice: a watch UI-test run through `armador test`.** Built
-  and released in `v0.1.3`: watchOS is a test-and-build platform (`build`, `test`, `sim-ensure`,
-  `sim-reset`, `sim-erase`; release, run and capture commands refuse it), with its own runtime pin
-  `SIM_OS_VERSION_WATCHOS`, the app's choice of companion phone, a once-only `simctl pair`, a
-  phone-then-watch boot, and the watch UI target in the `UITests` plan with a watchOS test-matrix
-  column (app-conventions § 3.1). Observed in the second app on a local build: the watch was created
-  and paired with the checkout's own iPhone while the phone was booted and the watch shut down, the
-  pair was active with no activation step, the destination by id was accepted, and a `UITests` plan
-  holding an iOS and a watch UI target ran only the watch target's tests on the watch destination;
-  xcodebuild still built the whole tests scheme's build action, the iOS targets included, which costs
-  only when the iOS side has to build (a second run on the built products spent about a tenth of the
-  time outside the tests). On the released `v0.1.3` the watch suite passed through armador with a
-  dedicated companion phone on a newly created pair, and the iOS UI run had no watch test. Never
-  observed: a cold boot of the pair by armador (both devices were already running), and
-  `sim-reset watchos` on a phone an iOS UI run left with a synced configuration. Done when that
-  app's own two watch tasks are gone. Waits on that app: its own watch simulator is paired with another
-  project's phone, which armador refuses and never unpairs; unpairing it is that app's owner's
-  decision.
+- [ ] `blocked` **Two things of the watch slice no run has shown.** A cold boot of the pair by armador
+  (both devices were already running in every run seen), and `sim-reset watchos` on a phone an iOS UI
+  run left with a synced configuration. Wait on a run of the second app that meets them.
+- [ ] `blocked` **An iPad UI run in the second app loses a test that types.** Four of five full runs of
+  its `UITests` plan on the iPad lost one of the three tests that type into a secure field: the
+  automation logs "App animations complete notification not received" after typing, waits 60 s, and
+  repeats at every later step until the test's time limit; a longer limit did not help, and the app
+  was idle. Its earlier iPad runs through plain xcodebuild passed, with no time limit and on an older
+  iPad model. armador has no observation of its own on an iPad. That app's owner put the search last
+  in its move; what it finds goes on the gotchas page.
 
 ### 3. UI tests written with Swift Testing, and xcsift
 
@@ -177,6 +169,19 @@ Each with laia-LLM's recommendation.
 
 ### Released in `v0.1.3`
 
+- [x] **TASK-0013.2 — watchOS, first slice: a watch UI-test run through `armador test`.** watchOS is
+  a test-and-build platform (`build`, `test`, `sim-ensure`, `sim-reset`, `sim-erase`; release, run and
+  capture commands refuse it), with its own runtime pin `SIM_OS_VERSION_WATCHOS`, the app's choice of
+  companion phone, a once-only `simctl pair`, a phone-then-watch boot, and the watch UI target in the
+  `UITests` plan with a watchOS test-matrix column (app-conventions § 3.1). Seen in the second app: on
+  a local build, the watch created and paired with the checkout's own iPhone, the pair active with no
+  activation step, and a `UITests` plan holding an iOS and a watch UI target running only the watch
+  target's tests on the watch destination, while xcodebuild still built the whole tests scheme's
+  build action; on the released `v0.1.3`, the watch suite passing with a dedicated companion phone,
+  first on a newly created pair and then on that checkout's own watch once its owner had unpaired it
+  from another project's phone, and the iOS UI run with no watch test. The second app's own watch
+  tasks are gone: its iPhone, iPad and watch UI tests run only through `armador sim-reset` and
+  `armador test … -testPlan UITests`.
 - [x] **`v0.1.3` is released.** Signed with the Developer ID, notarized, and published with its four
   assets: the three archives and `SHA256SUMS`. No hosted macOS runner took the tag's workflow within
   three minutes, so `mise run release` built every archive on the Mac; GitHub later cancelled the
