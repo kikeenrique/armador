@@ -1275,6 +1275,33 @@ not tried), ran Swift Testing UI tests beside XCTest ones in one run, counted ri
   automation failure's message, file and line. armador's mismatch line then names the relaunch and says
   the bundle's figure is the one to trust.
 
+### A Swift Testing UI test can start inside the previous test's teardown — about 30 s in, every wait returns at once
+Reported by an app, not observed by armador: the second app saw it on iOS and macOS UI runs after its
+UI suites moved to Swift Testing.
+
+**The trap:** a UI test fails at random, about 30 s after it starts: every wait returns at once and
+every query finds nothing, while the same test passes alone. Swift Testing can start a UI test while
+XCUIAutomation's teardown of the previous test is still running on the main thread, in a nested run
+loop with a 30 s limit (it ends the previous test's screen recording and starts the next one's). The
+new test runs inside that run loop; when the 30 s pass, XCTest interrupts every wait nested in it, the
+new test's own waits included.
+
+**The rule:** a fixed pause before each test is not enough: the teardown was seen to take up to 9.7 s
+on iOS, and a macOS run failed with a 1 s pause. No API says when the teardown is over, so the app's
+fix reads the main thread's stack. A suite trait, applied to each test of the suite, samples the main
+thread's stack with `backtrace()` before the test and starts it only once no frame has belonged to the
+XCUIAutomation library for 0.5 s; one clear sample is not enough, as the main thread is free for a
+moment between the end of one recording and the start of the next. The sketch:
+
+- find XCUIAutomation's image with `dladdr` on one of its classes (`XCUIApplication`), and, on the main
+  actor, take the frames `backtrace()` returns whose image is that one; `Thread.callStackSymbols`
+  does not serve, as it follows the async callers, not what the main thread runs underneath;
+- poll off the main actor every few milliseconds until that set has stayed empty for 0.5 s, and record
+  an issue instead of running the test when it never empties within a bound;
+- after the test, compare the stack's depth with the depth before it: a shallower stack means the test
+  ran on top of a wait the check did not recognise, which is recorded as an issue rather than passed
+  over.
+
 ### Record MISSING snapshot refs (`record=missing`), never blanket `record=all` — it launders regressions into the golden file
 **The trap:** `--record-snapshots all` overwrites **every** reference in the run with the current render,
 so a regression becomes the new expected output and the test is green forever.
