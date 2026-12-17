@@ -507,6 +507,25 @@ Moving the pin from `0.1.3` to `0.1.4` takes these steps, in the commit that bum
   its one sequence, a task's `<ID>.n`, the branch names, a board's frontmatter, and an open item's
   line with its state in backticks. `armador roadmap` checks the states: it exits 1 on an open item
   with no state or an unknown one, so a board that went without them gets them in the same commit.
+- **Every public symbol carries `///` and every module keeps a DocC catalog** (`.armador/wow.md`
+  § Code), and `armador docs --check` passes before a rename or a documentation change is finished. The
+  check doc-builds, for the iOS Simulator and with warnings as errors, only the modules that have a
+  catalog; it does not check `///`, it passes an app with no catalog, and no command checks that
+  `DOCC_SKIP_TARGETS` names only third-party targets. The app adds a catalog per module, the missing
+  `///` comments, and writes a link to another module's or a non-public symbol as a code literal.
+- **The document rules are in § Docs**, and no command checks them: a decision record is earned and
+  has the sections Status, Date, Context, Decision, Alternatives, Consequences and References;
+  evidence sits in a folder beside the document that cites it, named `<ID>-<topic>`, so evidence a
+  spec cites moves out of `reference/` and beside the spec; plain names, not codenames; a hard-won fact
+  goes on `reference/gotchas.md`. `armador markdown-check` fails only a relative link or picture path
+  to a file git does not track. An existing decision record is immutable and keeps its form.
+- **The test and command rules are in § Commands and § Tests.** `armador machine` (exit 5) and
+  `mise run generate` stop when the installed Tuist is older than armador's lowest; `check-test-plans`
+  fails on a plan that sets a repetition mode, and, when a `Contract` plan exists, on a Contract entry
+  that does not select its one tag or a Logic entry that does not skip it; whether a live-service test
+  carries the tag is left to review. No command refuses a retry flag forwarded through `armador test`
+  or checks that every device boots headless; `armador test` prints a
+  `flaky` line for a test that passed only on a retry, without changing the exit status.
 
 ## 5. Files outside the manifests
 

@@ -19,7 +19,7 @@ keyed by number, and the chronological record lives in `git log` — not in a do
 | `roadmap/` | Live status, **two files per feature**: `<feature>.md` (light task board) + `<feature>.log.md` (detailed changelog); `archive/<feature>/` holds what each close-out rotated out ([Rotating a board at close-out](#rotating-a-board-at-close-out)). `armador roadmap` prints the boards with per-state counts and dependency order; `--open` lists every open item by state tag. No shared index, so branches never collide. | feature | continuously edited |
 | `decisions/` | **Decision records** — one architecturally significant decision each ([rules below](#working-with-decision-records)) | number | immutable; *superseded*, never edited |
 | `specs/` | How a subsystem works **today** | topic | edited to track current truth |
-| `reference/` | External facts, how-to pages (releasing, capturing, recovering a device's logs), raw evidence in `reference/<topic>/` folders with an index, the command index (`commands.md`) and the gotchas (`gotchas.md`) | topic | stable; a how-to page is edited in place |
+| `reference/` | External facts, how-to pages (releasing, capturing, recovering a device's logs), a reference page's evidence in a folder beside it with an index, the command index (`commands.md`) and the gotchas (`gotchas.md`) | topic | stable; a how-to page is edited in place |
 | `plans/` | Forward-looking implementation plans for work in flight | feature | archived or removed when shipped (created as needed) |
 | `design/` | Design hand-offs, and the showcase's pictures, which `armador showcase` writes to `design/current/` | topic | replaced by the next capture (created as needed) |
 | `releases/` | The tracked record of every retained release, which `armador retain` writes | release | one per release, never edited (created as needed) |
@@ -46,8 +46,9 @@ and tools live under `tools/` at the repository root.
 - **Looking up an external fact** (an endpoint, a file format) → `reference/`.
 - **Saying how to do something** (releasing, capturing, recovering a device's logs) → a how-to page
   under `reference/`, edited in place; no folder of its own.
-- **Raw evidence a document relies on** (captures, logs, dumps) → a `reference/<topic>/` folder named by
-  topic, with an index ([Evidence in a document](#evidence-in-a-document)).
+- **Raw evidence a document relies on** (captures, logs, dumps, pictures) → a folder beside that
+  document, named `<ID>-<topic>` after the work it serves, or by topic alone for work with no id, never
+  by date, with a `README.md` index ([Evidence in a document](#evidence-in-a-document)).
 - **What a test reads** (a fixture, a recorded capture) → the test folder that uses it, never the
   documentation tree.
 - **A script or tool of the app's own** → `tools/` at the repository root; tools are not documents.

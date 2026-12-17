@@ -24,7 +24,8 @@ since the last rotation stand at the end until the next close-out rotates them. 
   warnings listed from its activities ("Multiple Runtime Warnings" has no children); "was already
   running" on a device booted before the run; `sim-ensure watchos` refusing a watch paired with another
   project's phone before it creates anything. No step of an app's upgrade comes with those fixes; the
-  one step `v0.1.4` asks of an app is TASK-0013.15's.
+  steps `v0.1.4` asks of an app are TASK-0013.15's (the board rules) and TASK-0013.17's (the DocC, the
+  document, and the test and command rules), as the conventions page § Upgrading from 0.1.3 lists them.
 
 ### 2. The second app's UI runs
 
@@ -143,6 +144,19 @@ Each with laia-LLM's recommendation.
   one is published, mise cannot install it on `ubuntu-26.04-arm`, so `build-test-linux` runs on x86_64
   only. xcsift 1.7.6 publishes none.
 
+### 8. armador against the rules it now publishes
+
+- [ ] `ready` **TASK-0013.18 — armador does not meet the DocC rule it publishes.** `docs --check` builds
+  only from a workspace for the iOS Simulator, so it cannot check a Swift package or a macOS-only target;
+  it does not check that a public symbol has documentation; it passes an app with no catalog. armador
+  has no catalog and several hundred public declarations without `///` (approximate, from a grep). The
+  tool gains a Swift-package path, and armador gains its catalogs.
+- [ ] `owner` **TASK-0013.19 — armador's own documents against the new document rules.** One plan is
+  named by date, and one decision record lacks a date line, which an immutable record cannot gain
+  without the owner's word.
+- [ ] `ready` **TASK-0013.20 — A retry flag forwarded through `armador test` is not refused**, and a
+  retried attempt only prints a line. Decide whether the command should refuse the flag or fail the run.
+
 ## Done since the last rotation
 
 ### For `v0.1.4`, committed and not released
@@ -176,6 +190,10 @@ Each with laia-LLM's recommendation.
   Reported by the second app on iOS and macOS, not observed by armador: about 30 s into a test every
   wait returns at once. The gotchas page has the entry, with the stack-sampling suite trait that app
   uses, and the conventions page points at it.
+- [x] **TASK-0013.17 — `wow.md` gains the DocC, document-writing and test rules the owner approved.**
+  § Code now has the DocC rules, § Docs the decision-record format, evidence beside its document,
+  pictures, plain names and the gotchas page, and § Commands and § Tests the Tuist floor, no retries,
+  headless devices, the Contract tag and the flaky line; the conventions page says which a command checks.
 
 ### Released in `v0.1.3`
 

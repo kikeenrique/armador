@@ -65,18 +65,23 @@ mise owns every task and every tool pin (`mise.toml`); armador implements the ta
 - **The Xcode version is one pin** in `mise.toml`. `DEVELOPER_DIR` derives from it and is never set
   by hand.
 - **Every test run and every release starts with `mise run machine`.** It checks the computer, not
-  the code: it stops the run when the installed Xcode or simulator runtime is not the pinned one, or
-  when `.armador/wow.md` or a shared task differs from what the pinned armador writes.
+  the code: it stops the run when the installed Xcode or simulator runtime is not the pinned one, when
+  the installed Tuist is older than the lowest one armador supports, or when `.armador/wow.md` or a
+  shared task differs from what the pinned armador writes. `mise run generate` stops on the same
+  Tuist check, so the Tuist pin is never set below armador's lowest.
 - **Every test switch is an `armador test` flag**, never an exported environment variable.
 - **Each kind of test run (unit, snapshot, accessibility, UI) is a test plan on one scheme.** A new
-  test target is added to its plan in the same change, or no run includes it.
+  test target is added to its plan in the same change, or no run includes it. No plan repeats a test
+  or retries a failed one, and no run passes a retry flag: `armador check-test-plans` fails on a plan
+  that sets a repetition mode, and `armador test` adds no retry of its own.
 - **The app follows armador's conventions page** (`documentation/reference/app-conventions.md` in
   armador). Where the app differs by habit, the app changes; armador changes only for a real property
   of the app.
 - **An agent never shuts down, erases or deletes a simulator, or restarts CoreSimulator, unasked.**
   When a reset looks needed, say so and let the owner run it. A direct test run boots the checkout's
   device and leaves it running, and a run that tests on clones boots nothing; the UI lane prepares
-  the device with `sim-reset`; `sim-erase` and `sim-restart-core` are repair commands.
+  the device with `sim-reset`; `sim-erase` and `sim-restart-core` are repair commands. Every device
+  boots headless: no task and no step opens the Simulator app.
 - **`.armador/wow.md` and the shared tasks are generated.** Never edit them; a change is made in
   armador and arrives with the next pin bump, in the commit that bumps the pin.
 
@@ -91,6 +96,10 @@ mise owns every task and every tool pin (`mise.toml`); armador implements the ta
 - **Every platform runs the same suites.** A test is scoped to fewer platforms only when running it
   elsewhere is impossible or meaningless, and the guard that scopes it says why. No platform is
   exempt because its input is harder to drive.
+- **A test against a live third-party service carries one tag and runs in the Contract plan.** The
+  Contract plan selects that one tag on every target it lists, and the Logic plan skips it on every
+  target, so the push gate never needs the network; `armador check-test-plans` fails when either
+  plan breaks this.
 - **Verify with tests, not with repeated manual runs.** A decision becomes a pure function and a
   logic test; a visual becomes a snapshot, light and dark. A manual or smoke run is for learning
   something once; a deterministic test is the guard.
@@ -99,6 +108,9 @@ mise owns every task and every tool pin (`mise.toml`); armador implements the ta
 - **A verifying test run never records.** A missing snapshot reference is a red test. To change a
   reference on purpose, delete it, record it, and look at the new image, dark against light.
 - **A red run is read from its result bundle**, not guessed from the log.
+- **A test that passed only on a retry is a finding**, on a green run as on a red one. `armador test`
+  prints a `flaky` line for each test its result bundle shows failing and then passing; the line does
+  not change the run's exit status, so a green run is read for it too.
 - **A macOS UI run where every test fails to activate the app is the Mac's state, not the app.**
   "Failed to activate application … Running Background" on every test means a test host left from
   an earlier run, or a locked screen: run `armador test-cleanup`, unlock the Mac, and run again. A
@@ -119,6 +131,20 @@ mise owns every task and every tool pin (`mise.toml`); armador implements the ta
   localized.
 - **A comment says a non-obvious why**, in the present tense. No history, no dates, no measurements,
   and nothing that restates the code.
+- **Every public symbol carries `///` documentation.** No armador command checks it; review does.
+- **Every module keeps a DocC catalog**, `<Module>.docc` in its folder (the place: armador's
+  conventions page), and a new module adds its catalog in the same change. `armador docs --check`
+  judges only the modules that have a catalog: a module without one is never checked, and an app
+  with none passes.
+- **`armador docs --check` passes before a rename or a documentation change is finished.** It
+  doc-builds each module that has a catalog with warnings as errors, and fails on a DocC diagnostic
+  in that module's own folder or on a failed build.
+- **Only a third-party target is exempt from warnings as errors.** `DOCC_SKIP_TARGETS` in
+  `mise.toml` `[env]` names the dependencies whose own DocC is not warnings-clean; the app's own
+  targets never go there. No command checks the list.
+- **A symbol link names only the module's own public symbols.** Another module's symbol, an internal
+  or private one, and one compiled only for a platform the check does not build (it builds for the
+  iOS Simulator) are written as a code literal or in prose.
 - **Every log message starts with `\(#fileID)/\(#function)`.** Diagnostic logs are never removed,
   downgraded or silenced once the bug they traced is fixed.
 
@@ -129,9 +155,40 @@ mise owns every task and every tool pin (`mise.toml`); armador implements the ta
   when first needed.
 - **Specs describe what is true now** and are edited in place. **A how-to page** (releasing, capturing,
   recovering a device's logs) is a page under `reference/`, edited in place.
-  **Decision records are immutable**: a new one supersedes an old one.
-- **Raw evidence is reference material.** Captures, logs and dumps that a document relies on sit in a
-  `reference/<topic>/` folder with an index, named by topic.
+- **Decision records are immutable.** A decision that changes gets a new record that links back, and
+  the old record's status becomes `Superseded by ADR-NNNN`; nothing else in it is edited.
+- **A decision record is earned.** Only a decision that is significant, costly to reverse and likely
+  to be re-questioned gets one. A reversible scoping call is a roadmap item; a process convention is
+  a spec or a line in the agent instructions.
+- **A decision record is `decisions/NNNN-kebab-title.md`**, its number from the shared work sequence,
+  with the sections Status (`Proposed`, `Accepted` or `Superseded by ADR-NNNN`), Date, Context,
+  Decision, Alternatives, Consequences and References. A diagram it embeds sits beside it as its
+  source (`NNNN-diagram-<name>.mmd`) and the rendered image the page shows (`.svg`).
+- **Documents link each other by relative path.** Specs, decision records and the roadmap cross-link
+  and name real code paths and types. A document of the repository is referenced by relative path or
+  in plain text, never by a web address. `armador markdown-check` fails on a relative link to a path
+  git does not track.
+- **A label is never quoted bare.** A control, probe or option label (`C3`, `Q4`) carries its
+  document and section wherever it is quoted outside the document that defines it, and a question's
+  number is restated as the question.
+- **A UI decision put to the owner shows a picture** of today's state and of each option, wherever
+  one can be made; an option that cannot be pictured yet says why. Text alone does not decide a
+  layout.
+- **Plain names, not codenames.** Say what a mechanism is ("the example app", "a debug launch
+  argument"), in docs, commits, comments and replies.
+- **A hard-won fact goes on the gotchas page**, `reference/gotchas.md`, and that page is read before
+  theorising about anything surprising.
+- **A plan lives in `plans/<feature>.md`** while the work is in flight. When the work ships, its
+  durable parts go into the specs, and into a decision record when one was decided, and the plan is
+  removed.
+- **Evidence sits beside the document that cites it.** Captures, logs, dumps and pictures a document
+  relies on are committed in a folder beside that document, named `<ID>-<topic>` after the work they
+  serve, or by topic alone for work with no id, never by date, with a `README.md` index that says
+  when each set was taken. A reference page's evidence is therefore a folder under `reference/`.
+- **A picture is embedded next to the claim it supports**, by a path that never climbs out of the
+  document's folder with `../`: a sandboxed reader shows only that folder. A picture a second document
+  needs is copied beside that one, under the same name. Only the pictures a claim needs are
+  committed, downscaled, as JPEG; full-size originals are working files.
 - **What a test reads lives with the test.** A fixture or a recorded capture sits in the test folder
   that uses it, never in the docs tree.
 - **Tools are not documents.** An app's own scripts and tools live under `tools/` at the repository
@@ -163,9 +220,10 @@ mise owns every task and every tool pin (`mise.toml`); armador implements the ta
   done items and its narrative to the archive, in one file named by that work's id, after anything
   still true in them has reached a spec or decision record. It takes the work's id, never a task's
   dotted counter. The roadmap is never the only copy of a current fact.
-- **History is frozen, not grown.** The archive is the only place where a document carries a date, and
-  only when the date is part of what it records: a protocol run, a device session, a field check. A
-  frozen record is never edited, and no living document grows by date.
+- **History is frozen, not grown.** A decision record's Date line and the archive are the only places
+  where a document carries a date, and the archive only when the date is part of what it records: a
+  protocol run, a device session, a field check. A frozen record is never edited, and no living
+  document grows by date.
 - **Docs never point at a file under `tmp/`.** Write the finding itself, or point at something
   tracked.
 
