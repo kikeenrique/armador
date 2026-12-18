@@ -17,7 +17,8 @@ import ReleaseCore
 struct SupportCheckCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "support-check",
-        abstract: "Fail when .armador/wow.md or a shared mise task differs from this armador's support files."
+        abstract: "Fail when .armador/wow.md, the shared lint rules, the shared formatter settings or a shared "
+            + "mise task differ from this armador's support files."
     )
 
     /// Writes one line per drifted file on stderr and exits 1 (``CheckFailure``), or returns the files

@@ -17,15 +17,28 @@ since the last rotation stand at the end until the next close-out rotates them. 
 
 ### 1. `v0.1.4`
 
-- [ ] `owner` **`v0.1.4` is pushed and released.** TASK-0013.12, the four fixes the second app's run on
-  `v0.1.3` asked for, is committed on `main` and not pushed; the push and `mise run release v0.1.4` are
-  the owner's. Then, at the second app's pin bump, each fix is seen in a run, as none has been yet:
-  `sim-reset watchos` uninstalling the watch app and its UI-test runner; a test's grouped runtime
-  warnings listed from its activities ("Multiple Runtime Warnings" has no children); "was already
-  running" on a device booted before the run; `sim-ensure watchos` refusing a watch paired with another
-  project's phone before it creates anything. No step of an app's upgrade comes with those fixes; the
-  steps `v0.1.4` asks of an app are TASK-0013.15's (the board rules) and TASK-0013.17's (the DocC, the
-  document, and the test and command rules), as the conventions page § Upgrading from 0.1.3 lists them.
+- [ ] `owner` **`v0.1.4` is pushed and released.** Every commit on `main` goes out in it, and none is
+  pushed; the push and `mise run release v0.1.4` are the owner's. It carries: the four fixes the second
+  app's run on `v0.1.3` asked for (TASK-0013.12), the Mac build when the workflow run stays queued
+  (TASK-0013.14), the id and board rules, and the DocC, document, test and command rules in `wow.md`
+  (TASK-0013.15 and .17), the entry on a UI test starting inside the previous test's teardown
+  (TASK-0013.16), the refusal of a forwarded retry flag by `armador test` (TASK-0013.20), five more code
+  rules (TASK-0013.21), two closed questions and the removal of `BUILD_ENV` (TASK-0013.23), armador's own
+  DocC catalogs and `docs --check` for a Swift package (TASK-0013.18), four reported findings on the
+  gotchas page (TASK-0013.24), the shared lint rules and their check (TASK-0013.22), the shared
+  formatter settings (TASK-0013.25), and armador's own documents meeting the document rules
+  (TASK-0013.19). It asks of an app, in the commit that bumps the pin (conventions § Upgrading from
+  0.1.3): put the board in the shape `wow.md` states, with a state on each open item; add a DocC catalog
+  per module and the missing `///`, and pass `docs --check`; follow the document rules; follow the test
+  and command rules (Tuist floor, no retry flags or repetition modes); remove each `default:` over its
+  own enums, read test files from `#filePath` and drop work ids from comments; add the lint
+  `parent_config` and fix or exempt what the shared rules find; delete a root `.swift-format` that holds
+  only the shared options, and pass `--config .armador/swift-format` in `code-style-check`; stop relying
+  on `BUILD_ENV`. No run has shown yet: each of the four fixes of TASK-0013.12 (`sim-reset watchos`
+  uninstalling the watch app and its UI-test runner, the grouped runtime warnings read from the
+  activities, no boot call for a device already booted, `sim-ensure watchos` refusing a foreign phone
+  before creating anything), the queued-run bound of TASK-0013.14 at a release, the retry-flag refusal
+  in an app, and the adoption of the shared lint rules and formatter settings by any app.
 
 ### 2. The second app's UI runs
 
@@ -142,8 +155,41 @@ Each with laia-LLM's recommendation.
 
 ## Done since the last rotation
 
-### After `v0.1.4`, committed and not released
+### For `v0.1.4`, committed and not released
 
+- [x] **TASK-0013.12 — Four things the second app's run on `v0.1.3` read or did wrong are fixed.** None
+  is seen in a run yet. `sim-reset watchos` listed the iOS app, the iOS widget and the watch widget but
+  not the watch app, which the iOS app embeds as an app of its own on another platform: the reset now
+  lists what the scheme installs on the device's platform, the watch app, its extensions and the
+  UI-test runner (`<UI-test bundle id>.xctrunner`) on a watch, the iOS app, its extensions and runner on
+  the phone, from the facts already gathered. A "Multiple Runtime Warnings" node has no children in
+  Xcode's bundles: its texts are now read from the test's activities that match the bundle summary's
+  runtime warnings, and a group no read lists says so and makes the count "at least". A device already
+  booted read as booted by the run: the state in `simctl list devices` before the boot now decides,
+  and a device listed `Booted` gets no boot call. `sim-ensure watchos` created the dedicated phone
+  before refusing a watch paired with another project's phone: the refusal now comes from the listings
+  before anything is created.
+- [x] **TASK-0013.14 — `mise run release` builds on the Mac when the workflow run stays queued.** Its
+  new bound is not seen at a release yet. The three minutes now bound a job of the tag's run starting,
+  not the run being listed: a run whose jobs wait for a hosted macOS runner was followed until GitHub
+  cancelled it and the task then stopped as failed, and a rerun found the same cancelled run. A run
+  still queued at three minutes is now named in one line and `release:ci` runs here, after the queued
+  run is cancelled, so no second draft can appear while the Mac builds. The closing line
+  says the tap picks the release up from GitHub and needs a word only when the archives' layout
+  changes.
+- [x] **TASK-0013.15 — The id and board rules armador's commands enforce reach `wow.md`.** An app
+  receives only `wow.md`, while the id format, a board's frontmatter, the item line and the state tags
+  were stated only in this repository's `ways-of-working.md`, although `armador roadmap` exits 1 on an
+  open item with no state and `roadmap rotate` accepts only `<KIND>-NNNN`. § Docs now states them,
+  checked against the code, and the conventions page gives an app moving from `0.1.3` the step.
+- [x] **TASK-0013.16 — A Swift Testing UI test can start inside the previous test's teardown.**
+  Reported by the second app on iOS and macOS, not observed by armador: about 30 s into a test every
+  wait returns at once. The gotchas page has the entry, with the stack-sampling suite trait that app
+  uses, and the conventions page points at it.
+- [x] **TASK-0013.17 — `wow.md` gains the DocC, document-writing and test rules the owner approved.**
+  § Code now has the DocC rules, § Docs the decision-record format, evidence beside its document,
+  pictures, plain names and the gotchas page, and § Commands and § Tests the Tuist floor, no retries,
+  headless devices, the Contract tag and the flaky line; the conventions page says which a command checks.
 - [x] **TASK-0013.19 — armador's own documents meet the document rules.** The plan named by date is
   `plans/extraction-and-shared-wow.md`, and every link to it follows, two decision records' links
   included. The decision record said to lack a date line has one (ADR-0002, as a list item); no
@@ -201,42 +247,6 @@ Each with laia-LLM's recommendation.
   with the pinned SwiftFormat the later file wins on an option both set, so an app's file adds options
   and an override is not refused. armador's root `.swift-format` is gone, as it added nothing, and its
   `code-style-check` passes the same value. Not seen: no app has adopted it.
-
-### For `v0.1.4`, committed and not released
-
-- [x] **TASK-0013.12 — Four things the second app's run on `v0.1.3` read or did wrong are fixed.** None
-  is seen in a run yet. `sim-reset watchos` listed the iOS app, the iOS widget and the watch widget but
-  not the watch app, which the iOS app embeds as an app of its own on another platform: the reset now
-  lists what the scheme installs on the device's platform, the watch app, its extensions and the
-  UI-test runner (`<UI-test bundle id>.xctrunner`) on a watch, the iOS app, its extensions and runner on
-  the phone, from the facts already gathered. A "Multiple Runtime Warnings" node has no children in
-  Xcode's bundles: its texts are now read from the test's activities that match the bundle summary's
-  runtime warnings, and a group no read lists says so and makes the count "at least". A device already
-  booted read as booted by the run: the state in `simctl list devices` before the boot now decides,
-  and a device listed `Booted` gets no boot call. `sim-ensure watchos` created the dedicated phone
-  before refusing a watch paired with another project's phone: the refusal now comes from the listings
-  before anything is created.
-- [x] **TASK-0013.14 — `mise run release` builds on the Mac when the workflow run stays queued.** Its
-  new bound is not seen at a release yet. The three minutes now bound a job of the tag's run starting,
-  not the run being listed: a run whose jobs wait for a hosted macOS runner was followed until GitHub
-  cancelled it and the task then stopped as failed, and a rerun found the same cancelled run. A run
-  still queued at three minutes is now named in one line and `release:ci` runs here, after the queued
-  run is cancelled, so no second draft can appear while the Mac builds. The closing line
-  says the tap picks the release up from GitHub and needs a word only when the archives' layout
-  changes.
-- [x] **TASK-0013.15 — The id and board rules armador's commands enforce reach `wow.md`.** An app
-  receives only `wow.md`, while the id format, a board's frontmatter, the item line and the state tags
-  were stated only in this repository's `ways-of-working.md`, although `armador roadmap` exits 1 on an
-  open item with no state and `roadmap rotate` accepts only `<KIND>-NNNN`. § Docs now states them,
-  checked against the code, and the conventions page gives an app moving from `0.1.3` the step.
-- [x] **TASK-0013.16 — A Swift Testing UI test can start inside the previous test's teardown.**
-  Reported by the second app on iOS and macOS, not observed by armador: about 30 s into a test every
-  wait returns at once. The gotchas page has the entry, with the stack-sampling suite trait that app
-  uses, and the conventions page points at it.
-- [x] **TASK-0013.17 — `wow.md` gains the DocC, document-writing and test rules the owner approved.**
-  § Code now has the DocC rules, § Docs the decision-record format, evidence beside its document,
-  pictures, plain names and the gotchas page, and § Commands and § Tests the Tuist floor, no retries,
-  headless devices, the Contract tag and the flaky line; the conventions page says which a command checks.
 
 ### Released in `v0.1.3`
 

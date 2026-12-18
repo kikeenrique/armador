@@ -19,7 +19,8 @@ import ReleaseCore
 struct SupportWriteCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "support-write",
-        abstract: "Write, update and remove .armador/wow.md and the shared mise tasks, from this armador's support files."
+        abstract: "Write, update and remove .armador/wow.md, the shared lint rules, the shared formatter settings "
+            + "and the shared mise tasks, from this armador's support files."
     )
 
     func run() throws {
