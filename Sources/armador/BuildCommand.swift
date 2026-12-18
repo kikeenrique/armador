@@ -26,13 +26,13 @@ struct BuildCommand: AsyncParsableCommand {
     @Argument(help: "Scheme to build (default: \(ReleaseConfig.scheme)).")
     var scheme: String = ReleaseConfig.scheme
 
-    /// How the build reaches xcodebuild (``XcodebuildRoute``) — `via-tuist` unless typed
-    /// (``XcodebuildRoute/buildDefault``).
+    /// How the build reaches xcodebuild (`XcodebuildRoute`) — `via-tuist` unless typed
+    /// (`XcodebuildRoute.buildDefault`).
     @Option(name: .customLong("xcodebuild"), help: XcodebuildRoute.buildHelp)
     var route: XcodebuildRoute = .buildDefault
 
     /// CI's warning gate: an incremental build prints no warning for a file it does not recompile, so a
-    /// re-run over an unchanged file would be green (``XcodebuildClean``).
+    /// re-run over an unchanged file would be green (`XcodebuildClean`).
     @Flag(name: .customLong("clean"),
           help: "Clean the workspace's targets for the destination first, so every warning is printed again.")
     var clean: Bool = false

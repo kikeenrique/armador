@@ -75,7 +75,7 @@ public enum DeveloperConfig {
     }
 
     /// The signing team of the app named `app` (``resolve(_:environment:file:app:organizationName:)``);
-    /// unset throws ``SigningTeamError``, which names the file and the variable.
+    /// unset throws `SigningTeamError`, which names the file and the variable.
     public static func team(environment: [String: String],
                             file: DeveloperConfigFile?,
                             app: String?) throws(SigningTeamError) -> String {

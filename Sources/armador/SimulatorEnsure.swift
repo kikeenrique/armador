@@ -86,7 +86,7 @@ enum SimulatorEnsure {
         }
     }
 
-    /// The watch's companion phone (``WatchCompanion``), created if it does not exist yet; idempotent.
+    /// The watch's companion phone (`WatchCompanion`), created if it does not exist yet; idempotent.
     static func companion(environment: [String: String],
                           announceNoOp: Bool = false) async throws -> Companion {
         let (target, source) = try WatchCompanion.target(environment: environment)
@@ -156,7 +156,7 @@ enum SimulatorEnsure {
     }
 
     /// The `-destination` to build/test `platform` on, plus the simulator UDID behind it (nil for
-    /// macOS). Ensures the device exists first; ``BuildDestination`` says why simulators are addressed
+    /// macOS). Ensures the device exists first; `BuildDestination` says why simulators are addressed
     /// by UDID. Announces the destination once, beside the device name, so a log states which device
     /// the run used.
     static func destination(for platform: Platform,

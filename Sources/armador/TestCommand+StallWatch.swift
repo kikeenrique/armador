@@ -51,7 +51,7 @@ extension TestCommand {
         }
     }
 
-    /// The log's size and its last ``LogStallDetector/tailLength`` bytes; a log not yet written reads
+    /// The log's size and its last `LogStallDetector.tailLength` bytes; a log not yet written reads
     /// as empty.
     static func readTail(of log: URL) -> (size: UInt64, tail: Data) {
         guard let handle = try? FileHandle(forReadingFrom: log) else {

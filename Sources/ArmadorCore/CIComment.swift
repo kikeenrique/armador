@@ -39,6 +39,9 @@ public enum CIComment {
     /// - Parameters:
     ///   - existing: the comment's current body, or `nil` for a new comment.
     ///   - own: this job's section at a level of detail (``jobSection(job:records:detail:)``).
+    ///   - sha: the commit the comment reports on; the title shows its first seven characters.
+    ///   - branch: the branch the title names after the commit, or `nil` when none is known.
+    ///   - now: the time the verdict line gives as the update time, in UTC.
     ///   - limit: the size the body must stay within, in UTF-16 code units.
     public static func merge(existing: String?,
                              own: @escaping (TestReportDetail) -> CICommentSection,
@@ -54,7 +57,12 @@ public enum CIComment {
     /// One body from several comments of the same commit (two jobs that each created one): every section
     /// of every body, a section two bodies share taken from the later attempt (the later body on a tie).
     ///
-    /// - Parameter bodies: the comments' bodies, oldest first.
+    /// - Parameters:
+    ///   - bodies: the comments' bodies, oldest first.
+    ///   - sha: the commit the comment reports on; the title shows its first seven characters.
+    ///   - branch: the branch the title names after the commit, or `nil` when none is known.
+    ///   - now: the time the verdict line gives as the update time, in UTC.
+    ///   - limit: the size the body must stay within, in UTF-16 code units.
     public static func combine(bodies: [String],
                                sha: String,
                                branch: String?,

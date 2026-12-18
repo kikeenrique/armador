@@ -9,7 +9,7 @@
 import ReleaseCore
 
 extension GatheredFacts {
-    /// The ``AppContext`` every command's defaults come from.
+    /// The `AppContext` every command's defaults come from.
     public var appContext: AppContext {
         var platforms: [String: [Platform]] = [:]
         var bundleIdentifiers: [String: String] = [:]
@@ -35,7 +35,7 @@ extension GatheredFacts {
     /// (`Projects/Kit/Sources` → `Projects/Kit`, `Apps/App/UITests/Shared` → `Apps/App`). A source
     /// folder whose module folder would sit at the root (`Sources`, `App/Sources`, a Swift package's
     /// `Package/Sources/<target>`) names no module and is left out; with none left,
-    /// ``AppContext/placeholder``'s folder.
+    /// `AppContext.placeholder`'s folder.
     public var modulesDirectory: String {
         let parents = allTargets.flatMap(\.sourceFolders).compactMap(Self.modulesParent(ofSourceFolder:))
         guard var common = parents.first else {

@@ -65,7 +65,7 @@ public struct TestMatrix: Sendable {
     public let problems: [TestMatrixProblem]
     /// The folder, relative to the repository root, the source paths sit under.
     public let modulesDirectory: String
-    /// The app's platforms (the default scheme's), in ``Platform`` order: the baseline a kind's destinations
+    /// The app's platforms (the default scheme's), in `Platform` order: the baseline a kind's destinations
     /// and a guard must cover or explain, and the page's platform columns.
     public let platforms: [Platform]
 

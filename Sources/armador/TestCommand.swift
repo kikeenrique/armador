@@ -39,7 +39,7 @@ struct TestCommand: AsyncParsableCommand {
     @Option(name: .long, help: "Result-bundle label: build/TestResults-<label>.xcresult (empty → TestResults.xcresult).")
     var label: String = ""
 
-    /// The default lives on ``TestInvocation/slowTestThresholdSeconds``.
+    /// The default lives on `TestInvocation.slowTestThresholdSeconds`.
     @Option(name: .customLong("slow-threshold"),
             help: "Seconds above which a test is listed in the xcsift summary's slow_tests table; 0 omits the listing.")
     var slowThreshold: Double = TestInvocation.slowTestThresholdSeconds
@@ -51,7 +51,7 @@ struct TestCommand: AsyncParsableCommand {
     // the constants live once in `TestInvocation` and the banner can tell a typed value from a default.
 
     /// `0` lets xcodebuild auto-size (no `-maximum-parallel-testing-workers` flag); unpassed resolves
-    /// the memory-aware cap in ``WorkerCap`` — or, with `-testPlan`, leaves parallelism to the plan.
+    /// the memory-aware cap in `WorkerCap` — or, with `-testPlan`, leaves parallelism to the plan.
     @Option(name: .customLong("max-workers"),
             help: """
             Parallel simulator clones; 0 lets xcodebuild auto-size, 1 runs direct on the device. \
@@ -81,12 +81,12 @@ struct TestCommand: AsyncParsableCommand {
     // `-only-testing:` (`WrapperHasNoProjectKnowledgeTests`; specs/build-and-commands.md § Recording flags).
 
     /// swift-snapshot-testing's re-record switch. The library reads it only from the test process's
-    /// environment, so armador sets the variable itself (``TestProcessVariables``).
+    /// environment, so armador sets the variable itself (`TestProcessVariables`).
     @Option(name: .customLong("record-snapshots"),
             help: "Snapshot reference policy: never | missing | failed | all. Sets the tool's variable internally.")
     var recordSnapshots: SnapshotRecordMode?
 
-    /// Replay's record mode (``ReplayRecordMode``), set the same way: its trait takes no `record:`.
+    /// Replay's record mode (`ReplayRecordMode`), set the same way: its trait takes no `record:`.
     ///
     /// Unpassed means Replay's default, playback, where a missing archive fails. `once` records only
     /// what is missing; `rewrite` overwrites every archive the run reaches, so it wants an
@@ -107,15 +107,15 @@ struct TestCommand: AsyncParsableCommand {
           help: "Archive this run's TestResults-<label>.xcresult, log and summary to ~/ci-results/<app name> (7-day retention).")
     var archiveResults: Bool = false
 
-    /// How the xcodebuild line is launched (``XcodebuildRoute``): `direct` by default
-    /// (``XcodebuildRoute/testDefault``), or `via-tuist` — `tuist xcodebuild`, for Tuist's test insights.
+    /// How the xcodebuild line is launched (`XcodebuildRoute`): `direct` by default
+    /// (`XcodebuildRoute.testDefault`), or `via-tuist` — `tuist xcodebuild`, for Tuist's test insights.
     @Option(name: .customLong("xcodebuild"), help: XcodebuildRoute.testHelp)
     var route: XcodebuildRoute = .testDefault
 
     // MARK: - Device
 
     /// The iOS device the run lands on — a destination, like the platform, not a tuning option
-    /// (``TestDevice``). Unpassed is the canonical iPhone; refused off iOS. Its label suffix: `runLabel`.
+    /// (`TestDevice`). Unpassed is the canonical iPhone; refused off iOS. Its label suffix: `runLabel`.
     @Option(name: .customLong("device"), help: "iOS device: iphone (default) | ipad | duo-cover | duo-inner; suffixes --label.")
     var device: TestDevice?
 
@@ -141,7 +141,7 @@ struct TestCommand: AsyncParsableCommand {
     var testProducts: String?
 
     /// CI's warning gate: an incremental build prints no warning for a file it does not recompile, so a
-    /// re-run of a red build-for-testing over an unchanged file would be green (``XcodebuildClean``).
+    /// re-run of a red build-for-testing over an unchanged file would be green (`XcodebuildClean`).
     @Flag(name: .customLong("clean"),
           help: "Clean the workspace's targets for the destination first, so every warning is printed again.")
     var clean: Bool = false
@@ -162,7 +162,7 @@ struct TestCommand: AsyncParsableCommand {
     /// Only the `--flag=-1` spelling reaches here; `--flag -1` fails inside ArgumentParser as a
     /// missing value.
     ///
-    /// A forwarded flag that repeats or retries tests (``TestRetryArguments``) stops the run here, with
+    /// A forwarded flag that repeats or retries tests (`TestRetryArguments`) stops the run here, with
     /// exit 64, as the missing capture configuration does.
     func validate() throws {
         try platform.requireDeclared(scheme: scheme)

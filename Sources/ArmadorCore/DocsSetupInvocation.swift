@@ -24,7 +24,7 @@ public enum DocsSetupInvocation {
     public static let doneLine = "Done. External dependencies are now pre-compiled. Run 'mise run docs'."
 
     /// `tuist`'s arguments to warm the external dependencies' binary cache of the Tuist project in
-    /// `workspaceDirectory` (``WorkspaceLocation``; empty for the repository root).
+    /// `workspaceDirectory` (`WorkspaceLocation`; empty for the repository root).
     public static func warmArguments(workspaceDirectory: String = WorkspaceLocation.directory) -> [String] {
         ["cache", "warm", "--cache-profile", "only-external"]
             + WorkspaceLocation.tuistPathArguments(directory: workspaceDirectory)

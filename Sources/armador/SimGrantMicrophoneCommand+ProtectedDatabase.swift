@@ -112,8 +112,8 @@ import ReleaseCore
         }
 
         /// Run `sudo <arguments>` for a database: a password refusal becomes
-        /// ``MicrophoneGrantError/passwordFreeSudoRequired(command:)``, any other failure
-        /// ``MicrophoneGrantError/databaseNotAccessible(path:action:sqliteOutput:)``.
+        /// `MicrophoneGrantError.passwordFreeSudoRequired(command:)`, any other failure
+        /// `MicrophoneGrantError.databaseNotAccessible(path:action:sqliteOutput:)`.
         @discardableResult
         func runSudo(_ arguments: [String], display: String, action: String) async throws -> String {
             do {
@@ -124,7 +124,7 @@ import ReleaseCore
         }
 
         /// Run `sudo <arguments>` (always `-n` first): a password refusal throws
-        /// ``MicrophoneGrantError/passwordFreeSudoRequired(command:)``; other failures rethrow the
+        /// `MicrophoneGrantError.passwordFreeSudoRequired(command:)`; other failures rethrow the
         /// `CommandError` for the caller to read.
         @discardableResult
         func runSudoRaw(_ arguments: [String], timeout: TimeInterval) async throws -> String {

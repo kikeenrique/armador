@@ -18,12 +18,12 @@ import ReleaseCore
 /// `SimulatorBootPlan`'s (ArmadorCore); specs/build-and-commands.md § Simulator boot and preparation.
 enum SimulatorBoot {
     /// Boot `udid` (tolerating only "already booted") and block until it has finished booting, all
-    /// inside ``SimulatorBootPlan/bootWaitLimit``. Throws ``SimulatorBootError`` otherwise.
+    /// inside `SimulatorBootPlan.bootWaitLimit`. Throws `SimulatorBootError` otherwise.
     ///
-    /// - Returns: ``SimulatorBootOutcome/booted`` when this call started the device,
-    ///   ``SimulatorBootOutcome/alreadyBooted`` when `simctl list devices` listed it `Booted` before the
+    /// - Returns: `SimulatorBootOutcome.booted` when this call started the device,
+    ///   `SimulatorBootOutcome.alreadyBooted` when `simctl list devices` listed it `Booted` before the
     ///   call (then no `simctl boot` is issued) or the boot refused it as booted; never
-    ///   ``SimulatorBootOutcome/failed``, which throws instead.
+    ///   `SimulatorBootOutcome.failed`, which throws instead.
     @discardableResult
     static func bootAndWait(udid: String,
                             target: SimulatorTarget,

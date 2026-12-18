@@ -11,7 +11,7 @@ import Foundation
 import ReleaseCore
 
 /// The signing team handed to every `tuist` armador starts as `TUIST_DEVELOPMENT_TEAM`
-/// (``TuistTeamEnvironment``), installed in ``TuistLaunchEnvironment`` so ``Shell`` adds it at launch.
+/// (`TuistTeamEnvironment`), installed in `TuistLaunchEnvironment` so `Shell` adds it at launch.
 enum TuistTeam {
     /// Installs the resolver for a command that loads the gathered facts: the app's name is theirs, and
     /// nothing is read until a `tuist` starts, so a command that runs none never opens the developer's

@@ -12,7 +12,7 @@ import Foundation
 import Logging
 import ReleaseCore
 
-/// `armador crashes` — the app's crashes, read by `manzanero crashes` (``CrashesInvocation``;
+/// `armador crashes` — the app's crashes, read by `manzanero crashes` (`CrashesInvocation`;
 /// `reference/commands.md`). armador resolves the scheme's bundle identifiers and the checkout's
 /// simulator; manzanero's receipt reaches stdout unchanged and its exit code is armador's.
 struct CrashesCommand: AsyncParsableCommand {

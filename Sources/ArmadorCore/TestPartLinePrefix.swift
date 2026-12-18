@@ -10,7 +10,7 @@ import ReleaseCore
 
 /// Prefixes every line one run of `armador test-parts` prints with `[<label>] `, so the console of
 /// several runs at once says which run each line is from. Every line is admitted; a blank line gets
-/// the prefix too, and a line that is not valid UTF-8 passes unprefixed (``ShellLineFilter``). The
+/// the prefix too, and a line that is not valid UTF-8 passes unprefixed (`ShellLineFilter`). The
 /// run's own `build/xcodebuild-<label>.log` is written by the child and stays unprefixed.
 public struct TestPartLinePrefix: ShellLineFilter {
     /// `[<label>] `.

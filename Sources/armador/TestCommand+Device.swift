@@ -17,12 +17,12 @@ import ReleaseCore
 
 extension TestCommand {
     /// The label the run's files are named by: `--label` plus the device's suffix
-    /// (``TestDevice/label(base:)``); `--label` as typed for the iPhone or no `--device`.
+    /// (`TestDevice.label(base:)`); `--label` as typed for the iPhone or no `--device`.
     var runLabel: String {
         device?.label(base: label) ?? label
     }
 
-    /// `environment` pointed at the typed device (``TestDevice/applied(to:)``), with the
+    /// `environment` pointed at the typed device (`TestDevice.applied(to:)`), with the
     /// `▶ run device:` line printed; `environment` itself when no `--device` was typed.
     ///
     /// - Parameter environment: The toolchain environment (mise.toml `[env]` plus the pinned Xcode).

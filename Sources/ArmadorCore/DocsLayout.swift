@@ -22,7 +22,7 @@ public enum DocsLayout {
     public static let cleanedPaths = [mergedArchive, site, fullBuildDirectory]
     /// The workspace every docbuild names explicitly, because auto-detection aborts as ambiguous when a
     /// stray `Manifests.xcworkspace` from `tuist edit` is present. Relative to the repository root,
-    /// inside the Tuist folder (``WorkspaceLocation``).
+    /// inside the Tuist folder (`WorkspaceLocation`).
     public static let workspace = WorkspaceLocation.workspacePath()
     /// The one destination every docbuild uses, so a symbol compiled only for another platform is
     /// absent from the graph a link resolves against.
@@ -30,7 +30,7 @@ public enum DocsLayout {
     /// The destination a Swift package's check builds for: the Mac, where a command-line package
     /// builds, and a destination that needs no simulator runtime.
     public static let packageDestination = "generic/platform=macOS"
-    /// The directory the catalogs are found under: the modules folder (``ModulesLocation``).
+    /// The directory the catalogs are found under: the modules folder (`ModulesLocation`).
     public static let projectsDirectory = ModulesLocation.directory
 
     /// `xcodebuild docbuild` of `scheme` into `derivedDataPath`, before any build setting.

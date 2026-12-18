@@ -42,7 +42,7 @@ extension GatheredFacts {
     ///   the prefix counts as embedded only when it runs on none of its host's platforms (a watch app
     ///   inside its iOS app); one that shares a platform is a sibling product, not part of the install.
     /// - The runner xcodebuild installs for each UI-test target that a scheme building one of those apps
-    ///   tests or builds: the UI-test bundle's identifier with ``uiTestRunnerSuffix``.
+    ///   tests or builds: the UI-test bundle's identifier with `uiTestRunnerSuffix`.
     ///
     /// A target is kept only when it runs on `platform`; one whose platforms the facts do not give is
     /// kept. Empty for an unknown scheme or one that installs nothing.

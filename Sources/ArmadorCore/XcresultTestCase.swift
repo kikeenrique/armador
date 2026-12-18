@@ -45,7 +45,7 @@ public struct XcresultTestCase: Sendable, Equatable {
     /// The reason of every distinct `Expected Failure` under the test, in order.
     public let expectedFailureReasons: [String]
     /// Every distinct runtime warning under the test, in order: a `Runtime Warning` node's own, or its
-    /// children's when it groups several (``XcresultTestCases/runtimeWarnings(_:)``).
+    /// children's when it groups several (`XcresultTestCases.runtimeWarnings(_:)`).
     public let runtimeWarnings: [XcresultFailureMessage]
     /// How many "Multiple Runtime Warnings" nodes under the test came with no children, so the tree does
     /// not say which warnings they group; each stands for at least two.

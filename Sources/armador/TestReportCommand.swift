@@ -87,7 +87,7 @@ struct TestReportCommand: AsyncParsableCommand {
         ArmadorLog.output.info("▶ report: \(destination.path) — \(records.count) run record(s), \(scope.summary)")
     }
 
-    /// `--all`, `--session <id>`, or the current session by ``TestSession``'s rules.
+    /// `--all`, `--session <id>`, or the current session by `TestSession`'s rules.
     func resolveScope(_ sessions: TestSessionStore) -> TestReportScope {
         if all {
             return .all

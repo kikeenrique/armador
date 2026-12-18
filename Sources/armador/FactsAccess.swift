@@ -47,8 +47,8 @@ enum FactsAccess {
         return !commandsWithoutFacts.contains(command) && !arguments.contains { helpFlags.contains($0) }
     }
 
-    /// Stops a command a Swift package cannot serve, with ``SwiftPackageGuard``'s one line, exit 1; the
-    /// repository's kind is read from disk (``ProjectKind/detect(root:fileManager:)``), so the line comes
+    /// Stops a command a Swift package cannot serve, with `SwiftPackageGuard`'s one line, exit 1; the
+    /// repository's kind is read from disk (`ProjectKind.detect(root:fileManager:)`), so the line comes
     /// before any fact is required, even when `build/armador.json` is missing. A help or version request
     /// always passes.
     static func guardSwiftPackage(arguments: [String]) throws {
@@ -62,7 +62,7 @@ enum FactsAccess {
         try stopUnlessServed(command: command)
     }
 
-    /// Stops `command` with ``SwiftPackageGuard``'s line when the repository is a Swift package and the
+    /// Stops `command` with `SwiftPackageGuard`'s line when the repository is a Swift package and the
     /// command needs an app.
     static func stopUnlessServed(command: String) throws {
         let kind = ProjectKind.detect(root: ReleaseLayout.fromEnvironment().root)

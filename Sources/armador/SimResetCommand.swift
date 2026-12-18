@@ -13,7 +13,7 @@ import Logging
 import ReleaseCore
 
 /// `armador sim-reset` — prepares the worktree's simulator for a UI-test run, before `sim-prep`: the
-/// light reset in place by default, the full reset for visionOS (``SimulatorResetDecision``;
+/// light reset in place by default, the full reset for visionOS (`SimulatorResetDecision`;
 /// specs/testing-strategy.md § UI-test lane).
 struct SimResetCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(

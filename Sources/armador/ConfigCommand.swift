@@ -10,7 +10,7 @@ import ArgumentParser
 import ArmadorCore
 import ReleaseCore
 
-/// `armador config` — the developer's armador file (``DeveloperConfig``): `show` (the default, so
+/// `armador config` — the developer's armador file (`DeveloperConfig`): `show` (the default, so
 /// `armador config [--init]` prints the settings or writes the template) and `get`, which prints one
 /// resolved value for a shell task. It needs no gathered facts; when they exist, the app's table applies.
 struct ConfigCommand: ParsableCommand {

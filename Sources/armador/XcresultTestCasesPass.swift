@@ -47,7 +47,7 @@ enum XcresultTestCasesPass {
 
     #if canImport(Darwin)
         /// `cases` with the texts of the runtime warnings the tree grouped without listing, read through
-        /// ``XcresultRuntimeWarningTexts``: one summary call, then one activities call per such test, at
+        /// `XcresultRuntimeWarningTexts`: one summary call, then one activities call per such test, at
         /// most ``groupedWarningReadLimit``. A test left unread, or whose read finds nothing, keeps its
         /// group as "several runtime warnings" and the count stays a lower bound.
         static func listingGroupedWarnings(_ cases: XcresultTestCases, bundle: URL) async -> XcresultTestCases {

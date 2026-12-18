@@ -93,7 +93,7 @@ extension TestCommand {
 
     /// Boots the device before xcodebuild does, when the run pre-boots: xcodebuild shuts down a device it
     /// booted itself, which leaves `SIGTERM_TIMEOUT` crash reports, and leaves running one it found
-    /// booted (``TestDeviceBootPolicy``). A run whose plan tests on clones boots none, since xcodebuild
+    /// booted (`TestDeviceBootPolicy`). A run whose plan tests on clones boots none, since xcodebuild
     /// may shut the source down to clone it, and says so on its `▶ device:` line.
     func prepareDevice(udid: String?,
                        requestsClones: Bool,
@@ -111,7 +111,7 @@ extension TestCommand {
     /// booted. A failure is fatal: nothing has started, so there is no summary to write. The device is
     /// never shut down afterwards.
     ///
-    /// A watch run boots its companion phone first (``TestDeviceBootPolicy/bootOrder(platform:)``) and
+    /// A watch run boots its companion phone first (`TestDeviceBootPolicy.bootOrder(platform:)`) and
     /// leaves both running.
     func preBootDevice(udid: String,
                        use: TestDeviceBootPolicy.DeviceUse,

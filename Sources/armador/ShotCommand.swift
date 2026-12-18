@@ -39,7 +39,7 @@ struct ShotCommand: AsyncParsableCommand {
     @Option(name: .long, help: "Bundle id to launch (default: the scheme's app's, as gathered into build/armador.json).")
     var bundleId: String?
 
-    /// How the build reaches xcodebuild (``XcodebuildRoute``) — `via-tuist` unless typed.
+    /// How the build reaches xcodebuild (`XcodebuildRoute`) — `via-tuist` unless typed.
     @Option(name: .customLong("xcodebuild"), help: XcodebuildRoute.buildHelp)
     var route: XcodebuildRoute = .buildDefault
 

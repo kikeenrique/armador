@@ -15,7 +15,7 @@ import ReleaseCore
 /// The Xcode half of `armador machine`'s pin check, run first by the commands that build or sign a
 /// release (`archive`, `export`, `release-all`): an archive from an Xcode other than the pinned one
 /// would ship a build nobody tested, so the mismatch stops the command, exit 5, with `machine`'s message
-/// (``ToolchainPinCheck/xcodeFailure(pinnedXcodeVersion:versionOutput:developerDirectory:)``).
+/// (`ToolchainPinCheck.xcodeFailure(pinnedXcodeVersion:versionOutput:developerDirectory:)`).
 enum XcodePinGate {
     /// Checks the Xcode under `DEVELOPER_DIR` against `XCODE_VERSION` and stops on a mismatch. Without
     /// a pin it checks nothing, so a run outside `mise` behaves as before.

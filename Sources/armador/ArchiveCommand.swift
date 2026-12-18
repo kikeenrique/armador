@@ -38,8 +38,8 @@ struct ArchiveCommand: AsyncParsableCommand {
     @Option(name: .long, help: "Pin the marketing version, e.g. a release tag's (default: computed YYYY.MM.MICRO).")
     var marketing: String?
 
-    /// How xcodebuild is reached (``XcodebuildRoute``) — `via-tuist` unless typed
-    /// (``XcodebuildRoute/archiveDefault``).
+    /// How xcodebuild is reached (`XcodebuildRoute`) — `via-tuist` unless typed
+    /// (`XcodebuildRoute.archiveDefault`).
     @Option(name: .customLong("xcodebuild"), help: XcodebuildRoute.archiveHelp)
     var route: XcodebuildRoute = .archiveDefault
 
@@ -54,7 +54,7 @@ struct ArchiveCommand: AsyncParsableCommand {
 
     /// The archive itself. Run alone, it ends by saying that the app's archive audit has not run;
     /// `release-all` passes `fromReleaseAll` because it runs the audit straight after
-    /// (``ReleaseHook/pendingAuditLine(platform:audit:fromReleaseAll:)``).
+    /// (`ReleaseHook.pendingAuditLine(platform:audit:fromReleaseAll:)`).
     func archive(fromReleaseAll: Bool) async throws {
         guard let destination = platform.archiveDestination else {
             throw ValidationError(PlatformSupportError(platform: platform, command: "archive").description)

@@ -17,7 +17,7 @@ import Logging
 import ReleaseCore
 
 extension TestReportCommand {
-    /// Runs `gh` for ``GitHubCLIClient``: stdout is the data (stderr passes through to the log), a request
+    /// Runs `gh` for `GitHubCLIClient`: stdout is the data (stderr passes through to the log), a request
     /// body goes on stdin from `build/TestReport-comment-request.json`, and each call is bounded by
     /// `CICommentPoster.perCallTimeout`, sized with the poster's worst case to fit its own budget.
     static func gh(buildDir: URL) -> GitHubCLIClient.Runner {

@@ -22,7 +22,7 @@ public struct CodeSplit: Codable, Equatable, Sendable {
         self.lines = lines
     }
 
-    /// Bucket every entry by ``SwiftFileCategory/classify(path:modulesDirectory:manifests:)``, with the
+    /// Bucket every entry by ``SwiftFileCategory/classify(path:modulesDirectory:manifests:package:)``, with the
     /// manifests where `manifests` locates them, and total it.
     ///
     /// Every category is present in the result, `.empty` when nothing landed in it, so a caller never

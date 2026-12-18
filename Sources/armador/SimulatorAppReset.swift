@@ -12,7 +12,7 @@ import Logging
 import ReleaseCore
 
 /// The one way armador resets apps in place on a booted simulator: `armador sim-reset`'s light reset and
-/// `armador test-parts`' `erase: true` both run ``SimulatorAppResetPlan`` through it.
+/// `armador test-parts`' `erase: true` both run `SimulatorAppResetPlan` through it.
 enum SimulatorAppReset {
     /// Runs the plan's steps on the booted device `udid`, under the pinned Xcode's `simctl`; a failed step
     /// that is not tolerated throws. It prints nothing, so each caller names the device its own way.

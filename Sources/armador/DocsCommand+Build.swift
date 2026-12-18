@@ -83,7 +83,7 @@ extension DocsCommand {
         print(summary, terminator: "")
     }
 
-    /// The `.doccarchive` directories at most ``DocsBuildInvocation/productsSearchDepth`` levels under
+    /// The `.doccarchive` directories at most `DocsBuildInvocation.productsSearchDepth` levels under
     /// `directory`, as paths starting with it.
     static func productArchives(under directory: String, depth: Int = 1) -> [String] {
         guard depth <= DocsBuildInvocation.productsSearchDepth,

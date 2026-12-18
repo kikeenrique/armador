@@ -27,7 +27,7 @@ public struct XcodebuildOutputBoundary: ShellLineFilter, Equatable {
 
     /// Whether `line` is one of xcodebuild's terminal markers: `** <ACTION WORDS> <OUTCOME> **`, the action
     /// in capitals (`BUILD`, `TEST`, `TEST EXECUTE`, `TEST BUILD`, `ARCHIVE`, …) and the outcome one of
-    /// ``outcomes``, surrounding whitespace ignored. Anything else on the line — a prefix, a path, a
+    /// `outcomes`, surrounding whitespace ignored. Anything else on the line — a prefix, a path, a
     /// lower-case word — and it is not a marker.
     public static func isTerminalMarker(_ line: String) -> Bool {
         let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)

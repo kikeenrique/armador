@@ -104,7 +104,7 @@ public enum TestProcessVariables {
     /// for a value, `unsetenv` for `nil`.
     ///
     /// It lives here rather than in the command so the clearing half is unit-testable; an inherited
-    /// record mode is invisible to a test of ``variables(snapshotRecordMode:replayRecordMode:)``.
+    /// record mode is invisible to a test of ``variables(snapshotRecordMode:replayRecordMode:duoDisplay:)``.
     public static func apply(_ plan: [String: String?]) {
         for (key, value) in plan {
             if let value {

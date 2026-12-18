@@ -12,7 +12,7 @@ import Foundation
 import ReleaseCore
 
 /// The app and signing facts the release commands need: the app's from the gathered facts, the
-/// developer's from the environment, else the developer's armador file (``DeveloperConfig``).
+/// developer's from the environment, else the developer's armador file (`DeveloperConfig`).
 enum ReleaseConfig {
     /// The scheme a release archives: the default scheme.
     static var scheme: String {
@@ -43,7 +43,7 @@ enum ReleaseConfig {
     /// Signing team, with no default: a team identifier is account-specific and never lives in the repo
     /// (the shared way of working, § Working agreements). It is `DEVELOPMENT_TEAM`, else the app's table
     /// of the developer's armador file, else its `[general]` table; unset, the command stops here, before
-    /// anything is archived or exported (``SigningTeamError``).
+    /// anything is archived or exported (`SigningTeamError`).
     static func teamID() throws -> String {
         let environment = ProcessInfo.processInfo.environment
         let file = try developerFile(environment: environment).file
@@ -56,7 +56,7 @@ enum ReleaseConfig {
 
     /// The Swift header's copyright, from the environment, the developer's armador file and the app's
     /// Tuist `organizationName` (the gathered facts, so a missing or stale `build/armador.json` stops
-    /// here; ``CodeStyleCopyright``).
+    /// here; `CodeStyleCopyright`).
     static func copyright() throws -> CodeStyleCopyright {
         let context = try FactsAccess.require()
         let environment = ProcessInfo.processInfo.environment
@@ -68,7 +68,7 @@ enum ReleaseConfig {
 
     /// The Swift header formatter for the repository at `root` whose manifests sit at `manifests`: the
     /// app's name and modules folder from the gathered facts, the ``copyright()``, and the repository's
-    /// licence file (``CodeStyleLicence``).
+    /// licence file (`CodeStyleLicence`).
     static func headerFormatter(root: URL,
                                 manifests: TuistManifestPaths,
                                 package: GatheredPackage? = nil) throws -> CodeStyleHeaderFormatter {

@@ -43,7 +43,7 @@ extension TestCommand {
     /// Reads the bundle's attempts, prints what they say, then builds the run's record and writes it to
     /// `build/TestRun-<label>.json`, and its Markdown rendering to `build/TestSummary-<label>.md`, plus
     /// the GitHub step summary when the runner set one, and prints the bundle's counts and failed tests
-    /// (``TestRunConsoleLines``) and what else the bundle and the log say. Best-effort: it cannot change
+    /// (`TestRunConsoleLines`) and what else the bundle and the log say. Best-effort: it cannot change
     /// the exit code.
     func publishSummary(timing: TestLaneTiming,
                         invocation: TestInvocation,

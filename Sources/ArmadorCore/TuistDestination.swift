@@ -8,7 +8,7 @@
 
 import ReleaseCore
 
-/// Tuist's destination names and the armador ``Platform`` each one builds for.
+/// Tuist's destination names and the armador `Platform` each one builds for.
 public enum TuistDestination {
     /// The platform `destination` builds for; nil for a destination armador does not build yet (the
     /// TV, Mac Catalyst, the iPad-design variants), which the gathered facts keep by name.
@@ -28,7 +28,7 @@ public enum TuistDestination {
         }
     }
 
-    /// The platforms `destinations` build for, in ``Platform`` order, each once.
+    /// The platforms `destinations` build for, in `Platform` order, each once.
     public static func platforms(of destinations: [String]) -> [Platform] {
         let found = Set(destinations.compactMap(platform(of:)))
         return Platform.allCases.filter(found.contains)

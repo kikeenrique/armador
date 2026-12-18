@@ -23,7 +23,7 @@ enum UploadCheck {
     """
 
     /// Runs the check before `platforms` are uploaded, with the variables that describe the upload
-    /// (``ReleaseHookEnvironment/uploadCheck(platforms:scheme:builds:recorded:)``); `staged` says whether
+    /// (`ReleaseHookEnvironment.uploadCheck(platforms:scheme:builds:recorded:)`); `staged` says whether
     /// the staged app-store artifacts are what is uploaded, so their recorded build applies.
     static func run(skip: Bool, platforms: [Platform], staged: Bool = true) async throws {
         guard let hook = try ReleaseHook(task: ReleaseHook.uploadCheckTask, tasks: FactsAccess.require().tasks) else {

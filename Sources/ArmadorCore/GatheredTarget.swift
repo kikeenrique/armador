@@ -16,7 +16,7 @@ public struct GatheredTarget: Codable, Equatable, Sendable {
     public let bundleId: String?
     /// Tuist's destination names, as the manifest lists them.
     public let destinations: [String]
-    /// The armador platforms the destinations map to (``Platform`` raw values), in ``Platform`` order.
+    /// The armador platforms the destinations map to (`Platform` raw values), in `Platform` order.
     public let platforms: [String]
     /// The destinations armador does not build for yet, kept by name.
     public let unsupportedDestinations: [String]

@@ -11,7 +11,7 @@ import ArmadorCore
 import Foundation
 
 /// `armador config [show]` — where the developer's armador file is, whether it exists, and each setting
-/// with its source; `--init` writes the template (``DeveloperConfigReport``) and never overwrites.
+/// with its source; `--init` writes the template (`DeveloperConfigReport`) and never overwrites.
 struct ConfigShowCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "show",

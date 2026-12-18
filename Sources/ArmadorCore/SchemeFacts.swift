@@ -14,7 +14,7 @@ public struct SchemeFacts: Equatable, Sendable {
     public let name: String
     /// The targets the scheme builds.
     public let targets: [String]
-    /// The platforms of those targets' destinations, in ``Platform`` order.
+    /// The platforms of those targets' destinations, in `Platform` order.
     public let platforms: [Platform]
     /// Their destinations armador does not build for yet, sorted.
     public let unsupportedDestinations: [String]
