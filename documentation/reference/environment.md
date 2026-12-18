@@ -25,7 +25,6 @@ stays here is what the manifests do not say: the toolchain, the simulators and t
 
 | Variable | Meaning | Default | Read by | In depth |
 |---|---|---|---|---|
-| `BUILD_ENV` | Space-separated `NAME=value` pairs added to every `tuist` and `xcodebuild` launch only; a malformed entry stops the launch | none | `BuildEnvironment`, `Shell` (ReleaseCore); `machine` reports a malformed value | B&C § Hard rules |
 | `DOCC_SKIP_TARGETS` | Third-party targets, comma-separated, exempt from DocC warnings-as-errors | none (no target exempt) | `DocsCheckInvocation` (`docs --check`) | DocC § Third-party catalogs are not held to warnings-as-errors |
 
 ### Toolchain and simulators
@@ -173,8 +172,7 @@ armador never sets these. A run counts as a CI run for its session id when `GITH
 | `TEST_RUNNER_ARMADOR_DUO_DISPLAY` | The iPhone Duo display, `cover` or `inner`, the app's UI tests make active with `XCUIDevice.hinge`, set from `--device duo-cover` or `duo-inner` (a Duo showcase canvas passes it too) | cleared on every other run | `TestProcessVariables`, `TestDevice` (`test`, `test-parts`, `showcase`) | B&C § `armador test` — options, banner, exit codes |
 
 For one run, `test --device` and a showcase canvas also replace `SIM_DEVICE_TYPE_IOS` and `SIM_DEVICE_IOS`
-with the iPad or Duo model and its name (`ShowcaseSimulatorEnvironment`), and `BUILD_ENV`'s pairs reach
-`tuist` and `xcodebuild` only.
+with the iPad or Duo model and its name (`ShowcaseSimulatorEnvironment`).
 
 ## Outside armador's Swift sources
 

@@ -123,12 +123,6 @@ struct MachineCommand: AsyncParsableCommand {
         if isPackage {
             ArmadorLog.output.info("\(SwiftPackageGuard.machineSkippedLine)")
         } else {
-            // A malformed `BUILD_ENV` would otherwise throw only at the first `tuist` or `xcodebuild`
-            // launch, minutes into a lane; it is read from `[env]` alone, so it is checked before the
-            // toolchain is asked anything.
-            if let problem = BuildEnvironment.problem(environment: environment) {
-                throw ValidationError(problem.description)
-            }
             try await verifyToolchainPin(environment: environment)
         }
         // The way of working and the shared tasks are generated from the pinned armador; a run on

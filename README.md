@@ -39,7 +39,6 @@ What the manifests do not say stays in the `[env]` table of `mise.toml`:
 |---|---|
 | `XCODE_VERSION` | The one toolchain pin; `DEVELOPER_DIR` derives from it |
 | `SIM_OS_VERSION`, `SIM_DEVICE_TYPE_*`, `SIM_DEVICE_*`, `DEST_MACOS` | The simulator matrix and the macOS destination (default: the running Mac's architecture) |
-| `BUILD_ENV` | `NAME=value` pairs (space-separated) added to every `tuist` and `xcodebuild` launch only |
 | `DOCC_SKIP_TARGETS` | Third-party targets (comma-separated) exempt from DocC warnings-as-errors |
 
 The developer's own values (signing team, copyright owner and notice) live in one file outside every

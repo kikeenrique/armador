@@ -246,11 +246,9 @@ Read from the app's configuration every value that names one app.
 - Still open under this step:
   - `armador check-test-plans` has not been run against a real app.
   - An app's layout is configurable through `[env]`: `WORKSPACE_DIR` (the folder of the generated
-    workspace, default the repository root), `MODULES_DIR` (the folder of the modules, default
-    `Projects`) and `BUILD_ENV` (`NAME=value` pairs added to every `tuist` and `xcodebuild` launch
-    and to nothing else). Unverified, since no real app was run with them set: that tuist accepts
-    the relative `--path`, that the pairs reach the child process, and any command with a
-    non-default modules folder beyond its pure tests.
+    workspace, default the repository root) and `MODULES_DIR` (the folder of the modules, default
+    `Projects`). Unverified, since no real app was run with them set: that tuist accepts the
+    relative `--path`, and any command with a non-default modules folder beyond its pure tests.
     Not yet moved with `WORKSPACE_DIR`: the code-style default paths (`Tuist`, `Project.swift`,
     `Tuist.swift`), the `--manifests` default of `test-matrix`, and the plans and manifests
     `check-test-plans` reads, all still taken from the root. The rule is not "everything moves":

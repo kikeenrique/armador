@@ -23,8 +23,7 @@ extension Shell {
     /// `second`'s stdin; `second`'s combined output streams to this process's stderr and is returned.
     /// Throws `CommandError` for whichever process exits non-zero, `first` checked first.
     ///
-    /// - Both `first` and `second` inherit this process's environment, plus ``BuildEnvironment``'s
-    ///   pairs for whichever of them is `tuist` or `xcodebuild`, and ``TuistLaunchEnvironment``'s
+    /// - Both `first` and `second` inherit this process's environment, plus ``TuistLaunchEnvironment``'s
     ///   variables for a `tuist`.
     /// - `echo` logs `→ <first> … | <second> …` through `ArmadorLog.diagnostics` first, shown through
     ///   ``CommandEchoRedaction``.

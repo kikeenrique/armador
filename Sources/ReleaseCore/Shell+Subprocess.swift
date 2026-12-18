@@ -38,24 +38,12 @@ extension Shell {
     }
 
     /// The environment a launch of `program` gets: this process's, with ``TuistLaunchEnvironment``'s
-    /// variables when `program` is `tuist`, ``BuildEnvironment``'s pairs when it is `tuist` or
-    /// `xcodebuild`, then `overrides`. Throws ``BuildEnvironmentError`` before anything starts when
-    /// `BUILD_ENV` is malformed, and whatever the installed team resolver throws.
+    /// variables when `program` is `tuist`, then `overrides`, which win because a caller that names a
+    /// variable (a pinned `DEVELOPER_DIR`) means that value for this one launch. Throws whatever the
+    /// installed team resolver throws.
     static func environment(for program: String, merging overrides: [String: String]) throws -> Subprocess.Environment {
-        try environment(merging: childOverrides(for: program, merging: overrides))
-    }
-
-    /// The variables a launch of `program` sets over this process's environment: ``TuistLaunchEnvironment``'s
-    /// for `tuist`, then ``BuildEnvironment``'s additions for `program` read from `environment`, which win
-    /// because the app named them itself, then `overrides`, which win because a caller that names a
-    /// variable (a pinned `DEVELOPER_DIR`) means that value for this one launch.
-    static func childOverrides(for program: String,
-                               merging overrides: [String: String],
-                               environment: [String: String] = ProcessInfo.processInfo.environment) throws
-        -> [String: String] {
-        try TuistLaunchEnvironment.additions(for: program)
-            .merging(BuildEnvironment.additions(for: program, environment: environment)) { _, build in build }
-            .merging(overrides) { _, override in override }
+        try environment(merging: TuistLaunchEnvironment.additions(for: program)
+            .merging(overrides) { _, override in override })
     }
 
     /// `values` keyed by swift-subprocess's environment key type.

@@ -540,6 +540,18 @@ Moving the pin from `0.1.3` to `0.1.4` takes these steps, in the commit that bum
   `-test-repetition-relaunch-enabled`) with exit 64, before anything is built or booted. No command
   checks that every device boots headless; `armador test` prints a `flaky` line for a test that passed
   only on a retry, without changing the exit status.
+- **Five code rules join § Code and § Tests**, and no armador command checks them: a `switch` over a
+  set the app owns has no `default:`; a log message that floods on every tick moves to `.debug` only
+  when the owner asks; an id that names no person is logged with `privacy: .public`; a test finds the
+  files it reads from `#filePath`; a control shown on several hosts carries one accessibility
+  identifier; a comment carries no informal id. The app removes each `default:` over its own enums,
+  listing the cases, moves a test's bundle or working-directory reads to `#filePath`, and drops board
+  labels and checklist codes from its comments; the lint rule `no_work_ids_in_comments` in armador's
+  own `.swiftlint.yml`, where the app carries a copy, already fails on those labels and on a date.
+- **`BUILD_ENV` is gone.** armador no longer adds its pairs to a `tuist` or `xcodebuild` launch, and
+  `armador machine` no longer checks it, so a value left in `mise.toml` `[env]` is ignored without a
+  word. An app that set it stops relying on it and removes it: a manifest that read one of its pairs
+  no longer gets that variable from armador.
 
 ## 5. Files outside the manifests
 

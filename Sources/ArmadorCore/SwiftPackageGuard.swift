@@ -21,9 +21,9 @@ public enum SwiftPackageGuard {
     ]
 
     /// The line `machine` prints in place of the checks that need an app: the Xcode and simulator
-    /// runtime pins, the Tuist floor and `BUILD_ENV`, which only `tuist` and `xcodebuild` read.
+    /// runtime pins and the Tuist floor.
     public static let machineSkippedLine = """
-    – Xcode, simulator runtime, Tuist and BUILD_ENV checks skipped: this repository is a Swift package.
+    – Xcode, simulator runtime and Tuist checks skipped: this repository is a Swift package.
     """
 
     /// The line a command stops with in a Swift package; nil when it runs: in a Tuist app, in a

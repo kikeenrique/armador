@@ -20,8 +20,7 @@ extension Shell {
     ///
     /// - `executable` is a name looked up on the child environment's `PATH`, or a path when it holds a `/`.
     /// - `environment` is MERGED over this process's environment (empty inherits it unchanged); a
-    ///   `tuist` or `xcodebuild` launch also gets ``BuildEnvironment``'s pairs, under `environment`, and
-    ///   a `tuist` launch ``TuistLaunchEnvironment``'s variables under both.
+    ///   `tuist` launch also gets ``TuistLaunchEnvironment``'s variables, under `environment`.
     /// - `echo` logs `→ <command>` through `ArmadorLog.diagnostics` first: the program and its arguments,
     ///   never the environment, so a variable's value (the signing team) stays out of the log. The
     ///   arguments are shown through ``CommandEchoRedaction``: a team or key value as `[REDACTED]`, the

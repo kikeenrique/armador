@@ -60,7 +60,6 @@ short rules; this file is the full surface. Test *strategy* (what to test, the r
   | Variable | Meaning |
   |---|---|
   | `DOCC_SKIP_TARGETS` | Third-party targets, comma-separated, exempt from DocC warnings-as-errors |
-  | `BUILD_ENV` | `NAME=value` pairs (space-separated) added to every `tuist` and `xcodebuild` launch only |
   | `XCODE_VERSION` | The toolchain pin (§ *The Xcode pin*) |
   | `SIM_OS_VERSION`, `SIM_DEVICE_TYPE_*`, `SIM_DEVICE_*` | The simulator matrix |
   | `DEST_MACOS` | The macOS destination; default `platform=macOS,arch=<host architecture>` |
@@ -89,13 +88,6 @@ short rules; this file is the full surface. Test *strategy* (what to test, the r
   The app's own module (`AppIdentity.moduleName`, `Application` when none is gathered) names the showcase
   flow's UI-test target (`<app module>UITests`), the module the DocC check builds through the app's
   scheme, the catalog `modules-graph` writes into and the flow folder a showcase README names.
-
-  `BUILD_ENV` is for a variable an app's manifests read only while Tuist or xcodebuild runs for armador,
-  and that must stay unset for the app's other command-line builds, so it cannot sit in `[env]` under its
-  own name. `Shell.run` and `Shell.pipe` (ReleaseCore), the only places armador starts a program, add the
-  pairs to a child whose executable is `tuist` or `xcodebuild` (by name or path), under any variable the
-  caller sets itself; no other child sees them. An entry without `=` or with an empty name is a
-  configuration error that stops the launch and names the entry (`BuildEnvironment`).
 - **Simulator destinations are not in `[env]`**: armador composes
   `platform=<iOS|visionOS|watchOS> Simulator,id=<udid>` from the device `SimulatorEnsure` just resolved or
   created, and logs it once per run. There is no `DEST_IOS`/`DEST_VISIONOS`, because a name-based
@@ -438,8 +430,7 @@ excludes `.build,Derived,tmp`.
 
 `machine` on a package prints the host's shape, the crash-dialog line, the gathered facts
 (`✓ gathered facts: Swift package <name>`) and the generated-files check; the Xcode and simulator
-runtime pins, the Tuist floor and `BUILD_ENV` are skipped with one line saying the repository is a
-Swift package.
+runtime pins and the Tuist floor are skipped with one line saying the repository is a Swift package.
 
 A command that needs an app stops through one guard, before any fact is read (ArmadorCore
 `SwiftPackageGuard`, run from the executable's `main`), with exit 1 and one line:
@@ -2141,9 +2132,6 @@ in-process (`sysctlbyname` / `ProcessInfo`). It then checks, in order:
 
 - **The gathered facts load**: it prints the default scheme and its platforms, or warns with the
   reason and the `mise run generate` remedy and goes on (a fresh machine has none yet).
-- **`BUILD_ENV` parses** as `NAME=value` pairs, or it fails with the error the first `tuist` or
-  `xcodebuild` launch would raise, naming every bad entry (`BuildEnvironment.problem`), before any
-  build starts.
 - **The toolchain-pin tripwire**, which does shell out: `xcodebuild -version` under `DEVELOPER_DIR` and
   one `simctl list runtimes`, checking `XCODE_VERSION` and the `SIM_OS_VERSION` runtime of each simulator
   platform of the app (iOS, visionOS, as the default scheme's platforms list them; all of them when no

@@ -85,9 +85,6 @@ since the last rotation stand at the end until the next close-out rotates them. 
 
 Each with laia-LLM's recommendation.
 
-- [ ] `owner` **`BUILD_ENV` has no known user.** The second app removed its use, and a search of the
-  app armador came from finds none in its `mise.toml` or its tasks. Recommended: remove it, without
-  waiting further on that app's maintainer.
 - [ ] `owner` **`ways-of-working.md` and the shared rules overlap.** The page repeats rules that
   `wow.md` § Docs states, so the two can disagree. Recommended: the page keeps only the detail that
   § Docs does not state, and links to it for the rest.
@@ -145,13 +142,6 @@ Each with laia-LLM's recommendation.
 
 ### 8. armador against the rules it now publishes
 
-- [ ] `ready` **TASK-0013.21 — Five short code rules of the app armador came from join `wow.md` § Code.**
-  Decided by the owner, for the release after `v0.1.4`: a `switch` over a set that grows has no
-  `default:`; a non-personal id is logged as public; a test finds its data from its own file path; a
-  control shown in several places keeps one accessibility identifier; a comment carries no informal id
-  or date. Each is drafted against that app's text and the code first. Decided at the same time: "one
-  type per file" stays out of `wow.md` for now, so no app restructures during its move, and
-  TASK-0013.18 is done after `v0.1.4`, not before it.
 - [ ] `ready` **TASK-0013.22 — armador delivers the shared lint rules and checks that an app keeps them.**
   Decided by the owner, for the release after `v0.1.4`. Today an app keeps its own lint file and
   armador only checks that it names rules that exist, so the custom rules behind `wow.md` § Code
@@ -177,9 +167,20 @@ Each with laia-LLM's recommendation.
   `xcodebuild -help`) stop the run with one `✗` line and exit 64, before anything is built or booted;
   `test-parts` forwards none, and each of its children makes the same check. A retried attempt still
   only prints its `flaky` line, as decided. Not tried in an app.
+- [x] **TASK-0013.21 — Five code rules of the app armador came from are in `wow.md`.** § Code: a
+  `switch` over a set that grows has no `default:`; a log that floods on every tick moves to `.debug`
+  only when the owner asks; an id that names no person is logged as public; a control shown on several
+  hosts keeps one accessibility identifier; a comment carries no informal id. § Tests: a test finds
+  its files from `#filePath`. armador complies: eight switches over its own enums list their cases
+  instead of a `default:`. The logging and identifier rules do not apply to armador, a command-line
+  tool with no UI that logs through swift-log. "One type per file" stays out of `wow.md`, by the
+  owner's decision.
 - [x] **TASK-0013.23 — Two of the owner's old questions are closed as recommended.** The build
   specification no longer recommends `test-record --only-new`, a flag never built; the plan records
-  the watchOS half of the platform decisions as closed and the tvOS half as open.
+  the watchOS half of the platform decisions as closed and the tvOS half as open. `BUILD_ENV` is
+  removed, by the owner's decision, as it had no known user: no `tuist` or `xcodebuild` launch gets
+  its pairs any more, and `machine` no longer refuses a malformed value, since nothing reads it. An
+  app that set it stops relying on it (conventions § Upgrading from 0.1.3).
 - [x] **TASK-0013.18 — armador meets the DocC rule it publishes.** `docs --check` serves a Swift
   package ([`docc-documentation.md`](../specs/docc-documentation.md) § A Swift package), each of
   armador's four targets has a catalog, and the check passes on all four: the 83 diagnostics are gone,

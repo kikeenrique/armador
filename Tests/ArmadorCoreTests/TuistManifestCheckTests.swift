@@ -30,7 +30,7 @@ enum TuistManifestCheckTests {
                 "-swift-version", "6", "-warnings-as-errors", "-F", "/tuist",
                 "-module-name", "ProjectDescriptionHelpers", "-parse-as-library", "-emit-module",
                 "-emit-module-path", "/repo/build/manifest-check/ProjectDescriptionHelpers.swiftmodule",
-                "Tuist/ProjectDescriptionHelpers/BuildEnvironment.swift",
+                "Tuist/ProjectDescriptionHelpers/Destinations.swift",
                 "Tuist/ProjectDescriptionHelpers/Module.swift"
             ])
             #expect(steps.allSatisfy { $0.arguments.contains("-warnings-as-errors") })
@@ -187,7 +187,7 @@ enum TuistManifestCheckTests {
                            moduleDirectory: "/repo/build/manifest-check",
                            helperFiles: [
                                "Tuist/ProjectDescriptionHelpers/Module.swift",
-                               "Tuist/ProjectDescriptionHelpers/BuildEnvironment.swift"
+                               "Tuist/ProjectDescriptionHelpers/Destinations.swift"
                            ],
                            rootManifests: ["Project.swift", "Tuist.swift"],
                            packageManifest: .init(path: "Tuist/Package.swift", toolsVersion: "6.0"))
