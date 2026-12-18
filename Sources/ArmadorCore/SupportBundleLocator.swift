@@ -16,7 +16,7 @@ public enum SupportBundleLocator {
     /// The file every support bundle holds; its presence tells the resource folder from an empty one.
     public static let wowFileName = "wow.md"
 
-    /// The folder holding `wow.md` and `tasks/`, for a bundle named `bundleName` beside `executable`.
+    /// The folder holding the support files, for a bundle named `bundleName` beside `executable`.
     /// Symlinks are resolved first: an installer may link the binary from elsewhere (Homebrew links
     /// `bin/armador` into `libexec/`), and the bundle sits beside the real file, not beside the link.
     public static func resourceDirectory(bundleName: String,

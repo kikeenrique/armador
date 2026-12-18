@@ -130,9 +130,12 @@ struct ArmadorLogHandlerTests {
         let standardOutput = TextSink()
         let logger = capturingLogger(stream: .standardOutput, standardOutput: standardOutput, standardError: TextSink())
 
-        // When: one line below and one at the default level.
+        // When: one line below and one at the default level. The messages are the handler's input
+        // under test, not diagnostics, so the log prefix rule does not apply to them.
+        // swiftlint:disable:next logger_message_prefix
         logger.debug("hidden")
         logger.trace("hidden")
+        // swiftlint:disable:next logger_message_prefix
         logger.info("shown")
 
         // Then: only the info line is written.
@@ -146,7 +149,8 @@ struct ArmadorLogHandlerTests {
         var logger = capturingLogger(stream: .standardError, standardOutput: TextSink(), standardError: standardError)
         logger[metadataKey: "b"] = "2"
 
-        // When: a line adds its own metadata.
+        // When: a line adds its own metadata; its message is the handler's input, not a diagnostic.
+        // swiftlint:disable:next logger_message_prefix
         logger.info("line", metadata: ["a": "1"])
 
         // Then: both pairs follow the message, sorted by key.

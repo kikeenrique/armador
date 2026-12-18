@@ -7,8 +7,9 @@
 # (mise.toml puts .build/debug first on PATH). The surface is code-style-fix's default for a package:
 # the targets' folders and Package.swift. SwiftLint runs twice, as in an app: the full rule set over
 # the targets' folders, then the custom rules alone over the manifest. Naming the `custom_rules`
-# group to `--only-rule` selects nothing, so each custom rule is named, and `armador swiftlint-config-check` fails when this
-# list and the config's `custom_rules` keys part.
+# group to `--only-rule` selects nothing, so each custom rule is named, the shared ones from
+# .armador/swiftlint.yml first, and `armador swiftlint-config-check` fails when this list and the
+# custom rules the config runs part.
 set -euo pipefail
 
 # The gathered facts are not tracked, so a fresh checkout has none; gathering a package's is quick.
@@ -21,8 +22,10 @@ armador support-check
 swiftformat --config .swift-format Sources Tests Support Package.swift --exclude .build,Derived,tmp --cache ignore --lint
 swiftlint lint --strict --quiet --config .swiftlint.yml --force-exclude Sources Tests Support
 swiftlint lint --strict --quiet --config .swiftlint.yml --force-exclude \
+  --only-rule positive_platform_conditions \
+  --only-rule logger_message_prefix \
   --only-rule no_machine_local_paths \
-  --only-rule banned_vocabulary_seam \
   --only-rule no_work_ids_in_comments \
+  --only-rule banned_vocabulary_seam \
   --only-rule one_entity_per_file \
   Package.swift

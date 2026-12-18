@@ -24,13 +24,17 @@ enum SupportCommandContext {
     /// it can run, and a repository of no known kind is served as an app. Fails with the folder it
     /// expected when the bundle is not beside the binary.
     static func generatedFiles() throws -> [GeneratedFile] {
-        let executable = Bundle.main.executableURL ?? URL(fileURLWithPath: CommandLine.arguments[0])
         let kind = ProjectKind.detect(root: root) ?? .tuistApp
+        return try SupportFiles.generatedFiles(supportDirectory: supportDirectory(), kind: kind)
+    }
+
+    /// The support folder beside this binary. Fails with the folder it expected when the bundle is not
+    /// there.
+    static func supportDirectory() throws -> URL {
+        let executable = Bundle.main.executableURL ?? URL(fileURLWithPath: CommandLine.arguments[0])
         do {
-            let directory = try SupportBundleLocator.resourceDirectory(bundleName: SupportBundle.name,
-                                                                       executable: executable)
-            return try SupportFiles.generatedFiles(supportDirectory: directory, kind: kind)
-        } catch let error as SupportBundleError {
+            return try SupportBundleLocator.resourceDirectory(bundleName: SupportBundle.name, executable: executable)
+        } catch {
             throw ValidationError(error.description)
         }
     }

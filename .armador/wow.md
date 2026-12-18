@@ -52,7 +52,7 @@ Three rules about this file itself:
 mise owns every task and every tool pin (`mise.toml`); armador implements the tasks.
 
 - **`mise install` is the bootstrap.** It installs the pinned tools, armador among them, and writes
-  this file and the shared tasks.
+  this file, the shared lint rules and the shared tasks.
 - **Run tasks, not tools.** Never run `xcodebuild`, `tuist build` or `tuist test` directly, and never
   put an `xcodebuild` line or a fixed `-destination` in a task: `armador test` and `armador build`
   are the only entry points. The app's name, schemes, platforms and bundle ids come from its Tuist
@@ -69,9 +69,9 @@ mise owns every task and every tool pin (`mise.toml`); armador implements the ta
   by hand.
 - **Every test run and every release starts with `mise run machine`.** It checks the computer, not
   the code: it stops the run when the installed Xcode or simulator runtime is not the pinned one, when
-  the installed Tuist is older than the lowest one armador supports, or when `.armador/wow.md` or a
-  shared task differs from what the pinned armador writes. `mise run generate` stops on the same
-  Tuist check, so the Tuist pin is never set below armador's lowest.
+  the installed Tuist is older than the lowest one armador supports, or when a generated file under
+  `.armador/` or a shared task differs from what the pinned armador writes. `mise run generate` stops
+  on the same Tuist check, so the Tuist pin is never set below armador's lowest.
 - **Every test switch is an `armador test` flag**, never an exported environment variable.
 - **Each kind of test run (unit, snapshot, accessibility, UI) is a test plan on one scheme.** A new
   test target is added to its plan in the same change, or no run includes it. No plan repeats a test
@@ -85,8 +85,9 @@ mise owns every task and every tool pin (`mise.toml`); armador implements the ta
   device and leaves it running, and a run that tests on clones boots nothing; the UI lane prepares
   the device with `sim-reset`; `sim-erase` and `sim-restart-core` are repair commands. Every device
   boots headless: no task and no step opens the Simulator app.
-- **`.armador/wow.md` and the shared tasks are generated.** Never edit them; a change is made in
-  armador and arrives with the next pin bump, in the commit that bumps the pin.
+- **`.armador/wow.md`, `.armador/swiftlint.yml` and the shared tasks are generated.** Never edit
+  them; a change is made in armador and arrives with the next pin bump, in the commit that bumps the
+  pin.
 
 ## Tests
 
@@ -128,6 +129,9 @@ mise owns every task and every tool pin (`mise.toml`); armador implements the ta
 
 - **Swift 6 with complete strict concurrency.**
 - **No warnings.** Builds and tests finish with none: compiler, linter, formatter and test runner.
+- **The app's lint file keeps the shared lint rules.** Its root `.swiftlint.yml` names
+  `.armador/swiftlint.yml` as its `parent_config` and never switches a shared rule off; a single line
+  is exempted in the code, with `// swiftlint:disable:next <rule>` and the reason.
 - **Every module is multiplatform.** Platform differences use positive conditions
   (`#if os(visionOS)`), never negated ones.
 - **A `switch` over a set that grows has no `default:`.** Adding a case then breaks the build at

@@ -135,6 +135,15 @@ Moving the pin from `0.1.0` to `0.1.1` takes these steps, in the commit that bum
   `copyright_notice` replaces that line. The rules are in `../specs/build-and-commands.md` § Style,
   docs, housekeeping. The first `code-style-fix` after upgrading armador rewrites every file's header
   once.
+- **The lint settings.** The app's root `.swiftlint.yml` is its own, and starts with
+  `parent_config: .armador/swiftlint.yml`: that generated file holds the shared custom rules behind
+  `.armador/wow.md` (`positive_platform_conditions`, `logger_message_prefix`, `no_machine_local_paths`,
+  `no_work_ids_in_comments`), and SwiftLint adds the app's own rules beside them. The app never lists a
+  shared rule (or `custom_rules`) under `disabled_rules`, never redefines one under its own
+  `custom_rules`, and an `only_rules` list names each of them; `armador swiftlint-config-check` fails on
+  each of these and on a missing `parent_config`. A single line is exempted in the code, with
+  `// swiftlint:disable:next <rule>` and the reason. The `--only-rule` pass of the app's
+  `code-style-check` names the shared rules beside its own. The formatter's settings are not shared.
 
 ## 2. The Tuist manifests
 
@@ -546,8 +555,13 @@ Moving the pin from `0.1.3` to `0.1.4` takes these steps, in the commit that bum
   files it reads from `#filePath`; a control shown on several hosts carries one accessibility
   identifier; a comment carries no informal id. The app removes each `default:` over its own enums,
   listing the cases, moves a test's bundle or working-directory reads to `#filePath`, and drops board
-  labels and checklist codes from its comments; the lint rule `no_work_ids_in_comments` in armador's
-  own `.swiftlint.yml`, where the app carries a copy, already fails on those labels and on a date.
+  labels and checklist codes from its comments; the shared lint rule `no_work_ids_in_comments` (next
+  step) fails on those labels and on a date.
+- **The shared lint rules arrive in `.armador/swiftlint.yml`** (§ 1, *The lint settings*). The app adds
+  `parent_config: .armador/swiftlint.yml` at the top of its root `.swiftlint.yml`, removes its own copies
+  of the four shared rules from `custom_rules`, names them in its `code-style-check`'s `--only-rule`
+  pass, and fixes or exempts, line by line, what they now find. `armador swiftlint-config-check` fails
+  until it does.
 - **`BUILD_ENV` is gone.** armador no longer adds its pairs to a `tuist` or `xcodebuild` launch, and
   `armador machine` no longer checks it, so a value left in `mise.toml` `[env]` is ignored without a
   word. An app that set it stops relying on it and removes it: a manifest that read one of its pairs

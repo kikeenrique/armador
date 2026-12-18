@@ -45,6 +45,14 @@ struct SwiftLintConfigCheckCommand: AsyncParsableCommand {
         try await Shell.run("swiftlint", ["rules", "--config", configPath, "--enabled"], echo: false, stream: false)
     }
 
+    /// The ids of the shared custom rules, parsed from the lint file in the support bundle beside this
+    /// binary: the one `support-write` copies to `.armador/swiftlint.yml`, where `support-check` holds
+    /// the app's copy to it.
+    private static func sharedRuleIds() throws -> [String] {
+        let url = try SupportCommandContext.supportDirectory().appendingPathComponent(SupportFiles.swiftlintFileName)
+        return try SwiftLintConfigFile(contents: String(contentsOf: url, encoding: .utf8)).customRuleIds
+    }
+
     /// `swiftlint <arguments> failed: <its trimmed output>`.
     private static func describe(_ error: CommandError) -> String {
         let output = error.output.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -74,10 +82,25 @@ struct SwiftLintConfigCheckCommand: AsyncParsableCommand {
 
         let file = SwiftLintConfigFile(contents: contents)
         var errors = file.errors
+        let sharedRuleIds: [String]
+        do {
+            sharedRuleIds = try Self.sharedRuleIds()
+        } catch {
+            throw Self.fail(configURL, errors + ["cannot read the shared lint rules armador ships: \(error)"])
+        }
+        errors += SwiftLintConfigCheck.sharedRuleErrors(
+            config: file,
+            sharedRuleIds: sharedRuleIds,
+            namesSharedParent: SwiftLintConfigCheck.namesSharedParent(parentConfig: file.parentConfig,
+                                                                      configURL: configURL,
+                                                                      root: root)
+        )
         let validRules: Set<String>
         let enabledOutput: String
         do {
-            validRules = try await SwiftLintConfigCheck.validRules(known: Self.knownRules(), config: file)
+            validRules = try await SwiftLintConfigCheck.validRules(known: Self.knownRules(),
+                                                                   config: file,
+                                                                   sharedRuleIds: sharedRuleIds)
         } catch let error as CommandError {
             throw Self.fail(configURL, errors + [Self.describe(error)])
         }
@@ -93,7 +116,10 @@ struct SwiftLintConfigCheckCommand: AsyncParsableCommand {
 
         let task = try? String(contentsOf: root.appendingPathComponent(SwiftLintConfigCheck.taskPath), encoding: .utf8)
         errors += SwiftLintConfigCheck.onlyRuleErrors(taskText: task,
-                                                      customRuleIds: file.customRuleIds,
+                                                      customRuleIds: SwiftLintConfigCheck.allCustomRuleIds(
+                                                          config: file,
+                                                          sharedRuleIds: sharedRuleIds
+                                                      ),
                                                       configName: configURL.lastPathComponent)
         guard errors.isEmpty else {
             throw Self.fail(configURL, errors)

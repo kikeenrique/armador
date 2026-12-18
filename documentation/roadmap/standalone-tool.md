@@ -140,20 +140,6 @@ Each with laia-LLM's recommendation.
   one is published, mise cannot install it on `ubuntu-26.04-arm`, so `build-test-linux` runs on x86_64
   only. xcsift 1.7.6 publishes none.
 
-### 8. armador against the rules it now publishes
-
-- [ ] `ready` **TASK-0013.22 — armador delivers the shared lint rules and checks that an app keeps them.**
-  Decided by the owner, for the release after `v0.1.4`. Today an app keeps its own lint file and
-  armador only checks that it names rules that exist, so the custom rules behind `wow.md` § Code
-  (positive platform conditions, the log prefix, no machine-local paths, no ids in comments) are
-  checked in one app only. The form: a generated lint file with the shared custom rules, written as
-  `wow.md` is; the app's file names it as its `parent_config`; `machine` fails on a stale copy; the
-  style check fails when the app's file disables or redefines a shared rule. Seen in a trial with the
-  pinned SwiftLint: a child file gets the parent's custom rules beside its own, `--only-rule` selects
-  a parent's rule, and a child can switch a parent's rule off through `disabled_rules` or replace it
-  by redefining it, without a word from SwiftLint, which is why the last check is needed. Not tried:
-  whether the formatter can take a shared settings file the same way.
-
 ## Done since the last rotation
 
 ### After `v0.1.4`, committed and not released
@@ -196,6 +182,18 @@ Each with laia-LLM's recommendation.
   all. The conventions page points at the first three from § 4.6 and § 4.7, and § 4.7 says the macOS
   route needs a team-signed host. The second app's report that a module needs `Sources/` is the
   documented rule (conventions § 1), so nothing was added for it.
+- [x] **TASK-0013.22 — armador delivers the shared lint rules and checks that an app keeps them.**
+  `support-write` writes `.armador/swiftlint.yml` beside `wow.md`, with the four custom rules behind
+  `wow.md` (positive platform conditions, the log prefix, no machine-local paths, no ids in comments),
+  made generic, so `support-check` and `machine` fail on a stale or hand-edited copy. The app's root
+  `.swiftlint.yml` names it as its `parent_config`, and `swiftlint-config-check` fails, one line per
+  problem, on a missing parent, a shared rule or `custom_rules` under `disabled_rules`, a shared rule
+  redefined, and an `only_rules` list without a shared rule; its `--only-rule` agreement counts the
+  shared rules. Seen with the pinned SwiftLint: `custom_rules` in a child's `only_rules` does not enable
+  a parent's rules, and in `disabled_rules` it switches them all off. armador complies; the log prefix
+  rule found three swift-log calls in the log handler's own test, whose messages are test input, and
+  those lines are exempted one by one. The platform rule no longer names one framework's
+  `canImport`. Not seen: no app has adopted it; the formatter's settings are not shared.
 
 ### For `v0.1.4`, committed and not released
 

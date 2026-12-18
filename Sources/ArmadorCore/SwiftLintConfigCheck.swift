@@ -12,14 +12,17 @@ import Foundation
 ///
 /// The `--only-rule` agreement exists because `code-style-check`'s custom-rules pass over the Tuist
 /// manifests must name each custom rule (`--only-rule custom_rules` selects nothing, silently), so a
-/// rule added to the config alone would stop gating the manifests.
+/// rule added to the config alone would stop gating the manifests. The shared rules the config takes
+/// from its parent run in that pass too, so the list names them beside the config's own.
 public enum SwiftLintConfigCheck {
-    /// The task whose `--only-rule` list must match the config's `custom_rules` keys.
+    /// The task whose `--only-rule` list must match the custom rules the config runs, its own and the
+    /// shared ones.
     public static let taskPath = "mise/tasks/code-style-check"
 
-    /// Every rule id the config may name: SwiftLint's own, the config's custom rules, and `all`.
-    public static func validRules(known: [String], config: SwiftLintConfigFile) -> Set<String> {
-        Set(known + config.customRuleIds + ["all"])
+    /// Every rule id the config may name: SwiftLint's own, the config's and the shared custom rules,
+    /// and `all`.
+    public static func validRules(known: [String], config: SwiftLintConfigFile, sharedRuleIds: [String] = []) -> Set<String> {
+        Set(known + config.customRuleIds + sharedRuleIds + ["all"])
     }
 
     /// One error per listed rule SwiftLint does not know, by rule-list key then position.

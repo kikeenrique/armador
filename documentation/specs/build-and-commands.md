@@ -154,16 +154,20 @@ leaves it out of the hook and runs `armador xcode-pin` by hand instead.
 
 ### The support files: `support-write` and `support-check`
 
-armador's `Support/` folder holds the files every app receives: `wow.md`, the shared way of working, and
-`tasks/`, the shared mise task shims (`machine`, `generate`, `release-tag`, `release-all`, `archive`,
+armador's `Support/` folder holds the files every app receives: `wow.md`, the shared way of working;
+`swiftlint.yml`, the shared SwiftLint custom rules behind it (`positive_platform_conditions`,
+`logger_message_prefix`, `no_machine_local_paths`, `no_work_ids_in_comments`); and `tasks/`, the shared
+mise task shims (`machine`, `generate`, `release-tag`, `release-all`, `archive`,
 `export`, `validate`, `publish-release`, `testflight`, `upload-all`, `status`). They are the resources of
 the `ArmadorSupport` target, so the bundle sits beside the executable in a local build and in the release
 archive; a binary copied away from its bundle fails with a message listing the folders it looked in.
 
-- **`armador support-write`** (run by the app's `postinstall` hook) writes `.armador/wow.md`, under a
-  "generated" header, and the shims into `mise/tasks`, and reports only what changed. A Swift package
-  receives only `generate` and `machine` (§ A repository that is a Swift package). A tracked
-  `.armador/files` lists every generated file; a file an earlier armador listed and this one no longer
+- **`armador support-write`** (run by the app's `postinstall` hook) writes `.armador/wow.md` and
+  `.armador/swiftlint.yml`, each under a "generated" header, and the shims into `mise/tasks`, and reports
+  only what changed. The app's root `.swiftlint.yml` names `.armador/swiftlint.yml` as its
+  `parent_config`, and `swiftlint-config-check` holds it to that (§ Style, docs, housekeeping). A Swift
+  package receives both files and only the shims `generate` and `machine` (§ A repository that is a
+  Swift package). A tracked `.armador/files` lists every generated file; a file an earlier armador listed and this one no longer
   ships is removed on the next write. Only listed paths are ever removed, so an app's own task never is.
 - **`armador support-check`** fails when one of those files is missing, edited, not executable or left
   over, and names the remedy: run `mise install` and commit the result. It exits 1 with that report on
@@ -1876,11 +1880,19 @@ the four rule lists (`opt_in_rules`, `disabled_rules`, `only_rules`, `analyzer_r
 lists of rule-id strings, `custom_rules` a mapping, the root a mapping. Every listed id must be one
 `swiftlint rules` knows (run in an empty temporary directory, so no config colours it), a custom rule,
 or `all`; `swiftlint rules --config <file> --enabled` must print no `warning:` and must enable every
-listed opt-in rule; and the custom rule ids must equal `code-style-check`'s `--only-rule` list. A
+listed opt-in rule; and the custom rules the config runs, its own and the shared ones, must equal
+`code-style-check`'s `--only-rule` list. It also holds the app to the shared lint rules: the ids come from
+the `swiftlint.yml` in the support bundle beside the binary, parsed, and the check fails, one line per
+problem naming the rule and the fix, when the config's `parent_config` is not `.armador/swiftlint.yml`
+(resolved from the config's own folder, as SwiftLint resolves it), when `disabled_rules` lists a shared
+rule or `custom_rules`, when the config's own `custom_rules` redefines a shared rule's key, or when an
+`only_rules` list leaves a shared rule out. Each of those drops a rule without a word from the pinned
+SwiftLint, and `custom_rules` in `only_rules` does not enable a parent's rules, so the list must name
+each. A per-line `swiftlint:disable` comment in the code is the intended exemption and is not checked. A
 failure prints, raw on stderr, `SwiftLint config check failed for <path>:` and one `- <error>` line
 each, and exits 1. It exists because a malformed rule list or a stale rule id silently *reduces*
-coverage. Logic: ArmadorCore `SwiftLintConfigFile`, `SwiftLintRuleTable`, `SwiftLintConfigCheck`,
-unit-tested.
+coverage. Logic: ArmadorCore `SwiftLintConfigFile`, `SwiftLintRuleTable`, `SwiftLintConfigCheck` (the
+shared rules in `SwiftLintConfigCheck+SharedRules.swift`), unit-tested.
 
 **The manifest check** (`armador manifest-check`) holds the Tuist manifests to the zero-warnings policy
 (§ Configuration). Tuist offers no way to: it compiles them with `-suppress-warnings`, `tuist dump` and

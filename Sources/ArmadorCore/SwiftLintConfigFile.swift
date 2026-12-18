@@ -21,6 +21,8 @@ public struct SwiftLintConfigFile: Sendable {
     public private(set) var ruleLists: [String: [SwiftLintConfigRuleEntry]]
     /// The `custom_rules` ids, in order.
     public private(set) var customRuleIds: [String] = []
+    /// The `parent_config` value, unquoted, or `nil` when the key is absent or empty.
+    public private(set) var parentConfig: String?
     /// The structural errors, in the order found.
     public private(set) var errors: [String] = []
 
@@ -78,6 +80,9 @@ public struct SwiftLintConfigFile: Sendable {
             if !valueAfterColon.isEmpty {
                 errors.append("\(key) must be a YAML list of rule identifier strings")
             }
+        } else if key == "parent_config" {
+            let value = SwiftLintConfigYAML.unquotedScalarValue(valueAfterColon)
+            parentConfig = value.isEmpty ? nil : value
         } else if key == "custom_rules" {
             insideCustomRules = true
             if !valueAfterColon.isEmpty {
