@@ -65,7 +65,7 @@ enum StyleAndGraphInvocationTests {
                 "A",
                 "B",
                 "--exclude",
-                "Tuist/.build,Derived,tmp",
+                "Tuist/.build,**/Derived,tmp",
                 "--cache",
                 "ignore"
             ])
@@ -90,7 +90,7 @@ enum StyleAndGraphInvocationTests {
 
             // Then: one --config naming the shared file, then the app's.
             #expect(arguments.prefix(2) == ["--config", ".armador/swift-format,.swift-format"])
-            #expect(arguments.dropFirst(2) == ["A", "--exclude", "Tuist/.build,Derived,tmp", "--cache", "ignore"])
+            #expect(arguments.dropFirst(2) == ["A", "--exclude", "Tuist/.build,**/Derived,tmp", "--cache", "ignore"])
         }
     }
 }

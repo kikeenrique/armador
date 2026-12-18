@@ -170,7 +170,7 @@ struct TuistManifestPathsTests {
             ".armador/swift-format",
             "A",
             "--exclude",
-            "Apps/Tuist/.build,Derived,tmp",
+            "Apps/Tuist/.build,**/Derived,tmp",
             "--cache",
             "ignore"
         ])

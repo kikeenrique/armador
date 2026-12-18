@@ -20,7 +20,12 @@ public enum CodeStyleFixInvocation {
     public static let swiftFormatExclusions = swiftFormatExclusions(tuistFolder: "Tuist")
 
     /// The `--exclude` list of a Swift package, whose fetched packages sit in the root `.build`.
-    public static let packageSwiftFormatExclusions = ".build,Derived,tmp"
+    public static let packageSwiftFormatExclusions = ".build,\(generatedSourcesExclusion),tmp"
+
+    /// Tuist's generated sources, as a glob: Tuist writes a `Derived/` folder inside each project's
+    /// folder, and SwiftFormat matches a bare `Derived` only at the top level, while `**/` also matches
+    /// no folder at all.
+    public static let generatedSourcesExclusion = "**/Derived"
 
     /// The default paths, with the modules folder (`Projects` by default) first, then the manifests where
     /// `manifests` places them (``TuistManifestPaths/codeStyleDefaultPaths(modulesDirectory:)``).
@@ -31,7 +36,7 @@ public enum CodeStyleFixInvocation {
 
     /// The `--exclude` list for the `Tuist/` folder at `tuistFolder`, whose `.build` holds fetched packages.
     public static func swiftFormatExclusions(tuistFolder: String) -> String {
-        "\(tuistFolder)/.build,Derived,tmp"
+        "\(tuistFolder)/.build,\(generatedSourcesExclusion),tmp"
     }
 
     /// SwiftFormat's `--config` value: the shared settings, then the app's root `.swift-format` when

@@ -89,7 +89,7 @@ extension SwiftPackageRepositoryTests {
 
             // Then: the shared settings first, the package's own after them only when present; the paths,
             // the root .build left out, no cache; and dump-package reads the root.
-            let rest = paths + ["--exclude", ".build,Derived,tmp", "--cache", "ignore"]
+            let rest = paths + ["--exclude", ".build,**/Derived,tmp", "--cache", "ignore"]
             #expect(withOwnFile == ["--config", ".armador/swift-format,.swift-format"] + rest)
             #expect(sharedOnly == ["--config", ".armador/swift-format"] + rest)
             #expect(GenerateInvocation.dumpPackageArguments(root: "/repo")
