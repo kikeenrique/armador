@@ -52,10 +52,11 @@ custom_rules:
     message: >-
       .armador/wow.md § Code, *A comment says a non-obvious why* (no history, no dates) — no informal
       board id (B4, P96, TC-129…) and no date in a comment. Say the why in plain words; history goes
-      in the commit message. Formal ADR/FEAT/FIX/TASK ids are fine as pointers. A date that is a fact
-      about the code (an expiry, a protocol's cut-over) is allowed, and this pattern cannot tell it
-      from history: put `swiftlint:disable:next no_work_ids_in_comments` above it, with the reason.
-    regex: '(?<!Display )\b(?:B|P|T|J|VP)\d{1,3}\b|\b(?!(?:ADR|FEAT|FIX|TASK|SE|HTTP|IEEE|BCP|ISO|UTF|SHA|WGS|RFC|CVE)-)[A-Z]{2,5}-[A-Z]?\d+\b|\b20\d\d-\d\d-\d\d\b'
+      in the commit message. Formal ADR/FEAT/FIX/TASK ids are fine as pointers, and so are standard
+      names with a number (SHA-256, AES-256, CRC-32, UTC-03, RFC-9110…). A date that is a fact about
+      the code (an expiry, a protocol's cut-over) is allowed, and this pattern cannot tell it from
+      history: put `swiftlint:disable:next no_work_ids_in_comments` above it, with the reason.
+    regex: '(?<!Display )\b(?:B|P|T|J|VP)\d{1,3}\b|\b(?!(?:ADR|FEAT|FIX|TASK|SE|HTTP|IEEE|BCP|ISO|UTF|SHA|MD|CRC|AES|RSA|ECDSA|GMT|UTC|WGS|RFC|CVE)-)[A-Z]{2,5}-[A-Z]?\d+\b|\b20\d\d-\d\d-\d\d\b'
     match_kinds:
       - comment
       - doccomment

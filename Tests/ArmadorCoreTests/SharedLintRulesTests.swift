@@ -111,4 +111,18 @@ struct SharedLintRulesTests {
         #expect(!Self.matches(regex, "// SE-0461, UTF-8, SHA-256"))
         #expect(!Self.matches(regex, "// the Display P3 colour space"))
     }
+
+    @Test("a cipher, hash, checksum or time-zone name with its number is a standard name, not an informal id")
+    func noWorkIdsInCommentsStandardNames() throws {
+        // Given: the shipped pattern.
+        let regex = try Self.pattern("no_work_ids_in_comments")
+
+        // When/Then: a cipher with its key size, a hash, a checksum and a time-zone offset do not match.
+        #expect(!Self.matches(regex, "// AES-256 in GCM mode, RSA-2048 and ECDSA-384 keys"))
+        #expect(!Self.matches(regex, "// an MD-5 digest and a CRC-32 checksum"))
+        #expect(!Self.matches(regex, "// the server sends GMT-03 and UTC-5 offsets"))
+
+        // When/Then: a board label of the same shape still matches.
+        #expect(Self.matches(regex, "// see QA-12"))
+    }
 }
