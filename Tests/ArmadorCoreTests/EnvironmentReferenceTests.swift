@@ -33,10 +33,14 @@ import Testing
 /// suite ignores them.
 @Suite("The environment reference lists every variable armador names")
 struct EnvironmentReferenceTests {
-    /// Literals that match rule 1 but are not environment variables, each with the reason. Empty today:
-    /// every such literal in the sources is a variable. A build setting, a plist key or an output marker
-    /// that comes to match goes here, so the rule stays honest instead of the page growing a false row.
-    private static let notEnvironmentVariables: [String: String] = [:]
+    /// Literals that match rule 1 but are not environment variables, each with the reason. A build
+    /// setting, a plist key or an output marker that comes to match goes here, so the rule stays honest
+    /// instead of the page growing a false row.
+    private static let notEnvironmentVariables: [String: String] = [
+        "BUILD_DIR": "a build setting `armador build` refuses after `--` (BuildSettingArguments)",
+        "BUILD_ROOT": "a build setting `armador build` refuses after `--` (BuildSettingArguments)",
+        "CONFIGURATION_BUILD_DIR": "a build setting `armador build` refuses after `--` (BuildSettingArguments)"
+    ]
 
     /// The heading after which the page lists variables no Swift source names.
     private static let outsideHeading = "## Outside armador's Swift sources"

@@ -50,18 +50,6 @@ Read by laia-LLM in that app's recent commits, not run by armador.
   element is being replaced; XCTest's typing makes iPadOS report a physical keyboard, so the software
   keyboard is not a signal a test can wait on (this one extends the existing entry on the iPad typing
   stall).
-- [ ] `owner` **TASK-0013.38 — What `armador build` lacks for an app to drop its last `xcodebuild` lines.**
-  The second app moved its Mac and simulator builds to `armador build`; three uses stay on `xcodebuild`: the
-  device-slice checks for iOS and watchOS, and two tasks that build a macOS command-line app target in
-  two variants that must coexist (an entitlement that comes from a build setting) and then run the
-  built executable. Asked for: (a) a generic device destination
-  (`generic/platform=<OS>`); (b) `--allow-provisioning-updates` with the App Store Connect key
-  arguments from the developer's armador file, as `archive` has them; (c) build settings passed
-  through as `KEY=VALUE`; (d) one scheme built in variants that do not share a bundle; (e) the built
-  product's path printed, so a task can run what it built. (a) and (b) would move the device checks;
-  (b) to (e) the two tasks. For (d), a named build directory runs against `wow.md` §
-  Commands (*Build where the tools build by default*), a configuration per call does not. Nothing is
-  designed; waits on the human owner's decision on which of these `build` takes.
 - [ ] `ready` **TASK-0013.39 — A gotchas entry on archive-tool warnings from package dependencies.**
   `armador build` fails on any warning, and a cold build of package dependencies that carry
   per-platform assembly or empty platform stubs printed libtool "has no symbols" warnings by the
@@ -230,6 +218,18 @@ Each with laia-LLM's recommendation.
 - [x] **TASK-0013.37 — SwiftFormat moved to a newer patch release in the app armador came from.**
   Closed without a change, by the human owner's decision: armador's pins are a minimum and do not
   follow those tools' releases, so a newer release in an app asks nothing of armador.
+- [x] **TASK-0013.38 — `armador build` takes a device slice, signing, a configuration and settings.**
+  Five options of `build` alone, so an app's last direct `xcodebuild` lines (the iOS and watchOS
+  device-slice checks, and a macOS target built in two variants and then run) can move to it:
+  `--generic-device` builds for `generic/platform=<OS>` with no simulator, refused for macOS;
+  `--allow-provisioning-updates` adds the signing arguments `archive` adds, now one composition for
+  both; `--configuration <name>`; `KEY=VALUE` build settings after `--`, where a flag, a bare word or a
+  setting that moves the build folder is refused; and `--print-products-dir`, which prints the products
+  folder read with the build's own destination, configuration and settings. `archive` passes no App
+  Store Connect key arguments, only the team, so neither does `build`. A named build directory was
+  left out on purpose (`wow.md` § Commands, *Build where the tools build by default*): two
+  configurations coexist in Xcode's own layout. None of it has run a real build yet; the tests check
+  the argument lines and the refusals only.
 - [x] **TASK-0013.40 — `armador test-matrix` reads a default up to the end of its parameter.** It took
   a default in `func target(name:…)` to the end of the line, so a signature the shared formatter settings
   close with `deploymentTargets: DeploymentTargets = testDeploymentTargets) -> Target {` was read as the

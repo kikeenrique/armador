@@ -113,6 +113,27 @@ struct BuildDestinationTests {
         }
     }
 
+    @Test("--generic-device builds any device of a simulator platform: generic/platform=<OS>")
+    func genericDeviceDestinations() throws {
+        // Given/When: the generic destination of each platform built on a simulator.
+        // Then: the device form of each, which names no simulator and no UDID.
+        #expect(try BuildDestination.genericDeviceDestination(for: .iOS) == "generic/platform=iOS")
+        #expect(try BuildDestination.genericDeviceDestination(for: .watchOS) == "generic/platform=watchOS")
+        #expect(try BuildDestination.genericDeviceDestination(for: .visionOS) == "generic/platform=visionOS")
+    }
+
+    @Test("--generic-device is refused for macOS, in one line that says the Mac build already is one")
+    func genericDeviceRefusedOnMac() {
+        // Given: macOS, whose build already targets the Mac.
+        // When/Then: asking for its generic device throws the refusal.
+        #expect(throws: BuildDestinationError.noGenericDevice(platform: "macos")) {
+            try BuildDestination.genericDeviceDestination(for: .macOS)
+        }
+        let message = BuildDestinationError.noGenericDevice(platform: "macos").description
+        #expect(message.contains("--generic-device"))
+        #expect(!message.contains("\n"))
+    }
+
     @Test("the error messages point at mise.toml and at SimulatorEnsure")
     func errorMessages() {
         // Given/When: both errors' descriptions.

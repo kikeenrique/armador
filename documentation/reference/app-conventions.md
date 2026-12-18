@@ -607,6 +607,11 @@ Moving the pin from `0.1.4` to the next release takes these steps, in the commit
   app's `code-style-check` passes `**/Derived` in its `--exclude` list where it passed `Derived`.
 - **`check-test-plans` fails on a contract-tagged target outside the Contract plan** (§ 4.4): a
   test target whose sources use the plan's tag. The app adds the target to the Contract plan, or moves the tagged suite.
+- **An app's own task that still calls `xcodebuild` can move to `armador build`** when it checks a
+  device slice or builds a variant ([`commands.md`](commands.md) § Build): `--generic-device` with
+  `--allow-provisioning-updates` checks the iOS or watchOS device slice, and `--configuration <name>`,
+  build settings after `--` and `--print-products-dir` build a variant into Xcode's own products
+  folder for that configuration and print the folder, so the task can run what it built.
 - **`no_work_ids_in_comments` accepts standard names with a number** (`AES-256`, `UTC-03`, `CRC-32`).
   A line exempted from the rule only for one of them can lose its exemption.
 

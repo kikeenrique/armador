@@ -14,9 +14,14 @@ public enum BuildDestinationError: Error, CustomStringConvertible, Equatable {
     case unresolvedSimulator(platform: String)
     /// A platform whose runtime has its own pin (watchOS) was run without it.
     case missingRuntimePin(variable: String, heading: String)
+    /// `--generic-device` was asked for a platform that has no device slice apart from the build it
+    /// already gets (macOS).
+    case noGenericDevice(platform: String)
 
     public var description: String {
         switch self {
+        case let .noGenericDevice(platform):
+            "--generic-device is for a platform built on a simulator; \(platform) already builds for this Mac"
         case let .missingRuntimePin(variable, heading):
             """
             \(variable) is not set — a \(heading) simulator needs its own runtime pin in mise.toml [env] \

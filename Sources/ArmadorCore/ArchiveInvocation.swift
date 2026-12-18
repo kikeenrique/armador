@@ -27,20 +27,21 @@ public struct ArchiveInvocation: Sendable {
     public let marketing: String
 
     /// The xcodebuild arguments, action first — what `--xcodebuild direct` launches as-is and
-    /// ``tuistArguments`` wraps.
+    /// ``tuistArguments`` wraps. The signing arguments are ``AutomaticProvisioning``'s, shared with
+    /// `armador build --allow-provisioning-updates`.
     public var xcodebuildArguments: [String] {
         [
             "archive",
             "-scheme", scheme,
             "-destination", destination,
             "-workspace", workspace.path,
-            "-archivePath", archivePath.path,
-            "-allowProvisioningUpdates",
-            "CODE_SIGN_STYLE=Automatic",
-            "DEVELOPMENT_TEAM=\(teamID)",
-            "CURRENT_PROJECT_VERSION=\(build)",
-            "MARKETING_VERSION=\(marketing)"
+            "-archivePath", archivePath.path
         ]
+            + AutomaticProvisioning.arguments(teamID: teamID)
+            + [
+                "CURRENT_PROJECT_VERSION=\(build)",
+                "MARKETING_VERSION=\(marketing)"
+            ]
     }
 
     /// Arguments for `tuist` (the default route): `xcodebuild`, then ``xcodebuildArguments`` unchanged.

@@ -33,6 +33,17 @@ struct XcodebuildCleanTests {
         #expect(clean.summary.contains("ExampleApp-Workspace"))
     }
 
+    @Test("with armador build --configuration, the clean names that configuration, whose products it removes")
+    func cleansTheBuildsConfiguration() {
+        // Given: a build of the Release configuration.
+        let clean = XcodebuildClean(workspace: Self.workspace,
+                                    destination: "platform=macOS,arch=arm64",
+                                    configuration: "Release")
+
+        // When/Then: the same line, then -configuration Release.
+        #expect(clean.arguments == Self.expectedArguments + ["-configuration", "Release"])
+    }
+
     @Test("test-without-building compiles nothing, so --clean is refused there")
     func withoutBuildingRefusesClean() {
         // Given: the mode that runs from a bundle.

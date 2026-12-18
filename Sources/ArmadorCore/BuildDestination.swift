@@ -48,6 +48,22 @@ public enum BuildDestination {
         return "platform=\(heading) Simulator,id=\(udid)"
     }
 
+    /// `generic/platform=<OS>` — any device of `platform`, for `armador build --generic-device`: it
+    /// compiles the device slice, and needs no simulator, so none is resolved or booted for it. Throws
+    /// ``BuildDestinationError/noGenericDevice(platform:)`` for macOS, whose build already targets the Mac.
+    public static func genericDeviceDestination(for platform: Platform) throws(BuildDestinationError) -> String {
+        switch platform {
+        case .iOS:
+            "generic/platform=iOS"
+        case .visionOS:
+            "generic/platform=visionOS"
+        case .watchOS:
+            "generic/platform=watchOS"
+        case .macOS:
+            throw BuildDestinationError.noGenericDevice(platform: platform.rawValue)
+        }
+    }
+
     /// The macOS destination used when `DEST_MACOS` is unset or empty: the host Mac's architecture.
     public static func defaultMacDestination(architecture: String = hostArchitecture) -> String {
         "platform=macOS,arch=\(architecture)"

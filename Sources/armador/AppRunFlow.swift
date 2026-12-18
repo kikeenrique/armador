@@ -99,14 +99,8 @@ struct AppRunFlow {
 
     /// The freshly built `.app`, from the container ``build(route:)`` used. Throws if missing.
     func appURL() async throws -> URL {
-        let settings = try await Shell.run("xcodebuild",
-                                           AppLocator.showBuildSettingsArguments(for: buildInvocation),
-                                           environment: developerDirectory.environmentOverride,
-                                           echo: false,
-                                           stream: false)
-        guard let dir = AppLocator.builtProductsDir(fromBuildSettings: settings) else {
-            throw AppLocatorError.noBuiltProductsDir
-        }
+        let dir = try await AppLocator.builtProductsDirectory(for: buildInvocation,
+                                                              developerDirectory: developerDirectory)
         let app = URL(fileURLWithPath: dir).appendingPathComponent("\(scheme).app")
         guard FileManager.default.fileExists(atPath: app.path) else {
             throw ValidationError("built app not found at \(app.path) (scheme=\(scheme))")

@@ -221,11 +221,13 @@ values, files, a child process's bytes) stays raw.
 ## Build
 
 ```bash
-armador build <platform> [scheme] [--xcodebuild via-tuist|direct] [--clean]
+armador build <platform> [scheme] [--xcodebuild via-tuist|direct] [--clean] [--generic-device]
+              [--allow-provisioning-updates] [--configuration <name>] [--print-products-dir]
+              [-- KEY=VALUE …]
 ```
 
 Compile only, for the platform's canonical destination; a warning fails it as an error does. The
-platform (`ios`, `macos`, `visionos`) is required; the scheme defaults to the default scheme.
+platform (`ios`, `macos`, `visionos`, `watchos`) is required; the scheme defaults to the default scheme.
 
 - `--xcodebuild via-tuist` (the default for `build`, `run` and `shot`) runs
   `tuist xcodebuild build --verbose`; `direct` runs `xcodebuild build` on the same workspace and
@@ -233,6 +235,29 @@ platform (`ios`, `macos`, `visionos`) is required; the scheme defaults to the de
 - An incremental build prints no warning for a file it does not recompile, so a re-run over unchanged
   sources is green. `--clean` cleans the workspace's targets for the destination first, so every
   warning is printed again.
+- `--generic-device` builds for `generic/platform=<OS>`, any device of the platform, instead of the
+  checkout's simulator: the device-slice check. No simulator is resolved, created or booted. It takes
+  `ios`, `visionos` and `watchos`; `macos` is refused in one line, its build already being for the Mac.
+- `--allow-provisioning-updates` passes `-allowProvisioningUpdates`, `CODE_SIGN_STYLE=Automatic` and
+  `DEVELOPMENT_TEAM`, the arguments `archive` passes; the team is `DEVELOPMENT_TEAM` from the
+  environment, else the developer's armador file, and the command stops before building when neither
+  sets one. The echoed line shows the team as `[REDACTED]`.
+- `--configuration <name>` passes `-configuration <name>`. Each configuration builds into its own
+  products folder in Xcode's layout (`Build/Products/<configuration>-<platform>`), so two variants of
+  one target coexist with no build folder of their own. `--clean` then cleans that configuration.
+- `--print-products-dir` prints, after a green build, the built products directory as the last line
+  on standard output, alone on it and with no time stamp. It is read with
+  `xcodebuild -showBuildSettings` on the destination, configuration and build settings the build used,
+  so a task can run what it built.
+- Arguments after `--` are build settings, each `KEY=VALUE`, appended to the xcodebuild line after
+  everything else. Anything else after `--` is refused with exit 64 in one line naming it, and so is a
+  setting that moves the build folder (`SYMROOT`, `OBJROOT`, `BUILD_DIR`, `BUILD_ROOT`,
+  `CONFIGURATION_BUILD_DIR`): the build stays where Xcode builds by default.
+
+```bash
+armador build ios --generic-device --allow-provisioning-updates       # the iOS device slice compiles
+armador build macos ExampleTool --configuration Variant --print-products-dir -- EXAMPLE_FLAG=YES
+```
 
 ## Test
 

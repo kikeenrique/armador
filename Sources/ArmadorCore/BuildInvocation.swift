@@ -26,14 +26,33 @@ public struct BuildInvocation: Sendable {
     /// `shot`.
     public static let tuistOptions = ["--verbose"]
 
+    /// The scheme built.
     public let scheme: String
+    /// The `-destination`: the checkout's simulator or the Mac (``BuildDestination``), or any device of
+    /// the platform (``BuildDestination/genericDeviceDestination(for:)``).
     public let destination: String
+    /// The generated workspace, named explicitly.
     public let workspace: URL
+    /// The build configuration (`--configuration`), or nil for the scheme's own.
+    public let configuration: String?
+    /// The signing team when the build may create or renew its profiles (`--allow-provisioning-updates`),
+    /// or nil for a build that signs as the project says.
+    public let provisioningTeamID: String?
+    /// `KEY=VALUE` build settings typed after `--`, already accepted by ``BuildSettingArguments``.
+    public let buildSettings: [String]
+
+    /// `-configuration <name>`, or nothing for the scheme's own configuration. Each configuration builds
+    /// into its own products folder in Xcode's layout (`Build/Products/<configuration>-<platform>`), so
+    /// two variants coexist with no build directory of their own.
+    public var configurationArguments: [String] {
+        configuration.map { ["-configuration", $0] } ?? []
+    }
 
     /// The xcodebuild arguments, action first — what `--xcodebuild direct` launches as-is and
     /// ``tuistArguments`` wraps. `-workspace` is explicit because auto-detection aborts when a stray
     /// `Manifests.xcworkspace` from `tuist edit` is present. No `-derivedDataPath`: the workspace's own
     /// DerivedData is the one ``AppLocator``'s `-showBuildSettings` query reads, whichever route built it.
+    /// The typed build settings come last, after the signing ones.
     public var xcodebuildArguments: [String] {
         [
             "build",
@@ -41,6 +60,9 @@ public struct BuildInvocation: Sendable {
             "-destination", destination,
             "-workspace", workspace.path
         ]
+            + configurationArguments
+            + (provisioningTeamID.map { AutomaticProvisioning.arguments(teamID: $0) } ?? [])
+            + buildSettings
     }
 
     /// Arguments for `tuist` (the default route, `via-tuist`): `xcodebuild <action>`, ``tuistOptions``, then
@@ -50,9 +72,18 @@ public struct BuildInvocation: Sendable {
         return ["xcodebuild"] + xcodebuild.prefix(1) + Self.tuistOptions + xcodebuild.dropFirst()
     }
 
-    public init(scheme: String, destination: String, workspace: URL) {
+    /// An invocation; `run` and `shot` pass only the first three, so their build is the scheme's own.
+    public init(scheme: String,
+                destination: String,
+                workspace: URL,
+                configuration: String? = nil,
+                provisioningTeamID: String? = nil,
+                buildSettings: [String] = []) {
         self.scheme = scheme
         self.destination = destination
         self.workspace = workspace
+        self.configuration = configuration
+        self.provisioningTeamID = provisioningTeamID
+        self.buildSettings = buildSettings
     }
 }

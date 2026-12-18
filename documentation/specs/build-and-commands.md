@@ -396,7 +396,26 @@ warning under `errors`, as `-W` promotes it), plus xcsift's own `::error` annota
 exits 1. See gotchas § *xcsift's `--xcbeautify` on RAW xcodebuild output…*.
 
 `armador build --clean` first runs `xcodebuild clean` of the workspace scheme (§ Configuration, *Nor is
-a warning replayed*).
+a warning replayed*), naming the build's `--configuration` when one is given.
+
+Five options of `armador build` alone (not of `run` or `shot`) let an app's own tasks drop their
+direct `xcodebuild` lines; the reference page lists them with their exact behaviour
+([`commands.md`](../reference/commands.md) § Build):
+
+- `--generic-device` builds for `generic/platform=<OS>` (`BuildDestination.genericDeviceDestination(for:)`)
+  and resolves no simulator; macOS is refused.
+- `--allow-provisioning-updates` adds the signing arguments `archive` adds, from one composition
+  (`AutomaticProvisioning`), with the team resolved as `archive` resolves it.
+- `--configuration <name>` adds `-configuration <name>`. Two variants coexist because Xcode builds each
+  configuration into its own products folder, never because the build gets a folder of its own
+  (§ Hard rules; `.armador/wow.md` § Commands, *Build where the tools build by default*).
+- Arguments after `--` must each be a `KEY=VALUE` build setting (`BuildSettingArguments`); a flag, a
+  bare word and a setting that moves the build folder are refused, so no build directory comes in
+  that way. They are appended last, after the signing settings.
+- `--print-products-dir` prints `BUILT_PRODUCTS_DIR` after a green build, raw, as the last line on
+  standard output. `AppLocator`'s `-showBuildSettings` query carries the build's destination,
+  configuration and typed settings, so it names the folder that variant built into; it leaves out the
+  signing arguments, which move no folder.
 
 ### A repository that is a Swift package
 

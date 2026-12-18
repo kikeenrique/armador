@@ -28,10 +28,14 @@ public struct XcodebuildClean: Sendable, Equatable {
     public let workspace: URL
     /// The build's destination, which picks the platform whose products are cleaned.
     public let destination: String
+    /// The build's configuration (`armador build --configuration`), or nil for the scheme's own: a clean
+    /// removes one configuration's products, so it names the one the build compiles.
+    public let configuration: String?
 
     /// The xcodebuild arguments, action first.
     public var arguments: [String] {
         ["clean", "-workspace", workspace.path, "-scheme", Self.scheme, "-destination", destination]
+            + (configuration.map { ["-configuration", $0] } ?? [])
     }
 
     /// The pre-build `▶ clean:` line.
@@ -39,8 +43,9 @@ public struct XcodebuildClean: Sendable, Equatable {
         "xcodebuild clean -scheme \(Self.scheme) — every target of the workspace compiles again"
     }
 
-    public init(workspace: URL, destination: String) {
+    public init(workspace: URL, destination: String, configuration: String? = nil) {
         self.workspace = workspace
         self.destination = destination
+        self.configuration = configuration
     }
 }

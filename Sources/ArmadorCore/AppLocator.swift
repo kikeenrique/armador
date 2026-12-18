@@ -15,9 +15,11 @@ import ReleaseCore
 /// container answers from another, usually stale, directory and installs an old `.app`. The query
 /// therefore takes the very ``BuildInvocation`` that built.
 public enum AppLocator {
-    /// Arguments for `xcodebuild -showBuildSettings` against the same container, scheme and
-    /// destination `invocation` built — never a `-project` query, which hashes to a different
-    /// DerivedData directory.
+    /// Arguments for `xcodebuild -showBuildSettings` against the same container, scheme, destination,
+    /// configuration and typed build settings `invocation` built — never a `-project` query, which hashes
+    /// to a different DerivedData directory. The configuration and the settings pick the products folder
+    /// a variant built into. The signing arguments stay out: they move no folder, and
+    /// `-allowProvisioningUpdates` would let a read-only query reach the developer account.
     public static func showBuildSettingsArguments(for invocation: BuildInvocation) -> [String] {
         [
             "-showBuildSettings",
@@ -25,6 +27,8 @@ public enum AppLocator {
             "-scheme", invocation.scheme,
             "-destination", invocation.destination
         ]
+            + invocation.configurationArguments
+            + invocation.buildSettings
     }
 
     /// The first `BUILT_PRODUCTS_DIR = …` value in `-showBuildSettings` output.

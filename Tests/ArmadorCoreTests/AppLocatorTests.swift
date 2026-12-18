@@ -44,6 +44,31 @@ struct AppLocatorTests {
         #expect(!arguments.contains("-project"))
     }
 
+    @Test("the settings query carries the build's configuration and typed settings, and no signing arguments")
+    func buildSettingsArgumentsOfAVariant() {
+        // Given: a variant build — its own configuration, a typed setting, provisioning updates.
+        let invocation = BuildInvocation(scheme: "ExampleTool",
+                                         destination: "platform=macOS,arch=arm64",
+                                         workspace: URL(fileURLWithPath: "/checkout/ExampleApp.xcworkspace"),
+                                         configuration: "Variant",
+                                         provisioningTeamID: "<team_id>",
+                                         buildSettings: ["EXAMPLE_FLAG=YES"])
+
+        // When: the products query is composed from that invocation.
+        let arguments = AppLocator.showBuildSettingsArguments(for: invocation)
+
+        // Then: it reads the products folder that variant built into, and never reaches the account.
+        #expect(arguments == [
+            "-showBuildSettings",
+            "-workspace", "/checkout/ExampleApp.xcworkspace",
+            "-scheme", "ExampleTool",
+            "-destination", "platform=macOS,arch=arm64",
+            "-configuration", "Variant",
+            "EXAMPLE_FLAG=YES"
+        ])
+        #expect(!arguments.contains("-allowProvisioningUpdates"))
+    }
+
     @Test("each query names its own checkout's workspace, so two containers never cross")
     func buildSettingsArgumentsOverTwoContainers() {
         // Given: two worktrees, each with its own generated workspace and its own DerivedData.
