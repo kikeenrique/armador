@@ -161,9 +161,11 @@ mise owns every task and every tool pin (`mise.toml`); armador implements the ta
 - **A symbol link names only the module's own public symbols.** Another module's symbol, an internal
   or private one, and one compiled only for a platform the check does not build (it builds for the
   iOS Simulator) are written as a code literal or in prose.
-- **Every log message starts with `\(#fileID)/\(#function)`.** Diagnostic logs are never removed,
-  downgraded or silenced once the bug they traced is fixed. The one exception: a message that floods
-  on every tick (each location fix, each frame) moves to `.debug`, and only when the owner asks.
+- **Every log message starts with `\(#fileID)/\(#function)`.** Either half may carry
+  `privacy: .public`, which keeps the prefix readable in a log read off a device. Diagnostic logs are
+  never removed, downgraded or silenced once the bug they traced is fixed. The one exception: a
+  message that floods on every tick (each location fix, each frame) moves to `.debug`, and only when
+  the owner asks.
 - **An id that names no person is logged with `privacy: .public`**, so it survives in a release log.
   Anything personal keeps the default redaction.
 

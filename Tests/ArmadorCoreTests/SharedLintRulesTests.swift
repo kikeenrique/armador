@@ -64,6 +64,29 @@ struct SharedLintRulesTests {
         #expect(!Self.matches(regex, #"ArmadorLog.output.info("printed")"#))
     }
 
+    @Test("a prefix with privacy: .public on either half passes; .private on a half or no prefix matches")
+    func loggerMessagePrefixPublicPrivacy() throws {
+        // Given: the shipped pattern.
+        let regex = try Self.pattern("logger_message_prefix")
+
+        // When/Then: the public form passes on both halves, on the first only and on the second only, with
+        // or without a space after the comma.
+        #expect(!Self.matches(regex, #"logger.info("\(#fileID, privacy: .public)/\(#function, privacy: .public) a")"#))
+        #expect(!Self.matches(regex, #"logger.info("\(#fileID,privacy: .public)/\(#function,privacy: .public) a")"#))
+        #expect(!Self.matches(regex, #"logger.info("\(#fileID, privacy: .public)/\(#function) a")"#))
+        #expect(!Self.matches(regex, #"logger.info("\(#fileID,privacy: .public)/\(#function) a")"#))
+        #expect(!Self.matches(regex, #"logger.info("\(#fileID)/\(#function, privacy: .public) a")"#))
+        #expect(!Self.matches(regex, #"logger.info("\(#fileID)/\(#function,privacy: .public) a")"#))
+
+        // When/Then: a private half and a message with no prefix still match. They are string literals the
+        // rule itself would report.
+        // swiftlint:disable logger_message_prefix
+        #expect(Self.matches(regex, #"logger.info("\(#fileID, privacy: .private)/\(#function) a")"#))
+        #expect(Self.matches(regex, #"logger.info("\(#fileID)/\(#function, privacy: .private) a")"#))
+        #expect(Self.matches(regex, #"logger.error("failed")"#))
+        // swiftlint:enable logger_message_prefix
+    }
+
     @Test("an absolute home path matches; a placeholder does not")
     func noMachineLocalPaths() throws {
         // Given: the shipped pattern.

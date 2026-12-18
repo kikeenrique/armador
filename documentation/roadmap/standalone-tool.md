@@ -15,7 +15,26 @@ since the last rotation stand at the end until the next close-out rotates them. 
 
 ## Open, in the order to do them
 
-### 1. The second app's UI runs
+### 1. Found by the second app's move to `v0.1.4`
+
+Reported by that app's session, not verified by armador.
+
+- [ ] `ready` **TASK-0013.27 — `no_work_ids_in_comments` reads standard names as informal ids.** A
+  cipher name with its key size (`AES-256`), a time-zone offset (`GMT-03`) and the name of a
+  documentation address block (`TEST-NET-1`) match its dashed-id alternative; `SHA` is on the
+  pattern's allow-list and `AES` is not.
+- [ ] `ready` **TASK-0013.28 — The upgrade step for the shared lint rules is easy to miss.**
+  Conventions § Upgrading from 0.1.3 did not make clear enough that an app with no lint file before
+  must name the four shared rules with `--only-rule` in its own `code-style-check` before
+  `swiftlint-config-check` passes.
+- [ ] `ready` **TASK-0013.29 — `armador docs --check` passes while judging nothing** when an app's
+  only DocC catalog sits in a Swift package beside the modules folder.
+- [ ] `blocked` **TASK-0013.30 — Whether the logger prefix prints redacted.** Apple's logging article
+  says the system redacts dynamic strings by default, so `\(#fileID)/\(#function)` may print as
+  `<private>/<private>` in a log read off a device. Settled by a log line read off a device, or off a
+  simulator with no debugger attached; waits on an app's run.
+
+### 2. The second app's UI runs
 
 - [ ] `blocked` **Two things of the watch slice no run has shown.** A cold boot of the pair by armador
   (both devices were already running in every run seen), and `sim-reset watchos` on a phone an iOS UI
@@ -31,7 +50,7 @@ since the last rotation stand at the end until the next close-out rotates them. 
   there ([gotchas](../reference/gotchas.md) §
   *Typing on the iPad simulator can stall a UI test 60 s at a time*); a secure field is untried with it.
 
-### 2. UI tests written with Swift Testing, and xcsift
+### 3. UI tests written with Swift Testing, and xcsift
 
 - [ ] `blocked` **TASK-0013.10 — What remains of UI tests written with Swift Testing.** Seen in a run,
   in an app: `testInteropMode: complete` made an `XCTFail` and an `XCTAssertEqual` inside a Swift
@@ -59,7 +78,7 @@ since the last rotation stand at the end until the next close-out rotates them. 
   marker or the tab-indented summary entry is not established. Waits on a report to xcsift's
   maintainer or a reading of xcsift's parser.
 
-### 3. CI
+### 4. CI
 
 - [ ] `external` **CI's macOS job on the `v0.1.3` release commit.** It never ran: no hosted runner of the
   preview `xcode-27` image took it in three attempts, and GitHub cancelled it; the release workflow run
@@ -70,7 +89,7 @@ since the last rotation stand at the end until the next close-out rotates them. 
   and UI tests in Swift Testing need 27.3. Until then a UI suite that must run on CI stays on XCTest,
   as the shared rules allow.
 
-### 4. The owner's decisions
+### 5. The owner's decisions
 
 Each with laia-LLM's recommendation.
 
@@ -81,7 +100,7 @@ Each with laia-LLM's recommendation.
   150-line budget, and `armador roadmap` says so. Recommended: rotate then, continuing the existing
   chunk, after its facts have reached the specs.
 
-### 5. In the apps
+### 6. In the apps
 
 - [ ] `blocked` **The app armador came from** still runs its own copy of armador inside its repository
   and has not been told of the new rules (the commit header, task ids, the docs layout, the plan
@@ -119,12 +138,16 @@ Each with laia-LLM's recommendation.
   (conventions § Upgrading from 0.1.3): the board in the shape `wow.md` states, a DocC catalog per
   module with `docs --check` passing, the document, test and command rules, no `default:` over its own
   enums, test files read from `#filePath`, the lint `parent_config`, the shared formatter settings, and
-  no reliance on `BUILD_ENV`. No run in an app has shown yet: the four fixes of TASK-0013.12, the
-  retry-flag refusal, and the adoption of the shared lint rules and formatter settings.
+  no reliance on `BUILD_ENV`. Reported by the second app's session after its move to `v0.1.4`, not
+  seen by armador: `sim-reset watchos` uninstalled the watch app, its widget and its UI-test runner,
+  and the iOS side on the paired phone; a device already booted got no boot call; the lint check passes
+  with a new root lint file. Not met in that session's runs: the grouped runtime warnings in a watch
+  run, the `sim-ensure` refusal and the retry-flag refusal. No report yet on the shared formatter
+  settings.
 - [ ] `blocked` **Two apps of one repository releasing separately** (a tag prefix): untried, until a
   repository needs it.
 
-### 6. Later
+### 7. Later
 
 - [ ] `blocked` **tvOS, first slice**, on the platform decision: one UI-test run through
   `armador test`, about 15 sites. The app's UI tests must be written for focus and the remote: `tap()`
@@ -136,6 +159,14 @@ Each with laia-LLM's recommendation.
   only. xcsift 1.7.6 publishes none.
 
 ## Done since the last rotation
+
+### Committed and not released
+
+- [x] **TASK-0013.26 — The log prefix may be public.** `logger_message_prefix` accepts
+  `privacy: .public` on either half of `\(#fileID)/\(#function)`, with or without a space after the
+  comma, so an app can keep the prefix readable in a log read off a device; a `.private` half and a
+  message with no prefix still match, and `wow.md` § Code says either half may carry it. The redaction
+  of the prefix itself is not seen in a log yet (TASK-0013.30).
 
 ### Released in `v0.1.4`
 
