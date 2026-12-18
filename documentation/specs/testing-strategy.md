@@ -629,15 +629,17 @@ structural rather than opt-in per task:
 
 ### Retries and flaky tests
 
-**Retry policy across lanes: none.** No plan carries a repetition mode, no task passes
-`-retry-tests-on-failure` / `-test-iterations`, and no retry lives in any CI configuration. A snapshot red
-is a real mismatch or a host failure, both to be seen.
+**Retry policy across lanes: none.** No plan carries a repetition mode (`check-test-plans` fails one
+that does), `armador test` refuses a forwarded `-retry-tests-on-failure`, `-run-tests-until-failure`,
+`-test-iterations` or `-test-repetition-relaunch-enabled` with exit 64 before anything is built or
+booted (`TestRetryArguments`), and no retry lives in any CI configuration. A snapshot red is a real
+mismatch or a host failure, both to be seen.
 
 **Read the run's flaky lines after every UI run, and file what recurs.** With no retry, a flake is a red
-test on its first attempt. A caller may still retry by hand (`-retry-tests-on-failure` forwarded to
-`armador test`), and xcodebuild then reports the lane green when the *last* attempt passes. armador
-reconciles xcsift's within-run `flaky_tests` list — parsed from the log text — against the `.xcresult`,
-which is the source of truth for attempts:
+test on its first attempt. When a run's bundle still records more than one attempt of a test,
+xcodebuild reports it by its *last* attempt, so a retried test reads green when that attempt passes.
+armador reconciles xcsift's within-run `flaky_tests` list — parsed from the log text — against the
+`.xcresult`, which is the source of truth for attempts:
 
 - `⚠︎ flaky: <test> — failed, then passed (confirmed in the .xcresult)` — the bundle confirms it, or the
   bundle alone records it;

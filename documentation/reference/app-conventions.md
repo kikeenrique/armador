@@ -523,9 +523,11 @@ Moving the pin from `0.1.3` to `0.1.4` takes these steps, in the commit that bum
   `mise run generate` stop when the installed Tuist is older than armador's lowest; `check-test-plans`
   fails on a plan that sets a repetition mode, and, when a `Contract` plan exists, on a Contract entry
   that does not select its one tag or a Logic entry that does not skip it; whether a live-service test
-  carries the tag is left to review. No command refuses a retry flag forwarded through `armador test`
-  or checks that every device boots headless; `armador test` prints a
-  `flaky` line for a test that passed only on a retry, without changing the exit status.
+  carries the tag is left to review. `armador test` refuses a forwarded flag that repeats or retries
+  tests (`-retry-tests-on-failure`, `-run-tests-until-failure`, `-test-iterations`,
+  `-test-repetition-relaunch-enabled`) with exit 64, before anything is built or booted. No command
+  checks that every device boots headless; `armador test` prints a `flaky` line for a test that passed
+  only on a retry, without changing the exit status.
 
 ## 5. Files outside the manifests
 

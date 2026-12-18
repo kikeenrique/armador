@@ -478,7 +478,7 @@ mise run test-accessibility              # -testPlan Accessibility: hosted acces
 mise run test-uitests [--macos|--visionos|--device <device>]   # -testPlan UITests: every UI-test target, any platform
 mise run test-parts <group> --test-products=<path>   # one group of a parts file: its parts at once, each on its own simulator
 mise run test-live [macos|ios|visionos]  # -testPlan Contract: suites that talk to a live service (scheduled, not a gate)
-mise run test-record [--only-new] [--visionos|--macos] [Scheme]   # re-record snapshots + report ref changes
+mise run test-record [--visionos|--macos] [Scheme]   # re-record snapshots + report ref changes
 mise run sim-restart-core                # reset the HOST CoreSimulator world
 mise run test-cleanup [--dry-run]        # end the test processes THIS checkout left running (owner, by hand; no lane)
 ```
@@ -778,10 +778,7 @@ Behaviour worth knowing before running them:
   itself, as with `--no-parallel` (a clone is not paired).
 - Prefer **`mise run test-record`**: it passes `--record-snapshots`, runs serial, doesn't abort on the
   expected record "failure", and reports exactly which `__Snapshots__` refs changed (empty =
-  ref-neutral). When only **new** tests were added to an existing suite, use **`--only-new`**: it
-  records just the missing refs and *verifies* the existing ones, so a drifted reference fails loudly
-  instead of being silently overwritten. Then run `mise run test-snapshot` to confirm new and existing
-  are green.
+  ref-neutral). Then run `mise run test-snapshot` to confirm new and existing are green.
 - **`test-record` covers only the `Snapshot` plan's corpus.** An accessibility suite that keeps its
   own references has **no record task**; a visual change (font, colour, layout) moves both corpora.
   Re-record it with `mise run test-accessibility --record-snapshots=missing`, then verify with a plain
@@ -868,6 +865,12 @@ policy is [`testing-strategy.md`](testing-strategy.md) § *Tuning flags, not env
   `-skip-testing:` narrow inside the plan. `test-unit`, `test-snapshot`, `test-accessibility` and
   `test-live` forward both selectors (single-token form); `test-uitests` refuses them, being one run of
   the whole plan ([`testing-strategy.md`](testing-strategy.md) § UI-test lane).
+- **A forwarded flag that repeats or retries tests is refused**, before anything is built or booted:
+  `-retry-tests-on-failure`, `-run-tests-until-failure`, `-test-iterations <n>` and
+  `-test-repetition-relaunch-enabled <YES|NO>`, also spelled with two dashes or as `-flag=value`.
+  `validate()` prints one `✗` line naming each flag as typed and the rule (no run retries itself), and
+  exits 64 (`TestRetryArguments`, ArmadorCore). `test-parts` forwards no xcodebuild argument of its
+  own, and each of its children is an `armador test` that makes the same check.
 - **Every run of the `UITests` plan gains `-only-test-configuration <name>`, chosen by platform.**
   `NoScreenCapture` (automatic screen capture off) on macOS, where the capture records the Mac's whole
   desktop; `ScreenCapture` (the default, video kept for a failed test) on iOS, visionOS and watchOS,

@@ -147,7 +147,11 @@ struct TestCommand: AsyncParsableCommand {
     var clean: Bool = false
 
     @Argument(parsing: .allUnrecognized,
-              help: "Extra xcodebuild arguments, forwarded verbatim (e.g. -testPlan <Plan>, -only-testing:…).")
+              help: """
+              Extra xcodebuild arguments, forwarded verbatim (e.g. -testPlan <Plan>, -only-testing:…). A flag \
+              that repeats or retries tests (-retry-tests-on-failure, -run-tests-until-failure, \
+              -test-iterations, -test-repetition-relaunch-enabled) is refused with exit 64.
+              """)
     var xcodebuildArguments: [String] = []
 
     /// Refuses a platform outside the default scheme's first, before any build or simulator work.
@@ -157,6 +161,9 @@ struct TestCommand: AsyncParsableCommand {
     ///
     /// Only the `--flag=-1` spelling reaches here; `--flag -1` fails inside ArgumentParser as a
     /// missing value.
+    ///
+    /// A forwarded flag that repeats or retries tests (``TestRetryArguments``) stops the run here, with
+    /// exit 64, as the missing capture configuration does.
     func validate() throws {
         try platform.requireDeclared(scheme: scheme)
         let message = NumericOptionValidation.firstNegativeValueMessage([
@@ -173,6 +180,10 @@ struct TestCommand: AsyncParsableCommand {
         }
         if let refusal = device?.refusal(platform: platform) {
             throw ValidationError(refusal)
+        }
+        if let refusal = TestRetryArguments.refusal(arguments: xcodebuildArguments) {
+            ArmadorLog.diagnostics.error("✗ \(refusal)")
+            throw ExitCode(64)
         }
         try validateScreenCapture()
     }

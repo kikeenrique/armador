@@ -1163,9 +1163,10 @@ evidence that nothing failed.
 
 ### `-retry-tests-on-failure` hides flaky attempts — read xcsift's `flaky_tests`, a retried attempt is a finding
 **The trap:** a retried run's verdict is its **last** attempt, so a test that failed twice and passed on
-the third reads green like any other. This binds any run a caller retries (`-retry-tests-on-failure`
-forwarded to `armador test`). xcsift's `flaky_tests` list is parsed from the log, so it can disagree with
-the bundle's attempts: an `XCTExpectFailure` expected failure reads to it as a failed attempt.
+the third reads green like any other. `armador test` refuses the retry flags, so this binds any run
+whose bundle still records a retried attempt. xcsift's `flaky_tests` list is parsed from the log, so it
+can disagree with the bundle's attempts: an `XCTExpectFailure` expected failure reads to it as a failed
+attempt.
 
 **The rule:** read armador's reconciled lines, not xcsift's raw list — confirmed retries as `⚠︎ flaky:`,
 contradicted ones as `▶ not flaky: …`, and `(unconfirmed — xcsift only)` when the bundle is unreadable
