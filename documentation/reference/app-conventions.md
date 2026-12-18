@@ -135,7 +135,13 @@ Moving the pin from `0.1.0` to `0.1.1` takes these steps, in the commit that bum
   recognised licence, a pointer to the file otherwise, `All rights reserved.` with none.
   `copyright_notice` replaces that line. The rules are in `../specs/build-and-commands.md` § Style,
   docs, housekeeping. The first `code-style-fix` after upgrading armador rewrites every file's header
-  once.
+  once. `armador code-style-fix` always writes the headers, before it runs the formatter: it has no
+  option that skips the step (read in `CodeStyleFixCommand`), and it stops with exit 1, before any file
+  is read or written, when no copyright owner resolves. What an app can set today is the owner
+  (`COPYRIGHT_OWNER`, `copyright_owner` in the developer's armador file, or the project's
+  `organizationName`) and the notice (`COPYRIGHT_NOTICE` or `copyright_notice`), which replaces the
+  licence line verbatim. An app whose owner and notice are not decided calls the formatter directly
+  until they are, and then runs no `armador code-style-fix`.
 - **The lint settings.** The app's root `.swiftlint.yml` is its own, and starts with
   `parent_config: .armador/swiftlint.yml`: that generated file holds the shared custom rules behind
   `.armador/wow.md` (`positive_platform_conditions`, `logger_message_prefix`, `no_machine_local_paths`,
@@ -144,7 +150,10 @@ Moving the pin from `0.1.0` to `0.1.1` takes these steps, in the commit that bum
   `custom_rules`, and an `only_rules` list names each of them; `armador swiftlint-config-check` fails on
   each of these and on a missing `parent_config`. A single line is exempted in the code, with
   `// swiftlint:disable:next <rule>` and the reason. The `--only-rule` pass of the app's
-  `code-style-check` names the shared rules beside its own.
+  `code-style-check` (the custom-rules pass over the Tuist manifests) names each of the four shared
+  rules beside its own, one `--only-rule <id>` per rule: `--only-rule custom_rules` selects nothing,
+  silently, so a rule the task does not name does not run there, and `swiftlint-config-check` fails
+  until the task names each of them.
 - **The formatter settings.** The generated `.armador/swift-format` holds the shared SwiftFormat
   options. `armador code-style-fix` runs SwiftFormat with `--config .armador/swift-format`, or with
   `--config .armador/swift-format,.swift-format` when the app has a root `.swift-format` of its own,
@@ -576,15 +585,25 @@ Moving the pin from `0.1.3` to `0.1.4` takes these steps, in the commit that bum
   step) fails on those labels and on a date.
 - **The shared lint rules arrive in `.armador/swiftlint.yml`** (§ 1, *The lint settings*). The app adds
   `parent_config: .armador/swiftlint.yml` at the top of its root `.swiftlint.yml`, removes its own copies
-  of the four shared rules from `custom_rules`, names them in its `code-style-check`'s `--only-rule`
-  pass, and fixes or exempts, line by line, what they now find. `armador swiftlint-config-check` fails
-  until it does.
+  of the four shared rules from `custom_rules`, and fixes or exempts, line by line, what they now find.
+- **The app's own `code-style-check` names the four shared rules, each with `--only-rule`.** This step
+  is easy to miss, and an app with no lint file before it must do it too. The task's custom-rules pass
+  over the Tuist manifests selects rules by id, and `--only-rule custom_rules` selects nothing, silently,
+  so a shared rule the task does not name does not run on the manifests. `armador swiftlint-config-check`
+  fails until the task holds one `--only-rule <id>` line for each of the four
+  (`positive_platform_conditions`, `logger_message_prefix`, `no_machine_local_paths`,
+  `no_work_ids_in_comments`).
 - **The shared formatter settings arrive in `.armador/swift-format`**
   (§ 1, *The formatter settings*). An app whose root `.swift-format` holds the same options deletes
   it; one that keeps options of its own keeps only those. The `swiftformat --lint` step of its
   `code-style-check` passes `--config .armador/swift-format`, followed by `,.swift-format` when the
   app keeps that file. An app that had no formatter settings now gets the shared ones: its first
-  `code-style-fix` reformats its sources, in a commit of its own.
+  `code-style-fix` reformats its sources, in a commit of its own. The formatter also renames tests: its
+  `swiftTestingTestCaseNames` rule drops the `test` prefix from a Swift Testing test function. A
+  snapshot test's reference image is named after its function, so the image is renamed with the
+  function, or recorded again under the new name (`.armador/wow.md` § Tests, on recording). The second
+  app's session reports that its verifying run failed until it renamed the reference images; armador
+  has not seen it.
 - **`BUILD_ENV` is gone.** armador no longer adds its pairs to a `tuist` or `xcodebuild` launch, and
   `armador machine` no longer checks it, so a value left in `mise.toml` `[env]` is ignored without a
   word. An app that set it stops relying on it and removes it: a manifest that read one of its pairs

@@ -19,10 +19,6 @@ since the last rotation stand at the end until the next close-out rotates them. 
 
 Reported by that app's session, not verified by armador.
 
-- [ ] `ready` **TASK-0013.28 — The upgrade step for the shared lint rules is easy to miss.**
-  Conventions § Upgrading from 0.1.3 did not make clear enough that an app with no lint file before
-  must name the four shared rules with `--only-rule` in its own `code-style-check` before
-  `swiftlint-config-check` passes.
 - [ ] `ready` **TASK-0013.29 — `armador docs --check` passes while judging nothing** when an app's
   only DocC catalog sits in a Swift package beside the modules folder. An app's check looks for
   catalogs only under the modules folder and doc-builds each through the workspace scheme named after
@@ -36,26 +32,22 @@ Reported by that app's session, not verified by armador.
   simulator with no debugger attached; waits on an app's run.
 - [ ] `ready` **TASK-0013.31 — The header step cannot be skipped.** `armador code-style-fix` writes
   every file header before formatting, so an app whose copyright owner and licence line are not
-  decided calls the formatter directly instead of the armador command.
-- [ ] `ready` **TASK-0013.33 — The upgrade section does not say the formatter renames tests.** The
-  `swiftTestingTestCaseNames` rule dropped the `test` prefix from snapshot test functions, which
-  renames their reference images, so a verifying run fails until the images are renamed.
+  decided calls the formatter directly instead of the armador command. The conventions page (§ 1,
+  *The header and the licence file*) now says the step always runs and which owner and notice settings
+  exist; what stays open is a way to skip the step, which is a code change.
+- [ ] `ready` **TASK-0013.42 — The header step stops when the `scripts` folder is missing.** Its default
+  paths name `scripts`, and in a repository without one it stops with "Path does not exist:
+  scripts". Reported by the second app's session, not seen by armador. Done when the step skips a
+  default path that does not exist.
+- [ ] `ready` **TASK-0013.43 — A nested package's files get no module name in their header.** A Swift
+  file in a package nested in the app's repository, in a folder beside the modules folder with
+  `Sources/<Target>` and `Tests/<Target>`, gets no module name. Reported by the second app's session, not seen by armador. Done when the header
+  names the package's target.
 
 ### 2. Seen in the app armador came from
 
-Read by laia-LLM in that app's recent commits, not run by armador.
+Read by laia-LLM in that app's recent commits, not run by armador. Nothing is open here now.
 
-- [ ] `ready` **TASK-0013.36 — Three findings for the gotchas page.** An erased simulator's first
-  keyboard is covered by the slide-to-type introduction; `isHittable` fails the test while the
-  element is being replaced; XCTest's typing makes iPadOS report a physical keyboard, so the software
-  keyboard is not a signal a test can wait on (this one extends the existing entry on the iPad typing
-  stall).
-- [ ] `ready` **TASK-0013.39 — A gotchas entry on archive-tool warnings from package dependencies.**
-  `armador build` fails on any warning, and a cold build of package dependencies that carry
-  per-platform assembly or empty platform stubs printed libtool "has no symbols" warnings by the
-  hundred; the second app silenced them with
-  `OTHER_LIBTOOLFLAGS = $(inherited) -no_warning_for_no_symbols` on its package targets. Other apps
-  with such dependencies will meet the same.
 
 ### 3. The second app's UI runs
 
@@ -187,6 +179,26 @@ Each with laia-LLM's recommendation.
 
 ### Committed and not released
 
+- [x] **TASK-0013.28 — The upgrade step for the shared lint rules stands out.** Conventions § Upgrading
+  from 0.1.3 has the app's own `code-style-check` naming the four shared rules, each with `--only-rule`,
+  as a step of its own, with the reason: `--only-rule custom_rules` selects nothing, silently, so a
+  rule the task does not name does not run on the Tuist manifests, and `swiftlint-config-check` fails
+  until each is named; § 1, *The lint settings*, says the same.
+- [x] **TASK-0013.33 — The upgrade section says the formatter renames tests.** Conventions § Upgrading
+  from 0.1.3, in the step on the shared formatter settings: `swiftTestingTestCaseNames` drops the `test`
+  prefix from test functions, a snapshot test's reference image is named after the function, so the
+  image is renamed or recorded again with it; the second app's session reports its verifying run failed
+  until it renamed them.
+- [x] **TASK-0013.36 — Three findings are on the gotchas page.** Beside the entry on typing on
+  the iPad simulator: an erased simulator's first keyboard shows the slide-to-type introduction, which swallows a
+  UI test's first typing; a wait on `isHittable` can fail while the element is being replaced; XCTest's
+  typing makes iPadOS report a physical keyboard, so the software keyboard is no signal to wait on. All
+  three were seen in the app armador came from, not by armador. The board gave no fix for the first two,
+  and the entries say so.
+- [x] **TASK-0013.39 — The gotchas page has an entry on libtool warnings from dependencies.**
+  A cold build of package dependencies' libtool "has no symbols" warnings fail `armador build`; the entry
+  gives the `OTHER_LIBTOOLFLAGS = $(inherited) -no_warning_for_no_symbols` setting on the package
+  targets. Reported by the second app's session, not seen by armador.
 - [x] **TASK-0013.26 — The log prefix may be public.** `logger_message_prefix` accepts
   `privacy: .public` on either half of `\(#fileID)/\(#function)`, with or without a space after the
   comma, so an app can keep the prefix readable in a log read off a device; a `.private` half and a

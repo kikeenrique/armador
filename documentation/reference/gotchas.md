@@ -371,6 +371,17 @@ the test names, which is the cheapest way to confirm the bundle belongs to the r
 
 ---
 
+### A cold build of package dependencies prints libtool "has no symbols" warnings — and `armador build` fails on any warning
+Reported by an app, not observed by armador: the second app's session saw it.
+
+**The trap:** `armador build` fails on any warning. A cold build of package dependencies that carry
+per-platform assembly or empty platform stubs made the archive tool, `libtool`, print "has no symbols"
+warnings by the hundred, so the build failed on warnings from code the app does not own. Other apps
+with such dependencies will meet the same; which dependencies do it was not recorded.
+
+**The fix:** the second app silenced them with
+`OTHER_LIBTOOLFLAGS = $(inherited) -no_warning_for_no_symbols` on its package targets.
+
 ## mise, SwiftPM and armador itself
 
 ### A running shell keeps the `.env.local` values mise's hook last exported — edit the file or move the Xcode pin mid-session and a bare `tuist` there runs stale (no handle; or the old Xcode's binaries)
@@ -1334,6 +1345,32 @@ every later step of the test; the cause was not traced there.
 controls for digits, symbols and capitals) instead of `typeText`; a character with no key fails the
 test. That worked in the app armador came from, and it is weaker than it sounds: the host was short of
 memory in those rounds, and it is untested in a secure field.
+
+### An erased simulator's first keyboard shows the slide-to-type introduction — it swallows the test's first typing
+Seen in the app armador came from, not observed by armador.
+
+**The trap:** after a simulator is erased, the first time its keyboard comes up it is covered by the
+slide-to-type introduction, and the introduction swallows the first typing of a UI test.
+
+**The fix:** not recorded. How the app got past the introduction was not written down, so armador has no
+tested remedy; a test that types first on an erased device is the one to suspect.
+
+### A wait on `isHittable` can fail while the element is being replaced
+Seen in the app armador came from, not observed by armador.
+
+**The trap:** a test waits on an element's `isHittable`, and the wait can fail the test at a moment when
+the element is being replaced.
+
+**The fix:** not recorded. Why the wait fails during the replacement was not traced; not confirmed.
+
+### XCTest's typing makes iPadOS report a physical keyboard — the software keyboard is no signal to wait on
+Seen in the app armador came from, not observed by armador. It extends the entry above on typing on the
+iPad simulator.
+
+**The trap:** typing through XCTest makes iPadOS report a physical keyboard, so the on-screen keyboard is
+not there to see. The software keyboard is therefore not a signal a test can wait on.
+
+**The rule:** a test on the iPad does not wait for the software keyboard.
 
 ### A test cut off by its time allowance skips its teardown — the device keeps what the test changed
 Reported by an app, not observed by armador: the app armador came from saw it on a UI run.
