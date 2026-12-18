@@ -33,8 +33,40 @@ Reported by that app's session, not verified by armador.
   says the system redacts dynamic strings by default, so `\(#fileID)/\(#function)` may print as
   `<private>/<private>` in a log read off a device. Settled by a log line read off a device, or off a
   simulator with no debugger attached; waits on an app's run.
+- [ ] `ready` **TASK-0013.31 — The header step cannot be skipped.** `armador code-style-fix` writes
+  every file header before formatting, so an app whose copyright owner and licence line are not
+  decided calls the formatter directly instead of the armador command.
+- [ ] `ready` **TASK-0013.32 — The formatter exclude misses nested generated folders.**
+  `--exclude …,Derived,…` matches only a top-level `Derived/`, so Tuist's generated sources in a
+  project's own `Derived/` folder were reformatted and then failed the lint after regeneration; the
+  recursive form `**/Derived` fixed it there. Check what armador's own `code-style-fix` invocation and
+  the conventions page's example pass.
+- [ ] `ready` **TASK-0013.33 — The upgrade section does not say the formatter renames tests.** The
+  `swiftTestingTestCaseNames` rule dropped the `test` prefix from snapshot test functions, which
+  renames their reference images, so a verifying run fails until the images are renamed.
+- [ ] `ready` **TASK-0013.34 — The conventions do not ask an app to pin SwiftFormat and SwiftLint.**
+  Without a pin in its `mise.toml` the versions are left to each machine; the second app formatted
+  with a newer SwiftFormat than armador pins.
 
-### 2. The second app's UI runs
+### 2. Seen in the app armador came from
+
+Read by laia-LLM in that app's recent commits, not run by armador.
+
+- [ ] `ready` **TASK-0013.35 — A contract-tagged suite in an unlisted module runs nowhere.**
+  The Logic plan skips the tag on every target and the Contract plan selects it only on the targets
+  it lists, so a suite in a module the Contract plan does not list is run by neither. That app guards
+  it with a test of its own; `armador check-test-plans` has no such check, and it belongs in the
+  command.
+- [ ] `ready` **TASK-0013.36 — Three findings for the gotchas page.** An erased simulator's first
+  keyboard is covered by the slide-to-type introduction; `isHittable` fails the test while the
+  element is being replaced; XCTest's typing makes iPadOS report a physical keyboard, so the software
+  keyboard is not a signal a test can wait on (this one extends the existing entry on the iPad typing
+  stall).
+- [ ] `ready` **TASK-0013.37 — SwiftFormat moved to a newer patch release in that app.** The bump
+  re-wrapped an expression in its copy of armador's sources; armador's pin and sources may need the
+  same.
+
+### 3. The second app's UI runs
 
 - [ ] `blocked` **Two things of the watch slice no run has shown.** A cold boot of the pair by armador
   (both devices were already running in every run seen), and `sim-reset watchos` on a phone an iOS UI
@@ -50,7 +82,7 @@ Reported by that app's session, not verified by armador.
   there ([gotchas](../reference/gotchas.md) §
   *Typing on the iPad simulator can stall a UI test 60 s at a time*); a secure field is untried with it.
 
-### 3. UI tests written with Swift Testing, and xcsift
+### 4. UI tests written with Swift Testing, and xcsift
 
 - [ ] `blocked` **TASK-0013.10 — What remains of UI tests written with Swift Testing.** Seen in a run,
   in an app: `testInteropMode: complete` made an `XCTFail` and an `XCTAssertEqual` inside a Swift
@@ -78,7 +110,7 @@ Reported by that app's session, not verified by armador.
   marker or the tab-indented summary entry is not established. Waits on a report to xcsift's
   maintainer or a reading of xcsift's parser.
 
-### 4. CI
+### 5. CI
 
 - [ ] `external` **CI's macOS job on the `v0.1.3` release commit.** It never ran: no hosted runner of the
   preview `xcode-27` image took it in three attempts, and GitHub cancelled it; the release workflow run
@@ -89,7 +121,7 @@ Reported by that app's session, not verified by armador.
   and UI tests in Swift Testing need 27.3. Until then a UI suite that must run on CI stays on XCTest,
   as the shared rules allow.
 
-### 5. The owner's decisions
+### 6. The owner's decisions
 
 Each with laia-LLM's recommendation.
 
@@ -100,7 +132,7 @@ Each with laia-LLM's recommendation.
   150-line budget, and `armador roadmap` says so. Recommended: rotate then, continuing the existing
   chunk, after its facts have reached the specs.
 
-### 6. In the apps
+### 7. In the apps
 
 - [ ] `blocked` **The app armador came from** still runs its own copy of armador inside its repository
   and has not been told of the new rules (the commit header, task ids, the docs layout, the plan
@@ -142,12 +174,14 @@ Each with laia-LLM's recommendation.
   seen by armador: `sim-reset watchos` uninstalled the watch app, its widget and its UI-test runner,
   and the iOS side on the paired phone; a device already booted got no boot call; the lint check passes
   with a new root lint file. Not met in that session's runs: the grouped runtime warnings in a watch
-  run, the `sim-ensure` refusal and the retry-flag refusal. No report yet on the shared formatter
-  settings.
+  run, the `sim-ensure` refusal and the retry-flag refusal. The shared formatter settings, reported
+  by that session: they reformatted most of its sources in a commit of its own, after which its style
+  check is clean, a second fix formats nothing, and its unit, snapshot, accessibility and iPhone UI
+  suites pass.
 - [ ] `blocked` **Two apps of one repository releasing separately** (a tag prefix): untried, until a
   repository needs it.
 
-### 7. Later
+### 8. Later
 
 - [ ] `blocked` **tvOS, first slice**, on the platform decision: one UI-test run through
   `armador test`, about 15 sites. The app's UI tests must be written for focus and the remote: `tap()`
