@@ -65,6 +65,18 @@ public enum DocsCheckInvocation {
             + buildSettings(skipTargets: skipTargets)
     }
 
+    /// `xcodebuild`'s arguments to check a Swift package's target through `scheme`, run at the package's
+    /// root: no workspace, since xcodebuild opens the package there and generates its schemes, and the
+    /// package destination (``DocsLayout/packageDestination``).
+    public static func packageXcodebuildArguments(scheme: String, skipTargets: [String] = skipTargets) -> [String] {
+        [
+            "docbuild",
+            "-scheme", scheme,
+            "-destination", DocsLayout.packageDestination,
+            "-derivedDataPath", buildDirectory
+        ] + buildSettings(skipTargets: skipTargets)
+    }
+
     /// The line the check starts with.
     public static func headline(moduleFilter: String?) -> String {
         "Checking DocC (warnings-as-errors)\(moduleFilter.map { " — \($0)" } ?? "")..."

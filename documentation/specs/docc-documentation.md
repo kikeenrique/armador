@@ -8,7 +8,8 @@ subcommands that render and validate it. Every command and flag is listed in
 ## Layout
 
 armador expects a Tuist project whose modules sit under the modules folder (the common parent of the
-module folders in `build/armador.json`, `Projects` by default). Each module carries a `.docc`
+module folders in `build/armador.json`, `Projects` by default); a Swift package's check reads its
+targets instead (§ A Swift package). Each module carries a `.docc`
 catalog **inside its `Sources/`** (Tuist discovers it there), and its Mermaid sources in a sibling
 `Sources/Diagrams/` folder:
 
@@ -112,6 +113,35 @@ of two things:
 
 Every module is checked before the command exits; it ends with `DocC check FAILED:` and the failed
 modules' names (exit 1), or with the count of warnings-clean modules.
+
+### A Swift package
+
+In a Swift package (`ProjectKind`), `docs --check` is the one `docs` form that runs; any other stops
+with one `✗` line, exit 1, before anything is cleaned or built, because the merged archive is built
+only for an app. The check reads the modules from the gathered package (`build/armador.json`), not
+from a modules folder (ArmadorCore `DocsPackageModules`):
+
+- **The modules** are the package's `regular` and `executable` targets, in the manifest's order; a
+  test or plugin target is none. A module's catalog is the `*.docc` directory, at most three levels
+  deep, in the target's own folder (`Sources/<Target>/<Target>.docc` by SwiftPM's default).
+- **The scheme** is the target's name when a product of that name exists, which is the scheme Xcode
+  generates for a package's product; any other target builds through the package's own scheme,
+  `<package>-Package`.
+- **The docbuild** runs at the package root with no workspace, for `generic/platform=macOS`, into the
+  same clean `build/docc-check`, with the same per-target warnings-as-errors settings and
+  `DOCC_SKIP_TARGETS` as an app's (`DocsCheckInvocation.packageXcodebuildArguments(scheme:skipTargets:)`).
+  A symbol compiled only for another platform is absent from the graph it resolves against.
+- **The verdict** is the app's, with the target's folder in place of `Projects/<Module>/`: its own
+  diagnostics, then a failed build with none (`DocsCheckVerdict(folder:log:exitStatus:)`).
+- **A module without a catalog** is not checked, as in an app; a full check names those modules in one
+  line, `– not checked, no catalog: <modules>`, which changes no exit status. `docs --check <Module>`
+  judges the named target whether it has a catalog or not, and stops with a `✗` line, exit 1, when the
+  package has no library or executable target of that name.
+
+The Xcode comes from `DEVELOPER_DIR`, as for an app (`ToolchainEnvironment`): a package that pins no
+Xcode in `mise.toml` sets it in the untracked `.env.local`, or the command stops before building.
+armador's own repository is such a package, and its `mise.toml` `[env]` names `Subprocess` in
+`DOCC_SKIP_TARGETS`: that dependency's catalog links symbols its sources no longer declare.
 
 ### Third-party catalogs are not held to warnings-as-errors
 

@@ -7,6 +7,11 @@ includes = ["mise/tasks"]
 # comes first; there is no postinstall build, which would compile cold inside `mise install` on CI,
 # before the build cache is restored.
 _.path = ["{{config_root}}/.build/debug"]
+# `armador docs --check` holds armador's own targets to warnings as errors, not these dependencies,
+# whose documentation step would fail every docbuild that builds them: Subprocess's catalog links
+# symbols its own sources no longer declare (`standardInput`, `consoleBehavior`), and BagbutikAppStore's
+# comments link `BagbutikService`, which is not in that module.
+DOCC_SKIP_TARGETS = "Subprocess, BagbutikAppStore"
 
 [tools]
 # The build-output formatter armador pipes xcodebuild through. Pinned so that the tests which run the

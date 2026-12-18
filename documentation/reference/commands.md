@@ -486,7 +486,7 @@ armador clean-scratch [--build|--tmp|--all] [--dry-run] [--keep <NAME>]… [--ro
 ```bash
 armador diagrams [Module | --list]       # mmdr per .mmd → <Module>.docc/Resources/<name>.png
 armador modules-graph                    # tuist graph → <app module>.docc/Resources/modules-graph.png
-armador docs [--articles-only] [--clean] [--check [Module]]   # the merged DocC archive, or the check
+armador docs [--articles-only] [--clean] [--check [Module]]   # the merged DocC archive, or the check (a package: the check only)
 armador docs-export [/base-path]         # static site → documentation/docc/site/
 armador docs-serve                       # preview the merged archive on localhost:$PORT (default 8000)
 armador docs-setup                       # one-time: warm Tuist's cache for external packages, regenerate

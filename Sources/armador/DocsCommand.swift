@@ -48,6 +48,10 @@ struct DocsCommand: AsyncParsableCommand {
         try await requireDocc(environment: environment)
 
         let options = DocsOptions.parse(arguments)
+        let isPackage = ProjectKind.detect(root: root) == .swiftPackage
+        if isPackage, !options.check {
+            try CheckFailure.stop([DocsPackageModules.buildStopLine])
+        }
         if options.clean {
             ArmadorLog.output.info("Cleaning...")
             for path in DocsLayout.cleanedPaths {
@@ -56,6 +60,12 @@ struct DocsCommand: AsyncParsableCommand {
         }
 
         let start = Date()
+        if isPackage {
+            ArmadorLog.output.info("\(DocsCheckInvocation.headline(moduleFilter: options.moduleFilter))")
+            try await checkPackage(moduleFilter: options.moduleFilter, root: root, environment: environment)
+            ArmadorLog.output.info("\(DocsLayout.completedLine(seconds: Self.seconds(since: start)))")
+            return
+        }
         if options.check {
             ArmadorLog.output.info("\(DocsCheckInvocation.headline(moduleFilter: options.moduleFilter))")
             try await check(moduleFilter: options.moduleFilter, root: root, environment: environment)

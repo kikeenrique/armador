@@ -52,7 +52,17 @@ public enum DocsCheckVerdict: Equatable, Sendable {
 
     /// The verdict on `module` from its docbuild's combined output and exit status.
     public init(module: String, log: String, exitStatus: Int32) {
-        let own = DocsCheckLog.moduleDiagnostics(in: log, module: module)
+        self.init(own: DocsCheckLog.moduleDiagnostics(in: log, module: module), log: log, exitStatus: exitStatus)
+    }
+
+    /// The verdict on the Swift package target whose folder is the repository-relative `folder`, from
+    /// its docbuild's combined output and exit status.
+    public init(folder: String, log: String, exitStatus: Int32) {
+        self.init(own: DocsCheckLog.folderDiagnostics(in: log, folder: folder), log: log, exitStatus: exitStatus)
+    }
+
+    /// The verdict from the module's `own` diagnostics, the log they came from and the exit status.
+    init(own: [String], log: String, exitStatus: Int32) {
         if !own.isEmpty {
             self = .diagnostics(own)
         } else if exitStatus != 0 {

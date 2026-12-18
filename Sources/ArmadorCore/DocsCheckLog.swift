@@ -30,6 +30,23 @@ public enum DocsCheckLog {
         return sortedUnique(own.map { repoRelative($0, modulesDirectory: modulesDirectory) })
     }
 
+    /// The diagnostics of the module whose folder is the repository-relative `folder` (a Swift package's
+    /// target, which sits where its manifest puts it rather than under a modules folder): the
+    /// ` error: ` / ` warning: ` lines that name a file under it, from the folder on, deduplicated and
+    /// sorted, without the `(in target …)` variant.
+    public static func folderDiagnostics(in log: String, folder: String) -> [String] {
+        let marker = "/\(folder)/"
+        let own = lines(of: log).filter { line in
+            isDiagnostic(line) && !line.contains("(in target ") && line.contains(marker)
+        }
+        return sortedUnique(own.map { line in
+            guard let range = line.range(of: marker, options: .backwards) else {
+                return line
+            }
+            return String(line[line.index(after: range.lowerBound)...])
+        })
+    }
+
     /// The log's ` error: ` lines, deduplicated, sorted, at most ``reportedLineCount`` — the failing
     /// build step's own errors, which a tail alone does not show.
     public static func errorLines(in log: String) -> [String] {

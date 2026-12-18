@@ -17,7 +17,7 @@ import Foundation
 /// changes; the program still receives every argument as given.
 /// `specs/build-and-commands.md` § armador's `Shell`.
 public enum CommandEchoRedaction {
-    /// What a redacted value reads as — the spelling ``PresignedURLRedaction`` (in ArmadorCore) uses too.
+    /// What a redacted value reads as — the spelling `PresignedURLRedaction` (in ArmadorCore) uses too.
     public static let placeholder = "[REDACTED]"
 
     /// The build settings whose value is redacted when an argument assigns one (`NAME=value`), matched

@@ -43,12 +43,57 @@ extension DocsCommand {
         ArmadorLog.output.info("\(DocsCheckInvocation.passLine(moduleCount: modules.count))")
     }
 
+    /// Checks a Swift package: `moduleFilter`, or every target with a catalog, each doc-built through its
+    /// scheme at the package's root (`DocsPackageModules`) and judged on its own folder. The targets
+    /// without a catalog are named, and the verdict is the app's: a failure exits 1 only after every
+    /// module has been judged.
+    func checkPackage(moduleFilter: String?, root: URL, environment: [String: String]) async throws {
+        guard let package = try FactsAccess.facts().package else {
+            try CheckFailure.stop([SwiftPackageGuard.line(command: "docs")])
+        }
+        let all = DocsPackageModules.modules(package: package,
+                                             catalogPaths: DocsPackageModules.catalogPaths(root: root, package: package))
+        let modules = DocsPackageModules.judged(all, moduleFilter: moduleFilter)
+        if let moduleFilter, modules.isEmpty {
+            try CheckFailure.stop([DocsPackageModules.unknownModuleLine(moduleFilter)])
+        }
+        if moduleFilter == nil, let line = DocsPackageModules.uncataloguedLine(all) {
+            ArmadorLog.output.info("\(line)")
+        }
+        try Self.remove(DocsCheckInvocation.buildDirectory)
+
+        var failed: [String] = []
+        for module in modules {
+            let arguments = DocsCheckInvocation.packageXcodebuildArguments(scheme: module.scheme)
+            let (log, status) = try await docbuild(arguments: arguments, environment: environment)
+            let verdict = DocsCheckVerdict(folder: module.folder, log: log, exitStatus: status)
+            ArmadorLog.output.info("\(verdict.statusLine(module: module.name))")
+            for line in verdict.detailLines {
+                print(line)
+            }
+            if verdict.failed {
+                failed.append(module.name)
+            }
+        }
+
+        guard failed.isEmpty else {
+            ArmadorLog.output.info("\(DocsCheckInvocation.failureLine(failed: failed))")
+            throw ExitCode(1)
+        }
+        ArmadorLog.output.info("\(DocsCheckInvocation.passLine(moduleCount: modules.count))")
+    }
+
     /// One module's docbuild: its combined output and exit status. A program that cannot be launched
     /// counts as its exit status (127 / 126), like any other failed build.
     func docbuild(module: String, environment: [String: String]) async throws -> (log: String, status: Int32) {
+        try await docbuild(arguments: DocsCheckInvocation.xcodebuildArguments(module: module), environment: environment)
+    }
+
+    /// One docbuild with `arguments`: its combined output and exit status.
+    func docbuild(arguments: [String], environment: [String: String]) async throws -> (log: String, status: Int32) {
         do {
             let log = try await Shell.run("xcodebuild",
-                                          DocsCheckInvocation.xcodebuildArguments(module: module),
+                                          arguments,
                                           environment: environment,
                                           stream: false)
             return (log, 0)

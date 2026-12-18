@@ -427,12 +427,14 @@ is every target's folder, then `Package.swift`; SwiftFormat runs with the same `
 excludes `.build,Derived,tmp`.
 
 - **Works on a package:** `generate`, `code-style-headers`, `code-style-fix`, `measures`, `machine`,
-  `support-write`, `support-check`, `markdown-check`, `roadmap`, `config`; and `clean-scratch`,
+  `support-write`, `support-check`, `markdown-check`, `roadmap`, `config`, `docs --check` (any other
+  `docs` stops with its own line, exit 1: the merged archive is built only for an app; see
+  [`docc-documentation.md`](docc-documentation.md) § A Swift package); and `clean-scratch`,
   `commands-graph`, `deps-outdated`, `swiftlint-config-check`, `xcode-locate`, `xcode-pin` and `help`,
   which read no project.
 - **Stops on a package:** every other command: `build`, `test`, `run`, `shot`, `archive`, `export`,
-  `validate`, `upload`, `release-all`, `manifest-check`, `check-test-plans`, the `sim-*` and `docs*`
-  commands, and the rest.
+  `validate`, `upload`, `release-all`, `manifest-check`, `check-test-plans`, the `sim-*` commands,
+  `docs-export`, `docs-serve`, `docs-setup`, and the rest.
 
 `machine` on a package prints the host's shape, the crash-dialog line, the gathered facts
 (`✓ gathered facts: Swift package <name>`) and the generated-files check; the Xcode and simulator

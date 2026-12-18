@@ -27,6 +27,9 @@ public enum DocsLayout {
     /// The one destination every docbuild uses, so a symbol compiled only for another platform is
     /// absent from the graph a link resolves against.
     public static let destination = "generic/platform=iOS Simulator"
+    /// The destination a Swift package's check builds for: the Mac, where a command-line package
+    /// builds, and a destination that needs no simulator runtime.
+    public static let packageDestination = "generic/platform=macOS"
     /// The directory the catalogs are found under: the modules folder (``ModulesLocation``).
     public static let projectsDirectory = ModulesLocation.directory
 

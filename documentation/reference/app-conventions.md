@@ -116,7 +116,10 @@ Moving the pin from `0.1.0` to `0.1.1` takes these steps, in the commit that bum
   folder, normally `<Module>/Sources/<Module>.docc`. The DocC commands document exactly the modules that
   have one; the catalog's name is the module's name, and so is the scheme that doc-builds it, except the
   app's own module (the app target the default scheme builds, default `Application`), whose scheme is
-  the default scheme.
+  the default scheme. In a Swift package the place is the target's own folder
+  (`Sources/<Target>/<Target>.docc`), `docs --check` alone runs, building for the Mac, and a full check
+  names the library and executable targets that have no catalog without failing on them
+  ([`docc-documentation.md`](../specs/docc-documentation.md) § A Swift package).
 - **Special folder names.** `<modules folder>/tools/` counts as tooling (`measures`) and takes the header
   module `Tools` (`code-style-headers`); a module's `Testing/`, `Example/` and `AccessibilityHost/`
   folders count as test code in `measures`. A header's module is the first folder under the modules

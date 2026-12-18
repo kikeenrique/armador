@@ -140,11 +140,20 @@ Each with laia-LLM's recommendation.
 
 ### 8. armador against the rules it now publishes
 
-- [ ] `ready` **TASK-0013.18 — armador does not meet the DocC rule it publishes.** `docs --check` builds
-  only from a workspace for the iOS Simulator, so it cannot check a Swift package or a macOS-only target;
-  it does not check that a public symbol has documentation; it passes an app with no catalog. armador
-  has no catalog and several hundred public declarations without `///` (approximate, from a grep). The
-  tool gains a Swift-package path, and armador gains its catalogs.
+- [ ] `ready` **TASK-0013.18 — armador does not meet the DocC rule it publishes.** The first slice is
+  done: `docs --check` serves a Swift package (its targets doc-built at the package root for the Mac,
+  the app's verdict on each target's folder, the targets without a catalog named in one line;
+  [`docc-documentation.md`](../specs/docc-documentation.md) § A Swift package), each of armador's four
+  targets has a catalog, and `mise.toml` exempts two dependencies through `DOCC_SKIP_TARGETS`. The
+  second slice makes armador's check pass: on its own run ReleaseCore is clean, ArmadorCore has 25
+  diagnostics in 15 files (broken symbol links, most to another module's or an internal symbol, and
+  undocumented parameters of documented functions), and `armador` has 58 in 28 files, seen only with
+  ArmadorCore exempt, since a dependency's failure stops the dependents' own documentation step;
+  ArmadorSupport has none but builds through the package's scheme, so it fails while another target
+  does. DocC reports a public declaration without `///` only through its parameters, so the check does
+  not measure the undocumented declarations; a count needs another tool. Still open in either slice:
+  the check passes an app with no catalog (the shared rules say so, and changing it changes an exit
+  status), and `armador` has no `docs` task, so the run sets `DEVELOPER_DIR` by hand.
 - [ ] `ready` **TASK-0013.21 — Five short code rules of the app armador came from join `wow.md` § Code.**
   Decided by the owner, for the release after `v0.1.4`: a `switch` over a set that grows has no
   `default:`; a non-personal id is logged as public; a test finds its data from its own file path; a
