@@ -219,6 +219,15 @@ Each with laia-LLM's recommendation.
   comma, so an app can keep the prefix readable in a log read off a device; a `.private` half and a
   message with no prefix still match, and `wow.md` § Code says either half may carry it. The redaction
   of the prefix itself is not seen in a log yet (TASK-0013.30).
+- [x] **TASK-0013.40 — `armador test-matrix` reads a default up to the end of its parameter.** It took
+  a default in `func target(name:…)` to the end of the line, so a signature the shared formatter settings
+  close with `deploymentTargets: DeploymentTargets = testDeploymentTargets) -> Target {` was read as the
+  property `testDeploymentTargets) -> Target {`, and it found a parameter only when it started its line.
+  `TestKindManifest` now splits the parameter list at its top-level commas, as it splits a call's
+  arguments, so a default ends at its comma or at the parenthesis closing the list, nested parentheses
+  and brackets included, and a parameter that shares its line with others is read too. The second app's
+  session reported it after its sources were reformatted with the shared settings; the fix is not seen
+  in an app yet.
 
 ### Released in `v0.1.4`
 

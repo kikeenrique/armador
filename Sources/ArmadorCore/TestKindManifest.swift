@@ -216,23 +216,25 @@ public struct TestKindManifest: Equatable, Sendable {
     }
 
     /// The default value of `argument` in the `func target(name:…)` declaration.
+    ///
+    /// The parameter list is split like a call's arguments, so a default ends where its parameter does —
+    /// at a top-level comma or at the parenthesis closing the list — however the formatter breaks the lines.
     static func defaultArgument(_ argument: String, type: String, in sources: [Source]) -> Site? {
-        let prefix = "\(argument): \(type) = "
+        let declaration = "func target(name: String"
+        let prefix = "\(type) = "
         for source in sources {
-            guard let start = source.lines.firstIndex(where: { $0.contains("func target(name: String") }) else {
+            let text = source.lines.joined(separator: "\n")
+            guard let range = text.range(of: declaration) else {
                 continue
             }
-            for index in source.lines.indices[start...] {
-                let line = TestSourceScanner.trimmed(source.lines[index])
-                if line.hasPrefix(prefix) {
-                    let value = line.dropFirst(prefix.count)
-                    let expression = String(value.hasSuffix(",") ? value.dropLast() : value)
-                    return Site(expression: expression, path: source.path, line: index + 1)
-                }
-                if line.contains("{") {
-                    break
-                }
+            let open = text.index(range.lowerBound, offsetBy: "func target".count)
+            let list = argumentList(in: text, from: open)
+            guard let parameter = arguments(of: list)[argument], parameter.hasPrefix(prefix) else {
+                continue
             }
+            let declared = list.range(of: "\(argument): \(prefix)")?.lowerBound ?? open
+            let line = text[..<declared].count { $0 == "\n" } + 1
+            return Site(expression: String(parameter.dropFirst(prefix.count)), path: source.path, line: line)
         }
         return nil
     }
