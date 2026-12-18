@@ -53,6 +53,9 @@ public struct TestPlanCheck: Sendable {
     /// the fixed `container:<projectName>` instead.
     public let containers: [String: Set<String>]?
     // swiftlint:disable:previous discouraged_optional_collection - nil (the fixed container) is not empty (no project)
+    /// Each test target's Swift sources, by target name, then by repository-relative path; read only for
+    /// ``contractCoverageProblems(contract:testSources:)``.
+    public let testSources: [String: [String: String]]
 
     /// Every broken rule, one line each; empty when the repository passes.
     public var problems: [String] {
@@ -96,6 +99,7 @@ public struct TestPlanCheck: Sendable {
                                               logic: decoded["Logic"],
                                               knownTargets: known,
                                               modulesDirectory: modulesDirectory)
+            problems += Self.contractCoverageProblems(contract: contract, testSources: testSources)
         }
         if let showcase = decoded[Self.showcasePlanName] {
             let others = (Self.structuralPlanNames + [Self.contractPlanName]).compactMap { decoded[$0] }
@@ -116,7 +120,8 @@ public struct TestPlanCheck: Sendable {
                 modulesDirectory: String = ModulesLocation.directory,
                 planPaths: [String: String] = [:],
                 // swiftlint:disable:next discouraged_optional_collection - nil (the fixed container) is not empty (no project)
-                containers: [String: Set<String>]? = nil) {
+                containers: [String: Set<String>]? = nil,
+                testSources: [String: [String: String]] = [:]) {
         self.plans = plans
         self.modules = modules
         self.partsFile = partsFile
@@ -125,5 +130,6 @@ public struct TestPlanCheck: Sendable {
         self.modulesDirectory = modulesDirectory
         self.planPaths = planPaths
         self.containers = containers
+        self.testSources = testSources
     }
 }

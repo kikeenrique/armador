@@ -148,7 +148,9 @@ Moving the pin from `0.1.0` to `0.1.1` takes these steps, in the commit that bum
 - **The formatter settings.** The generated `.armador/swift-format` holds the shared SwiftFormat
   options. `armador code-style-fix` runs SwiftFormat with `--config .armador/swift-format`, or with
   `--config .armador/swift-format,.swift-format` when the app has a root `.swift-format` of its own,
-  and the `swiftformat --lint` step of the app's `code-style-check` passes the same value. The app's
+  and the `swiftformat --lint` step of the app's `code-style-check` passes the same value, with the
+  same `--exclude 'Tuist/.build,**/Derived,tmp'`: the glob form skips the `Derived/` folder Tuist
+  writes inside each project's folder, which a bare `Derived` matches only at the top. The app's
   file is for options it adds. SwiftFormat reads the files in order and the later one wins, so an
   option the app's file repeats overrides the shared one; unlike the lint rules, no armador command
   refuses that.
@@ -409,7 +411,10 @@ the app, so no macOS run may keep it; the Showcase plan's Mac configuration, `Wi
 - **Contract:** at least one entry; every entry selects exactly one tag in `selectedTags`, the same tag
   everywhere, and carries no `skippedTags`; every target is one the folders produce. When it exists, every
   `Logic` entry skips that tag in `skippedTags` and carries no `selectedTags`. Tags are written with their
-  leading dot (`".integrationContract"`).
+  leading dot (`".integrationContract"`). Every test target whose sources use the tag is listed: the
+  Logic plan skips it everywhere, so a tagged suite in an unlisted target would run in no plan. A use is
+  the tag with its dot, not followed by a letter, digit or `_`, on a line that does not start with a
+  comment; the problem names the target and a file that uses it.
 - **Showcase:** lists `<app module>UITests` alone; `defaultOptions.arguments` is exactly
   `-showcaseCaptures YES`, and no other plan passes it; its configurations are exactly `Portrait`,
   `Landscape` and `Window`: `Portrait` and `Landscape` pass `-showcaseCaptures YES` and
@@ -598,6 +603,12 @@ Moving the pin from `0.1.4` to the next release takes these steps, in the commit
   those tools. No armador command checks the pins.
 - **The log prefix may carry `privacy: .public` on either half** (`.armador/wow.md` § Code), which
   keeps it readable in a log read off a device. Nothing to do unless the app wants it.
+- **The formatter skips Tuist's generated sources at any depth** (§ 1, *The formatter settings*). The
+  app's `code-style-check` passes `**/Derived` in its `--exclude` list where it passed `Derived`.
+- **`check-test-plans` fails on a contract-tagged target outside the Contract plan** (§ 4.4): a
+  test target whose sources use the plan's tag. The app adds the target to the Contract plan, or moves the tagged suite.
+- **`no_work_ids_in_comments` accepts standard names with a number** (`AES-256`, `UTC-03`, `CRC-32`).
+  A line exempted from the rule only for one of them can lose its exemption.
 
 ## 5. Files outside the manifests
 

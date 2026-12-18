@@ -28,14 +28,22 @@ struct CheckTestPlansCommand: ParsableCommand {
         let planPaths = Dictionary(uniqueKeysWithValues: TestPlanCheck.planNames.map {
             ($0, TestPlanLocation.path(of: $0, located: located, paths: paths))
         })
-        let check = try TestPlanCheck(plans: plans(root: root, planPaths: planPaths),
-                                      modules: modules(root: root),
+        let planTexts = try plans(root: root, planPaths: planPaths)
+        let moduleFolders = try modules(root: root)
+        // Only the Contract coverage rule reads the test sources, and it runs only beside a Contract plan.
+        var sources: [String: [String: String]] = [:]
+        if planTexts[TestPlanCheck.contractPlanName] != nil {
+            sources = try testSources(root: root, modules: moduleFolders)
+        }
+        let check = try TestPlanCheck(plans: planTexts,
+                                      modules: moduleFolders,
                                       partsFile: try? String(contentsOf: root.appendingPathComponent(TestPlanCheck.partsFileName),
                                                              encoding: .utf8),
                                       manifests: manifests(root: root, paths: paths),
                                       projectName: AppIdentity.projectName,
                                       planPaths: planPaths,
-                                      containers: TestPlanLocation.containers(facts: facts))
+                                      containers: TestPlanLocation.containers(facts: facts),
+                                      testSources: sources)
         let problems = check.problems
         guard problems.isEmpty else {
             for problem in problems {
@@ -67,6 +75,19 @@ struct CheckTestPlansCommand: ParsableCommand {
     /// repository with no module.
     private func modules(root: URL) throws -> [String: Set<String>] {
         try TestTreeFiles.folders(in: root.appendingPathComponent(ModulesLocation.directory)) ?? [:]
+    }
+
+    /// Each test target's Swift files, by the `<Module><Kind>` name the folder convention gives it, then by
+    /// repository-relative path: every `.swift` file under each module's test-kind folders.
+    private func testSources(root: URL, modules: [String: Set<String>]) throws -> [String: [String: String]] {
+        var sources: [String: [String: String]] = [:]
+        for (module, folders) in modules where TestTreeFiles.isModule(folders: folders) {
+            for kind in TestKind.allCases where folders.contains(kind.directory) {
+                let folder = "\(ModulesLocation.directory)/\(module)/\(kind.directory)"
+                sources["\(module)\(kind.directory)"] = try TestTreeFiles.swiftFiles(under: folder, of: root)
+            }
+        }
+        return sources
     }
 
     /// Each project's `Project.swift`, `Tuist.swift` and every Swift file under the helpers folder, where

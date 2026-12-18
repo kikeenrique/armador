@@ -424,7 +424,7 @@ name. `measures` counts a test target's files as tests, every other target's as 
 (`Package.swift` among it) as tooling. The default surface of `code-style-headers` and `code-style-fix`
 is every target's folder, then `Package.swift`; SwiftFormat runs with the same configuration as in an
 app (`.armador/swift-format`, then a root `.swift-format` when there is one) and excludes
-`.build,Derived,tmp`.
+`.build,**/Derived,tmp`.
 
 - **Works on a package:** `generate`, `code-style-headers`, `code-style-fix`, `measures`, `machine`,
   `support-write`, `support-check`, `markdown-check`, `roadmap`, `config`, `docs --check` (any other
@@ -672,8 +672,10 @@ Behaviour worth knowing before running them:
   every plan carries its lane's tuning; the `UITests` plan has a `ScreenCapture` and a `NoScreenCapture`
   configuration, the second with `uiTestingScreenshotsLifetime: keepNever`, so the configuration
   `armador test` selects exists and a macOS run captures nothing; the Contract plan, when there is
-  one, selects one tag and nothing else, and Logic skips that tag; the Showcase plan, when there is one,
-  lists only the showcase flow's target, is the only plan passing `-showcaseCaptures YES`, and its
+  one, selects one tag and nothing else, Logic skips that tag, and every test target whose Swift files
+  use the tag (its name with the dot, followed by no identifier character, on a line that is not only a
+  comment; read only when the Contract plan exists) is listed in it; the Showcase plan, when there is
+  one, lists only the showcase flow's target, is the only plan passing `-showcaseCaptures YES`, and its
   `Window` configuration keeps no capture either; the parts
   file breaks none of `test-parts`' rules; and no manifest generates a `skippedTests` list or builds a
   `-skip-testing:` argument, read in code and string literals, never in comments
@@ -1805,9 +1807,10 @@ and the config check fails when that list and the config's keys part. `code-styl
 headers and SwiftFormat; it fixes no SwiftLint finding and no Markdown one. It shims
 `armador code-style-fix`, which moves to the repo root, applies the headers in process (the `--fix`
 mode of `armador code-style-headers`), then runs
-`swiftformat --config <config> … --exclude <Tuist folder>/.build,Derived,tmp --cache ignore` over
-the given paths or the default surface; a missing path stops the run with exit 1, a SwiftFormat failure
-with SwiftFormat's code. `<config>` is `.armador/swift-format`, the shared settings, or
+`swiftformat --config <config> … --exclude <Tuist folder>/.build,**/Derived,tmp --cache ignore` over
+the given paths or the default surface (the glob `**/Derived` skips a `Derived` folder at any depth,
+where Tuist writes each project's generated sources); a missing path stops the run with exit 1, a
+SwiftFormat failure with SwiftFormat's code. `<config>` is `.armador/swift-format`, the shared settings, or
 `.armador/swift-format,.swift-format` when the app has a root `.swift-format`: SwiftFormat merges the
 files in order and the later one wins on an option both set, so the app's file adds options and can
 override a shared one, and no command refuses that (unlike a shared lint rule switched off). The app's
@@ -1879,11 +1882,11 @@ one, and rewrites the old shape to the new keeping its year; a file already in t
 byte-identical, and a second run changes nothing. An app's first run after upgrading therefore rewrites
 every Swift file's header once, and until then `--check` lists every file. A header naming another app,
 owner or licence line is a mismatch. Hidden entries and anything under a `.build`, `Derived` or `tmp`
-directory are skipped; symbolic links to directories are not followed. `--check` prints, raw on stderr,
-`Code style headers need updating:`, one `  - <path>` line per file and the `mise run code-style-fix`
-advice, and exits 1; so do a missing mode and a missing path. The mode and paths are read by hand (the
-first `--check`/`--fix` is the mode). Logic: ArmadorCore `CodeStyleHeaderFormatter` /
-`CodeStyleHeaders`, unit-tested.
+directory, at any depth, are skipped; symbolic links to directories are not followed. `--check` prints,
+raw on stderr, `Code style headers need updating:`, one `  - <path>` line per file and the
+`mise run code-style-fix` advice, and exits 1; so do a missing mode and a missing path. The mode and
+paths are read by hand (the first `--check`/`--fix` is the mode). Logic: ArmadorCore
+`CodeStyleHeaderFormatter` / `CodeStyleHeaders`, unit-tested.
 
 **The config check** (`armador swiftlint-config-check [config]`) reads `.swiftlint.yml` line by line:
 the four rule lists (`opt_in_rules`, `disabled_rules`, `only_rules`, `analyzer_rules`) must be YAML

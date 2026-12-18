@@ -19,16 +19,17 @@ since the last rotation stand at the end until the next close-out rotates them. 
 
 Reported by that app's session, not verified by armador.
 
-- [ ] `ready` **TASK-0013.27 — `no_work_ids_in_comments` reads standard names as informal ids.** A
-  cipher name with its key size (`AES-256`), a time-zone offset (`GMT-03`) and the name of a
-  documentation address block (`TEST-NET-1`) match its dashed-id alternative; `SHA` is on the
-  pattern's allow-list and `AES` is not.
 - [ ] `ready` **TASK-0013.28 — The upgrade step for the shared lint rules is easy to miss.**
   Conventions § Upgrading from 0.1.3 did not make clear enough that an app with no lint file before
   must name the four shared rules with `--only-rule` in its own `code-style-check` before
   `swiftlint-config-check` passes.
 - [ ] `ready` **TASK-0013.29 — `armador docs --check` passes while judging nothing** when an app's
-  only DocC catalog sits in a Swift package beside the modules folder.
+  only DocC catalog sits in a Swift package beside the modules folder. An app's check looks for
+  catalogs only under the modules folder and doc-builds each through the workspace scheme named after
+  the module, so it finds none and passes on zero modules; the package route (`DocsPackageModules`)
+  serves only a root `Package.swift`, and an app's gathered facts hold its projects but nothing of a
+  nested package, so a fix gathers that package's targets and products and doc-builds each target with
+  a catalog through `<product>` or `<package>-Package`, at the package's folder as the package route does.
 - [ ] `blocked` **TASK-0013.30 — Whether the logger prefix prints redacted.** Apple's logging article
   says the system redacts dynamic strings by default, so `\(#fileID)/\(#function)` may print as
   `<private>/<private>` in a log read off a device. Settled by a log line read off a device, or off a
@@ -36,11 +37,6 @@ Reported by that app's session, not verified by armador.
 - [ ] `ready` **TASK-0013.31 — The header step cannot be skipped.** `armador code-style-fix` writes
   every file header before formatting, so an app whose copyright owner and licence line are not
   decided calls the formatter directly instead of the armador command.
-- [ ] `ready` **TASK-0013.32 — The formatter exclude misses nested generated folders.**
-  `--exclude …,Derived,…` matches only a top-level `Derived/`, so Tuist's generated sources in a
-  project's own `Derived/` folder were reformatted and then failed the lint after regeneration; the
-  recursive form `**/Derived` fixed it there. Check what armador's own `code-style-fix` invocation and
-  the conventions page's example pass.
 - [ ] `ready` **TASK-0013.33 — The upgrade section does not say the formatter renames tests.** The
   `swiftTestingTestCaseNames` rule dropped the `test` prefix from snapshot test functions, which
   renames their reference images, so a verifying run fails until the images are renamed.
@@ -49,11 +45,6 @@ Reported by that app's session, not verified by armador.
 
 Read by laia-LLM in that app's recent commits, not run by armador.
 
-- [ ] `ready` **TASK-0013.35 — A contract-tagged suite in an unlisted module runs nowhere.**
-  The Logic plan skips the tag on every target and the Contract plan selects it only on the targets
-  it lists, so a suite in a module the Contract plan does not list is run by neither. That app guards
-  it with a test of its own; `armador check-test-plans` has no such check, and it belongs in the
-  command.
 - [ ] `ready` **TASK-0013.36 — Three findings for the gotchas page.** An erased simulator's first
   keyboard is covered by the slide-to-type introduction; `isHittable` fails the test while the
   element is being replaced; XCTest's typing makes iPadOS report a physical keyboard, so the software
@@ -213,10 +204,29 @@ Each with laia-LLM's recommendation.
   comma, so an app can keep the prefix readable in a log read off a device; a `.private` half and a
   message with no prefix still match, and `wow.md` § Code says either half may carry it. The redaction
   of the prefix itself is not seen in a log yet (TASK-0013.30).
+- [x] **TASK-0013.27 — `no_work_ids_in_comments` accepts standard names with a number.** Its
+  allow-list now names `MD`, `CRC`, `AES`, `RSA`, `ECDSA`, `GMT` and `UTC` beside `SHA`, `UTF`, `ISO`
+  and `RFC`, so `AES-256`, `CRC-32` or `GMT-03` in a comment no longer reads as an informal id, and
+  the rule's message says so; a board label of the same shape still matches. `TEST-NET-1` still
+  matches, on its `NET-1`: allowing it would take a rule about the text before the name, not an
+  allow-list entry, so a comment says "the documentation address block" or exempts the line. Not seen
+  in an app yet.
+- [x] **TASK-0013.32 — The formatter skips Tuist's generated sources at any depth.** `code-style-fix`
+  and armador's own `code-style-check` pass `**/Derived` in SwiftFormat's `--exclude` where they passed
+  `Derived`, which SwiftFormat matched only at the top level; the glob also matches a top-level
+  `Derived/` (seen with SwiftFormat 0.64.3), and SwiftFormat's README documents `**` as matching any
+  path. The header step already skipped a `Derived` folder at any depth. The conventions page gives the
+  app's `code-style-check` the same list. Not seen in an app yet.
 - [x] **TASK-0013.34 — An app pins SwiftLint and SwiftFormat at armador's versions or later.** `wow.md`
   § Code and the conventions page (§ 1, *The lint and formatter pins*) now ask the app to pin both
   tools in its `mise.toml`, at the versions armador's own `mise.toml` pins or later ones; armador's
   pins are a floor and do not follow each release of those tools. No armador command checks the pins.
+- [x] **TASK-0013.35 — `check-test-plans` fails on a contract-tagged target outside the plan.** When a
+  Contract plan exists, every test target whose Swift files use the plan's one tag (its
+  name with the dot, followed by no identifier character, on a line that is not only a comment) must
+  be in that plan, since the Logic plan skips the tag everywhere; the problem names the target and a
+  file that uses the tag. A tag after code on a line counts, so the check can only err towards asking
+  for a plan entry. Not seen in an app yet.
 - [x] **TASK-0013.37 — SwiftFormat moved to a newer patch release in the app armador came from.**
   Closed without a change, by the human owner's decision: armador's pins are a minimum and do not
   follow those tools' releases, so a newer release in an app asks nothing of armador.
