@@ -65,6 +65,24 @@ Read by laia-LLM in that app's recent commits, not run by armador.
 - [ ] `ready` **TASK-0013.37 — SwiftFormat moved to a newer patch release in that app.** The bump
   re-wrapped an expression in its copy of armador's sources; armador's pin and sources may need the
   same.
+- [ ] `owner` **TASK-0013.38 — What `armador build` lacks for an app to drop its last `xcodebuild` lines.**
+  The second app moved its Mac and simulator builds to `armador build`; three uses stay on `xcodebuild`: the
+  device-slice checks for iOS and watchOS, and two tasks that build a macOS command-line app target in
+  two variants that must coexist (an entitlement that comes from a build setting) and then run the
+  built executable. Asked for: (a) a generic device destination
+  (`generic/platform=<OS>`); (b) `--allow-provisioning-updates` with the App Store Connect key
+  arguments from the developer's armador file, as `archive` has them; (c) build settings passed
+  through as `KEY=VALUE`; (d) one scheme built in variants that do not share a bundle; (e) the built
+  product's path printed, so a task can run what it built. (a) and (b) would move the device checks;
+  (b) to (e) the two tasks. For (d), a named build directory runs against `wow.md` §
+  Commands (*Build where the tools build by default*), a configuration per call does not. Nothing is
+  designed; waits on the human owner's decision on which of these `build` takes.
+- [ ] `ready` **TASK-0013.39 — A gotchas entry on archive-tool warnings from package dependencies.**
+  `armador build` fails on any warning, and a cold build of package dependencies that carry
+  per-platform assembly or empty platform stubs printed libtool "has no symbols" warnings by the
+  hundred; the second app silenced them with
+  `OTHER_LIBTOOLFLAGS = $(inherited) -no_warning_for_no_symbols` on its package targets. Other apps
+  with such dependencies will meet the same.
 
 ### 3. The second app's UI runs
 
