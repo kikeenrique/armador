@@ -1120,6 +1120,18 @@ page still lists macOS with no note, and the Xcode 27 release notes are silent, 
 measurement; re-read the `tap()` page after an Xcode bump. A test that drives drags and asserts only that
 the app is foregrounded passes vacuously — assert a state change.
 
+### An ad hoc signed macOS UI-test host cannot read fixtures in the test runner's container — `deny(1) file-read-data`
+Reported by an app, not observed by armador: the second app saw it on its macOS UI runs.
+
+**The trap:** the app's macOS UI tests copy their fixtures into the sandboxed test runner's container
+and launch the host app on the copy, as the conventions page describes
+([§ 4.7](app-conventions.md#47-fresh-data-for-each-launch-of-the-ui-tests)). With the host signed ad
+hoc, every test failed, and the system log showed `System Policy: … deny(1) file-read-data` on the
+runner's container path. Signed with the team's development certificate, the same tests passed.
+
+**The rule:** on macOS, a UI test that hands the host fixtures from the runner's container needs a
+host signed with the team's certificate; a CI run with no team cannot use that route.
+
 ---
 
 ## xcodebuild test runs, result bundles and xcsift
@@ -1302,6 +1314,54 @@ moment between the end of one recording and the start of the next. The sketch:
 - after the test, compare the stack's depth with the depth before it: a shallower stack means the test
   ran on top of a wait the check did not recognise, which is recorded as an issue rather than passed
   over.
+
+### Typing on the iPad simulator can stall a UI test 60 s at a time — "App animations complete notification not received"
+Reported by apps, not observed by armador: the app armador came from traced it on Xcode 27.3 with an
+iPad simulator, and the second app sees the same message.
+
+**The trap:** at the first `typeText`, the system log shows "Hardware keyboard attached" and "Setting
+keyboard minimized = 1", then "= 0" about 2 s later: the software keyboard drops to its shortcuts bar
+and comes back. During that, UIKit reports some of the keyboard's own animations wrongly to XCTest's
+animation hook: a start twice with one stop, or a stop about 30 ms before its start. XCTest never lets
+its count of running animations go below zero, so the count never returns to zero, and the wait for
+the app to be idle runs its full 60 s, logged as "App animations complete notification not received".
+None of the app's code is on the stack. It was seen only with several simulators running at once, and
+is far rarer on an iPhone. The same miscount also follows a device rotation and a fold transition, with
+no known fix. The second app sees the message after typing into a secure field on an iPad, with 60 s at
+every later step of the test; the cause was not traced there.
+
+**The rule:** type by tapping the on-screen keys (`app.keyboards.keys`, with the `more` and `shift`
+controls for digits, symbols and capitals) instead of `typeText`; a character with no key fails the
+test. That worked in the app armador came from, and it is weaker than it sounds: the host was short of
+memory in those rounds, and it is untested in a secure field.
+
+### A test cut off by its time allowance skips its teardown — the device keeps what the test changed
+Reported by an app, not observed by armador: the app armador came from saw it on a UI run.
+
+**The trap:** `armador test` runs every test under a time allowance: without a test plan it passes
+`-test-timeouts-enabled YES`, `-default-test-execution-time-allowance 120` and
+`-maximum-test-execution-time-allowance 300` (the defaults of `--default-allowance` and
+`--max-allowance`); with `-testPlan` the plan's `testTimeoutsEnabled`,
+`defaultTestExecutionTimeAllowance` and `maximumTestExecutionTimeAllowance` apply, which every plan
+sets to the same values ([conventions § 4.3](app-conventions.md#43-the-tuning-every-plan-carries)),
+and a typed flag overrides them. A test the allowance stops does not run its teardown: in that app a
+UI test cut off this way left the device in landscape, and three later tests failed.
+
+**The rule:** state a test changes on the device (the orientation, the iPhone Duo's hinge, a
+permission, a setting) is reset at the start of the next test or suite, not only in teardown.
+
+### A test scheme that mixes platforms builds them all — a macOS run builds the iOS and watch targets, an iOS run the Mac host
+Reported by an app, not observed by armador: the second app saw it with its shared tests scheme.
+
+**The trap:** with a test scheme whose targets span platforms, a run for a macOS destination also
+builds the scheme's iOS-only and watch-only targets, and an iOS run builds the Mac host app. Its
+watch run showed the same: a `UITests` plan run on the watch tested only the watch target, while
+xcodebuild built the whole tests scheme's build action. A scheme-wide build-for-testing off iOS builds
+the iOS-only targets as an iPhone slice, which can fail to link
+([`../specs/build-and-commands.md`](../specs/build-and-commands.md) § Build once, test elsewhere).
+
+**What follows:** every run of such a scheme pays for building the other platforms' targets; read a
+slow or failed build for a target of another platform than the run's as this, not as the run's own.
 
 ### Record MISSING snapshot refs (`record=missing`), never blanket `record=all` — it launders regressions into the golden file
 **The trap:** `--record-snapshots all` overwrites **every** reference in the run with the current render,

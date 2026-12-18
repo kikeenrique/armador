@@ -429,6 +429,12 @@ for the test process, and clears it on every other run; inside the test process 
 The showcase flow does the same: its Duo canvases reach it through `--device`, and it turns every device
 with `XCUIDevice.shared.orientation` after the launch.
 
+A test the time allowance stops skips its teardown, so the next test or suite also resets, at its start,
+what a test changes on the device ([the gotchas](gotchas.md) § *A test cut off by its time allowance
+skips its teardown*). Typing, a rotation or a fold can leave XCTest waiting 60 s at a time for the app to
+be idle, above all on the iPad ([the gotchas](gotchas.md) § *Typing on the iPad simulator can stall a
+UI test 60 s at a time*).
+
 ### 4.7 Fresh data for each launch of the UI tests
 
 A UI test that launches the app on a fresh copy of tracked data (a "profile") copies that data itself,
@@ -445,6 +451,9 @@ at each launch. No task copies fixtures, and no variable is exported around `arm
 - This works on the iOS and watch simulators and inside the macOS test runner's sandbox, which can
   read the repository but cannot write into it: the copy goes to the runner's own temporary folder,
   not to the checkout.
+- On macOS the host app must be signed with the team's development certificate: an ad hoc signed host
+  is denied reading the copy in the runner's container, so a CI run with no team cannot use this route
+  ([the gotchas](gotchas.md) § *An ad hoc signed macOS UI-test host cannot read fixtures*).
 
 ## Upgrading from 0.1.1
 

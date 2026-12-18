@@ -38,7 +38,10 @@ since the last rotation stand at the end until the next close-out rotates them. 
   repeats at every later step until the test's time limit; a longer limit did not help, and the app
   was idle. Its earlier iPad runs through plain xcodebuild passed, with no time limit and on an older
   iPad model. armador has no observation of its own on an iPad. That app's owner put the search last
-  in its move; what it finds goes on the gotchas page.
+  in its move; what it finds goes on the gotchas page. The app armador came from traced the same message
+  to the iPad's software keyboard after typing into a field that is not secure, and found a workaround
+  there ([gotchas](../reference/gotchas.md) §
+  *Typing on the iPad simulator can stall a UI test 60 s at a time*); a secure field is untried with it.
 
 ### 3. UI tests written with Swift Testing, and xcsift
 
@@ -47,10 +50,12 @@ since the last rotation stand at the end until the next close-out rotates them. 
   Testing test fail it (exit 65, with file and line), while an XCTest class in the same plan passed as
   before; without the setting the run passed and armador listed the warnings, two of one test under a
   `Runtime Warning` node named "Multiple Runtime Warnings". The second app reports its UI tests are now
-  Swift Testing suites, and its run on `v0.1.3` brought nothing new under `complete`. Never seen in a
-  run: a Swift Testing UI test failing under `complete`, `strict`, the runner-relaunch lines, a macOS
-  UI run under `NoScreenCapture`, the stop on a UI-test runner an earlier run left, and the
-  `-only-testing` line for a selector that matched no test. Waits on the apps' UI runs that reach each
+  Swift Testing suites, and its run on `v0.1.3` brought nothing new under `complete`. Reported by the
+  second app: a macOS UI run under `NoScreenCapture` passed, its raw log held
+  `-only-test-configuration NoScreenCapture`, and its result bundle held no screen recording. Never
+  seen in a run: a Swift Testing UI test failing under `complete`, `strict`, the runner-relaunch lines,
+  the stop on a UI-test runner an earlier run left, and the `-only-testing` line for a selector that
+  matched no test. Waits on the apps' UI runs that reach each
   case. Upstream, to report to xcsift's maintainer: after a runner relaunch it counts the old
   process's failures beside the reruns'; it loses an automation failure's message, file and line; on
   a parallel run it counted 0 failed tests where the result bundle recorded 2 Swift Testing failures;
@@ -140,20 +145,6 @@ Each with laia-LLM's recommendation.
 
 ### 8. armador against the rules it now publishes
 
-- [ ] `ready` **TASK-0013.18 — armador does not meet the DocC rule it publishes.** The first slice is
-  done: `docs --check` serves a Swift package (its targets doc-built at the package root for the Mac,
-  the app's verdict on each target's folder, the targets without a catalog named in one line;
-  [`docc-documentation.md`](../specs/docc-documentation.md) § A Swift package), each of armador's four
-  targets has a catalog, and `mise.toml` exempts two dependencies through `DOCC_SKIP_TARGETS`. The
-  second slice makes armador's check pass: on its own run ReleaseCore is clean, ArmadorCore has 25
-  diagnostics in 15 files (broken symbol links, most to another module's or an internal symbol, and
-  undocumented parameters of documented functions), and `armador` has 58 in 28 files, seen only with
-  ArmadorCore exempt, since a dependency's failure stops the dependents' own documentation step;
-  ArmadorSupport has none but builds through the package's scheme, so it fails while another target
-  does. DocC reports a public declaration without `///` only through its parameters, so the check does
-  not measure the undocumented declarations; a count needs another tool. Still open in either slice:
-  the check passes an app with no catalog (the shared rules say so, and changing it changes an exit
-  status), and `armador` has no `docs` task, so the run sets `DEVELOPER_DIR` by hand.
 - [ ] `ready` **TASK-0013.21 — Five short code rules of the app armador came from join `wow.md` § Code.**
   Decided by the owner, for the release after `v0.1.4`: a `switch` over a set that grows has no
   `default:`; a non-personal id is logged as public; a test finds its data from its own file path; a
@@ -189,6 +180,21 @@ Each with laia-LLM's recommendation.
 - [x] **TASK-0013.23 — Two of the owner's old questions are closed as recommended.** The build
   specification no longer recommends `test-record --only-new`, a flag never built; the plan records
   the watchOS half of the platform decisions as closed and the tvOS half as open.
+- [x] **TASK-0013.18 — armador meets the DocC rule it publishes.** `docs --check` serves a Swift
+  package ([`docc-documentation.md`](../specs/docc-documentation.md) § A Swift package), each of
+  armador's four targets has a catalog, and the check passes on all four: the 83 diagnostics are gone,
+  each symbol link to another module's or an internal symbol now a code literal or the right link, and
+  each undescribed parameter described. Unmeasured: no command reports a public declaration with no
+  doc comment at all, since DocC reports one only through its parameters; a count needs another tool.
+  Also left: the check passes an app with no catalog, as the shared rules say, and armador has no
+  `docs` task, so its run sets `DEVELOPER_DIR` for the command by hand.
+- [x] **TASK-0013.24 — Four findings the apps reported are on the gotchas page.** Each is marked as
+  reported by an app, not observed by armador: typing on the iPad simulator stalling a UI test 60 s at a
+  time, a test cut off by its time allowance skipping its teardown, an ad hoc signed macOS UI-test host
+  denied the fixtures in the runner's container, and a test scheme that mixes platforms building them
+  all. The conventions page points at the first three from § 4.6 and § 4.7, and § 4.7 says the macOS
+  route needs a team-signed host. The second app's report that a module needs `Sources/` is the
+  documented rule (conventions § 1), so nothing was added for it.
 
 ### For `v0.1.4`, committed and not released
 
