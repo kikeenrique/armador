@@ -44,9 +44,6 @@ Reported by that app's session, not verified by armador.
 - [ ] `ready` **TASK-0013.33 — The upgrade section does not say the formatter renames tests.** The
   `swiftTestingTestCaseNames` rule dropped the `test` prefix from snapshot test functions, which
   renames their reference images, so a verifying run fails until the images are renamed.
-- [ ] `ready` **TASK-0013.34 — The conventions do not ask an app to pin SwiftFormat and SwiftLint.**
-  Without a pin in its `mise.toml` the versions are left to each machine; the second app formatted
-  with a newer SwiftFormat than armador pins.
 
 ### 2. Seen in the app armador came from
 
@@ -62,9 +59,6 @@ Read by laia-LLM in that app's recent commits, not run by armador.
   element is being replaced; XCTest's typing makes iPadOS report a physical keyboard, so the software
   keyboard is not a signal a test can wait on (this one extends the existing entry on the iPad typing
   stall).
-- [ ] `ready` **TASK-0013.37 — SwiftFormat moved to a newer patch release in that app.** The bump
-  re-wrapped an expression in its copy of armador's sources; armador's pin and sources may need the
-  same.
 - [ ] `owner` **TASK-0013.38 — What `armador build` lacks for an app to drop its last `xcodebuild` lines.**
   The second app moved its Mac and simulator builds to `armador build`; three uses stay on `xcodebuild`: the
   device-slice checks for iOS and watchOS, and two tasks that build a macOS command-line app target in
@@ -219,6 +213,13 @@ Each with laia-LLM's recommendation.
   comma, so an app can keep the prefix readable in a log read off a device; a `.private` half and a
   message with no prefix still match, and `wow.md` § Code says either half may carry it. The redaction
   of the prefix itself is not seen in a log yet (TASK-0013.30).
+- [x] **TASK-0013.34 — An app pins SwiftLint and SwiftFormat at armador's versions or later.** `wow.md`
+  § Code and the conventions page (§ 1, *The lint and formatter pins*) now ask the app to pin both
+  tools in its `mise.toml`, at the versions armador's own `mise.toml` pins or later ones; armador's
+  pins are a floor and do not follow each release of those tools. No armador command checks the pins.
+- [x] **TASK-0013.37 — SwiftFormat moved to a newer patch release in the app armador came from.**
+  Closed without a change, by the human owner's decision: armador's pins are a minimum and do not
+  follow those tools' releases, so a newer release in an app asks nothing of armador.
 - [x] **TASK-0013.40 — `armador test-matrix` reads a default up to the end of its parameter.** It took
   a default in `func target(name:…)` to the end of the line, so a signature the shared formatter settings
   close with `deploymentTargets: DeploymentTargets = testDeploymentTargets) -> Target {` was read as the
@@ -228,6 +229,11 @@ Each with laia-LLM's recommendation.
   and brackets included, and a parameter that shares its line with others is read too. The second app's
   session reported it after its sources were reformatted with the shared settings; the fix is not seen
   in an app yet.
+- [x] **TASK-0013.41 — Swift 6 is the minimum for every Apple project.** `wow.md` § Code now says every
+  target of an app, a package or a tool is Swift 6 with complete strict concurrency: a package manifest
+  declares a Swift 6 tools version, and no target sets an earlier language mode; the conventions page's
+  upgrade section says the same. No armador command checks it. The second app's session reports its
+  package manifests on a Swift 6 tools version and its own Tuist targets still in Swift 5 mode.
 
 ### Released in `v0.1.4`
 

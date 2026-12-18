@@ -23,7 +23,8 @@ armador itself reaches the app through its `mise.toml`: `"github:kikeenrique/arm
 The tools armador runs by name, xcsift and manzanero, are pins of the app's `mise.toml` too, never a
 Homebrew install. What an app changes when it moves its pin is in the sections
 [Upgrading from 0.1.0](#upgrading-from-010), [Upgrading from 0.1.1](#upgrading-from-011),
-[Upgrading from 0.1.2](#upgrading-from-012) and [Upgrading from 0.1.3](#upgrading-from-013).
+[Upgrading from 0.1.2](#upgrading-from-012), [Upgrading from 0.1.3](#upgrading-from-013) and
+[Upgrading from 0.1.4](#upgrading-from-014).
 
 ## Upgrading from 0.1.0
 
@@ -151,6 +152,10 @@ Moving the pin from `0.1.0` to `0.1.1` takes these steps, in the commit that bum
   file is for options it adds. SwiftFormat reads the files in order and the later one wins, so an
   option the app's file repeats overrides the shared one; unlike the lint rules, no armador command
   refuses that.
+- **The lint and formatter pins.** The app pins SwiftLint and SwiftFormat in `[tools]` of its
+  `mise.toml`, at the versions armador's own `mise.toml` pins or later ones. armador's pins are a
+  floor: armador does not move them to follow each release of those tools, and an app may run newer
+  ones. No armador command checks the app's pins.
 
 ## 2. The Tuist manifests
 
@@ -579,6 +584,20 @@ Moving the pin from `0.1.3` to `0.1.4` takes these steps, in the commit that bum
   `armador machine` no longer checks it, so a value left in `mise.toml` `[env]` is ignored without a
   word. An app that set it stops relying on it and removes it: a manifest that read one of its pairs
   no longer gets that variable from armador.
+
+## Upgrading from 0.1.4
+
+Moving the pin from `0.1.4` to the next release takes these steps, in the commit that bumps the pin:
+
+- **Swift 6 is the minimum for every target** (`.armador/wow.md` § Code), of an app, a package or a
+  tool: a package manifest declares a Swift 6 tools version (`// swift-tools-version: 6.0` or later),
+  and no target sets an earlier language mode. A Tuist target still in Swift 5 mode moves to Swift 6
+  with complete strict concurrency. No armador command checks it.
+- **SwiftLint and SwiftFormat are pinned in the app's `mise.toml`** at armador's versions or later
+  (§ 1, *The lint and formatter pins*). armador's pins are a floor and do not follow each release of
+  those tools. No armador command checks the pins.
+- **The log prefix may carry `privacy: .public` on either half** (`.armador/wow.md` § Code), which
+  keeps it readable in a log read off a device. Nothing to do unless the app wants it.
 
 ## 5. Files outside the manifests
 
