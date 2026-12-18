@@ -69,5 +69,5 @@ that file.**
 - [`../reference/commands.md`](../reference/commands.md) § Setup & support files (`generate`)
 - [`../reference/environment.md`](../reference/environment.md)
 - [ADR-0011](0011-armador-works-on-schemes.md), [ADR-0012](0012-developer-values-in-armadors-own-file.md)
-- [`../plans/2026-12-05-extraction-and-shared-wow.md`](../plans/2026-12-05-extraction-and-shared-wow.md),
+- [`../plans/extraction-and-shared-wow.md`](../plans/extraction-and-shared-wow.md),
   whose configuration design this replaces

@@ -9,5 +9,5 @@ armador's own documents, organized **by lifecycle**, not by date.
 | [`reference/environment.md`](reference/environment.md) | Every environment variable armador reads or sets, grouped by who sets it, with its default, where it is read and the spec section behind it. |
 | [`decisions/`](decisions/) | Decision records, numbered from 0001: 0001–0009 imported from the app repository armador was extracted from, 0010 onward armador's own — immutable; superseded, never edited. |
 | [`roadmap/`](roadmap/) | What is done and what is open: [armador as a standalone tool](roadmap/standalone-tool.md). `armador roadmap` prints its state. |
-| [`plans/`](plans/) | Forward-looking plans for work in flight: [the extraction and the shared way of working](plans/2026-12-05-extraction-and-shared-wow.md). |
+| [`plans/`](plans/) | Forward-looking plans for work in flight: [the extraction and the shared way of working](plans/extraction-and-shared-wow.md). |
 | [`ways-of-working.md`](ways-of-working.md) | The documentation convention armador's commands expect in an app, which this repository follows too: layout, where a document goes, roadmap item states, branch names and task ids, decision records. |

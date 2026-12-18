@@ -8,7 +8,7 @@ Archive: [`archive/standalone-tool/`](archive/standalone-tool/README.md) — the
 merged branch.
 
 The design, the decisions and each step's result are in
-[the plan](../plans/2026-12-05-extraction-and-shared-wow.md). This board holds the open work, in the
+[the plan](../plans/extraction-and-shared-wow.md). This board holds the open work, in the
 order it is to be done, and on whom each item waits; what is done is in the archive, and the items done
 since the last rotation stand at the end until the next close-out rotates them. Item states are those of
 [`ways-of-working.md`](../ways-of-working.md) § Roadmap item states.
@@ -83,12 +83,6 @@ Each with laia-LLM's recommendation.
 - [ ] `owner` **`BUILD_ENV` has no known user.** The second app removed its use, and a search of the
   app armador came from finds none in its `mise.toml` or its tasks. Recommended: remove it, without
   waiting further on that app's maintainer.
-- [ ] `owner` **`test-record --only-new`.** The build specification recommends that flag of an app's
-  own task; nothing in armador has it. Recommended: drop it from the specification, since it was
-  never built.
-- [ ] `owner` **The platforms** the plan lists under step 11. watchOS is done as a test-and-build
-  platform with a pin of its own; tvOS is open (one platform set or two, the tvOS test scheme, the
-  runtime pin). Recommended: close the watchOS half of the decision and keep tvOS open.
 - [ ] `owner` **`ways-of-working.md` and the shared rules overlap.** The page repeats rules that
   `wow.md` § Docs states, so the two can disagree. Recommended: the page keeps only the detail that
   § Docs does not state, and links to it for the rest.
@@ -151,11 +145,6 @@ Each with laia-LLM's recommendation.
   it does not check that a public symbol has documentation; it passes an app with no catalog. armador
   has no catalog and several hundred public declarations without `///` (approximate, from a grep). The
   tool gains a Swift-package path, and armador gains its catalogs.
-- [ ] `owner` **TASK-0013.19 — armador's own documents against the new document rules.** One plan is
-  named by date, and one decision record lacks a date line, which an immutable record cannot gain
-  without the owner's word.
-- [ ] `ready` **TASK-0013.20 — A retry flag forwarded through `armador test` is not refused**, and a
-  retried attempt only prints a line. Decide whether the command should refuse the flag or fail the run.
 - [ ] `ready` **TASK-0013.21 — Five short code rules of the app armador came from join `wow.md` § Code.**
   Decided by the owner, for the release after `v0.1.4`: a `switch` over a set that grows has no
   `default:`; a non-personal id is logged as public; a test finds its data from its own file path; a
@@ -176,6 +165,21 @@ Each with laia-LLM's recommendation.
   whether the formatter can take a shared settings file the same way.
 
 ## Done since the last rotation
+
+### After `v0.1.4`, committed and not released
+
+- [x] **TASK-0013.19 — armador's own documents meet the document rules.** The plan named by date is
+  `plans/extraction-and-shared-wow.md`, and every link to it follows, two decision records' links
+  included. The decision record said to lack a date line has one (ADR-0002, as a list item); no
+  record or plan lacks one, so none changed.
+- [x] **TASK-0013.20 — `armador test` refuses a forwarded retry flag.** `-retry-tests-on-failure`,
+  `-run-tests-until-failure`, `-test-iterations` and `-test-repetition-relaunch-enabled` (names from
+  `xcodebuild -help`) stop the run with one `✗` line and exit 64, before anything is built or booted;
+  `test-parts` forwards none, and each of its children makes the same check. A retried attempt still
+  only prints its `flaky` line, as decided. Not tried in an app.
+- [x] **TASK-0013.23 — Two of the owner's old questions are closed as recommended.** The build
+  specification no longer recommends `test-record --only-new`, a flag never built; the plan records
+  the watchOS half of the platform decisions as closed and the tvOS half as open.
 
 ### For `v0.1.4`, committed and not released
 

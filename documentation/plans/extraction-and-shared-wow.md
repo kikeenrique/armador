@@ -497,7 +497,8 @@ tvOS and watchOS simulators and their UI tests, and add what is missing.
     passed through armador on the released `v0.1.3`. Still open: tvOS (decisions 1, 3 and 4 for it,
     and every step of its order), and a cold boot of the pair, never seen. The specs hold what is built
     ([build and commands](../specs/build-and-commands.md) § Simulator boot and preparation, and
-    [the conventions](../reference/app-conventions.md) § 3.1).
+    [the conventions](../reference/app-conventions.md) § 3.1). The owner closed the watchOS half of
+    these decisions as built; the tvOS half stays open.
 
 ## Not yet verified
 

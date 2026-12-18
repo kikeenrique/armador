@@ -81,4 +81,4 @@ pattern:
 
 The tooling no longer lives in the app under `Projects/tools/`: armador is now a standalone repository,
 and an app installs it as a pinned prebuilt release. The move is described in the plan
-[`../plans/2026-12-05-extraction-and-shared-wow.md`](../plans/2026-12-05-extraction-and-shared-wow.md).
+[`../plans/extraction-and-shared-wow.md`](../plans/extraction-and-shared-wow.md).
