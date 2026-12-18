@@ -156,17 +156,20 @@ leaves it out of the hook and runs `armador xcode-pin` by hand instead.
 
 armador's `Support/` folder holds the files every app receives: `wow.md`, the shared way of working;
 `swiftlint.yml`, the shared SwiftLint custom rules behind it (`positive_platform_conditions`,
-`logger_message_prefix`, `no_machine_local_paths`, `no_work_ids_in_comments`); and `tasks/`, the shared
+`logger_message_prefix`, `no_machine_local_paths`, `no_work_ids_in_comments`); `swift-format`, the
+shared SwiftFormat options; and `tasks/`, the shared
 mise task shims (`machine`, `generate`, `release-tag`, `release-all`, `archive`,
 `export`, `validate`, `publish-release`, `testflight`, `upload-all`, `status`). They are the resources of
 the `ArmadorSupport` target, so the bundle sits beside the executable in a local build and in the release
 archive; a binary copied away from its bundle fails with a message listing the folders it looked in.
 
-- **`armador support-write`** (run by the app's `postinstall` hook) writes `.armador/wow.md` and
-  `.armador/swiftlint.yml`, each under a "generated" header, and the shims into `mise/tasks`, and reports
-  only what changed. The app's root `.swiftlint.yml` names `.armador/swiftlint.yml` as its
-  `parent_config`, and `swiftlint-config-check` holds it to that (§ Style, docs, housekeeping). A Swift
-  package receives both files and only the shims `generate` and `machine` (§ A repository that is a
+- **`armador support-write`** (run by the app's `postinstall` hook) writes `.armador/wow.md`,
+  `.armador/swiftlint.yml` and `.armador/swift-format`, each under a "generated" header, and the shims
+  into `mise/tasks`, and reports only what changed. The app's root `.swiftlint.yml` names
+  `.armador/swiftlint.yml` as its `parent_config`, and `swiftlint-config-check` holds it to that
+  (§ Style, docs, housekeeping). SwiftFormat reads `.armador/swift-format` first and the app's own root
+  `.swift-format` after it, when there is one; nothing checks what the app's file sets. A Swift
+  package receives the three files and only the shims `generate` and `machine` (§ A repository that is a
   Swift package). A tracked `.armador/files` lists every generated file; a file an earlier armador listed and this one no longer
   ships is removed on the next write. Only listed paths are ever removed, so an app's own task never is.
 - **`armador support-check`** fails when one of those files is missing, edited, not executable or left
@@ -419,8 +422,9 @@ A file's module is the target whose folder holds it, the longest folder winning 
 `path: "Support"` owns `Support/…`. The root `Package.swift` is `Manifests`; anything else is the app's
 name. `measures` counts a test target's files as tests, every other target's as production, the rest
 (`Package.swift` among it) as tooling. The default surface of `code-style-headers` and `code-style-fix`
-is every target's folder, then `Package.swift`; SwiftFormat runs with the same `.swift-format` and
-excludes `.build,Derived,tmp`.
+is every target's folder, then `Package.swift`; SwiftFormat runs with the same configuration as in an
+app (`.armador/swift-format`, then a root `.swift-format` when there is one) and excludes
+`.build,Derived,tmp`.
 
 - **Works on a package:** `generate`, `code-style-headers`, `code-style-fix`, `measures`, `machine`,
   `support-write`, `support-check`, `markdown-check`, `roadmap`, `config`, `docs --check` (any other
@@ -444,8 +448,9 @@ A command that needs an app stops through one guard, before any fact is read (Ar
 ```
 
 **The delivered subset.** `support-write` and `support-check` read the kind (`ProjectKind.detect`; a
-repository of no known kind is served as an app) and deliver to a package `.armador/wow.md` and only
-the shims whose armador command the guard lets run there: `generate` and `machine`
+repository of no known kind is served as an app) and deliver to a package the three generated files
+under `.armador/` and only the shims whose armador command the guard lets run there: `generate` and
+`machine`
 (`SupportFiles.packageTasks`, `SupportFiles.tasks(for:available:)`). The other eleven (`archive`,
 `export`, `validate`, `release-tag`, `release-all`, `publish-release`, `testflight`, `upload-all`,
 `status`, `result-uploads`, which sizes an app's CI result bundles, and `crashes`, which reads an app's
@@ -1800,14 +1805,19 @@ and the config check fails when that list and the config's keys part. `code-styl
 headers and SwiftFormat; it fixes no SwiftLint finding and no Markdown one. It shims
 `armador code-style-fix`, which moves to the repo root, applies the headers in process (the `--fix`
 mode of `armador code-style-headers`), then runs
-`swiftformat --config .swift-format … --exclude <Tuist folder>/.build,Derived,tmp --cache ignore` over
+`swiftformat --config <config> … --exclude <Tuist folder>/.build,Derived,tmp --cache ignore` over
 the given paths or the default surface; a missing path stops the run with exit 1, a SwiftFormat failure
-with SwiftFormat's code. The default surface, which `code-style-headers` shares, follows the gathered
-facts (`TuistManifestPaths`): the modules folder, the `Tuist/` folder found from the Tuist folder
-upward, the `Workspace.swift` when the facts gathered one and each project's `Project.swift`, both
-outside the modules folder, `Tuist.swift` beside the `Tuist/` folder, and `scripts`; with everything at
-the root and no workspace, `Projects Tuist Project.swift Tuist.swift scripts`. The paths and the argv
-are ArmadorCore `CodeStyleFixInvocation`, unit-tested.
+with SwiftFormat's code. `<config>` is `.armador/swift-format`, the shared settings, or
+`.armador/swift-format,.swift-format` when the app has a root `.swift-format`: SwiftFormat merges the
+files in order and the later one wins on an option both set, so the app's file adds options and can
+override a shared one, and no command refuses that (unlike a shared lint rule switched off). The app's
+`code-style-check` passes the same value to `swiftformat --lint`. The default surface, which
+`code-style-headers` shares, follows the gathered facts (`TuistManifestPaths`): the modules folder,
+the `Tuist/` folder found from the Tuist folder upward, the `Workspace.swift` when the facts gathered
+one and each project's `Project.swift`, both outside the modules folder, `Tuist.swift` beside the
+`Tuist/` folder, and `scripts`; with everything at the root and no workspace,
+`Projects Tuist Project.swift Tuist.swift scripts`. The paths and the argv are ArmadorCore
+`CodeStyleFixInvocation`, unit-tested.
 
 **The header check** (`armador code-style-headers --check|--fix [paths…]`) gives every Swift file of an
 app one generic header:

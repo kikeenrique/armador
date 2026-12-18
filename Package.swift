@@ -61,13 +61,14 @@ let package = Package(
                 swiftSettings: warningsAsErrors),
         // Pure, unit-tested logic of every other command family; reuses ReleaseCore's `Shell` and `Platform`.
         .target(name: "ArmadorCore", dependencies: ["ReleaseCore"], swiftSettings: warningsAsErrors),
-        // The support files an app receives — the shared way of working, the shared lint rules and the
-        // shared mise task shims — as a resource bundle that sits beside the executable. They are plain
-        // files, not text compiled into the binary; the one source file names the bundle.
+        // The support files an app receives — the shared way of working, the shared lint rules, the
+        // shared formatter settings and the shared mise task shims — as a resource bundle that sits
+        // beside the executable. They are plain files, not text compiled into the binary; the one source
+        // file names the bundle.
         .target(name: "ArmadorSupport",
                 path: "Support",
                 sources: ["SupportBundle.swift"],
-                resources: [.copy("wow.md"), .copy("swiftlint.yml"), .copy("tasks")],
+                resources: [.copy("wow.md"), .copy("swiftlint.yml"), .copy("swift-format"), .copy("tasks")],
                 swiftSettings: warningsAsErrors),
         .executableTarget(
             name: "armador",

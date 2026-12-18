@@ -49,9 +49,14 @@ struct CodeStyleFixCommand: AsyncParsableCommand {
             throw ExitCode(1)
         }
         do {
+            let appConfiguration = root.appendingPathComponent(CodeStyleFixInvocation.appSwiftFormatConfiguration)
+            let appConfigurationExists = FileManager.default.fileExists(atPath: appConfiguration.path)
             let arguments = package == nil
-                ? CodeStyleFixInvocation.swiftFormatArguments(paths: paths, tuistFolder: manifests.tuistFolderPath)
-                : CodeStyleFixInvocation.packageSwiftFormatArguments(paths: paths)
+                ? CodeStyleFixInvocation.swiftFormatArguments(paths: paths,
+                                                              tuistFolder: manifests.tuistFolderPath,
+                                                              appConfigurationExists: appConfigurationExists)
+                : CodeStyleFixInvocation.packageSwiftFormatArguments(paths: paths,
+                                                                     appConfigurationExists: appConfigurationExists)
             try await Shell.run("swiftformat", arguments)
         } catch let error as CommandError {
             ArmadorLog.diagnostics.error("✗ `\(error.executable)` failed (exit \(error.exitCode))")

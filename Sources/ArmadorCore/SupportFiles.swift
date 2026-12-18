@@ -8,12 +8,13 @@
 
 import Foundation
 
-/// What armador writes into an app, read from a support folder (`wow.md`, `swiftlint.yml` and `tasks/`).
+/// What armador writes into an app, read from a support folder (`wow.md`, `swiftlint.yml`,
+/// `swift-format` and `tasks/`).
 ///
 /// The files are fully determined by the support folder and the repository's kind, so by the armador
-/// version an app pins: the way of working goes to a tracked `.armador/wow.md` and the shared lint
-/// rules to `.armador/swiftlint.yml`, each under a "generated" header, and each task shim goes to
-/// `mise/tasks/` unchanged.
+/// version an app pins: the way of working goes to a tracked `.armador/wow.md`, the shared lint rules
+/// to `.armador/swiftlint.yml` and the shared formatter settings to `.armador/swift-format`, each
+/// under a "generated" header, and each task shim goes to `mise/tasks/` unchanged.
 public enum SupportFiles {
     /// Where the way of working lands in an app; the app's `AGENTS.md` imports it with `@.armador/wow.md`.
     public static let wowPath = ".armador/wow.md"
@@ -22,6 +23,11 @@ public enum SupportFiles {
     /// Where the shared lint rules land in an app; the app's root `.swiftlint.yml` names it as its
     /// `parent_config`.
     public static let swiftlintPath = ".armador/swiftlint.yml"
+    /// The shared formatter settings' file in the support folder.
+    public static let swiftFormatFileName = "swift-format"
+    /// Where the shared formatter settings land in an app; the formatter reads it before the app's own
+    /// root `.swift-format` (``CodeStyleFixInvocation/swiftFormatConfiguration(appFileExists:)``).
+    public static let swiftFormatPath = ".armador/swift-format"
     /// Where the shared task shims land in an app, beside the app's own tasks.
     public static let tasksDirectory = "mise/tasks"
     /// The list of every generated file, one path per line, itself generated and tracked. It is how a
@@ -42,6 +48,10 @@ public enum SupportFiles {
 
     """
 
+    /// The first lines of the written formatter settings: the same `#` comments, which SwiftFormat
+    /// ignores in a configuration file.
+    public static let swiftFormatHeader = swiftlintHeader
+
     /// The shims a Swift package receives: those whose armador command ``SwiftPackageGuard`` lets run on
     /// a package. Every other shim would only stop through the guard, so it is not delivered.
     public static let packageTasks: Set<String> = ["generate", "machine"]
@@ -58,16 +68,19 @@ public enum SupportFiles {
     }
 
     /// Every file to write for a repository of `kind`: the way of working, the shared lint rules, the
-    /// shims it receives sorted by name, then the list of them all.
+    /// shared formatter settings, the shims it receives sorted by name, then the list of them all.
     public static func generatedFiles(supportDirectory: URL,
                                       kind: ProjectKind = .tuistApp,
                                       fileManager: FileManager = .default) throws -> [GeneratedFile] {
         let wow = try String(contentsOf: supportDirectory.appendingPathComponent(SupportBundleLocator.wowFileName),
                              encoding: .utf8)
         let lint = try String(contentsOf: supportDirectory.appendingPathComponent(swiftlintFileName), encoding: .utf8)
+        let format = try String(contentsOf: supportDirectory.appendingPathComponent(swiftFormatFileName),
+                                encoding: .utf8)
         var files = [
             GeneratedFile(relativePath: wowPath, contents: wowHeader + "\n" + wow, isExecutable: false),
-            GeneratedFile(relativePath: swiftlintPath, contents: swiftlintHeader + "\n" + lint, isExecutable: false)
+            GeneratedFile(relativePath: swiftlintPath, contents: swiftlintHeader + "\n" + lint, isExecutable: false),
+            GeneratedFile(relativePath: swiftFormatPath, contents: swiftFormatHeader + "\n" + format, isExecutable: false)
         ]
 
         let tasks = supportDirectory.appendingPathComponent("tasks", isDirectory: true)

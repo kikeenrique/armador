@@ -1,4 +1,5 @@
 .armador/files
+.armador/swift-format
 .armador/swiftlint.yml
 .armador/wow.md
 mise/tasks/generate

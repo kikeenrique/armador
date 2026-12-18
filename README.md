@@ -119,8 +119,9 @@ Two steps only some apps have are mise tasks of a fixed name; an app without the
 
 `Support/` holds the files every app receives: `wow.md`, the shared way of working; `swiftlint.yml`,
 the shared SwiftLint custom rules behind it, which the app's `.swiftlint.yml` names as its
-`parent_config`; and `tasks/`, the shared mise task shims. They ship as a resource bundle beside the
-binary, not as text inside it. The shims are the release tasks above, `generate`, `machine`,
+`parent_config`; `swift-format`, the shared SwiftFormat options, which the formatter reads before the
+app's own `.swift-format`; and `tasks/`, the shared mise task shims. They ship as a resource bundle
+beside the binary, not as text inside it. The shims are the release tasks above, `generate`, `machine`,
 `result-uploads`, the CI step that passes a failed job's result bundles of at most 200 MB to its
 artifact upload and leaves a larger one in the runner's results archive, and `crashes`, the app's
 crashes on this Mac or the checkout's simulator, read by `manzanero crashes` (manzanero `0.5.0` or
@@ -128,7 +129,7 @@ later) for the scheme's bundle identifiers.
 
 | Subcommand | What it does |
 |---|---|
-| `support-write` | Writes and updates `.armador/wow.md`, `.armador/swiftlint.yml` and the shims in `mise/tasks`, and removes a shim this armador no longer ships |
+| `support-write` | Writes and updates `.armador/wow.md`, `.armador/swiftlint.yml`, `.armador/swift-format` and the shims in `mise/tasks`, and removes a shim this armador no longer ships |
 | `support-check` | Fails when one of them is missing, edited, not executable or left over |
 | `machine` | Runs the same check after verifying the toolchain pin |
 
@@ -181,7 +182,8 @@ armador uses itself under the rules an app gets: this repository is a Swift pack
 `support-write` delivers it the way of working and the `generate` and `machine` shims, and its own
 `code-style-check` and `code-style-fix` tasks run the `armador` it has just built, which `mise.toml`
 puts first on PATH (`.build/debug`); `mise run build` therefore comes before the shims. SwiftFormat
-reads `.swift-format` and SwiftLint `.swiftlint.yml`, both at the root.
+reads the generated `.armador/swift-format`, with no root `.swift-format` since armador adds no option
+of its own, and SwiftLint reads `.swiftlint.yml` at the root.
 
 armador's own release (not an app's) is one task the owner runs, `mise run release <tag>`; see
 [`documentation/reference/releasing.md`](documentation/reference/releasing.md).

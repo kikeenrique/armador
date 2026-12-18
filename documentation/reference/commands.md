@@ -97,7 +97,8 @@ mise run release:notarize <tag> [--local] [--no-publish] [--restart]   # Develop
   (`specs/build-and-commands.md` § A repository that is a Swift package). Both depend on `build` and run
   the `armador` it builds, which `mise.toml` puts first on PATH; `code-style-check` runs
   `armador generate` first, since a fresh checkout has no gathered facts. SwiftLint reads `.swiftlint.yml`,
-  whose parent is the generated `.armador/swiftlint.yml`, and SwiftFormat `.swift-format`, at the root.
+  whose parent is the generated `.armador/swiftlint.yml`, and SwiftFormat the generated
+  `.armador/swift-format`; this repository keeps no root `.swift-format`, as it adds no option.
   `generate` and `machine` below are the shared shims `support-write` delivers here too.
 - `linux` is a compile check: its product is a static musl binary that does not run on the Mac. It
   needs a one-time setup per machine (a swift.org toolchain matching the installed Xcode's Swift and
@@ -119,7 +120,7 @@ mise run generate [--gather-only] # shared task: armador generate
 armador generate [--gather-only] [--output <path>] [--root <path>] [--workspace-dir <dir>]
 armador config [--init]            # the developer's file: each setting and its source; --init writes it
 armador config get <key>           # one resolved value on stdout, for shell tasks; exit 1 when unset
-armador support-write              # write, update and remove .armador/wow.md, .armador/swiftlint.yml and the shared tasks
+armador support-write              # write, update and remove .armador/wow.md, swiftlint.yml, swift-format and the shared tasks
 armador support-check              # fail when one of them is missing, edited, not executable or left over
 armador xcode-pin                  # resolve XCODE_VERSION, write DEVELOPER_DIR into .env.local
 armador xcode-locate <version>     # print the developer directory of that exact Xcode (stdout only)
@@ -465,7 +466,9 @@ armador clean-scratch [--build|--tmp|--all] [--dry-run] [--keep <NAME>]… [--ro
   from the Tuist folder upward, the `Workspace.swift` when there is one and each project's
   `Project.swift`, both outside the modules folder, `Tuist.swift` beside the `Tuist/` folder, and
   `scripts`: with everything at the root and no workspace, `Projects Tuist Project.swift Tuist.swift scripts`.
-  SwiftFormat leaves out that `Tuist/` folder's `.build`.
+  SwiftFormat leaves out that `Tuist/` folder's `.build`, and reads `.armador/swift-format`, then the
+  app's root `.swift-format` when there is one, which adds options and, by SwiftFormat's order, wins
+  on one it repeats; no command refuses that.
   `markdown-check` defaults to every tracked `*.md` file, and it exits 1 on a finding.
   `swiftlint-config-check` defaults to `.swiftlint.yml`, and fails when that file does not name
   `.armador/swiftlint.yml` as its `parent_config` or drops one of its shared rules

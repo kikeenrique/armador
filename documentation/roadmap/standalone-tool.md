@@ -194,6 +194,13 @@ Each with laia-LLM's recommendation.
   rule found three swift-log calls in the log handler's own test, whose messages are test input, and
   those lines are exempted one by one. The platform rule no longer names one framework's
   `canImport`. Not seen: no app has adopted it; the formatter's settings are not shared.
+- [x] **TASK-0013.25 — armador delivers the shared formatter settings.** `support-write` writes
+  `.armador/swift-format`, the SwiftFormat options armador's own root file held, beside the lint rules,
+  so `support-check` and `machine` fail on a stale or hand-edited copy. `code-style-fix` passes
+  `--config .armador/swift-format`, followed by `,.swift-format` only when the app has that root file;
+  with the pinned SwiftFormat the later file wins on an option both set, so an app's file adds options
+  and an override is not refused. armador's root `.swift-format` is gone, as it added nothing, and its
+  `code-style-check` passes the same value. Not seen: no app has adopted it.
 
 ### For `v0.1.4`, committed and not released
 

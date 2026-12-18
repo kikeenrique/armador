@@ -80,20 +80,18 @@ extension SwiftPackageRepositoryTests {
             #expect(totals[.tooling] == CodeSplit(files: 1, lines: 5))
         }
 
-        @Test("SwiftFormat in a package excludes the root .build; dump-package reads the root")
+        @Test("SwiftFormat in a package reads the shared settings and excludes the root .build; dump-package reads the root")
         func invocations() {
-            // Given/When/Then: the argv of each program.
-            #expect(CodeStyleFixInvocation.packageSwiftFormatArguments(paths: ["Sources/Tool", "Package.swift"])
-                == [
-                    "--config",
-                    ".swift-format",
-                    "Sources/Tool",
-                    "Package.swift",
-                    "--exclude",
-                    ".build,Derived,tmp",
-                    "--cache",
-                    "ignore"
-                ])
+            // Given/When: the formatter's argv with and without a root .swift-format.
+            let paths = ["Sources/Tool", "Package.swift"]
+            let withOwnFile = CodeStyleFixInvocation.packageSwiftFormatArguments(paths: paths, appConfigurationExists: true)
+            let sharedOnly = CodeStyleFixInvocation.packageSwiftFormatArguments(paths: paths, appConfigurationExists: false)
+
+            // Then: the shared settings first, the package's own after them only when present; the paths,
+            // the root .build left out, no cache; and dump-package reads the root.
+            let rest = paths + ["--exclude", ".build,Derived,tmp", "--cache", "ignore"]
+            #expect(withOwnFile == ["--config", ".armador/swift-format,.swift-format"] + rest)
+            #expect(sharedOnly == ["--config", ".armador/swift-format"] + rest)
             #expect(GenerateInvocation.dumpPackageArguments(root: "/repo")
                 == ["package", "--package-path", "/repo", "dump-package"])
         }

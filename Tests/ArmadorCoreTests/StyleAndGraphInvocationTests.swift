@@ -53,15 +53,15 @@ enum StyleAndGraphInvocationTests {
             #expect(CodeStyleHeaders.defaultPaths == CodeStyleFixInvocation.defaultPaths)
         }
 
-        @Test("the SwiftFormat step reads .swift-format, excludes the build and scratch trees, and caches nothing")
+        @Test("without an app file SwiftFormat reads the shared settings, excludes build and scratch trees, caches nothing")
         func swiftFormatArguments() {
-            // Given/When: the SwiftFormat argv for two paths.
-            let arguments = CodeStyleFixInvocation.swiftFormatArguments(paths: ["A", "B"])
+            // Given/When: the SwiftFormat argv for two paths in an app with no root .swift-format.
+            let arguments = CodeStyleFixInvocation.swiftFormatArguments(paths: ["A", "B"], appConfigurationExists: false)
 
-            // Then: the config, the paths, the exclusions, then no cache.
+            // Then: the shared config, the paths, the exclusions, then no cache.
             #expect(arguments == [
                 "--config",
-                ".swift-format",
+                ".armador/swift-format",
                 "A",
                 "B",
                 "--exclude",
@@ -69,6 +69,28 @@ enum StyleAndGraphInvocationTests {
                 "--cache",
                 "ignore"
             ])
+        }
+
+        @Test("an app's own .swift-format is read after the shared settings, and only when it exists")
+        func swiftFormatConfiguration() {
+            // Given/When: the --config value with and without the app's root file.
+            let withApp = CodeStyleFixInvocation.swiftFormatConfiguration(appFileExists: true)
+            let withoutApp = CodeStyleFixInvocation.swiftFormatConfiguration(appFileExists: false)
+
+            // Then: the shared file always comes first, the app's file second and only when it exists.
+            #expect(withApp == ".armador/swift-format,.swift-format")
+            #expect(withoutApp == ".armador/swift-format")
+            #expect(withoutApp == SupportFiles.swiftFormatPath)
+        }
+
+        @Test("with an app file the SwiftFormat argv names both files, shared first")
+        func swiftFormatArgumentsWithAppFile() {
+            // Given/When: the SwiftFormat argv in an app whose root holds a .swift-format.
+            let arguments = CodeStyleFixInvocation.swiftFormatArguments(paths: ["A"], appConfigurationExists: true)
+
+            // Then: one --config naming the shared file, then the app's.
+            #expect(arguments.prefix(2) == ["--config", ".armador/swift-format,.swift-format"])
+            #expect(arguments.dropFirst(2) == ["A", "--exclude", "Tuist/.build,Derived,tmp", "--cache", "ignore"])
         }
     }
 }

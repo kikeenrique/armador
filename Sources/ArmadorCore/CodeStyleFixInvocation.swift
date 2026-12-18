@@ -14,8 +14,8 @@ public enum CodeStyleFixInvocation {
     /// The paths fixed when none is given — the same list `code-style-check` verifies.
     public static let defaultPaths = defaultPaths()
 
-    /// The SwiftFormat configuration, relative to the repo root.
-    public static let swiftFormatConfiguration = ".swift-format"
+    /// The app's own SwiftFormat configuration, relative to the repo root; it only adds to the shared one.
+    public static let appSwiftFormatConfiguration = ".swift-format"
     /// The directories SwiftFormat never touches, as its `--exclude` list, with a root `Tuist/` folder.
     public static let swiftFormatExclusions = swiftFormatExclusions(tuistFolder: "Tuist")
 
@@ -34,22 +34,40 @@ public enum CodeStyleFixInvocation {
         "\(tuistFolder)/.build,Derived,tmp"
     }
 
+    /// SwiftFormat's `--config` value: the shared settings, then the app's root `.swift-format` when
+    /// `appFileExists`. SwiftFormat merges the files in order and the later one wins on an option both
+    /// set, so an app's file adds options and can override a shared one; nothing refuses that.
+    public static func swiftFormatConfiguration(appFileExists: Bool) -> String {
+        appFileExists
+            ? "\(SupportFiles.swiftFormatPath),\(appSwiftFormatConfiguration)"
+            : SupportFiles.swiftFormatPath
+    }
+
     /// `paths`, or `defaults` when it is empty.
     public static func paths(_ arguments: [String], defaults: [String] = defaultPaths) -> [String] {
         arguments.isEmpty ? defaults : arguments
     }
 
-    /// `swiftformat`'s arguments, excluding the `.build` of the `Tuist/` folder at `tuistFolder`.
-    public static func swiftFormatArguments(paths: [String], tuistFolder: String = "Tuist") -> [String] {
-        swiftFormatArguments(paths: paths, exclusions: swiftFormatExclusions(tuistFolder: tuistFolder))
+    /// `swiftformat`'s arguments, excluding the `.build` of the `Tuist/` folder at `tuistFolder`, with the
+    /// app's own settings read after the shared ones when `appConfigurationExists`.
+    public static func swiftFormatArguments(paths: [String],
+                                            tuistFolder: String = "Tuist",
+                                            appConfigurationExists: Bool) -> [String] {
+        swiftFormatArguments(paths: paths,
+                             exclusions: swiftFormatExclusions(tuistFolder: tuistFolder),
+                             appConfigurationExists: appConfigurationExists)
     }
 
-    /// `swiftformat`'s arguments for a Swift package, excluding its root `.build`.
-    public static func packageSwiftFormatArguments(paths: [String]) -> [String] {
-        swiftFormatArguments(paths: paths, exclusions: packageSwiftFormatExclusions)
+    /// `swiftformat`'s arguments for a Swift package, excluding its root `.build`, with the app's own
+    /// settings read after the shared ones when `appConfigurationExists`.
+    public static func packageSwiftFormatArguments(paths: [String], appConfigurationExists: Bool) -> [String] {
+        swiftFormatArguments(paths: paths,
+                             exclusions: packageSwiftFormatExclusions,
+                             appConfigurationExists: appConfigurationExists)
     }
 
-    static func swiftFormatArguments(paths: [String], exclusions: String) -> [String] {
-        ["--config", swiftFormatConfiguration] + paths + ["--exclude", exclusions, "--cache", "ignore"]
+    static func swiftFormatArguments(paths: [String], exclusions: String, appConfigurationExists: Bool) -> [String] {
+        ["--config", swiftFormatConfiguration(appFileExists: appConfigurationExists)]
+            + paths + ["--exclude", exclusions, "--cache", "ignore"]
     }
 }

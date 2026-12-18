@@ -19,7 +19,13 @@ armador code-style-headers --check
 armador markdown-check
 armador roadmap
 armador support-check
-swiftformat --config .swift-format Sources Tests Support Package.swift --exclude .build,Derived,tmp --cache ignore --lint
+# The shared formatter settings, then a root .swift-format only when there is one: the order
+# `armador code-style-fix` uses, where the later file wins on an option both set.
+swift_format_config=.armador/swift-format
+if [[ -f .swift-format ]]; then
+  swift_format_config+=",.swift-format"
+fi
+swiftformat --config "$swift_format_config" Sources Tests Support Package.swift --exclude .build,Derived,tmp --cache ignore --lint
 swiftlint lint --strict --quiet --config .swiftlint.yml --force-exclude Sources Tests Support
 swiftlint lint --strict --quiet --config .swiftlint.yml --force-exclude \
   --only-rule positive_platform_conditions \

@@ -156,7 +156,9 @@ struct TuistManifestPathsTests {
         let fix = CodeStyleFixInvocation.paths([], defaults: defaults)
         let headers = try CodeStyleHeaders.parse(["--check"], defaults: defaults)
         let given = try CodeStyleHeaders.parse(["--fix", "Apps"], defaults: defaults)
-        let arguments = CodeStyleFixInvocation.swiftFormatArguments(paths: ["A"], tuistFolder: manifests.tuistFolderPath)
+        let arguments = CodeStyleFixInvocation.swiftFormatArguments(paths: ["A"],
+                                                                    tuistFolder: manifests.tuistFolderPath,
+                                                                    appConfigurationExists: false)
 
         // Then: the located defaults, an explicit path still wins, and the exclusion follows the folder.
         #expect(defaults == ["Projects", "Apps/Tuist", "Apps/Project.swift", "Apps/Tuist.swift", "scripts"])
@@ -165,7 +167,7 @@ struct TuistManifestPathsTests {
         #expect(given.paths == ["Apps"])
         #expect(arguments == [
             "--config",
-            ".swift-format",
+            ".armador/swift-format",
             "A",
             "--exclude",
             "Apps/Tuist/.build,Derived,tmp",

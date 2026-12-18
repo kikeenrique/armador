@@ -143,7 +143,14 @@ Moving the pin from `0.1.0` to `0.1.1` takes these steps, in the commit that bum
   `custom_rules`, and an `only_rules` list names each of them; `armador swiftlint-config-check` fails on
   each of these and on a missing `parent_config`. A single line is exempted in the code, with
   `// swiftlint:disable:next <rule>` and the reason. The `--only-rule` pass of the app's
-  `code-style-check` names the shared rules beside its own. The formatter's settings are not shared.
+  `code-style-check` names the shared rules beside its own.
+- **The formatter settings.** The generated `.armador/swift-format` holds the shared SwiftFormat
+  options. `armador code-style-fix` runs SwiftFormat with `--config .armador/swift-format`, or with
+  `--config .armador/swift-format,.swift-format` when the app has a root `.swift-format` of its own,
+  and the `swiftformat --lint` step of the app's `code-style-check` passes the same value. The app's
+  file is for options it adds. SwiftFormat reads the files in order and the later one wins, so an
+  option the app's file repeats overrides the shared one; unlike the lint rules, no armador command
+  refuses that.
 
 ## 2. The Tuist manifests
 
@@ -562,6 +569,12 @@ Moving the pin from `0.1.3` to `0.1.4` takes these steps, in the commit that bum
   of the four shared rules from `custom_rules`, names them in its `code-style-check`'s `--only-rule`
   pass, and fixes or exempts, line by line, what they now find. `armador swiftlint-config-check` fails
   until it does.
+- **The shared formatter settings arrive in `.armador/swift-format`**
+  (§ 1, *The formatter settings*). An app whose root `.swift-format` holds the same options deletes
+  it; one that keeps options of its own keeps only those. The `swiftformat --lint` step of its
+  `code-style-check` passes `--config .armador/swift-format`, followed by `,.swift-format` when the
+  app keeps that file. An app that had no formatter settings now gets the shared ones: its first
+  `code-style-fix` reformats its sources, in a commit of its own.
 - **`BUILD_ENV` is gone.** armador no longer adds its pairs to a `tuist` or `xcodebuild` launch, and
   `armador machine` no longer checks it, so a value left in `mise.toml` `[env]` is ignored without a
   word. An app that set it stops relying on it and removes it: a manifest that read one of its pairs
