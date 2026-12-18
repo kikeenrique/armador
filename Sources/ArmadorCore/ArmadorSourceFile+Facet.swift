@@ -36,7 +36,9 @@ extension ArmadorSourceFile {
                 if index + 1 < tokens.count, let member = tokens[index + 1].identifier {
                     members.insert(member)
                 }
-            default:
+            case .identifier,
+                 .string,
+                 .punctuation:
                 break
             }
         }

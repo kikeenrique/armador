@@ -65,7 +65,12 @@ public enum ExportOptionsPlist {
         switch (platform, distributionType) {
         case (.macOS, .appStore):
             macAppStoreInstallerCertificate
-        default:
+        case (.macOS, .adHoc),
+             (.macOS, .development),
+             (.macOS, .developerID),
+             (.iOS, _),
+             (.visionOS, _),
+             (.watchOS, _):
             nil
         }
     }

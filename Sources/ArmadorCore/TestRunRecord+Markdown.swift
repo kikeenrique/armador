@@ -117,7 +117,9 @@ extension TestRunRecord {
                 + expected + other
         case let (.log, counts?):
             return "**\(counts.passed) passed · \(counts.failed) failed** \(TestRunResults.logFallbackNote)"
-        default:
+        case (.bundle, nil),
+             (.log, nil),
+             (ResultsSource.none, _):
             return "**no test results** — the `.xcresult` was unreadable and the raw log gave no xcsift summary"
         }
     }

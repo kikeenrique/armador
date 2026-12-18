@@ -62,7 +62,9 @@ public struct DeveloperConfigFile: Equatable, Sendable {
                 throw .armadorOnly(line: number, key: key, section: section.description)
             case (false, .armador):
                 throw .notArmador(line: number, key: key)
-            default:
+            case (true, .armador),
+                 (false, .general),
+                 (false, .app):
                 break
             }
             guard values[section]?[setting] == nil else {

@@ -110,6 +110,9 @@ mise owns every task and every tool pin (`mise.toml`); armador implements the ta
   can observe the fault: logic, then snapshot, then accessibility, then UI test.
 - **A verifying test run never records.** A missing snapshot reference is a red test. To change a
   reference on purpose, delete it, record it, and look at the new image, dark against light.
+- **A test finds the files it reads from `#filePath`**, its own source file's path, never from a
+  bundle or the working directory. A bundle path points into the build folder, so a recording lands
+  there and the fixture in the source tree is orphaned. Only a test of what a bundle ships reads it.
 - **A red run is read from its result bundle**, not guessed from the log.
 - **A test that passed only on a retry is a finding**, on a green run as on a red one. `armador test`
   prints a `flaky` line for each test its result bundle shows failing and then passing; the line does
@@ -127,13 +130,20 @@ mise owns every task and every tool pin (`mise.toml`); armador implements the ta
 - **No warnings.** Builds and tests finish with none: compiler, linter, formatter and test runner.
 - **Every module is multiplatform.** Platform differences use positive conditions
   (`#if os(visionOS)`), never negated ones.
+- **A `switch` over a set that grows has no `default:`.** Adding a case then breaks the build at
+  every place that must handle it, instead of leaving every test green while coverage drops. A
+  `default:` stays only for a set the app does not own: strings, numbers, a system type.
 - **Each platform's UI follows that platform's Human Interface Guidelines.** A view ported to another
   platform is judged again against the target's guidelines. Do not guess platform behaviour: cite
   the platform owner's documentation (Apple's, for Apple platforms) or say it needs checking.
 - **Everything in the UI scales with Dynamic Type**, and every string a person sees or hears is
   localized.
+- **A control shown on several hosts carries the same accessibility identifier on each**: every
+  screen, platform or container that presents it. Where a host differs, fork the test helper, never
+  the identifier.
 - **A comment says a non-obvious why**, in the present tense. No history, no dates, no measurements,
-  and nothing that restates the code.
+  no informal ids (board labels, checklist codes), and nothing that restates the code. A formal work
+  id is fine as a pointer, and a date that is a fact about the code, such as an expiry, is no history.
 - **Every public symbol carries `///` documentation.** No armador command checks it; review does.
 - **Every module keeps a DocC catalog**, `<Module>.docc` in its folder (the place: armador's
   conventions page), and a new module adds its catalog in the same change. `armador docs --check`
@@ -149,7 +159,10 @@ mise owns every task and every tool pin (`mise.toml`); armador implements the ta
   or private one, and one compiled only for a platform the check does not build (it builds for the
   iOS Simulator) are written as a code literal or in prose.
 - **Every log message starts with `\(#fileID)/\(#function)`.** Diagnostic logs are never removed,
-  downgraded or silenced once the bug they traced is fixed.
+  downgraded or silenced once the bug they traced is fixed. The one exception: a message that floods
+  on every tick (each location fix, each frame) moves to `.debug`, and only when the owner asks.
+- **An id that names no person is logged with `privacy: .public`**, so it survives in a release log.
+  Anything personal keeps the default redaction.
 
 ## Docs
 

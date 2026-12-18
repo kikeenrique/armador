@@ -118,7 +118,11 @@ public struct CommandsGraph: Sendable {
                     .unknownArmadorSubcommand(task: task.name, subcommand: node.name)
                 case .task where !names.contains(node.name):
                     .unknownTask(task: task.name, reference: node.name)
-                default:
+                case .task,
+                     .armador,
+                     .flow,
+                     .script,
+                     .tool:
                     nil
                 }
             }

@@ -54,7 +54,11 @@ indirect public enum TuistJSONValue: Decodable, Equatable, Sendable {
             return fields.values.first?.singleString
         case let .array(values) where values.count == 1:
             return values.first?.singleString
-        default:
+        case .object,
+             .array,
+             .number,
+             .bool,
+             .null:
             return nil
         }
     }

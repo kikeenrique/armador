@@ -73,7 +73,10 @@ public struct TuistTargetDump: Decodable, Equatable, Sendable {
                 .sorted()
                 .filter { $0 != "excluding" && $0 != "exceptions" }
                 .flatMap { paths(in: fields[$0] ?? .null, under: key) }
-        default:
+        case .string,
+             .number,
+             .bool,
+             .null:
             return []
         }
     }

@@ -47,7 +47,9 @@ extension TestReport {
                 + plural(counts.expectedFailures ?? 0, "expected failure"))
         case let (.log, counts?):
             parts.append("\(counts.passed) passed · \(counts.failed) failed \(TestRunResults.logFallbackNote)")
-        default:
+        case (.bundle, nil),
+             (.log, nil),
+             (TestRunRecord.ResultsSource.none, _):
             parts.append("no test results — the `.xcresult` was unreadable and the raw log gave no xcsift summary")
         }
         return parts.joined(separator: " · ")
