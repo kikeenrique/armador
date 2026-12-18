@@ -15,32 +15,7 @@ since the last rotation stand at the end until the next close-out rotates them. 
 
 ## Open, in the order to do them
 
-### 1. `v0.1.4`
-
-- [ ] `owner` **`v0.1.4` is pushed and released.** Every commit on `main` goes out in it, and none is
-  pushed; the push and `mise run release v0.1.4` are the owner's. It carries: the four fixes the second
-  app's run on `v0.1.3` asked for (TASK-0013.12), the Mac build when the workflow run stays queued
-  (TASK-0013.14), the id and board rules, and the DocC, document, test and command rules in `wow.md`
-  (TASK-0013.15 and .17), the entry on a UI test starting inside the previous test's teardown
-  (TASK-0013.16), the refusal of a forwarded retry flag by `armador test` (TASK-0013.20), five more code
-  rules (TASK-0013.21), two closed questions and the removal of `BUILD_ENV` (TASK-0013.23), armador's own
-  DocC catalogs and `docs --check` for a Swift package (TASK-0013.18), four reported findings on the
-  gotchas page (TASK-0013.24), the shared lint rules and their check (TASK-0013.22), the shared
-  formatter settings (TASK-0013.25), and armador's own documents meeting the document rules
-  (TASK-0013.19). It asks of an app, in the commit that bumps the pin (conventions § Upgrading from
-  0.1.3): put the board in the shape `wow.md` states, with a state on each open item; add a DocC catalog
-  per module and the missing `///`, and pass `docs --check`; follow the document rules; follow the test
-  and command rules (Tuist floor, no retry flags or repetition modes); remove each `default:` over its
-  own enums, read test files from `#filePath` and drop work ids from comments; add the lint
-  `parent_config` and fix or exempt what the shared rules find; delete a root `.swift-format` that holds
-  only the shared options, and pass `--config .armador/swift-format` in `code-style-check`; stop relying
-  on `BUILD_ENV`. No run has shown yet: each of the four fixes of TASK-0013.12 (`sim-reset watchos`
-  uninstalling the watch app and its UI-test runner, the grouped runtime warnings read from the
-  activities, no boot call for a device already booted, `sim-ensure watchos` refusing a foreign phone
-  before creating anything), the queued-run bound of TASK-0013.14 at a release, the retry-flag refusal
-  in an app, and the adoption of the shared lint rules and formatter settings by any app.
-
-### 2. The second app's UI runs
+### 1. The second app's UI runs
 
 - [ ] `blocked` **Two things of the watch slice no run has shown.** A cold boot of the pair by armador
   (both devices were already running in every run seen), and `sim-reset watchos` on a phone an iOS UI
@@ -56,7 +31,7 @@ since the last rotation stand at the end until the next close-out rotates them. 
   there ([gotchas](../reference/gotchas.md) §
   *Typing on the iPad simulator can stall a UI test 60 s at a time*); a secure field is untried with it.
 
-### 3. UI tests written with Swift Testing, and xcsift
+### 2. UI tests written with Swift Testing, and xcsift
 
 - [ ] `blocked` **TASK-0013.10 — What remains of UI tests written with Swift Testing.** Seen in a run,
   in an app: `testInteropMode: complete` made an `XCTFail` and an `XCTAssertEqual` inside a Swift
@@ -84,17 +59,18 @@ since the last rotation stand at the end until the next close-out rotates them. 
   marker or the tab-indented summary entry is not established. Waits on a report to xcsift's
   maintainer or a reading of xcsift's parser.
 
-### 4. CI
+### 3. CI
 
 - [ ] `external` **CI's macOS job on the `v0.1.3` release commit.** It never ran: no hosted runner of the
-  preview `xcode-27` image took it in three attempts, and GitHub cancelled it
+  preview `xcode-27` image took it in three attempts, and GitHub cancelled it; the release workflow run
+  of `v0.1.4` was likewise never taken by a runner
   ([gotchas](../reference/gotchas.md) § *A job cancelled after about 15 minutes with no runner*).
   Rerun it when the image has capacity.
 - [ ] `external` **CI moves to the newer Xcode** when GitHub's macOS image lists it: CI runs Xcode 27.2,
   and UI tests in Swift Testing need 27.3. Until then a UI suite that must run on CI stays on XCTest,
   as the shared rules allow.
 
-### 5. The owner's decisions
+### 4. The owner's decisions
 
 Each with laia-LLM's recommendation.
 
@@ -105,7 +81,7 @@ Each with laia-LLM's recommendation.
   150-line budget, and `armador roadmap` says so. Recommended: rotate then, continuing the existing
   chunk, after its facts have reached the specs.
 
-### 6. In the apps
+### 5. In the apps
 
 - [ ] `blocked` **The app armador came from** still runs its own copy of armador inside its repository
   and has not been told of the new rules (the commit header, task ids, the docs layout, the plan
@@ -139,10 +115,16 @@ Each with laia-LLM's recommendation.
   the commit form, the docs layout, tasks with ids and the plan settings. The second app took them
   with `v0.1.3`, and how far it has adapted is not reported; the app armador came from has not been
   told, and is told with the pin it first takes.
+- [ ] `blocked` **Each app takes the steps `v0.1.4` asks of it**, in the commit that bumps the pin
+  (conventions § Upgrading from 0.1.3): the board in the shape `wow.md` states, a DocC catalog per
+  module with `docs --check` passing, the document, test and command rules, no `default:` over its own
+  enums, test files read from `#filePath`, the lint `parent_config`, the shared formatter settings, and
+  no reliance on `BUILD_ENV`. No run in an app has shown yet: the four fixes of TASK-0013.12, the
+  retry-flag refusal, and the adoption of the shared lint rules and formatter settings.
 - [ ] `blocked` **Two apps of one repository releasing separately** (a tag prefix): untried, until a
   repository needs it.
 
-### 7. Later
+### 6. Later
 
 - [ ] `blocked` **tvOS, first slice**, on the platform decision: one UI-test run through
   `armador test`, about 15 sites. The app's UI tests must be written for focus and the remote: `tap()`
@@ -155,8 +137,16 @@ Each with laia-LLM's recommendation.
 
 ## Done since the last rotation
 
-### For `v0.1.4`, committed and not released
+### Released in `v0.1.4`
 
+- [x] **`v0.1.4` is released.** `main` and the tag were pushed together by `mise run release v0.1.4`.
+  The tag's workflow run stayed queued for three minutes with no runner taking it, so the task cancelled
+  that run and ran `release:ci` on the Mac: the tests passed (146 + 1174), the three archives were
+  packaged and the smoke test passed. `release:notarize` signed with the Developer ID (the first
+  `codesign` attempt failed on a timestamp difference and the task's own retry succeeded), notarized and
+  published: the release is not a draft and has four assets, the macOS arm64 archive, the two Linux musl
+  archives and `SHA256SUMS`. This was the first release to use the bounded wait and the cancel of a
+  queued run, and both worked. The Linux archives were not executed, as before.
 - [x] **TASK-0013.12 — Four things the second app's run on `v0.1.3` read or did wrong are fixed.** None
   is seen in a run yet. `sim-reset watchos` listed the iOS app, the iOS widget and the watch widget but
   not the watch app, which the iOS app embeds as an app of its own on another platform: the reset now
@@ -170,7 +160,7 @@ Each with laia-LLM's recommendation.
   before refusing a watch paired with another project's phone: the refusal now comes from the listings
   before anything is created.
 - [x] **TASK-0013.14 — `mise run release` builds on the Mac when the workflow run stays queued.** Its
-  new bound is not seen at a release yet. The three minutes now bound a job of the tag's run starting,
+  new bound was seen at the release of `v0.1.4`. The three minutes now bound a job of the tag's run starting,
   not the run being listed: a run whose jobs wait for a hosted macOS runner was followed until GitHub
   cancelled it and the task then stopped as failed, and a rerun found the same cancelled run. A run
   still queued at three minutes is now named in one line and `release:ci` runs here, after the queued
