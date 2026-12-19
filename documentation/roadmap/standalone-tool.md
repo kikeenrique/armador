@@ -164,8 +164,13 @@ Each with laia-LLM's recommendation.
 
 ## Done since the last rotation
 
-### Committed and not released
+### Released in `v0.1.5`
 
+- [x] **`v0.1.5` is released.** `main` and the tag were pushed together by `mise run release v0.1.5`.
+  The tag's workflow run started on GitHub and the task followed it; `release:notarize` then signed the
+  macOS archive with the Developer ID on the Mac, notarized it and passed the smoke test, and published:
+  the release has four assets, the macOS arm64 archive, the two Linux musl archives and `SHA256SUMS`.
+  The items below shipped in it. The Linux archives were not executed, as before.
 - [x] **TASK-0013.28 — The upgrade step for the shared lint rules stands out.** Conventions § Upgrading
   from 0.1.3 has the app's own `code-style-check` naming the four shared rules, each with `--only-rule`,
   as a step of its own, with the reason: `--only-rule custom_rules` selects nothing, silently, so a
