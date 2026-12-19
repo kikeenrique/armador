@@ -66,12 +66,27 @@ enum ReleaseConfig {
                                               app: context.name)
     }
 
+    /// What `code-style-headers` and `code-style-fix` read when no path is given, in the repository at
+    /// `root`: a Swift package's targets and manifest, or an app's default paths and the packages nested at
+    /// its first level, each only when it exists. Also the nested packages, for the header formatter.
+    static func codeStyleSurface(root: URL,
+                                 manifests: TuistManifestPaths,
+                                 package: GatheredPackage?) -> (defaults: [String], nestedPackages: [String]) {
+        guard let package else {
+            let nested = CodeStyleHeaders.nestedPackages(root: root, tuistFolder: manifests.tuistFolderPath)
+            let defaults = CodeStyleFixInvocation.defaultPaths(manifests: manifests) + nested
+            return (CodeStyleHeaders.presentDefaultPaths(defaults, root: root), nested)
+        }
+        return (CodeStyleHeaders.presentDefaultPaths(package.codeStyleDefaultPaths, root: root), [])
+    }
+
     /// The Swift header formatter for the repository at `root` whose manifests sit at `manifests`: the
     /// app's name and modules folder from the gathered facts, the ``copyright()``, and the repository's
     /// licence file (`CodeStyleLicence`).
     static func headerFormatter(root: URL,
                                 manifests: TuistManifestPaths,
-                                package: GatheredPackage? = nil) throws -> CodeStyleHeaderFormatter {
+                                package: GatheredPackage? = nil,
+                                nestedPackages: [String] = []) throws -> CodeStyleHeaderFormatter {
         let context = try FactsAccess.require()
         return try CodeStyleHeaderFormatter(currentYear: CodeStyleHeaders.currentYear(),
                                             copyright: copyright(),
@@ -79,7 +94,8 @@ enum ReleaseConfig {
                                             licence: CodeStyleLicence.read(root: root),
                                             manifests: manifests,
                                             modulesDirectory: context.modulesDirectory,
-                                            package: package)
+                                            package: package,
+                                            nestedPackages: nestedPackages)
     }
 
     /// The developer's armador file in `environment`: its path (nil when neither `XDG_CONFIG_HOME` nor

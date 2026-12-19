@@ -36,11 +36,14 @@ struct CodeStyleHeadersCommand: ParsableCommand {
         }
         let manifests = try FactsAccess.manifestPaths(root: root)
         let package = try FactsAccess.facts().package
-        let defaults = package?.codeStyleDefaultPaths ?? CodeStyleFixInvocation.defaultPaths(manifests: manifests)
+        let surface = ReleaseConfig.codeStyleSurface(root: root, manifests: manifests, package: package)
         let mismatches: [String]
         do {
-            let (mode, paths) = try CodeStyleHeaders.parse(arguments, defaults: defaults)
-            let formatter = try ReleaseConfig.headerFormatter(root: root, manifests: manifests, package: package)
+            let (mode, paths) = try CodeStyleHeaders.parse(arguments, defaults: surface.defaults)
+            let formatter = try ReleaseConfig.headerFormatter(root: root,
+                                                              manifests: manifests,
+                                                              package: package,
+                                                              nestedPackages: surface.nestedPackages)
             mismatches = try CodeStyleHeaders.run(mode: mode, paths: paths, root: root, formatter: formatter)
         } catch let error as CodeStyleHeaderError {
             Self.writeStandardError([error.message])

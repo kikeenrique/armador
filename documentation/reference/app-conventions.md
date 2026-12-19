@@ -124,10 +124,12 @@ Moving the pin from `0.1.0` to `0.1.1` takes these steps, in the commit that bum
 - **Special folder names.** `<modules folder>/tools/` counts as tooling (`measures`) and takes the header
   module `Tools` (`code-style-headers`); a module's `Testing/`, `Example/` and `AccessibilityHost/`
   folders count as test code in `measures`. A header's module is the first folder under the modules
-  folder; files under `scripts/` are `Scripts`; the Tuist manifests where the gathered facts place them
-  (everything under the `Tuist/` folder, and `Workspace.swift`, `Project.swift`, `Tuist.swift` and
-  `Package.swift` in the Tuist folder, each project's folder and beside `Tuist/`) are `Manifests` and
-  count as tooling in `measures`; the rest takes the default scheme's name.
+  folder; a file under `Sources/<Target>/` or `Tests/<Target>/` of a Swift package nested at the
+  repository's first level is `<Target>`; files under `scripts/` are `Scripts`; the Tuist manifests
+  where the gathered facts place them (everything under the `Tuist/` folder, and `Workspace.swift`,
+  `Project.swift`, `Tuist.swift` and `Package.swift` in the Tuist folder, each project's folder and
+  beside `Tuist/`) are `Manifests` and count as tooling in `measures`; the rest takes the default
+  scheme's name.
 - **The header and the licence file.** Every Swift file's header names the app and the module
   (`<App> · <Module>`, or `<App>` alone when the module is the app's name), the copyright year and
   owner, and a licence line that follows the licence file at the repository root (`LICENSE`,
@@ -633,6 +635,11 @@ Moving the pin from `0.1.4` to the next release takes these steps, in the commit
   folder for that configuration and print the folder, so the task can run what it built.
 - **`no_work_ids_in_comments` accepts standard names with a number** (`AES-256`, `UTC-03`, `CRC-32`).
   A line exempted from the rule only for one of them can lose its exemption.
+- **The header step reaches a Swift package nested at the repository's first level**
+  (§ 1, *Special folder names*), and a file under its `Sources/<Target>/` or `Tests/<Target>/` names
+  `<Target>` as its module. An app with such a package runs `mise run code-style-fix` once in the bump commit, which
+  rewrites those files' headers and formats the package; until then the header check lists them. A
+  default path the app does not have, such as `scripts`, no longer stops the step.
 
 ## 5. Files outside the manifests
 

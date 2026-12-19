@@ -30,19 +30,6 @@ Reported by that app's session, not verified by armador.
   says the system redacts dynamic strings by default, so `\(#fileID)/\(#function)` may print as
   `<private>/<private>` in a log read off a device. Settled by a log line read off a device, or off a
   simulator with no debugger attached; waits on an app's run.
-- [ ] `ready` **TASK-0013.31 — The header step cannot be skipped.** `armador code-style-fix` writes
-  every file header before formatting, so an app whose copyright owner and licence line are not
-  decided calls the formatter directly instead of the armador command. The conventions page (§ 1,
-  *The header and the licence file*) now says the step always runs and which owner and notice settings
-  exist; what stays open is a way to skip the step, which is a code change.
-- [ ] `ready` **TASK-0013.42 — The header step stops when the `scripts` folder is missing.** Its default
-  paths name `scripts`, and in a repository without one it stops with "Path does not exist:
-  scripts". Reported by the second app's session, not seen by armador. Done when the step skips a
-  default path that does not exist.
-- [ ] `ready` **TASK-0013.43 — A nested package's files get no module name in their header.** A Swift
-  file in a package nested in the app's repository, in a folder beside the modules folder with
-  `Sources/<Target>` and `Tests/<Target>`, gets no module name. Reported by the second app's session, not seen by armador. Done when the header
-  names the package's target.
 
 ### 2. Seen in the app armador came from
 
@@ -256,6 +243,21 @@ Each with laia-LLM's recommendation.
   declares a Swift 6 tools version, and no target sets an earlier language mode; the conventions page's
   upgrade section says the same. No armador command checks it. The second app's session reports its
   package manifests on a Swift 6 tools version and its own Tuist targets still in Swift 5 mode.
+- [x] **TASK-0013.31 — The header step cannot be skipped.** Closed without a change, by the human
+  owner's decision: the app that asked has adopted the headers, so no case asks for skipping the step.
+  The conventions page (§ 1, *The header and the licence file*) still says the step always runs and
+  which owner and notice settings exist.
+- [x] **TASK-0013.42 — The header step leaves out a default path the checkout does not have.**
+  `code-style-headers` and `code-style-fix` drop each default path that does not exist before either
+  step runs (`CodeStyleHeaders.presentDefaultPaths`), so a repository without `scripts` no longer stops
+  with "Path does not exist: scripts", armador's own message, nor SwiftFormat with "File not found"; a
+  path named on the command line still stops the run when missing. Not seen in an app yet.
+- [x] **TASK-0013.43 — A nested package's files name their target in the header.** In an app, each
+  folder at the repository's first level that holds a `Package.swift`, apart from the `Tuist/` folder
+  and the build and scratch folders, joins the default surface of the header step and the formatter,
+  which skipped it before; a file under its `Sources/<Target>/` or `Tests/<Target>/` takes `<Target>`
+  as its module, read from the path since the gathered facts hold nothing of a nested package. The
+  conventions page's upgrade section asks such an app for one `code-style-fix`. Not seen in an app yet.
 
 ### Released in `v0.1.4`
 

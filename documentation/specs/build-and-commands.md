@@ -1838,8 +1838,13 @@ override a shared one, and no command refuses that (unlike a shared lint rule sw
 the `Tuist/` folder found from the Tuist folder upward, the `Workspace.swift` when the facts gathered
 one and each project's `Project.swift`, both outside the modules folder, `Tuist.swift` beside the
 `Tuist/` folder, and `scripts`; with everything at the root and no workspace,
-`Projects Tuist Project.swift Tuist.swift scripts`. The paths and the argv are ArmadorCore
-`CodeStyleFixInvocation`, unit-tested.
+`Projects Tuist Project.swift Tuist.swift scripts`. Each Swift package nested at the repository's first
+level follows: a folder holding a `Package.swift`, apart from the `Tuist/` folder (whose `Package.swift`
+is Tuist's dependency manifest) and the `build`, `.build`, `Derived` and `tmp` folders
+(`CodeStyleHeaders.nestedPackages`). A default path that does not exist in the checkout is left out
+silently, a missing `scripts` among them (`CodeStyleHeaders.presentDefaultPaths`), so both steps run on
+what remains; a path the caller names still stops the run when it does not exist. The paths and the argv
+are ArmadorCore `CodeStyleFixInvocation`, unit-tested.
 
 **The header check** (`armador code-style-headers --check|--fix [paths…]`) gives every Swift file of an
 app one generic header:
@@ -1858,7 +1863,10 @@ app one generic header:
 project's; a Swift package's name). When the module is the app's name itself, the line names it once
 (`//  <App>`), never `<App> · <App>`. `<Module>` is `<Module>` for `<modules folder>/<Module>/…`
 (`Tools` for `<modules folder>/tools/…`; the modules folder is the gathered one, `Projects` by
-default), `Scripts` for `scripts/`, `Manifests` for a Tuist manifest, else the app's name. The
+default), `<Target>` for `<package>/Sources/<Target>/…` and `<package>/Tests/<Target>/…` of a package
+nested at the first level (read from the path, since the gathered facts hold nothing of a nested
+package; a file directly in `Sources` or `Tests`, and the nested `Package.swift`, take the app's name),
+`Scripts` for `scripts/`, `Manifests` for a Tuist manifest, else the app's name. The
 manifests are located from the gathered facts (`TuistManifestPaths`), not assumed at the root:
 everything under the located
 `Tuist/` folder, and `Workspace.swift`, `Project.swift`, `Tuist.swift` and `Package.swift` in the Tuist

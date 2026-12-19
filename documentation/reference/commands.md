@@ -491,9 +491,13 @@ armador clean-scratch [--build|--tmp|--all] [--dry-run] [--keep <NAME>]… [--ro
   from the Tuist folder upward, the `Workspace.swift` when there is one and each project's
   `Project.swift`, both outside the modules folder, `Tuist.swift` beside the `Tuist/` folder, and
   `scripts`: with everything at the root and no workspace, `Projects Tuist Project.swift Tuist.swift scripts`.
-  SwiftFormat leaves out that `Tuist/` folder's `.build`, and reads `.armador/swift-format`, then the
-  app's root `.swift-format` when there is one, which adds options and, by SwiftFormat's order, wins
-  on one it repeats; no command refuses that.
+  Each Swift package nested at the repository's first level (a folder with a `Package.swift`, apart from
+  the `Tuist/` folder and the build and scratch folders) follows, and a file under its
+  `Sources/<Target>/` or `Tests/<Target>/` names `<Target>` as its module. A default path the checkout
+  does not have, such as `scripts`, is left out silently; a path named on the command line still stops
+  the run when it does not exist. SwiftFormat leaves out that `Tuist/` folder's `.build`, and reads
+  `.armador/swift-format`, then the app's root `.swift-format` when there is one, which adds options
+  and, by SwiftFormat's order, wins on one it repeats; no command refuses that.
   `markdown-check` defaults to every tracked `*.md` file, and it exits 1 on a finding.
   `swiftlint-config-check` defaults to `.swiftlint.yml`, and fails when that file does not name
   `.armador/swiftlint.yml` as its `parent_config` or drops one of its shared rules
