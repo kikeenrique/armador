@@ -15,21 +15,36 @@ since the last rotation stand at the end until the next close-out rotates them. 
 
 ## Open, in the order to do them
 
-### 1. Found by the second app's move to `v0.1.4`
+### 1. Found by the second app's moves and by armador's own work
 
-Reported by that app's session, not verified by armador.
+Each item says whether armador saw it or a session reported it.
 
 - [ ] `ready` **TASK-0013.29 — `armador docs --check` passes while judging nothing** when an app's
   only DocC catalog sits in a Swift package beside the modules folder. An app's check looks for
   catalogs only under the modules folder and doc-builds each through the workspace scheme named after
   the module, so it finds none and passes on zero modules; the package route (`DocsPackageModules`)
   serves only a root `Package.swift`, and an app's gathered facts hold its projects but nothing of a
-  nested package, so a fix gathers that package's targets and products and doc-builds each target with
-  a catalog through `<product>` or `<package>-Package`, at the package's folder as the package route does.
+  nested package. Reported by the second app's session, not seen by armador: its generated workspace
+  lists no scheme for the nested package and no `<Package>-Package` scheme, because Tuist maps the
+  package's modules as framework targets the app depends on. So a fix gathers that package's targets
+  and doc-builds each target with a catalog through the package itself, in its folder, the way
+  `docs --check` already treats a root Swift package; the app does this today in a task of its own.
 - [ ] `blocked` **TASK-0013.30 — Whether the logger prefix prints redacted.** Apple's logging article
   says the system redacts dynamic strings by default, so `\(#fileID)/\(#function)` may print as
   `<private>/<private>` in a log read off a device. Settled by a log line read off a device, or off a
   simulator with no debugger attached; waits on an app's run.
+- [ ] `ready` **TASK-0013.46 — A string's punctuation misleads `test-matrix`'s reading.**
+  Punctuation inside a string literal misleads the reading of a call's arguments and of a parameter's
+  default: a parenthesis or a comma inside a string is read as structure. Seen by armador in its code when TASK-0013.40 was done;
+  no app has such a default.
+- [ ] `ready` **TASK-0013.48 — The identifier scan reports a different number of terms between runs**
+  with no change to armador: 63, 66 and 62 were seen by armador within one day. Not known why; reading
+  the scan's task and where its term list comes from settles it.
+- [ ] `ready` **TASK-0013.49 — A task-file edit makes every build warn until `generate`.**
+  After any edit of a task file, each build warns that `mise.toml` or a task file changed since
+  the facts were gathered, until `mise run generate` runs. Reported by the second app's session, not
+  seen by armador. Not known whether an edit of a task file can change the gathered facts at all; if it
+  cannot, the warning should watch fewer files.
 
 ### 2. Seen in the app armador came from
 
@@ -101,6 +116,23 @@ Each with laia-LLM's recommendation.
 - [ ] `owner` **This board is rotated under `TASK-0013`** when its last task closes: it is over the
   150-line budget, and `armador roadmap` says so. Recommended: rotate then, continuing the existing
   chunk, after its facts have reached the specs.
+- [ ] `owner` **TASK-0013.44 — Whether `build` and `archive` pass the App Store Connect key.**
+  Neither does, with provisioning updates: `archive` passes the team and no key (seen in
+  armador's code, `AutomaticProvisioning`). Reported by the second app's session, not seen by armador:
+  that app's retry of a build needs xcodebuild's authentication-key arguments, so one of its own tasks
+  stays on a direct xcodebuild line. The decision: whether both commands pass the key from the
+  developer's credentials.
+- [ ] `owner` **TASK-0013.45 — Two variants of one target share a products folder.**
+  In one configuration, they do. Reported by the second app's session, not seen by armador: that app builds one macOS target
+  twice, differing by a build setting; in one configuration both land in the same products folder and
+  each build re-signs the other's bundle, so those tasks stay on a direct xcodebuild line.
+  `--configuration` separates variants only when they are different configurations. Two ways out,
+  neither tried: the app declares a second build configuration for the other variant, or armador gains
+  an option. A custom build folder stays refused.
+- [ ] `owner` **TASK-0013.47 — Whether a command checks the Swift 6 rule.** No command checks it
+  (`wow.md` § Code: Swift 6 is the minimum for every target). The decision: whether `armador` gains a
+  check (a package manifest's tools version, a target's language mode from the gathered facts) or the
+  rule stays for review.
 
 ### 7. In the apps
 
@@ -118,7 +150,9 @@ Each with laia-LLM's recommendation.
   it is confirmed at that app's first archive with the new release: the team must appear nowhere.
 - [ ] `blocked` **`check-test-plans` and `test-matrix --check` in the second app**, once a release
   carries the modules-folder fix: the folder must come out as `Apps` with no `--projects`. Two things
-  stand beyond the folder. `check-test-plans` derives the expected targets as `<Module><Kind>`, while
+  stand beyond the folder. Reported by the second app's session on `0.1.5`, not seen by armador:
+  `test-matrix --check` passes there; `check-test-plans` is not reported, and the two things below
+  still wait on the app's changes. `check-test-plans` derives the expected targets as `<Module><Kind>`, while
   that app names its unit and UI test targets with a platform between the two (`<Module>IOSTests`,
   `<Module>IOSUITests`) and builds three UI-test targets from one `UITests/` folder, one subfolder per
   platform; its Snapshot and Accessibility plans match. `test-matrix` stops on the helper convention:
@@ -232,8 +266,12 @@ Each with laia-LLM's recommendation.
   folder read with the build's own destination, configuration and settings. `archive` passes no App
   Store Connect key arguments, only the team, so neither does `build`. A named build directory was
   left out on purpose (`wow.md` § Commands, *Build where the tools build by default*): two
-  configurations coexist in Xcode's own layout. None of it has run a real build yet; the tests check
-  the argument lines and the refusals only.
+  configurations coexist in Xcode's own layout. Reported by the second app's session on `0.1.5`, not
+  seen by armador, in real builds there: `--generic-device` worked for iOS and for watchOS with no
+  simulator booted, and the built apps verified as signed; `--configuration` worked; build settings
+  after `--` worked, and a setting that moves the build folder was refused with exit 64;
+  `--print-products-dir` worked, also with `--generic-device`. `--allow-provisioning-updates` was not
+  run there: its builds signed without it, so it stays unseen in an app.
 - [x] **TASK-0013.40 — `armador test-matrix` reads a default up to the end of its parameter.** It took
   a default in `func target(name:…)` to the end of the line, so a signature the shared formatter settings
   close with `deploymentTargets: DeploymentTargets = testDeploymentTargets) -> Target {` was read as the
@@ -241,8 +279,8 @@ Each with laia-LLM's recommendation.
   `TestKindManifest` now splits the parameter list at its top-level commas, as it splits a call's
   arguments, so a default ends at its comma or at the parenthesis closing the list, nested parentheses
   and brackets included, and a parameter that shares its line with others is read too. The second app's
-  session reported it after its sources were reformatted with the shared settings; the fix is not seen
-  in an app yet.
+  session reported it after its sources were reformatted with the shared settings; the same session
+  reports `test-matrix --check` passing there on `0.1.5`, not seen by armador.
 - [x] **TASK-0013.41 — Swift 6 is the minimum for every Apple project.** `wow.md` § Code now says every
   target of an app, a package or a tool is Swift 6 with complete strict concurrency: a package manifest
   declares a Swift 6 tools version, and no target sets an earlier language mode; the conventions page's
