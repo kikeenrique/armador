@@ -32,8 +32,11 @@ Each item says whether armador saw it or a session reported it.
   no such scheme. The app's two own modules passed first, and the whole run took about two and a half
   minutes. The same would happen to a root package's check (TASK-0013.29 shares its arguments). The way
   out is not chosen: stop with a message that names the project in the way, or doc-build through
-  `swift package` where a project sits beside the manifest. Not known: whether that project is one the
-  app still generates or a leftover.
+  `swift package` where a project sits beside the manifest. Reported by the second app's session: the
+  project is no leftover. Tuist writes it at every generate for a local package the app depends on, and
+  the app's workspace refers to it, so every generated checkout of such an app has it; a stop with a
+  message would make the check fail there always. Not known: which invocation doc-builds such a package
+  with its dependencies resolved (the package alone, or the app's workspace with the project's scheme).
 
 ### 2. Seen in the app armador came from
 
