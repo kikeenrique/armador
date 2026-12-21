@@ -94,12 +94,6 @@ Each with laia-LLM's recommendation.
 - [ ] `owner` **This board is rotated under `TASK-0013`** when its last task closes: it is over the
   150-line budget, and `armador roadmap` says so. Recommended: rotate then, continuing the existing
   chunk, after its facts have reached the specs.
-- [ ] `owner` **TASK-0013.44 — Whether `build` and `archive` pass the App Store Connect key.**
-  Neither does, with provisioning updates: `archive` passes the team and no key (seen in
-  armador's code, `AutomaticProvisioning`). Reported by the second app's session, not seen by armador:
-  that app's retry of a build needs xcodebuild's authentication-key arguments, so one of its own tasks
-  stays on a direct xcodebuild line. The decision: whether both commands pass the key from the
-  developer's credentials.
 - [ ] `owner` **TASK-0013.45 — Two variants of one target share a products folder.**
   In one configuration, they do. Reported by the second app's session, not seen by armador: that app builds one macOS target
   twice, differing by a build setting; in one configuration both land in the same products folder and
