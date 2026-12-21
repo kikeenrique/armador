@@ -65,10 +65,15 @@ Read by laia-LLM in that app's recent commits, not run by armador. Nothing is op
   preview `xcode-27` image took it in three attempts, and GitHub cancelled it; the release workflow run
   of `v0.1.4` was likewise never taken by a runner
   ([gotchas](../reference/gotchas.md) § *A job cancelled after about 15 minutes with no runner*).
-  Rerun it when the image has capacity.
+  Rerun it when the image has capacity. Seen since with `gh`: the same macOS job passed on the two
+  following release commits, and the release workflow of `v0.1.5` ran to its end on hosted runners, so
+  a rerun of the old commit would prove nothing new.
 - [ ] `external` **CI moves to the newer Xcode** when GitHub's macOS image lists it: CI runs Xcode 27.2,
   and UI tests in Swift Testing need 27.3. Until then a UI suite that must run on CI stays on XCTest,
-  as the shared rules allow.
+  as the shared rules allow. Seen since in the image's own page: the `xcode-27` image that ran the last
+  CI job lists Xcode 27.3, build 27C47, the build of the Xcode used here, installed under a
+  release-candidate name with `/Applications/Xcode_27.3.app` pointing at it. The workflows still select
+  27.2; no job has run on 27.3.
 
 ### 6. The owner's decisions
 
