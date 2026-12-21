@@ -91,4 +91,8 @@ for source in added messages; do
   done < "$work/terms"
 done
 [ "$hits" -eq 0 ] || { echo "$hits identifying term(s) found; replace them with placeholders before releasing." >&2; exit 1; }
-echo "No identifying terms ($count checked) in $scope."
+# The count is of the terms this Mac holds at this moment, not of anything in the commits: it moves when
+# a simulator is created or deleted, a device is paired or does not answer in time, or a certificate
+# changes, so two runs over the same commits can report different numbers.
+echo "No identifying terms in $scope ($count terms checked, read from this Mac now:"
+echo "its paired devices, simulators, signing identities, account name and home path; the number follows the Mac)."

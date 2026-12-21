@@ -28,7 +28,10 @@ From `main` with a clean tree (`tmp/` aside). It runs these steps in order, stop
 and continues from where it stopped when run again:
 
 1. `check:secrets` and `check:identifiers` over every commit since the previous release tag (the first
-   commit for the first release); a finding stops the release before anything is written.
+   commit for the first release); a finding stops the release before anything is written. The number of
+   terms `check:identifiers` prints is of what the Mac holds at that moment (its paired devices,
+   simulators, signing identities, account name and home path), so it changes between runs with the
+   Mac, not with the commits scanned.
 2. Sets `armadorVersion` to the version and commits it ("chore: the version is <version>") unless it is
    set already; creates the tag, or reuses it when it points at HEAD (a tag is never moved); pushes `main`
    and the tag in one atomic push.
