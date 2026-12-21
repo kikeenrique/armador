@@ -86,8 +86,6 @@ documentation/roadmap/
 - **A reopened board** closing under the same id continues its chunk: the new done items and log
   go under `## Continued — <date>` after the chunk's text, which is never edited, and the README's line
   for the id is updated rather than repeated. A rotation under any other existing chunk refuses.
-- **Budget:** `armador roadmap` prints a notice, without failing, for a live board over 150 lines or
-  holding done items; the cure is the next close-out's rotation.
 - **Boards archived before rotation existed** stay as flat `archive/<board>.md` + `.log.md` files; they
   are history and are not reshaped.
 

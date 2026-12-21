@@ -2226,10 +2226,8 @@ any warning: an unknown `depends_on`, an active board with no open item left (th
 `armador roadmap rotate` to run), a dependency cycle (its members still listed last in the order), or an open
 item of an active board whose tag is missing or outside the set, named by `<slug>:<line>` and
 headline. The tag set and its placement are in [`../ways-of-working.md`](../ways-of-working.md)
-§ Roadmap item states. The board view then prints a notices block that never changes the exit code: a
-live board over `RoadmapReport.liveBoardLineBudget` (150) lines, or holding a done item a rotation
-would move, is named with the `armador roadmap rotate <board> <id>` to run at close-out (the id read
-from the board's `branch`, `<id>` when it names none). A shipped board is a flat
+§ Roadmap item states. A live board's length and its done items are never flagged: the shared rules set
+no size for a board and rotate it only when its work is ready to merge. A shipped board is a flat
 `archive/<feature>.md` or an `archive/<feature>/` folder of rotated chunks whose live board is gone,
 named by the folder and described by the frontmatter its last chunk kept, so a `depends_on` on a
 finished feature resolves either way; while the live board exists, its folder's archived done items

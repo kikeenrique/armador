@@ -74,9 +74,9 @@ Read by laia-LLM in that app's recent commits, not run by armador. Nothing is op
 
 Each with laia-LLM's recommendation.
 
-- [ ] `owner` **This board is rotated under `TASK-0013`** when its last task closes: it is over the
-  150-line budget, and `armador roadmap` says so. Recommended: rotate then, continuing the existing
-  chunk, after its facts have reached the specs.
+- [ ] `owner` **This board is rotated under `TASK-0013`** when its work has no task pending and is
+  ready to merge, as the shared rules set. Recommended: rotate then, continuing the existing chunk,
+  after its facts have reached the specs.
 
 ### 7. In the apps
 
@@ -143,6 +143,15 @@ Each with laia-LLM's recommendation.
 
 ### Committed and not released
 
+- [x] **TASK-0013.51 — `armador roadmap` no longer flags a board's length or its done items.** The
+  notice asked for a rotation as soon as a live board passed a line count or held a done item, while
+  the shared rules set no size for a board and rotate it only when its work is ready to merge. It was
+  the report's only notice, so the notices block is gone with it; warnings are unchanged.
+- [x] **The shared rules changed on the human owner's review**, with no task id: no committed log
+  carries `privacy: .public` and a log added for one bug leaves with it; a board's history rotates when
+  its work is ready to merge; the task loop updates the plan of the work in flight with the other docs.
+  The manual keeps only what the shared rules do not state. Decided and not built: no command checks
+  the Swift 6 rule.
 - [x] **An iPad UI run in the second app no longer loses a test that types.** Reported by that app's
   session, not seen by armador: four of five iPad runs of its `UITests` plan had lost one of the tests
   that type into a secure field to "App animations complete notification not received"; its iOS test

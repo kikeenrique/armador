@@ -13,7 +13,7 @@ import ReleaseCore
 
 /// `armador roadmap show` — reads the roadmap folders and prints ArmadorCore's `RoadmapReport`, raw:
 /// the view is a generated page whose columns are its format (specs/build-and-commands.md § Style,
-/// docs, housekeeping). Warnings exit 1; notices never change the exit code.
+/// docs, housekeeping). Warnings exit 1.
 struct RoadmapShowCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "show",

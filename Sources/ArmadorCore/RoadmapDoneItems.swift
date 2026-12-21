@@ -44,13 +44,6 @@ public enum RoadmapDoneItems {
         return blocks
     }
 
-    /// The number of movable done items in a board's full `text`.
-    public static func count(in text: String) -> Int {
-        let lines = RoadmapRotation.lines(of: text)
-        let frontmatter = RoadmapFrontmatter.parse(lines: lines)
-        return blocks(in: lines, from: frontmatter.bodyStart).count
-    }
-
     /// For each line, whether it is a fence line or sits inside a fenced block (``` or ~~~).
     static func fencedLines(_ lines: [Substring]) -> [Bool] {
         var inFence = false

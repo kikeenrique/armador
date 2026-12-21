@@ -10,7 +10,7 @@ import Foundation
 import Testing
 @testable import ArmadorCore
 
-@Suite("Roadmap archive folders and notices")
+@Suite("Roadmap archive folders")
 struct RoadmapArchiveFolderTests {
     private static func board(_ feature: String, depends: String = "", body: String) -> String {
         "---\nfeature: \(feature)\ndepends_on: [\(depends)]\n---\n\(body)\n"
@@ -64,32 +64,27 @@ struct RoadmapArchiveFolderTests {
         #expect(report.shipped.isEmpty)
     }
 
-    @Test("a board over the line budget or holding a done item gets a notice that is not a warning")
-    func notices() {
-        // Given: one long board, one with a done item and a branch id, one within budget.
-        let long = Self.board("Long", body: String(repeating: "- [ ] `ready` x\n", count: RoadmapReport.liveBoardLineBudget))
-        let report = RoadmapReport(activeFiles: [
-            "long.md": long,
-            "done.md": "---\nfeature: Done\nbranch: fix/FIX-0049-thing\n---\n- [ ] `ready` a\n- [x] b\n",
-            "fine.md": Self.board("Fine", body: "- [ ] `ready` x")
-        ], shippedFiles: [:])
+    @Test("a long live board holding done items is neither a warning nor a rotation notice")
+    func longBoardWithDoneItemsIsQuiet() {
+        // Given: a live board of several hundred lines, with open items and done items, on a branch
+        // with an id; the shared rules set no size for a board and rotate it only when its work is
+        // ready to merge.
+        let open = String(repeating: "- [ ] `ready` x\n", count: 300)
+        let done = String(repeating: "- [x] y\n", count: 20)
+        let long = "---\nfeature: Long\nbranch: fix/FIX-0049-thing\n---\n" + open + done
+        let report = RoadmapReport(activeFiles: ["long.md": long], shippedFiles: [:])
 
-        // When/Then: two notices, no warning — so the command's exit code stays 0.
+        // When: both views are rendered.
+        let lines = report.boardLines + report.openLines
+
+        // Then: no warning, and no line mentions a notice, a budget or a rotation.
         #expect(report.warnings.isEmpty)
-        #expect(report.notices == [
-            "done: 1 done item — rotate at close-out: armador roadmap rotate done FIX-0049",
-            "long: 155 lines (budget 150) — rotate at close-out: armador roadmap rotate long <id>"
-        ])
-        #expect(report.boardLines.suffix(3) == [
-            "ℹ  NOTICES  (advice; never fails the run)",
-            "  - " + report.notices[0],
-            "  - " + report.notices[1]
-        ])
-        #expect(!report.openLines.contains { $0.hasPrefix("ℹ") })
+        #expect(!lines.contains { $0.contains("NOTICES") || $0.hasPrefix("ℹ") })
+        #expect(!lines.contains { $0.contains("budget") || $0.contains("rotate") })
     }
 
-    @Test("an existing warning still fires beside a notice, and the warnings block comes first")
-    func warningsThenNotices() throws {
+    @Test("an untagged open item still warns on a board that holds a done item, and the view ends there")
+    func warningsEndTheView() throws {
         // Given: an untagged open item on a board that also holds a done item.
         let report = RoadmapReport(activeFiles: ["net.md": Self.board("Net", body: "- [ ] **No tag**\n- [x] y")],
                                    shippedFiles: [:])
@@ -97,10 +92,10 @@ struct RoadmapArchiveFolderTests {
         // When: the board view is rendered.
         let lines = report.boardLines
 
-        // Then: the warning still fires, and the notice block follows the warnings block.
+        // Then: the warning fires, and its block is the last thing the view prints.
         let warnings = try #require(lines.firstIndex(of: "⚠  WARNINGS"))
-        let notices = try #require(lines.firstIndex { $0.hasPrefix("ℹ  NOTICES") })
-        #expect(warnings < notices)
         #expect(report.warnings == ["net:5: open item has no state tag — No tag"])
+        #expect(Array(lines.suffix(from: warnings)) == Array(report.warningLines.dropFirst()))
+        #expect(!lines.contains { $0.contains("NOTICES") })
     }
 }

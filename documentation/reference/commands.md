@@ -511,7 +511,7 @@ armador clean-scratch [--build|--tmp|--all] [--dry-run] [--keep <NAME>]… [--ro
   `Tuist/` folder, and the helpers and `Package.swift` of the `Tuist/` folder found from there upward.
 - `measures --record` appends a row to `documentation/reference/code-measures.md` and exits 2 without
   sitrep.
-- `roadmap show` exits 1 on a warning; its notices never change the exit code. `roadmap rotate` edits
+- `roadmap show` exits 1 on a warning. `roadmap rotate` edits
   files and runs no git command other than `git ls-files`.
 - `clean-scratch` deletes project-owned scratch: `tmp/` by default, `build/` with `--build`, both with
   `--all`. It is the prompt-free reset, run only when the owner asks.

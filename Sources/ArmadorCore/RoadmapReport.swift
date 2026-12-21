@@ -8,7 +8,7 @@
 
 import Foundation
 
-/// The roadmap view: active and shipped boards, their dependency order, the warnings and the notices.
+/// The roadmap view: active and shipped boards, their dependency order and the warnings.
 ///
 /// Computed from the board files' names and texts with no I/O. `<feature>.md` under
 /// `documentation/roadmap/` is an active board; a shipped one is a flat `archive/<feature>.md` or an
@@ -16,9 +16,6 @@ import Foundation
 /// a `<feature>.log.md` changelog is never read. Archived boards are frozen, so their items are
 /// counted but never tag-checked. `specs/build-and-commands.md` § Style, docs, housekeeping.
 public struct RoadmapReport: Equatable, Sendable {
-    /// The lines a live board may hold before the notices ask for a rotation.
-    public static let liveBoardLineBudget = 150
-
     /// Active boards, in file-name order; the done count includes the board's archived chunks.
     public let active: [RoadmapBoard]
     /// Archived boards, flat files and finished folders alike, in slug order.
@@ -27,8 +24,6 @@ public struct RoadmapReport: Equatable, Sendable {
     public let order: RoadmapDependencyOrder
     /// Each warning's text, without the list bullet.
     public let warnings: [String]
-    /// Each notice's text, without the list bullet: a live board due a rotation. Never fails the run.
-    public let notices: [String]
 
     /// Whether any warning names an open item's missing or unknown tag.
     public var hasTagWarnings: Bool {
@@ -42,9 +37,6 @@ public struct RoadmapReport: Equatable, Sendable {
                 shippedFiles: [String: String],
                 archiveFolders: [String: [String: String]] = [:]) {
         let live = Self.boards(activeFiles, shipped: false)
-        notices = live.compactMap { board in
-            Self.notice(board: board, text: activeFiles[board.slug + ".md"] ?? "")
-        }
         active = live.map { board in
             guard let folder = archiveFolders[board.slug] else {
                 return board
