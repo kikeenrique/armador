@@ -120,7 +120,11 @@ Moving the pin from `0.1.0` to `0.1.1` takes these steps, in the commit that bum
   the default scheme. In a Swift package the place is the target's own folder
   (`Sources/<Target>/<Target>.docc`), `docs --check` alone runs, building for the Mac, and a full check
   names the library and executable targets that have no catalog without failing on them
-  ([`docc-documentation.md`](../specs/docc-documentation.md) § A Swift package).
+  ([`docc-documentation.md`](../specs/docc-documentation.md) § A Swift package). A Swift package nested
+  at the app repository's first level keeps the same place, inside its own folder; `docs --check`
+  doc-builds each of its modules that has a catalog through the package itself, for the Mac, after the
+  app's own modules, and names none that has no catalog
+  ([`docc-documentation.md`](../specs/docc-documentation.md) § A Swift package nested in an app).
 - **Special folder names.** `<modules folder>/tools/` counts as tooling (`measures`) and takes the header
   module `Tools` (`code-style-headers`); a module's `Testing/`, `Example/` and `AccessibilityHost/`
   folders count as test code in `measures`. A header's module is the first folder under the modules
@@ -200,11 +204,13 @@ An app that does not declare all four kinds yet, as during a migration, sees `te
 modules hold has no plan (§ 4.1).
 
 **What is read from each call:** its `destinations:` and `deploymentTargets:` arguments. When the call
-does not pass one, the default in the helper's `func target(name: String …` declaration is read: a line,
-before the line that holds the opening `{`, that starts `destinations: Destinations = ` or
-`deploymentTargets: DeploymentTargets = `. A value that is a bare identifier is followed (up to four
-hops) to a `var <name>: Destinations {` / `var <name>: DeploymentTargets {` whose body, up to the line
-that starts with `}`, is the literal (`return` allowed).
+does not pass one, the default in the helper's `func target(name: String …` declaration is read: its
+parameter list is split at its top-level commas, as a call's arguments are, and the parameter
+`destinations: Destinations = ` or `deploymentTargets: DeploymentTargets = ` gives its value, up to its
+comma or the parenthesis that closes the list, however the lines are broken. A comma, parenthesis or
+bracket inside a double-quoted string is not read as structure. A value that is a bare identifier is
+followed (up to four hops) to a `var <name>: Destinations {` / `var <name>: DeploymentTargets {` whose
+body, up to the line that starts with `}`, is the literal (`return` allowed).
 
 - **Destinations** must end as an array literal of `.iPhone`, `.iPad`, `.mac`, `.appleVision`,
   `.appleWatch`; any other destination (or a preset such as `.iOS`) is an error.
@@ -271,9 +277,6 @@ var minimumVersions: DeploymentTargets {
     .multiplatform(iOS: "18.0", macOS: "15.0", visionOS: "2.0")
 }
 ```
-
-The closing `) -> Target {` sits on its own line: the default is read up to the first line holding `{`,
-so a default written on that line is read with the brace in it.
 
 **What `check-test-plans` reads in the manifests:** each project's `Project.swift` and `Tuist.swift`
 where the gathered facts place them (at the repository root when everything sits there), and every
@@ -686,7 +689,7 @@ Moving the pin from `0.1.5` to the next release takes these steps, in the commit
 | Workspace and project names | every build and test command | the manifests' names, the Tuist folder |
 | Default test scheme | `test` | — (a typed scheme) |
 | Showcase target | `check-test-plans`, `showcase` | the default scheme's app target |
-| DocC catalog place and scheme | `docs`, `docs --check` | the modules folder, the app target |
+| DocC catalog place and scheme | `docs`, `docs --check` | the modules folder, the app target, a nested package's targets |
 | Simulator pins in `mise.toml` | `test-matrix` | the default scheme's platforms (which pins are required) |
 | Commands page, `mise/tasks/` | `commands-graph` | — (`--document`, `--tasks`) |
 

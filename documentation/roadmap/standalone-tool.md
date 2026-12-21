@@ -79,7 +79,14 @@ Each with laia-LLM's recommendation.
 
 - [ ] `owner` **`ways-of-working.md` and the shared rules overlap.** The page repeats rules that
   `wow.md` § Docs states, so the two can disagree. Recommended: the page keeps only the detail that
-  § Docs does not state, and links to it for the rest.
+  § Docs does not state, and links to it for the rest. A reading of both found five places where they
+  differ in substance today: the page's layout table says a shipped plan is "archived or removed", the
+  rules say removed; the page calls the repository's agent file the single home of agent rules, the
+  rules put the shared ones in `wow.md`; the page has a second tier of decision record, inside a
+  module's DocC catalog, that the rules do not name; the page's section is "Alternatives weighed", the
+  rules' is "Alternatives"; and the page rotates history "on every merge", the rules when a piece of
+  work closes. The plan `plans/extraction-and-shared-wow.md` is shipped except for tvOS, and much of its
+  text is overtaken by the decision records; it stays until tvOS is decided.
 - [ ] `owner` **This board is rotated under `TASK-0013`** when its last task closes: it is over the
   150-line budget, and `armador roadmap` says so. Recommended: rotate then, continuing the existing
   chunk, after its facts have reached the specs.

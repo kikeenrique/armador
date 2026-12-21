@@ -160,7 +160,8 @@ armador's `Support/` folder holds the files every app receives: `wow.md`, the sh
 `logger_message_prefix`, `no_machine_local_paths`, `no_work_ids_in_comments`); `swift-format`, the
 shared SwiftFormat options; and `tasks/`, the shared
 mise task shims (`machine`, `generate`, `release-tag`, `release-all`, `archive`,
-`export`, `validate`, `publish-release`, `testflight`, `upload-all`, `status`). They are the resources of
+`export`, `validate`, `publish-release`, `testflight`, `upload-all`, `status`, `crashes`,
+`result-uploads`). They are the resources of
 the `ArmadorSupport` target, so the bundle sits beside the executable in a local build and in the release
 archive; a binary copied away from its bundle fails with a message listing the folders it looked in.
 
@@ -2145,8 +2146,9 @@ in those files are gathered for an adopter in
 
 - **Sources** (`TestSourceScan`): a test is an `@Test` line or a `func test…` method in a file that
   imports XCTest; each `#if` / `#elseif` / `#else` branch, nested, admits its parent's platforms that
-  its condition admits (`PlatformCondition`: `os(…)`, `canImport(UIKit)` / `canImport(AppKit)`,
-  `DEBUG`, `!`, `&&`, `||`; anything else fails the run instead of being guessed).
+  its condition admits (`PlatformCondition`: `os(…)`, `canImport(UIKit)` / `canImport(AppKit)` /
+  `canImport(WatchKit)`, `DEBUG`, `true`, `false`, `!`, `&&`, `||`; anything else fails the run instead
+  of being guessed).
 - **Manifests** (`TestKindManifest`): for each kind, the `target(name: <kind>TestsTargetName, …)`
   call's `destinations:` and `deploymentTargets:` (or the defaults of `func target(name:…)`), followed
   through a property to its literal. **Plans** (`TestPlanFile`): the targets and the selected / skipped

@@ -109,8 +109,9 @@ documentation/roadmap/
   `armador roadmap rotate <board> <id>` (`--dry-run` first to see what moves), with the work's id
   (`TASK-NNNN`, never a task's dotted counter), moves every `- [x]` item and the whole log
   body into `archive/<board>/<id>.md`, adds the index line, and leaves the open items where they were.
-- **The archive may hold dated records.** It is the only place where a document carries a date, and
-  only when the date is part of what the record says: a protocol run, a device session, a field check.
+- **The archive may hold dated records.** Beside a decision record's Date line, it is the only place where
+  a document carries a date, and only when the date is part of what the record says: a protocol run, a
+  device session, a field check.
   A frozen record is never edited, and no living document grows by date.
 - **Distill first.** Before rotating, anything still true in the outgoing items or log reaches its spec,
   gotchas entry or decision record. The archive is history, never the only copy of a current fact.

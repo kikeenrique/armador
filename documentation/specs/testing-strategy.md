@@ -92,7 +92,9 @@ every plan enables coverage and names in every entry a container that, read from
 is a gathered project's `.xcodeproj` holding that target (with everything at the root,
 `container:<app>.xcodeproj`). When a
 `Contract` plan exists, every entry selects exactly one tag, the same tag throughout, and nothing else, and
-the `Logic` plan skips that tag on every entry; the tag is read from the `Contract` plan itself. When a
+the `Logic` plan skips that tag on every entry; the tag is read from the `Contract` plan itself. Every test
+target whose sources use that tag is listed in the `Contract` plan, since a tagged suite in an unlisted
+target would run in no plan. When a
 `Showcase` plan exists, it lists only the showcase flow's UI-test target and is the only plan that passes
 the showcase launch argument, and its configurations are the showcase canvases'. The same command checks
 the plans' tuning (§ *The plans carry the lane's tuning*), the `TestParts.json` rules (§ *UI-test lane*)
@@ -426,8 +428,9 @@ written to stand alone — no "above" or "below".
 into the generated sections of the app's test-matrix page (`documentation/reference/test-matrix.md` by
 default; `--document`, `--projects` and `--manifests` move the inputs). It reads the module test sources
 under the modules folder the gathered facts give (`Projects` by default), the Tuist helpers that declare
-the test targets (in the `Tuist/` folder found from the Tuist folder upward), the checked-in plans in the
-Tuist folder (their targets and tag filters), `mise.toml` and the reference images. `--check` writes
+the test targets (in the `Tuist/` folder found from the Tuist folder upward), the checked-in plans where
+the generated schemes point, else in the Tuist folder (their targets and tag filters), `mise.toml` and the
+reference images. `--check` writes
 nothing and fails when the page's generated sections differ from a fresh measurement.
 
 ## Recording is a mode, never a suite

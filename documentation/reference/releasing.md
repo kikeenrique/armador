@@ -24,8 +24,9 @@ refuse to push or publish from an agent session.
 mise run release v<version>
 ```
 
-From `main` with a clean tree (`tmp/` aside). It runs these steps in order, stops at the first failure,
-and continues from where it stopped when run again:
+From `main` with a clean tree (`tmp/` aside). Before anything is scanned or written it requires the two
+signing values ([One-time setup](#one-time-setup)) and a signed-in GitHub CLI. It runs these steps in
+order, stops at the first failure, and continues from where it stopped when run again:
 
 1. `check:secrets` and `check:identifiers` over every commit since the previous release tag (the first
    commit for the first release); a finding stops the release before anything is written. The number of
@@ -37,7 +38,7 @@ and continues from where it stopped when run again:
    and the tag in one atomic push.
 3. Waits up to three minutes for a job of the tag's release workflow run to start (`in_progress` or
    `completed` in `gh run view <run> --json jobs`); a run that is listed but still fully queued does not
-   count. When a job starts, it follows the run to its end and waits for its draft release; a run that
+   count. When a job starts, it follows the run to its end and then requires its draft release; a run that
    fails stops the task with the commands to rerun it or to build on the Mac. When no run appears, or
    the run is still queued at three minutes, it says which in one line and runs
    `mise run release:ci <tag>` on the Mac instead, which builds all three archives there and creates
@@ -81,7 +82,7 @@ What CI runs for a pushed tag, and what `release` runs on the Mac when no workfl
   exists and points at HEAD, and that no release of that tag exists (one that exists is left as it is,
   and the task ends successfully).
 - Empties `tmp/dist/<version>/` of earlier archives, `SHA256SUMS` and the `notarize/` state: a new build
-  makes them stale.
+  makes them stale. With `--linux-prebuilt` the two Linux archives stay, and a missing one stops the task.
 - `mise tasks validate`, `mise run test`, `mise run package`, then `mise run package-linux-musl` unless
   `--linux-prebuilt`, then `mise run smoke-test` over every archive.
 - Checks `SHA256SUMS` and that it lists exactly the three archives.
