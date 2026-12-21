@@ -65,7 +65,13 @@ Read by laia-LLM in that app's recent commits, not run by armador. Nothing is op
   it, build 27C47, the build of the Xcode used here, installed under a release-candidate name with
   `/Applications/Xcode_27.3.app` pointing at it (seen in the image's own page). The three jobs that
   selected 27.2 now select 27.3. No job has run on it: closes when a CI run on `main` passes. A UI suite
-  that must run on CI can then move to Swift Testing, which needs 27.3.
+  that must run on CI can then move to Swift Testing, which needs 27.3. The release's push started the
+  first runs that select 27.3: in the CI run on `main` the Linux job passed and the macOS job was never
+  taken by a hosted runner ("The job was not acquired by Runner of type hosted even after multiple
+  attempts", read from the job's annotation with `gh`) and was cancelled after fifteen minutes, so the
+  run is marked failed without any step having run; the release workflow's run was cancelled by the
+  release flow while queued. So no job has yet run on 27.3, and the item still closes when a CI run on
+  `main` passes.
 
 ### 6. The owner's decisions
 
@@ -138,8 +144,16 @@ Each with laia-LLM's recommendation.
 
 ## Done since the last rotation
 
-### Committed and not released
+### Released in `v0.1.6`
 
+- [x] **`v0.1.6` is released.** `main` and the tag were pushed together by `mise run release v0.1.6` on
+  2026-12-22 (local date; 21 December UTC). The tag's workflow run stayed queued for three minutes with
+  no runner taking it, so the flow cancelled it and ran `release:ci` on the releasing Mac: the tests
+  passed there (1217 tests in 200 suites and 146 in 27), the macOS archive and both Linux musl archives
+  were built and the smoke test passed; the Linux archives were not executed. `release:notarize` then
+  signed the macOS archive with the Developer ID, notarized it and smoke-tested it again, and published:
+  the release has four assets, the three archives and `SHA256SUMS`, read back with `gh release view`.
+  The items below shipped in it.
 - [x] **TASK-0013.51 — `armador roadmap` no longer flags a board's length or its done items.** The
   notice asked for a rotation as soon as a live board passed a line count or held a done item, while
   the shared rules set no size for a board and rotate it only when its work is ready to merge. It was

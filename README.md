@@ -132,11 +132,11 @@ later) for the scheme's bundle identifiers.
 | `machine` | Runs the same check after verifying the toolchain pin |
 
 An app pins armador in the `[tools]` table of its `mise.toml`, with the version without the `v` (mise
-resolves the `v0.1.5` tag of the GitHub release):
+resolves the `v0.1.6` tag of the GitHub release):
 
 ```toml
 [tools]
-"github:kikeenrique/armador" = "0.1.5"
+"github:kikeenrique/armador" = "0.1.6"
 ```
 
 `mise install` then provides `armador` from the release archive for the machine, support bundle

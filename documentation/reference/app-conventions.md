@@ -14,7 +14,7 @@ is found as Tuist finds it, the first one from the Tuist folder up to the reposi
 that remain (defaults, where each is read) are listed once, in
 [`environment.md`](environment.md). The closing section, *Fixed today*, collects what nothing moves.
 
-armador itself reaches the app through its `mise.toml`: `"github:kikeenrique/armador" = "0.1.5"` in
+armador itself reaches the app through its `mise.toml`: `"github:kikeenrique/armador" = "0.1.6"` in
 `[tools]` (the version without the `v`), then `mise install`. The `postinstall` hook runs
 `armador xcode-pin && armador support-write`. `xcode-pin` is optional there: it rewrites only its own
 `DEVELOPER_DIR` line in the untracked `.env.local`, and an app that treats that file as hand-written runs
@@ -647,7 +647,7 @@ Moving the pin from `0.1.4` to `0.1.5` takes these steps, in the commit that bum
 
 ## Upgrading from 0.1.5
 
-Moving the pin from `0.1.5` to the next release takes these steps, in the commit that bumps the pin:
+Moving the pin from `0.1.5` to `0.1.6` takes these steps, in the commit that bumps the pin:
 
 - **`docs --check` judges the catalogs of a Swift package nested at the repository's first level**
   ([`../specs/docc-documentation.md`](../specs/docc-documentation.md) § A Swift package nested in an
