@@ -129,63 +129,6 @@ public struct TestKindManifest: Equatable, Sendable {
         throw .unreadable(path: helpers, reason: "no `target(name: \(property), …)` call declares the test targets")
     }
 
-    /// The text between the parenthesis at `open` and its match.
-    static func argumentList(in text: String, from open: String.Index) -> Substring {
-        var depth = 0
-        var index = open
-        while index < text.endIndex {
-            switch text[index] {
-            case "(",
-                 "[":
-                depth += 1
-            case ")",
-                 "]":
-                depth -= 1
-                if depth == 0 {
-                    return text[text.index(after: open) ..< index]
-                }
-            default:
-                break
-            }
-            index = text.index(after: index)
-        }
-        return text[text.index(after: open)...]
-    }
-
-    /// `label: expression` pairs split at the top-level commas of an argument list.
-    static func arguments(of list: Substring) -> [String: String] {
-        var parts: [String] = []
-        var depth = 0
-        var current = ""
-        for character in list {
-            switch character {
-            case "(",
-                 "[":
-                depth += 1
-            case ")",
-                 "]":
-                depth -= 1
-            case "," where depth == 0:
-                parts.append(current)
-                current = ""
-                continue
-            default:
-                break
-            }
-            current.append(character)
-        }
-        parts.append(current)
-        var result: [String: String] = [:]
-        for part in parts {
-            guard let colon = part.firstIndex(of: ":") else {
-                continue
-            }
-            let label = part[..<colon].trimmingCharacters(in: .whitespacesAndNewlines)
-            result[label] = part[part.index(after: colon)...].trimmingCharacters(in: .whitespacesAndNewlines)
-        }
-        return result
-    }
-
     /// Where the value of `argument` is written as a literal: the call's own argument, the default
     /// in `func target(name:…)`, or the body of the computed property a bare identifier names.
     static func resolve(argument: String,
