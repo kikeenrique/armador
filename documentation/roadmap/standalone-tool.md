@@ -87,10 +87,6 @@ Each with laia-LLM's recommendation.
 - [ ] `owner` **This board is rotated under `TASK-0013`** when its last task closes: it is over the
   150-line budget, and `armador roadmap` says so. Recommended: rotate then, continuing the existing
   chunk, after its facts have reached the specs.
-- [ ] `owner` **TASK-0013.47 — Whether a command checks the Swift 6 rule.** No command checks it
-  (`wow.md` § Code: Swift 6 is the minimum for every target). The decision: whether `armador` gains a
-  check (a package manifest's tools version, a target's language mode from the gathered facts) or the
-  rule stays for review.
 
 ### 7. In the apps
 
