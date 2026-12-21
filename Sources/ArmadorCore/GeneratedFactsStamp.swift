@@ -32,15 +32,28 @@ public struct GeneratedFactsStamp: Codable, Equatable, Sendable {
     }
 
     /// The stamp of `contents` (repository-relative path → bytes; a missing file is absent), each path in
-    /// `miseSide` hashed on the mise side and every other one on the Tuist side.
+    /// `miseSide` hashed on the mise side and every other one on the Tuist side. On the mise side only
+    /// what can change the gathered task names is hashed (``factBearing(path:bytes:)``).
     public init(contents: [String: Data], miseSide: Set<String>) {
         let paths = contents.keys.sorted()
         let mise = paths.filter { miseSide.contains($0) }
         let tuist = paths.filter { !miseSide.contains($0) }
+        var miseContents: [String: Data] = [:]
+        for path in mise {
+            miseContents[path] = Self.factBearing(path: path, bytes: contents[path] ?? Data())
+        }
         self.init(inputs: paths,
                   miseInputs: mise,
                   tuistDigest: Self.digest(of: tuist, in: contents),
-                  miseDigest: Self.digest(of: mise, in: contents))
+                  miseDigest: Self.digest(of: mise, in: miseContents))
+    }
+
+    /// What of a mise-side file the facts can depend on. A TOML file (`mise.toml`, an included task
+    /// file) names the tasks it defines, so all of it counts; a task script's task is named by the
+    /// script's path, and `mise tasks ls --hidden` lists it whatever its headers say, so none of its
+    /// text counts and only its presence does, through its path.
+    static func factBearing(path: String, bytes: Data) -> Data {
+        path.hasSuffix(".toml") ? bytes : Data()
     }
 
     /// The paths hashed on the mise side: `mise.toml` and the files that define the tasks.

@@ -151,7 +151,7 @@ struct GeneratedFactsStoreTests {
           arguments: [
               ("let project", "[env]", "#!/bin/sh", GeneratedFactsFreshness.current),
               ("let project", "# a comment\n[env]", "#!/bin/sh", .miseChanged),
-              ("let project", "[env]", "#!/bin/zsh", .miseChanged),
+              ("let project", "[env]", "#!/bin/zsh", .current),
               ("let edited", "[env]", "#!/bin/sh", .stale),
               ("let edited", "# a comment\n[env]", "#!/bin/zsh", .stale)
           ])
@@ -211,9 +211,7 @@ struct GeneratedFactsStoreTests {
         #expect(throws: GeneratedFactsError.stale(path: "build/armador.json")) { try store.load() }
     }
 
-    @Test("An edited mise.toml or task file loads the facts and calls back with the note", arguments: [
-        "mise/tasks/build", "mise.toml"
-    ])
+    @Test("An edited mise.toml loads the facts and calls back with the note", arguments: ["mise.toml"])
     func miseChanged(edited: String) throws {
         // Given: facts written from the repository.
         let root = try repository()

@@ -35,8 +35,9 @@ short rules; this file is the full surface. Test *strategy* (what to test, the r
   1 and the line to run (`FactsAccess`, `GeneratedFactsError`). Stale means a Tuist input changed: the
   stamp hashes the Tuist side and the mise side (`mise.toml`, the task files) apart, and a change on the
   mise side alone prints one `⚠︎` note on stderr and goes on with the facts as gathered
-  (`GeneratedFactsFreshness`). `ARMADOR_FACTS` names another file. A
-  handful of commands that need no app (`generate`, `machine`, the support and Xcode
+  (`GeneratedFactsFreshness`). On the mise side a TOML file counts whole and a task script only by its
+  path, so an edit of a script's text, which cannot change the gathered task names, gives no note.
+  `ARMADOR_FACTS` names another file. A handful of commands that need no app (`generate`, `machine`, the support and Xcode
   pin commands, among others) never read it.
 
   | Fact | Where it comes from |

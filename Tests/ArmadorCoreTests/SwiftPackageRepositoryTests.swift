@@ -177,8 +177,12 @@ struct SwiftPackageRepositoryTests {
             #expect(inputs == ["Package.resolved", "Package.swift", "mise.toml", "mise/tasks/build"])
             #expect(GeneratedFactsStore.freshness(facts, root: root) == .current)
 
-            // When: a task file changes. Then: a note only.
+            // When: a task script's text changes. Then: nothing, since its task is named by its path.
             try Data("#!/bin/bash".utf8).write(to: root.appendingPathComponent("mise/tasks/build"))
+            #expect(GeneratedFactsStore.freshness(facts, root: root) == .current)
+
+            // When: mise.toml changes. Then: a note only.
+            try Data("[env]\nA = 1".utf8).write(to: root.appendingPathComponent("mise.toml"))
             #expect(GeneratedFactsStore.freshness(facts, root: root) == .miseChanged)
 
             // When: the manifest changes. Then: the file is stale.

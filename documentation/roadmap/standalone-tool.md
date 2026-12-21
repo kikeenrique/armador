@@ -33,18 +33,6 @@ Each item says whether armador saw it or a session reported it.
   says the system redacts dynamic strings by default, so `\(#fileID)/\(#function)` may print as
   `<private>/<private>` in a log read off a device. Settled by a log line read off a device, or off a
   simulator with no debugger attached; waits on an app's run.
-- [ ] `ready` **TASK-0013.46 — A string's punctuation misleads `test-matrix`'s reading.**
-  Punctuation inside a string literal misleads the reading of a call's arguments and of a parameter's
-  default: a parenthesis or a comma inside a string is read as structure. Seen by armador in its code when TASK-0013.40 was done;
-  no app has such a default.
-- [ ] `ready` **TASK-0013.48 — The identifier scan reports a different number of terms between runs**
-  with no change to armador: 63, 66 and 62 were seen by armador within one day. Not known why; reading
-  the scan's task and where its term list comes from settles it.
-- [ ] `ready` **TASK-0013.49 — A task-file edit makes every build warn until `generate`.**
-  After any edit of a task file, each build warns that `mise.toml` or a task file changed since
-  the facts were gathered, until `mise run generate` runs. Reported by the second app's session, not
-  seen by armador. Not known whether an edit of a task file can change the gathered facts at all; if it
-  cannot, the warning should watch fewer files.
 
 ### 2. Seen in the app armador came from
 
@@ -197,6 +185,23 @@ Each with laia-LLM's recommendation.
   only. xcsift 1.7.6 publishes none.
 
 ## Done since the last rotation
+
+### Committed and not released
+
+- [x] **TASK-0013.46 — `test-matrix` reads a string's punctuation as text.** A parenthesis, bracket or
+  comma inside a plain double-quoted string literal, backslash escapes included, no longer closes or
+  splits a call's arguments or a parameter's default (`TestKindManifest+Arguments.swift`), so a default
+  such as `.multiplatform(iOS: "17.0, later", …)` is read whole. Not seen in an app yet.
+- [x] **TASK-0013.48 — The identifier scan says what its number of terms counts.** The terms are read
+  from the Mac at each run (its paired devices, simulators, signing identities, account name and home
+  path), never from the commits scanned, so the number moves with the Mac: a simulator created or
+  deleted, a paired device that does not answer within the timeout. The variation is by design; the
+  task's last line now says what the number counts. Not seen in an app yet.
+- [x] **TASK-0013.49 — A task script's edit no longer makes builds warn.** The gathered facts keep only
+  the task names and the files that define them, and a script's task is named by its path (the listing
+  includes hidden tasks), so the stamp's mise side hashes a script by its path alone and a TOML file
+  whole; a removed script or an edited `mise.toml` or task TOML file still gives the note. Not seen in
+  an app yet.
 
 ### Released in `v0.1.5`
 

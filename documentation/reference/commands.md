@@ -162,8 +162,9 @@ armador xcode-locate <version>     # print the developer directory of that exact
   up to the repository root, with every `ProjectDescriptionHelpers` file, `Package.swift`,
   `Package.resolved`, `Tuist.swift` and `Config.swift`, and the `Package.swift` of each local package
   `Tuist/Package.swift` names by a literal `.package(path: "…")`), one over the mise side (`mise.toml`
-  and the task files). The generated scheme files are not stamped: they are untracked output. It holds
-  no team, key or path outside the repository.
+  and the TOML files that define tasks, whole; of a task script, only its path, since the facts keep
+  only the task names and a script's task is named by its path). The generated scheme files are not
+  stamped: they are untracked output. It holds no team, key or path outside the repository.
   A reader refuses a missing file, one another armador gathered (or whose stamp has the single digest
   armador 0.1.0 wrote), and one whose Tuist side changed since, and says to run `mise run generate`. A
   change on the mise side alone does not stop the command: it prints one note on stderr
