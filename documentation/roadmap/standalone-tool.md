@@ -94,13 +94,6 @@ Each with laia-LLM's recommendation.
 - [ ] `owner` **This board is rotated under `TASK-0013`** when its last task closes: it is over the
   150-line budget, and `armador roadmap` says so. Recommended: rotate then, continuing the existing
   chunk, after its facts have reached the specs.
-- [ ] `owner` **TASK-0013.45 — Two variants of one target share a products folder.**
-  In one configuration, they do. Reported by the second app's session, not seen by armador: that app builds one macOS target
-  twice, differing by a build setting; in one configuration both land in the same products folder and
-  each build re-signs the other's bundle, so those tasks stay on a direct xcodebuild line.
-  `--configuration` separates variants only when they are different configurations. Two ways out,
-  neither tried: the app declares a second build configuration for the other variant, or armador gains
-  an option. A custom build folder stays refused.
 - [ ] `owner` **TASK-0013.47 — Whether a command checks the Swift 6 rule.** No command checks it
   (`wow.md` § Code: Swift 6 is the minimum for every target). The decision: whether `armador` gains a
   check (a package manifest's tools version, a target's language mode from the gathered facts) or the
