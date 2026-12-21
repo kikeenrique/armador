@@ -235,7 +235,7 @@ path under `.github/` does.
 `.github/workflows/ci.yml` runs for pushes to `main` and pull requests; a newer run for the same ref
 cancels an older one. Both of its jobs run `mise tasks validate`, `mise run build` and `mise run test`:
 
-- **`build-test`** (`xcode-27`, macOS), with Xcode 27.2. Between the build and the tests it runs
+- **`build-test`** (`xcode-27`, macOS), with Xcode 27.3. Between the build and the tests it runs
   `mise run code-style-check`, the style gate, with the `armador` just built and `COPYRIGHT_OWNER` taken
   from the repository variable of that name (CI has no developer's armador file, and the repository
   states the owner nowhere else); the Linux job does not

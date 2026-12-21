@@ -32,7 +32,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode_27.2.app
+        run: sudo xcode-select -s /Applications/Xcode_27.3.app
       - name: Install the swift.org toolchain and the Static Linux SDK
         run: |
           curl -fsSL -o "$RUNNER_TEMP/swift.pkg" "$TOOLCHAIN_PKG_URL"
@@ -102,12 +102,12 @@ jobs:
     # contents: write lets release:ci create the draft (pre)release.
     permissions:
       contents: write
-    # Xcode 27.2 exists only on the preview `xcode-27` image, whose default Xcode is 27.1.
+    # Xcode 27.3 exists only on the preview `xcode-27` image, whose default Xcode is 27.1.
     runs-on: xcode-27
     steps:
       - uses: actions/checkout@v7
       - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode_27.2.app
+        run: sudo xcode-select -s /Applications/Xcode_27.3.app
       - name: Record toolchain
         id: toolchain
         run: |

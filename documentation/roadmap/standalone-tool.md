@@ -61,19 +61,11 @@ Read by laia-LLM in that app's recent commits, not run by armador. Nothing is op
 
 ### 5. CI
 
-- [ ] `external` **CI's macOS job on the `v0.1.3` release commit.** It never ran: no hosted runner of the
-  preview `xcode-27` image took it in three attempts, and GitHub cancelled it; the release workflow run
-  of `v0.1.4` was likewise never taken by a runner
-  ([gotchas](../reference/gotchas.md) § *A job cancelled after about 15 minutes with no runner*).
-  Rerun it when the image has capacity. Seen since with `gh`: the same macOS job passed on the two
-  following release commits, and the release workflow of `v0.1.5` ran to its end on hosted runners, so
-  a rerun of the old commit would prove nothing new.
-- [ ] `external` **CI moves to the newer Xcode** when GitHub's macOS image lists it: CI runs Xcode 27.2,
-  and UI tests in Swift Testing need 27.3. Until then a UI suite that must run on CI stays on XCTest,
-  as the shared rules allow. Seen since in the image's own page: the `xcode-27` image that ran the last
-  CI job lists Xcode 27.3, build 27C47, the build of the Xcode used here, installed under a
-  release-candidate name with `/Applications/Xcode_27.3.app` pointing at it. The workflows still select
-  27.2; no job has run on 27.3.
+- [ ] `ci` **TASK-0013.52 — CI and the release workflow select Xcode 27.3.** The `xcode-27` image lists
+  it, build 27C47, the build of the Xcode used here, installed under a release-candidate name with
+  `/Applications/Xcode_27.3.app` pointing at it (seen in the image's own page). The three jobs that
+  selected 27.2 now select 27.3. No job has run on it: closes when a CI run on `main` passes. A UI suite
+  that must run on CI can then move to Swift Testing, which needs 27.3.
 
 ### 6. The owner's decisions
 
