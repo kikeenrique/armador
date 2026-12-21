@@ -262,8 +262,8 @@ Work in small tasks that can each ship alone. A task is done when every step is 
 2. Build with no warnings on every platform the change can affect.
 3. Add or extend the tests, and ask which existing test should have grown.
 4. Check by hand, once, only what no test can reach.
-5. Update every doc the change affects, and the roadmap: the task is closed there, and anything it
-   left pending is written down.
+5. Update every doc the change affects, any plan of the work in flight among them, wherever it is
+   kept, and the roadmap: the task is closed there, and anything it left pending is written down.
 6. Commit.
 
 - **Nothing durable stays only in the conversation.** After each finished group of tasks, and before
