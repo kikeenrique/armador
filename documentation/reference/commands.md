@@ -181,7 +181,7 @@ armador xcode-locate <version>     # print the developer directory of that exact
   Tuist: it gathers the package's name and targets from `swift package dump-package` and the mise
   tasks, into the same file. `code-style-headers`, `code-style-fix`, `measures`, `machine` (without the
   Xcode, simulator and Tuist checks), `support-write`, `support-check`, `markdown-check`, `roadmap`,
-  `config`, and the commands that read no project work there; every other command
+  `config`, `docs --check`, and the commands that read no project work there; every other command
   stops with one line saying what it needs and that the repository is a Swift package
   (`../specs/build-and-commands.md` § A repository that is a Swift package). `support-write` and
   `support-check` deliver a package `.armador/wow.md` and only the `generate` and `machine` shims, and

@@ -27,7 +27,7 @@ default scheme (the workspace's name, else the project's), each scheme's targets
 id, the modules folder, the task names and the organisation name. Every other command reads that file.
 armador needs Tuist 4.217.0 or later; `generate` and `machine` check it. A repository that is a plain
 Swift package (a root `Package.swift`, no Tuist manifest) gets the commands that need no app (`generate`
-from `swift package dump-package`, headers, format, measures, the support files); the rest stop with one
+from `swift package dump-package`, headers, format, measures, the support files, `docs --check`); the rest stop with one
 line saying the repository is a Swift package.
 
 The platforms are iOS, macOS and visionOS, and watchOS for building and testing only: a watch app
@@ -59,7 +59,8 @@ Every variable armador reads or sets, with its default and where it is read:
 The tree, manifests, names and test plans an app must have for the test commands:
 [`documentation/reference/app-conventions.md`](documentation/reference/app-conventions.md).
 
-Each is described in
+The commands are listed, with their forms and flags, in
+[`documentation/reference/commands.md`](documentation/reference/commands.md), and described in
 [`documentation/specs/build-and-commands.md`](documentation/specs/build-and-commands.md); the release
 ones and the App Store Connect credentials in
 [`documentation/specs/testflight-delivery.md`](documentation/specs/testflight-delivery.md).
@@ -106,9 +107,6 @@ then builds exactly that pushed tag and does everything else.
 `upload-all` — and each can be run by itself to redo one step. Every task takes the platform
 (`ios`/`macos`/`visionos`) as an argument; `release-all` and `upload-all` default to the default
 scheme's platforms and refuse a platform outside them.
-
-Every subcommand, with its form and flags:
-[`documentation/reference/commands.md`](documentation/reference/commands.md).
 
 Two steps only some apps have are mise tasks of a fixed name; an app without the task skips the step:
 

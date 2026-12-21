@@ -28,22 +28,11 @@ Each item says whether armador saw it or a session reported it.
 
 Read by laia-LLM in that app's recent commits, not run by armador. Nothing is open here now.
 
-
 ### 3. The second app's UI runs
 
 - [ ] `blocked` **Two things of the watch slice no run has shown.** A cold boot of the pair by armador
   (both devices were already running in every run seen), and `sim-reset watchos` on a phone an iOS UI
   run left with a synced configuration. Wait on a run of the second app that meets them.
-- [ ] `blocked` **An iPad UI run in the second app loses a test that types.** Four of five full runs of
-  its `UITests` plan on the iPad lost one of the three tests that type into a secure field: the
-  automation logs "App animations complete notification not received" after typing, waits 60 s, and
-  repeats at every later step until the test's time limit; a longer limit did not help, and the app
-  was idle. Its earlier iPad runs through plain xcodebuild passed, with no time limit and on an older
-  iPad model. armador has no observation of its own on an iPad. That app's owner put the search last
-  in its move; what it finds goes on the gotchas page. The app armador came from traced the same message
-  to the iPad's software keyboard after typing into a field that is not secure, and found a workaround
-  there ([gotchas](../reference/gotchas.md) §
-  *Typing on the iPad simulator can stall a UI test 60 s at a time*); a secure field is untried with it.
 
 ### 4. UI tests written with Swift Testing, and xcsift
 
@@ -101,11 +90,11 @@ Each with laia-LLM's recommendation.
 
 ### 7. In the apps
 
-- [ ] `blocked` **The app armador came from** still runs its own copy of armador inside its repository
-  and has not been told of the new rules (the commit header, task ids, the docs layout, the plan
-  settings). In order: its pending merge, then a pin of a published armador and deleting its copy,
-  then a real run. Its layout has no `Workspace.swift`, untried with the scheme files. Until then,
-  each change it makes to its copy is ported here by hand.
+- [ ] `blocked` **The app armador came from** still runs its own copy of armador inside its repository.
+  It has been told what `v0.1.4` and `v0.1.5` ask: armador's session sent it and that app's session
+  answered. In order: its pending merge, which armador's session saw still open, then a pin of a
+  published armador and deleting its copy, then a real run. Its layout has no `Workspace.swift`, untried
+  with the scheme files. Until then, each change it makes to its copy is ported here by hand.
 - [ ] `blocked` **The apps' UI-test tasks call `sim-reset`** where they called `sim-erase`, each at its
   new pin; a test that then turns flaky needed the full reset and gets `--full`. The light reset has
   run on a device once, as `sim-reset watchos` in the second app, which found what TASK-0013.12 fixes.
@@ -113,40 +102,39 @@ Each with laia-LLM's recommendation.
   console showed no such lines from xcodebuild (its header never reached the console in armador's piped
   output); the team appeared only in armador's own echo, now redacted. Its raw output was not kept, so
   it is confirmed at that app's first archive with the new release: the team must appear nowhere.
-- [ ] `blocked` **`check-test-plans` and `test-matrix --check` in the second app**, once a release
-  carries the modules-folder fix: the folder must come out as `Apps` with no `--projects`. Two things
-  stand beyond the folder. Reported by the second app's session on `0.1.5`, not seen by armador:
-  `test-matrix --check` passes there; `check-test-plans` is not reported, and the two things below
-  still wait on the app's changes. `check-test-plans` derives the expected targets as `<Module><Kind>`, while
-  that app names its unit and UI test targets with a platform between the two (`<Module>IOSTests`,
-  `<Module>IOSUITests`) and builds three UI-test targets from one `UITests/` folder, one subfolder per
-  platform; its Snapshot and Accessibility plans match. `test-matrix` stops on the helper convention:
-  the app declares its test targets in its `Project.swift`, not through a
-  `target(name: <kind>TestsTargetName, …)` call in `Tuist/ProjectDescriptionHelpers`. Decided by the
-  owner: the app changes, armador does not. The app names its test targets `<Module><Kind>`, builds
-  one target per kind folder, declares them through the helper, and adds its test-matrix page
-  ([the conventions](../reference/app-conventions.md#2-the-tuist-manifests)). Done when both commands
-  pass there.
+- [ ] `blocked` **`check-test-plans` in the second app.** Reported by the second app's session on
+  `0.1.5`, not seen by armador: its upgrade steps pass there, `test-matrix --check`
+  included. `check-test-plans` is not reported. It derives the expected targets as `<Module><Kind>`,
+  while that app named its unit and UI test targets with a platform between the two
+  (`<Module>IOSTests`, `<Module>IOSUITests`) and built three UI-test targets from one `UITests/`
+  folder, one subfolder per platform. Decided by the owner: the app changes, armador does not
+  ([the conventions](../reference/app-conventions.md#2-the-tuist-manifests)). Whether the app has
+  renamed those targets is not reported. Done when `check-test-plans` is reported passing there.
 - [ ] `blocked` **The remaining two apps' migration**, after the second app's: each pins a published
   armador, runs `support-write`, adds the four test kinds, its test plans and `@.armador/wow.md` in its
   `AGENTS.md`. Done when each app's `machine`, `check-test-plans` and `test-matrix --check` pass.
 - [ ] `blocked` **The first tag-first release of an app** through the merged flow; it has shipped none.
 - [ ] `blocked` **Each app adapts to the new commit and docs rules** at the pin bump that brings them:
-  the commit form, the docs layout, tasks with ids and the plan settings. The second app took them
-  with `v0.1.3`, and how far it has adapted is not reported; the app armador came from has not been
-  told, and is told with the pin it first takes.
-- [ ] `blocked` **Each app takes the steps `v0.1.4` asks of it**, in the commit that bumps the pin
-  (conventions § Upgrading from 0.1.3): the board in the shape `wow.md` states, a DocC catalog per
-  module with `docs --check` passing, the document, test and command rules, no `default:` over its own
-  enums, test files read from `#filePath`, the lint `parent_config`, the shared formatter settings, and
-  no reliance on `BUILD_ENV`. Reported by the second app's session after its move to `v0.1.4`, not
-  seen by armador: `sim-reset watchos` uninstalled the watch app, its widget and its UI-test runner,
-  and the iOS side on the paired phone; a device already booted got no boot call; the lint check passes
-  with a new root lint file. Not met in that session's runs: the grouped runtime warnings in a watch
-  run, the `sim-ensure` refusal and the retry-flag refusal. The shared formatter settings, reported
-  by that session: they reformatted most of its sources in a commit of its own, after which its style
-  check is clean, a second fix formats nothing, and its unit, snapshot, accessibility and iPhone UI
-  suites pass.
+  the commit form, the docs layout, tasks with ids and the plan settings. The second app has,
+  as its session reports and armador has not seen: its docs root is the lowercase `documentation/`,
+  and its boards carry ids. The app armador came from has been told
+  (armador's session sent it, and that app's session answered); it adapts at the pin it first takes,
+  after its pending merge.
+- [ ] `blocked` **Each app takes the steps `v0.1.4` and `v0.1.5` ask of it**, in the commit that bumps
+  the pin (conventions § Upgrading from 0.1.3 and § Upgrading from 0.1.4). The second app has, as its
+  session reports and armador has not seen: it is pinned to `0.1.5` and its upgrade steps pass,
+  `test-matrix --check` included; every public symbol carries `///`, no `switch` over its own enums has a
+  `default:`, its fixtures are read from `#filePath`, every source has its header, and its package
+  modules and its two app modules have DocC catalogs, with `docs --check` passing for the two app
+  modules. Seen by armador's session in that app's checkout: its own project
+  targets compile in Swift 6 mode and its package manifests declare a Swift 6 tools version. Reported
+  by that session after its move to `v0.1.4`: `sim-reset watchos` uninstalled the watch app, its widget
+  and its UI-test runner, and the iOS side on the paired phone; a device already booted got no boot
+  call; the shared formatter settings reformatted most of its sources in a commit of its own, after
+  which its style check and its unit, snapshot, accessibility and iPhone UI suites pass. Not met in
+  that session's runs: the grouped runtime warnings in a watch run, the `sim-ensure` refusal and the
+  retry-flag refusal. Waits on the app armador came from, which has been told the steps and takes them
+  after its pending merge.
 - [ ] `blocked` **Two apps of one repository releasing separately** (a tag prefix): untried, until a
   repository needs it.
 
@@ -165,6 +153,12 @@ Each with laia-LLM's recommendation.
 
 ### Committed and not released
 
+- [x] **An iPad UI run in the second app no longer loses a test that types.** Reported by that app's
+  session, not seen by armador: four of five iPad runs of its `UITests` plan had lost one of the tests
+  that type into a secure field to "App animations complete notification not received"; its iOS test
+  helpers now tap the on-screen keys, and three iPad runs in a row then passed every test, with its
+  iPhone and Mac runs passing too. The gotchas page has the report, under
+  *Typing on the iPad simulator can stall a UI test 60 s at a time*. armador has no iPad run of its own.
 - [x] **TASK-0013.29 — `docs --check` judges the catalogs of a package nested in an app.** After the
   app's own modules, it reads each Swift package at the repository's first level with
   `swift package dump-package` (`NestedPackages`, `DocsNestedPackage`) and doc-builds each target with a
@@ -173,7 +167,8 @@ Each with laia-LLM's recommendation.
   such a package. A package with no catalog is not judged, and a module named on the command line that
   belongs to a nested package goes through its package. The pass line names the judged modules, or says
   that nothing was judged. Unit tests cover the plan, the arguments and the lines; no real doc build can
-  run in armador's own tests. Not seen in an app yet: no real doc build of a nested package has run.
+  run in armador's own tests. Not seen in an app yet: no real doc build of a nested package has run. The
+  second app's session is to report its first such run at its next pin bump.
 - [x] **TASK-0013.46 — `test-matrix` reads a string's punctuation as text.** A parenthesis, bracket or
   comma inside a plain double-quoted string literal, backslash escapes included, no longer closes or
   splits a call's arguments or a parameter's default (`TestKindManifest+Arguments.swift`), so a default
@@ -210,8 +205,8 @@ Each with laia-LLM's recommendation.
   the iPad simulator: an erased simulator's first keyboard shows the slide-to-type introduction, which swallows a
   UI test's first typing; a wait on `isHittable` can fail while the element is being replaced; XCTest's
   typing makes iPadOS report a physical keyboard, so the software keyboard is no signal to wait on. All
-  three were seen in the app armador came from, not by armador. The board gave no fix for the first two,
-  and the entries say so.
+  three were seen in the app armador came from, not by armador. The first two entries now carry the
+  remedy that app used, as its session reported it.
 - [x] **TASK-0013.39 — The gotchas page has an entry on libtool warnings from dependencies.**
   A cold build of package dependencies' libtool "has no symbols" warnings fail `armador build`; the entry
   gives the `OTHER_LIBTOOLFLAGS = $(inherited) -no_warning_for_no_symbols` setting on the package
@@ -262,7 +257,10 @@ Each with laia-LLM's recommendation.
   simulator booted, and the built apps verified as signed; `--configuration` worked; build settings
   after `--` worked, and a setting that moves the build folder was refused with exit 64;
   `--print-products-dir` worked, also with `--generic-device`. `--allow-provisioning-updates` was not
-  run there: its builds signed without it, so it stays unseen in an app.
+  run there: its builds signed without it, so it stays unseen in an app. The same session reports that
+  no task of the app calls `xcodebuild` any more: its device-slice checks go through `armador build`,
+  and its Mac command-line target is built per environment through it, as one bundle signed for the
+  environment asked last, and then run.
 - [x] **TASK-0013.40 — `armador test-matrix` reads a default up to the end of its parameter.** It took
   a default in `func target(name:…)` to the end of the line, so a signature the shared formatter settings
   close with `deploymentTargets: DeploymentTargets = testDeploymentTargets) -> Target {` was read as the
@@ -275,8 +273,9 @@ Each with laia-LLM's recommendation.
 - [x] **TASK-0013.41 — Swift 6 is the minimum for every Apple project.** `wow.md` § Code now says every
   target of an app, a package or a tool is Swift 6 with complete strict concurrency: a package manifest
   declares a Swift 6 tools version, and no target sets an earlier language mode; the conventions page's
-  upgrade section says the same. No armador command checks it. The second app's session reports its
-  package manifests on a Swift 6 tools version and its own Tuist targets still in Swift 5 mode.
+  upgrade section says the same. No armador command checks it. Seen by armador's session in the
+  second app's checkout: its own project targets compile in Swift 6 mode and its package manifests
+  declare a Swift 6 tools version.
 - [x] **TASK-0013.31 — The header step cannot be skipped.** Closed without a change, by the human
   owner's decision: the app that asked has adopted the headers, so no case asks for skipping the step.
   The conventions page (§ 1, *The header and the licence file*) still says the step always runs and

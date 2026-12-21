@@ -106,7 +106,7 @@ name, except the app's module (the default scheme's app target, default `Applica
 carries the app's name. A module fails on either
 of two things:
 
-- a DocC diagnostic under `Projects/<Module>/`: its catalog or its own `///` comments. A scheme build
+- a DocC diagnostic under `<modules folder>/<Module>/`: its catalog or its own `///` comments. A scheme build
   also doc-builds the module's dependencies; their diagnostics are filtered out so one module's
   warning does not cascade under every dependent.
 - a non-zero `xcodebuild` exit with no such diagnostic (a missing scheme, an ambiguous container, a
@@ -132,10 +132,11 @@ from a modules folder (ArmadorCore `DocsPackageModules`):
   `<package>-Package`.
 - **The docbuild** runs at the package root with no workspace, for `generic/platform=macOS`, into the
   same clean `build/docc-check`, with the same per-target warnings-as-errors settings and
-  `DOCC_SKIP_TARGETS` as an app's (`DocsCheckInvocation.packageXcodebuildArguments(scheme:skipTargets:)`).
-  A symbol compiled only for another platform is absent from the graph it resolves against.
-- **The verdict** is the app's, with the target's folder in place of `Projects/<Module>/`: its own
-  diagnostics, then a failed build with none (`DocsCheckVerdict(folder:log:exitStatus:)`).
+  `DOCC_SKIP_TARGETS` as an app's
+  (`DocsCheckInvocation.packageXcodebuildArguments(scheme:derivedDataPath:skipTargets:)`). A symbol
+  compiled only for another platform is absent from the graph it resolves against.
+- **The verdict** is the app's, with the target's folder in place of `<modules folder>/<Module>/`: its
+  own diagnostics, then a failed build with none (`DocsCheckVerdict(folder:log:exitStatus:)`).
 - **A module without a catalog** is not checked, as in an app; a full check names those modules in one
   line, `– not checked, no catalog: <modules>`, which changes no exit status. `docs --check <Module>`
   judges the named target whether it has a catalog or not, and stops with a `✗` line, exit 1, when the

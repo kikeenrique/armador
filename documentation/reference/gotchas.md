@@ -1344,7 +1344,9 @@ every later step of the test; the cause was not traced there.
 **The rule:** type by tapping the on-screen keys (`app.keyboards.keys`, with the `more` and `shift`
 controls for digits, symbols and capitals) instead of `typeText`; a character with no key fails the
 test. That worked in the app armador came from, and it is weaker than it sounds: the host was short of
-memory in those rounds, and it is untested in a secure field.
+memory in those rounds. The second app's session reports the stall fixed the same way, its iOS test
+helpers tapping the on-screen keys: three iPad runs in a row then passed every test, the ones that type
+into a secure field among them, and its iPhone and Mac runs passed too.
 
 ### An erased simulator's first keyboard shows the slide-to-type introduction — it swallows the test's first typing
 Seen in the app armador came from, not observed by armador. The facts below are that app's session's report.

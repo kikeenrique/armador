@@ -128,7 +128,7 @@ Each step is also a command of its own, run to redo just that step:
 with `--xcodebuild direct`, with the same arguments either way
 ([ADR-0005](../decisions/0005-xcodebuild-route-direct-or-via-tuist.md)). Those arguments include
 `-allowProvisioningUpdates`, `CODE_SIGN_STYLE=Automatic` and `DEVELOPMENT_TEAM`, so signing is
-automatic and cloud-managed through the App Store Connect key.
+automatic for the team.
 
 Archives land at `~/Library/Developer/Xcode/Archives/<YYYY-MM-DD>/<app>-<platform> <build>.xcarchive`,
 the date folder taken from the build number, not the clock. The path follows from the recorded
