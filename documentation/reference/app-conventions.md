@@ -122,8 +122,9 @@ Moving the pin from `0.1.0` to `0.1.1` takes these steps, in the commit that bum
   names the library and executable targets that have no catalog without failing on them
   ([`docc-documentation.md`](../specs/docc-documentation.md) § A Swift package). A Swift package nested
   at the app repository's first level keeps the same place, inside its own folder; `docs --check`
-  doc-builds each of its modules that has a catalog through the package itself, for the Mac, after the
-  app's own modules, and names none that has no catalog
+  builds that package once for the Mac with `swift package dump-symbol-graph` and converts each of its
+  modules that has a catalog with `docc convert`, from the module's own symbol graphs, after the app's
+  own modules, and names none that has no catalog
   ([`docc-documentation.md`](../specs/docc-documentation.md) § A Swift package nested in an app).
 - **Special folder names.** `<modules folder>/tools/` counts as tooling (`measures`) and takes the header
   module `Tools` (`code-style-headers`); a module's `Testing/`, `Example/` and `AccessibilityHost/`
@@ -650,8 +651,10 @@ Moving the pin from `0.1.5` to the next release takes these steps, in the commit
 
 - **`docs --check` judges the catalogs of a Swift package nested at the repository's first level**
   ([`../specs/docc-documentation.md`](../specs/docc-documentation.md) § A Swift package nested in an
-  app): each of that package's modules with a catalog is doc-built through the package, with warnings
-  as errors, after the app's own modules. An app whose own task judged that package's documentation can
+  app): the package is built once for the Mac with `swift package dump-symbol-graph`, and each of its
+  modules with a catalog is converted with `docc convert` from its own symbol graphs, with warnings as
+  errors, after the app's own modules. A dependency's documentation is not judged, and the package needs
+  no DocC plugin. An app whose own task judged that package's documentation can
   drop the task once `mise run docs --check` passes.
 
 ## 5. Files outside the manifests

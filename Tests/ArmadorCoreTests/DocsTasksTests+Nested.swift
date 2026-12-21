@@ -88,38 +88,20 @@ extension DocsTasksTests {
             #expect(app.packages.isEmpty)
         }
 
-        @Test("a nested package's docbuild opens its own manifest and builds under its own absolute folder")
-        func invocation() {
-            // Given: the repository root and `Kit`'s catalogued module.
-            let root = URL(fileURLWithPath: "/repo")
+        @Test("a package with several catalogued modules is judged as one package holding each of them, in order")
+        func severalCatalogues() {
+            // Given: `Kit` with a catalog in each of its two libraries.
+            let catalogs = ["Kit/Sources/KitCore/KitCore.docc", "Kit/Sources/KitExtras/KitExtras.docc"]
+            let both = DocsNestedPackage(folder: "Kit", package: Self.package, catalogPaths: catalogs)
 
-            // When: the arguments for that module, one dependency exempt.
-            let arguments = Self.kit.xcodebuildArguments(module: Self.kit.modules[0], root: root, skipTargets: ["Dep"])
+            // When: the plan of a check with no filter.
+            let plan = DocsCheckPlan(moduleFilter: nil, catalogModules: ["Application"], nested: [both])
 
-            // Then: no workspace, the package destination, a DerivedData of the package's own under the
-            // check's directory, then the same settings an app's check passes.
-            #expect(Array(arguments.prefix(7)) == [
-                "docbuild", "-scheme", "KitCore", "-destination", "generic/platform=macOS",
-                "-derivedDataPath", "/repo/build/docc-check/Kit"
-            ])
-            #expect(Array(arguments.dropFirst(7)) == DocsCheckInvocation.buildSettings(skipTargets: ["Dep"]))
-            #expect(!arguments.contains("-workspace"))
-        }
-
-        @Test("a nested target's diagnostics are judged on its repository-relative folder")
-        func verdictOnRerootedFolder() {
-            // Given: a log naming files by absolute path, one in `Kit`'s target and one in an app module of
-            // the same name.
-            let log = """
-            /repo/Kit/Sources/KitCore/KitCore.docc/KitCore.md:2:1: warning: 'Gone' doesn't exist
-            /repo/Projects/KitCore/Sources/KitCore/File.swift:1:1: warning: other
-            """
-
-            // When: the verdict on the target's re-rooted folder.
-            let verdict = DocsCheckVerdict(folder: Self.kit.modules[0].folder, log: log, exitStatus: 65)
-
-            // Then: only the target's own line, from the package's folder on.
-            #expect(verdict == .diagnostics(["Kit/Sources/KitCore/KitCore.docc/KitCore.md:2:1: warning: 'Gone' doesn't exist"]))
+            // Then: one package, so it is built once, holding both modules with their catalogs, after the
+            // app's own module.
+            #expect(plan.packages.count == 1)
+            #expect(plan.packages[0].modules.map(\.catalog) == catalogs)
+            #expect(plan.moduleNames == ["Application", "KitCore", "KitExtras"])
         }
 
         @Test("catalogs are found under the nested package's folder and named from the repository's root")

@@ -10,11 +10,10 @@ import Foundation
 
 /// A Swift package nested in an app's repository (``NestedPackages``), as `docs --check` judges it: its
 /// folder and its documented modules. An app's generated workspace lists no scheme for such a package,
-/// so each module is doc-built through the package itself, in its folder, as a root package's is.
+/// so each module is doc-built through `swift package` and `docc convert` (``DocsNestedDocc``).
 ///
-/// Each target's folder and catalog are repository-relative (`<folder>/<path>`), so
-/// ``DocsPackageModules`` and the verdict's folder marker (``DocsCheckVerdict/init(folder:log:exitStatus:)``)
-/// work unchanged on a log that names files by absolute path.
+/// Each target's folder and catalog are repository-relative (`<folder>/<path>`), so ``DocsPackageModules``
+/// works unchanged and the catalog path is the one `docc convert` is given from the repository's root.
 public struct DocsNestedPackage: Equatable, Sendable {
     /// The package's folder at the repository's first level.
     public let folder: String
@@ -55,21 +54,5 @@ public struct DocsNestedPackage: Equatable, Sendable {
     /// The line a check stops with when the package in `folder` cannot be read.
     public static func unreadableLine(folder: String) -> String {
         "✗ docs --check: cannot read the nested package \(folder) with `swift package dump-package`."
-    }
-
-    /// The package's DerivedData: absolute, because the docbuild runs in the package's folder, and one
-    /// sub-folder of the check's own (``DocsCheckInvocation/buildDirectory``) per package, so its
-    /// products never mix with the app's workspace build.
-    public func buildDirectory(root: URL) -> String {
-        root.appendingPathComponent(DocsCheckInvocation.buildDirectory).appendingPathComponent(folder).path
-    }
-
-    /// `xcodebuild`'s arguments to check `module` of this package, run in the package's folder.
-    public func xcodebuildArguments(module: DocsPackageModule,
-                                    root: URL,
-                                    skipTargets: [String] = DocsCheckInvocation.skipTargets) -> [String] {
-        DocsCheckInvocation.packageXcodebuildArguments(scheme: module.scheme,
-                                                       derivedDataPath: buildDirectory(root: root),
-                                                       skipTargets: skipTargets)
     }
 }

@@ -23,20 +23,6 @@ Each item says whether armador saw it or a session reported it.
   says the system redacts dynamic strings by default, so `\(#fileID)/\(#function)` may print as
   `<private>/<private>` in a log read off a device. Settled by a log line read off a device, or off a
   simulator with no debugger attached; waits on an app's run.
-- [ ] `owner` **TASK-0013.50 — A nested package's doc build picks an Xcode project lying in its folder.**
-  Seen by armador's session, running the unreleased `docs --check` in the second app's checkout: the
-  package's folder also holds a generated, git-ignored Xcode project, and `xcodebuild docbuild` run in
-  that folder with no `-workspace` or `-project` builds that project, not the package. Of five modules
-  with a catalog one passed; three failed on "Unable to resolve module dependency" for the package's
-  third-party modules, and the one behind the `<Package>-Package` scheme failed because the project has
-  no such scheme. The app's two own modules passed first, and the whole run took about two and a half
-  minutes. The same would happen to a root package's check (TASK-0013.29 shares its arguments). The way
-  out is not chosen: stop with a message that names the project in the way, or doc-build through
-  `swift package` where a project sits beside the manifest. Reported by the second app's session: the
-  project is no leftover. Tuist writes it at every generate for a local package the app depends on, and
-  the app's workspace refers to it, so every generated checkout of such an app has it; a stop with a
-  message would make the check fail there always. Not known: which invocation doc-builds such a package
-  with its dependencies resolved (the package alone, or the app's workspace with the project's scheme).
 
 ### 2. Seen in the app armador came from
 
@@ -182,15 +168,24 @@ Each with laia-LLM's recommendation.
   *Typing on the iPad simulator can stall a UI test 60 s at a time*. armador has no iPad run of its own.
 - [x] **TASK-0013.29 — `docs --check` judges the catalogs of a package nested in an app.** After the
   app's own modules, it reads each Swift package at the repository's first level with
-  `swift package dump-package` (`NestedPackages`, `DocsNestedPackage`) and doc-builds each target with a
-  catalog through the package itself, in the package's folder, into its own folder under
-  `build/docc-check`, as a root package's check does; the app's generated workspace has no scheme for
-  such a package. A package with no catalog is not judged, and a module named on the command line that
-  belongs to a nested package goes through its package. The pass line names the judged modules, or says
-  that nothing was judged. Unit tests cover the plan, the arguments and the lines; no real doc build can
-  run in armador's own tests. Its first real run, in the second app's checkout, failed for a reason of
-  the checkout and of the invocation, recorded as TASK-0013.50; a nested package in a folder with no
-  Xcode project has not been seen.
+  `swift package dump-package` (`NestedPackages`, `DocsNestedPackage`) and judges each target with a
+  catalog through the package itself, into its own folder under `build/docc-check`; the app's generated
+  workspace has no scheme for such a package. A package with no catalog is not judged, and a module
+  named on the command line that belongs to a nested package goes through its package. The pass line
+  names the judged modules, or says that nothing was judged. How the package is built is TASK-0013.50.
+- [x] **TASK-0013.50 — A nested package is doc-built through `swift package`, not `xcodebuild`.** The
+  first real run of TASK-0013.29, by armador's session in the second app's checkout, failed four of five
+  package modules: an app generated with Tuist has a generated, git-ignored Xcode project beside the
+  manifest of a local package it depends on, and `xcodebuild` started in that folder with no project
+  named builds that project, so the package's dependencies do not resolve and its package-wide scheme
+  does not exist. The check now builds the package once for the Mac with
+  `swift package dump-symbol-graph` and converts each catalog with `xcrun docc convert`, warnings as
+  errors, from that module's own symbol graphs (`DocsNestedDocc`); a package that does not build fails
+  its modules with the build's output shown once. A root package's check keeps `xcodebuild` and has the
+  same exposure when a project sits beside its manifest; not seen. Seen by armador's session: two runs
+  in a row in the second app's checkout pass, the app's two modules and the package's five. Not seen in
+  a real run: a failing catalog, a package that does not build, and the search for the graphs' folder
+  when the build does not name it; tests cover them.
 - [x] **TASK-0013.46 — `test-matrix` reads a string's punctuation as text.** A parenthesis, bracket or
   comma inside a plain double-quoted string literal, backslash escapes included, no longer closes or
   splits a call's arguments or a parameter's default (`TestKindManifest+Arguments.swift`), so a default

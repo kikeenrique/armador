@@ -67,16 +67,13 @@ public enum DocsCheckInvocation {
 
     /// `xcodebuild`'s arguments to check a Swift package's target through `scheme`, run at the package's
     /// root: no workspace, since xcodebuild opens the package there and generates its schemes, and the
-    /// package destination (``DocsLayout/packageDestination``). `derivedDataPath` is the check's own
-    /// directory for a root package, an absolute one for a nested package (``DocsNestedPackage``).
-    public static func packageXcodebuildArguments(scheme: String,
-                                                  derivedDataPath: String = buildDirectory,
-                                                  skipTargets: [String] = skipTargets) -> [String] {
+    /// package destination (``DocsLayout/packageDestination``).
+    public static func packageXcodebuildArguments(scheme: String, skipTargets: [String] = skipTargets) -> [String] {
         [
             "docbuild",
             "-scheme", scheme,
             "-destination", DocsLayout.packageDestination,
-            "-derivedDataPath", derivedDataPath
+            "-derivedDataPath", buildDirectory
         ] + buildSettings(skipTargets: skipTargets)
     }
 

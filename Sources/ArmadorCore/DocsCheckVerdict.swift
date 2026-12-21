@@ -20,6 +20,10 @@ public enum DocsCheckVerdict: Equatable, Sendable {
     /// xcodebuild exited `status` with no diagnostic of the module's own; `errors` and `tail` are the
     /// log's error lines and its last lines.
     case buildFailed(status: Int32, errors: [String], tail: [String])
+    /// The nested package that holds the module did not build for the Mac: its `dump-symbol-graph`
+    /// exited `status`. Only the package's `first` judged module carries the build's `lines`, so they are
+    /// shown once for the whole package.
+    case packageBuildFailed(status: Int32, lines: [String], first: Bool)
 
     /// Whether the module failed.
     public var failed: Bool {
@@ -35,6 +39,8 @@ public enum DocsCheckVerdict: Equatable, Sendable {
             lines.map { "    " + $0 }
         case let .buildFailed(_, errors, tail):
             (errors + tail).map { "    " + $0 }
+        case let .packageBuildFailed(_, lines, first):
+            first ? lines.map { "    " + $0 } : ["    (the package's build output is shown under its first module)"]
         }
     }
 
@@ -47,6 +53,8 @@ public enum DocsCheckVerdict: Equatable, Sendable {
             "FAILED"
         case let .buildFailed(status, _, _):
             "FAILED (xcodebuild exited \(status) with no module diagnostics)"
+        case let .packageBuildFailed(status, _, _):
+            "FAILED (its package does not build for the Mac: swift package dump-symbol-graph exited \(status))"
         }
     }
 
@@ -59,6 +67,18 @@ public enum DocsCheckVerdict: Equatable, Sendable {
     /// its docbuild's combined output and exit status.
     public init(folder: String, log: String, exitStatus: Int32) {
         self.init(own: DocsCheckLog.folderDiagnostics(in: log, folder: folder), log: log, exitStatus: exitStatus)
+    }
+
+    /// The verdict on a nested package's module from its `docc convert` output and exit status. DocC read
+    /// only the module's catalog and its own symbol graphs (``DocsNestedDocc``), so every line it prints
+    /// on a failure is the module's: they are all shown, blank lines dropped.
+    public init(doccLog log: String, exitStatus: Int32) {
+        guard exitStatus != 0 else {
+            self = .clean
+            return
+        }
+        let lines = DocsCheckLog.lines(of: log).filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+        self = .diagnostics(lines.isEmpty ? ["docc exited \(exitStatus) with no output"] : lines)
     }
 
     /// The verdict from the module's `own` diagnostics, the log they came from and the exit status.

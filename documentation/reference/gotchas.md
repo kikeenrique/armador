@@ -94,6 +94,18 @@ passes `-workspace`, and one `BuildInvocation` feeds both the build and
 hand-typed bare `tuist xcodebuild` still hits this. **Which container owns a folder:**
 `/usr/libexec/PlistBuddy -c 'Print :WorkspacePath' ~/Library/Developer/Xcode/DerivedData/<App>-*/info.plist`.
 
+### xcodebuild in a folder with both a `Package.swift` and an Xcode project builds the project
+Given no `-workspace` or `-project`, xcodebuild started in a folder that holds both an Xcode project and
+a `Package.swift` opens the project, not the package. A local package an app generated with Tuist
+depends on gets a generated, git-ignored `.xcodeproj` beside its `Package.swift`, so
+`xcodebuild docbuild -scheme <Module>` started in that folder builds Tuist's project, not the package:
+the second app's modules with third-party dependencies failed with "Unable to resolve module
+dependency", and the `<Package>-Package` scheme did not exist. The app's generated workspace listed no
+scheme for the package's modules either (`xcodebuild -list`). **Rule:** build such a package with
+`swift package --package-path <folder>`, which reads only the manifest. `docs --check` does so for a
+nested package: `dump-symbol-graph`, then `docc convert` per module
+([`docc-documentation.md`](../specs/docc-documentation.md) § A Swift package nested in an app).
+
 ### A test target that imports a dependency it doesn't declare compiles from source by ACCIDENT — and breaks under the binary cache
 Built from source, every framework lands in one shared `Build/Products/<config>` folder, so a test bundle
 can `import` anything a sibling happened to build there. Under the binary cache

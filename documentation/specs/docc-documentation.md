@@ -59,7 +59,7 @@ armador docs-setup               # one-time: warm the Tuist binary cache for fas
 depend on its `diagrams` and `modules-graph` tasks, and its `docs-export` task on `docs`, as mise
 `depends`. Every argument list, path, line and the check's verdict is an ArmadorCore type with logic
 tests (`DocsOptions`, `DocsCatalogs`, `DocsCheckInvocation`, `DocsCheckLog`, `DocsCheckVerdict`,
-`DocsCheckPlan`, `DocsNestedPackage`, `DocsBuildInvocation`, `DocsExportInvocation`,
+`DocsCheckPlan`, `DocsNestedPackage`, `DocsNestedDocc`, `DocsBuildInvocation`, `DocsExportInvocation`,
 `DocsServeInvocation`, `DocsSetupInvocation`). How they behave:
 
 - **Arguments** are read by hand: `--articles-only`, `--clean` and `--check` anywhere; any other `--`
@@ -151,24 +151,43 @@ armador's own repository is such a package, and its `mise.toml` `[env]` names `S
 
 A Swift package at the first level of an app's repository (a folder holding a `Package.swift`, apart
 from the `Tuist/` folder and the `build`, `.build`, `Derived` and `tmp` folders: ArmadorCore
-`NestedPackages`) is judged after the app's own modules. The app's generated workspace lists no scheme
-for such a package, because Tuist maps its modules as framework targets the app depends on, so each
-module is doc-built through the package itself, as a root package's is (ArmadorCore
-`DocsNestedPackage`, `DocsCheckPlan`):
+`NestedPackages`) is judged after the app's own modules. xcodebuild cannot doc-build it: the app's
+generated workspace lists no scheme for the package's modules, because Tuist maps them as framework
+targets the app depends on, and xcodebuild started in the package's folder builds the Xcode project
+Tuist generates there for a local package, not the package (see
+[`gotchas.md`](../reference/gotchas.md), *xcodebuild in a folder with both a `Package.swift` and an
+Xcode project builds the project*). So each package is built with `swift package` and each module
+converted with `docc convert` (ArmadorCore `DocsNestedPackage`, `DocsNestedDocc`, `DocsCheckPlan`):
 
 - **The modules** are read with `swift package dump-package` on the package's folder; a package that
-  cannot be read stops the check with one `✗` line, exit 1. Each target's folder is made
-  repository-relative (`<package>/<path>`), and the modules, catalogs, schemes and verdict are those of
-  § A Swift package, on those folders.
-- **The docbuild** runs with the package's folder as the working directory, restored after, so
-  xcodebuild opens that package's `Package.swift`. Its DerivedData is an absolute
-  `build/docc-check/<package>` under the repository's root, one folder per nested package, so its
-  products never mix with the app's workspace build; the whole `build/docc-check` is deleted before the
-  first module.
+  cannot be read stops the check with one `✗` line, exit 1. Each target's folder and catalog are made
+  repository-relative (`<package>/<path>`), and the modules and catalogs are those of § A Swift
+  package, on those folders.
+- **The build** runs once per package:
+  `swift package --package-path <package> dump-symbol-graph --minimum-access-level public` builds it
+  for the host Mac and writes each of its modules' symbol graphs, `<Module>.symbols.json` and `<Module>@<Other>.symbols.json`, into a folder under the
+  package's `.build`. The folder's place differs between SwiftPM versions and build systems
+  (`.build/out/symbolgraph` in one setup, `.build/<triple>/symbolgraph` in others), so it is taken
+  from the command's `Files written to <folder>` line on its standard output, and otherwise from the
+  first of those places that exists. No DocC plugin is needed in the package.
+- **Each judged module** gets its own graphs copied into a folder of its own,
+  `build/docc-check/<package>/symbol-graphs/<Module>` under the repository's root. Then
+  `xcrun docc convert` runs on the module's catalog with `--fallback-display-name <Module>`,
+  `--fallback-bundle-identifier docc-check.<Module>`, `--additional-symbol-graph-dir` on that folder,
+  `--output-path build/docc-check/<package>/<Module>.doccarchive` and `--warnings-as-errors`. Only the
+  module's own graphs reach DocC, so a dependency's documentation is never judged and
+  `DOCC_SKIP_TARGETS` plays no part here. The whole `build/docc-check` is deleted before the first
+  module.
+- **The verdict**: `ok` when `docc convert` exits 0; otherwise `FAILED`, with every line DocC printed
+  under it, since each one is the module's own. A package whose `dump-symbol-graph` fails (it does not
+  build for the Mac) fails each of its judged modules with the result
+  `FAILED (its package does not build for the Mac: …)`, and shows the build's error lines and last
+  lines once, under the first module.
 - **A nested module without a catalog** is not judged, and is not named; an app with no catalog in its
   modules or in a nested package passes on the line that says nothing was judged.
   `docs --check <Module>` naming a nested package's module judges it through its package, whether it has
-  a catalog or not; any other name goes through the workspace.
+  a catalog or not (without one, DocC judges its symbols' documentation comments alone); any other name
+  goes through the workspace.
 
 ### Third-party catalogs are not held to warnings-as-errors
 

@@ -532,7 +532,8 @@ armador test-matrix [--check] [--document <page>] [--projects <dir>] [--manifest
 - How `docs`, `docs --check`, `docs-export`, `docs-serve`, `docs-setup` and `diagrams` behave:
   [`../specs/docc-documentation.md`](../specs/docc-documentation.md). In an app, `docs --check` judges
   the modules with a catalog, then each module with a catalog in a Swift package nested at the
-  repository's first level, through that package in its own folder; its pass line names the judged
+  repository's first level, built once with `swift package dump-symbol-graph` and converted with
+  `docc convert` from the module's own symbol graphs; its pass line names the judged
   modules, or says that nothing was judged.
 - `commands-graph` writes one Mermaid source and its mmdr SVG per section of the app's commands index
   (see the top of this page); `--check` writes nothing and fails when they drift, when a section's image
