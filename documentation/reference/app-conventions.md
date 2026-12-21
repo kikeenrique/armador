@@ -656,6 +656,11 @@ Moving the pin from `0.1.5` to the next release takes these steps, in the commit
   errors, after the app's own modules. A dependency's documentation is not judged, and the package needs
   no DocC plugin. An app whose own task judged that package's documentation can
   drop the task once `mise run docs --check` passes.
+- **The logging rules change** (`.armador/wow.md` § Code), and they replace what the two sections above
+  say about logs. No committed log carries `privacy: .public`; `privacy: .private` marks a personal or
+  secret value the system would print in clear; a log added to trace one bug is removed when the bug is
+  fixed. The app removes its `privacy: .public` marks, the prefix's among them, at its own pace: the
+  lint rule on the prefix accepts both forms, and no armador command checks the rest.
 
 ## 5. Files outside the manifests
 

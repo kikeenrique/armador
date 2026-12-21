@@ -165,13 +165,11 @@ mise owns every task and every tool pin (`mise.toml`); armador implements the ta
   or private one, and one compiled only for a platform the check does not build (it builds an app's
   modules for the iOS Simulator and a Swift package's for the Mac) are written as a code literal or
   in prose.
-- **Every log message starts with `\(#fileID)/\(#function)`.** Either half may carry
-  `privacy: .public`, which keeps the prefix readable in a log read off a device. Diagnostic logs are
-  never removed, downgraded or silenced once the bug they traced is fixed. The one exception: a
-  message that floods on every tick (each location fix, each frame) moves to `.debug`, and only when
-  the owner asks.
-- **An id that names no person is logged with `privacy: .public`**, so it survives in a release log.
-  Anything personal keeps the default redaction.
+- **Every log message starts with `\(#fileID)/\(#function)`.** A log added to trace one bug is removed
+  when the bug is fixed; a log that stays is one the code needs in normal use.
+- **A log marks a value's privacy only to hide it.** A value that is personal or secret and that the
+  system would print in clear carries `privacy: .private`. No committed log carries
+  `privacy: .public`: that mark is for a debugging session, and it leaves with it.
 
 ## Docs
 

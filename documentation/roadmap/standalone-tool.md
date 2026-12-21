@@ -19,10 +19,7 @@ since the last rotation stand at the end until the next close-out rotates them. 
 
 Each item says whether armador saw it or a session reported it.
 
-- [ ] `blocked` **TASK-0013.30 — Whether the logger prefix prints redacted.** Apple's logging article
-  says the system redacts dynamic strings by default, so `\(#fileID)/\(#function)` may print as
-  `<private>/<private>` in a log read off a device. Settled by a log line read off a device, or off a
-  simulator with no debugger attached; waits on an app's run.
+No item is open here.
 
 ### 2. Seen in the app armador came from
 
@@ -231,8 +228,9 @@ Each with laia-LLM's recommendation.
 - [x] **TASK-0013.26 — The log prefix may be public.** `logger_message_prefix` accepts
   `privacy: .public` on either half of `\(#fileID)/\(#function)`, with or without a space after the
   comma, so an app can keep the prefix readable in a log read off a device; a `.private` half and a
-  message with no prefix still match, and `wow.md` § Code says either half may carry it. The redaction
-  of the prefix itself is not seen in a log yet (TASK-0013.30).
+  message with no prefix still match, and `wow.md` § Code said then that either half may carry it; it has
+  since been changed to say that no committed log carries `privacy: .public`, and the lint rule still
+  accepts both forms.
 - [x] **TASK-0013.27 — `no_work_ids_in_comments` accepts standard names with a number.** Its
   allow-list now names `MD`, `CRC`, `AES`, `RSA`, `ECDSA`, `GMT` and `UTC` beside `SHA`, `UTF`, `ISO`
   and `RFC`, so `AES-256`, `CRC-32` or `GMT-03` in a comment no longer reads as an informal id, and
