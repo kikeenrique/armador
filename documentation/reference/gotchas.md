@@ -1347,21 +1347,60 @@ test. That worked in the app armador came from, and it is weaker than it sounds:
 memory in those rounds, and it is untested in a secure field.
 
 ### An erased simulator's first keyboard shows the slide-to-type introduction — it swallows the test's first typing
-Seen in the app armador came from, not observed by armador.
+Seen in the app armador came from, not observed by armador. The facts below are that app's session's report.
 
 **The trap:** after a simulator is erased, the first time its keyboard comes up it is covered by the
-slide-to-type introduction, and the introduction swallows the first typing of a UI test.
+slide-to-type introduction, and the introduction swallows the first typing of a UI test. The panel is in
+the app's own accessibility tree, not the system's: a view with the identifier
+`UIContinuousPathIntroductionView` inside the keyboard's `UIInputSetHostView`, holding one `UIButton`
+("Continue", no identifier). The keys stay in the tree, marked visible, behind it, so a list of keys looks
+normal while a tap on a key lands on the panel.
 
-**The fix:** not recorded. How the app got past the introduction was not written down, so armador has no
-tested remedy; a test that types first on an erased device is the one to suspect.
+**The fix** that app used: its UI-test typing helper dismisses the panel itself.
+- Before typing, and again before each tap on a key that changes the keyboard's plane (`more`, `shift`),
+  it looks for that identifier anywhere in the app.
+- If the panel is there, it taps the panel's one button, found by type and not by its English label, waits
+  up to 5 seconds for the panel to go, and records an XCTest activity.
+- When a plane change still fails, the error says whether the panel covers the keys.
+- There is no fallback to `typeText` and no second tap of a key.
+
+Confirmed in that app's CI, reported by its session: on an iPhone simulator erased before the run, the
+helper logged that the introduction covered the keys and was dismissed, and the typing test passed.
+
+**Not used, and why:**
+- `addUIInterruptionMonitor`: the tap on the key went through and only the keys did not change, so XCTest's
+  interruption check most likely found nothing (inferred, not shown); and a monitor covers only the class
+  that registers it.
+- Resetting `DidShowContinuousPathIntroduction` in `com.apple.keyboard.preferences` with
+  `simctl spawn … defaults write`: it showed the panel once on a hand launch but not in the next test run,
+  so that preference is not the only condition.
 
 ### A wait on `isHittable` can fail while the element is being replaced
-Seen in the app armador came from, not observed by armador.
+Seen in the app armador came from, not observed by armador. The facts below are that app's session's report.
 
 **The trap:** a test waits on an element's `isHittable`, and the wait can fail the test at a moment when
-the element is being replaced.
+the element is being replaced. An element being replaced reads a frame of infinite origin and zero size,
+and asking `isHittable` then records "Activation point invalid" as a test failure instead of returning
+false.
 
-**The fix:** not recorded. Why the wait fails during the replacement was not traced; not confirmed.
+**The fix** that app used: a wait that asks `isHittable` only once the element's frame is settled. Each
+check:
+- reads `exists` first, because a snapshot of a missing element retries for about 3 seconds before it
+  throws;
+- then reads the frame from `snapshot()`;
+- asks `isHittable` only when the frame is finite, not empty, inside the window, and equal to the frame
+  read about a second earlier.
+
+The tests that had failed this way were green in two CI runs in a row, reported by that app's session.
+
+**Cost and limit:** a control that is ready at once still pays that second. The wait narrows the race and
+does not close it: an element replaced between a check's frame read and its hittability read still fails.
+
+**A separate case:** a control that exists before it is drawn, under a loading state with a valid frame,
+needed only a plain condition wait on hittability.
+
+**Where it did not help:** a step where the keyboard stayed up after a `typeText` Return. The settle wait
+ran its full 15 seconds and the step still failed. That case has no recorded fix.
 
 ### XCTest's typing makes iPadOS report a physical keyboard — the software keyboard is no signal to wait on
 Seen in the app armador came from, not observed by armador. It extends the entry above on typing on the
