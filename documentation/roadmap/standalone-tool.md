@@ -23,6 +23,17 @@ Each item says whether armador saw it or a session reported it.
   says the system redacts dynamic strings by default, so `\(#fileID)/\(#function)` may print as
   `<private>/<private>` in a log read off a device. Settled by a log line read off a device, or off a
   simulator with no debugger attached; waits on an app's run.
+- [ ] `owner` **TASK-0013.50 — A nested package's doc build picks an Xcode project lying in its folder.**
+  Seen by armador's session, running the unreleased `docs --check` in the second app's checkout: the
+  package's folder also holds a generated, git-ignored Xcode project, and `xcodebuild docbuild` run in
+  that folder with no `-workspace` or `-project` builds that project, not the package. Of five modules
+  with a catalog one passed; three failed on "Unable to resolve module dependency" for the package's
+  third-party modules, and the one behind the `<Package>-Package` scheme failed because the project has
+  no such scheme. The app's two own modules passed first, and the whole run took about two and a half
+  minutes. The same would happen to a root package's check (TASK-0013.29 shares its arguments). The way
+  out is not chosen: stop with a message that names the project in the way, or doc-build through
+  `swift package` where a project sits beside the manifest. Not known: whether that project is one the
+  app still generates or a leftover.
 
 ### 2. Seen in the app armador came from
 
@@ -174,8 +185,9 @@ Each with laia-LLM's recommendation.
   such a package. A package with no catalog is not judged, and a module named on the command line that
   belongs to a nested package goes through its package. The pass line names the judged modules, or says
   that nothing was judged. Unit tests cover the plan, the arguments and the lines; no real doc build can
-  run in armador's own tests. Not seen in an app yet: no real doc build of a nested package has run. The
-  second app's session is to report its first such run at its next pin bump.
+  run in armador's own tests. Its first real run, in the second app's checkout, failed for a reason of
+  the checkout and of the invocation, recorded as TASK-0013.50; a nested package in a folder with no
+  Xcode project has not been seen.
 - [x] **TASK-0013.46 — `test-matrix` reads a string's punctuation as text.** A parenthesis, bracket or
   comma inside a plain double-quoted string literal, backslash escapes included, no longer closes or
   splits a call's arguments or a parameter's default (`TestKindManifest+Arguments.swift`), so a default
