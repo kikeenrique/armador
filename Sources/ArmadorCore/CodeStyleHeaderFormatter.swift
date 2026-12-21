@@ -30,7 +30,7 @@ public struct CodeStyleHeaderFormatter: Sendable {
     /// The package's targets when the repository is a Swift package; nil for a Tuist app.
     public let package: GatheredPackage?
     /// The folders of the Swift packages nested in an app's repository, relative to its root
-    /// (``CodeStyleHeaders/nestedPackages(root:tuistFolder:fileManager:)``); empty for a Swift package.
+    /// (``NestedPackages/folders(root:tuistFolder:fileManager:)``); empty for a Swift package.
     public let nestedPackages: [String]
 
     public init(currentYear: Int,

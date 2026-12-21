@@ -73,7 +73,7 @@ enum ReleaseConfig {
                                  manifests: TuistManifestPaths,
                                  package: GatheredPackage?) -> (defaults: [String], nestedPackages: [String]) {
         guard let package else {
-            let nested = CodeStyleHeaders.nestedPackages(root: root, tuistFolder: manifests.tuistFolderPath)
+            let nested = NestedPackages.folders(root: root, tuistFolder: manifests.tuistFolderPath)
             let defaults = CodeStyleFixInvocation.defaultPaths(manifests: manifests) + nested
             return (CodeStyleHeaders.presentDefaultPaths(defaults, root: root), nested)
         }

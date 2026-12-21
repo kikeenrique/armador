@@ -23,8 +23,8 @@ armador itself reaches the app through its `mise.toml`: `"github:kikeenrique/arm
 The tools armador runs by name, xcsift and manzanero, are pins of the app's `mise.toml` too, never a
 Homebrew install. What an app changes when it moves its pin is in the sections
 [Upgrading from 0.1.0](#upgrading-from-010), [Upgrading from 0.1.1](#upgrading-from-011),
-[Upgrading from 0.1.2](#upgrading-from-012), [Upgrading from 0.1.3](#upgrading-from-013) and
-[Upgrading from 0.1.4](#upgrading-from-014).
+[Upgrading from 0.1.2](#upgrading-from-012), [Upgrading from 0.1.3](#upgrading-from-013),
+[Upgrading from 0.1.4](#upgrading-from-014) and [Upgrading from 0.1.5](#upgrading-from-015).
 
 ## Upgrading from 0.1.0
 
@@ -640,6 +640,16 @@ Moving the pin from `0.1.4` to `0.1.5` takes these steps, in the commit that bum
   `<Target>` as its module. An app with such a package runs `mise run code-style-fix` once in the bump commit, which
   rewrites those files' headers and formats the package; until then the header check lists them. A
   default path the app does not have, such as `scripts`, no longer stops the step.
+
+## Upgrading from 0.1.5
+
+Moving the pin from `0.1.5` to the next release takes these steps, in the commit that bumps the pin:
+
+- **`docs --check` judges the catalogs of a Swift package nested at the repository's first level**
+  ([`../specs/docc-documentation.md`](../specs/docc-documentation.md) § A Swift package nested in an
+  app): each of that package's modules with a catalog is doc-built through the package, with warnings
+  as errors, after the app's own modules. An app whose own task judged that package's documentation can
+  drop the task once `mise run docs --check` passes.
 
 ## 5. Files outside the manifests
 

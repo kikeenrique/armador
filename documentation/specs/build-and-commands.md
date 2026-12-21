@@ -1842,7 +1842,7 @@ one and each project's `Project.swift`, both outside the modules folder, `Tuist.
 `Projects Tuist Project.swift Tuist.swift scripts`. Each Swift package nested at the repository's first
 level follows: a folder holding a `Package.swift`, apart from the `Tuist/` folder (whose `Package.swift`
 is Tuist's dependency manifest) and the `build`, `.build`, `Derived` and `tmp` folders
-(`CodeStyleHeaders.nestedPackages`). A default path that does not exist in the checkout is left out
+(`NestedPackages.folders`). A default path that does not exist in the checkout is left out
 silently, a missing `scripts` among them (`CodeStyleHeaders.presentDefaultPaths`), so both steps run on
 what remains; a path the caller names still stops the run when it does not exist. The paths and the argv
 are ArmadorCore `CodeStyleFixInvocation`, unit-tested.
@@ -2314,7 +2314,8 @@ directory. Entries print in zsh's glob order (ASCII case folded, then bytes), as
 unflagged scope reads `default`.
 
 DocC commands (`diagrams`, `docs`, `docs --check`, `docs-serve`, `docs-export`, `docs-setup`) are in
-[`docc-documentation.md`](docc-documentation.md); an app's `docs`, `docs-export`, `docs-serve` and
+[`docc-documentation.md`](docc-documentation.md), an app's `docs --check` on a Swift package nested in
+its repository among them (§ A Swift package nested in an app); an app's `docs`, `docs-export`, `docs-serve` and
 `docs-setup` tasks shim the armador commands of the same names. `armador modules-graph` runs
 `tuist graph --format png --skip-test-targets --skip-external-dependencies --no-open --path <Tuist folder> --output-path <modules folder>/<app module>/Sources/<app module>.docc/Resources`
 (the app module's DocC catalog) and renames tuist's `graph.png` to `modules-graph.png` (the argv is

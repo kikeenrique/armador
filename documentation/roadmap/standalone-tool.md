@@ -19,16 +19,6 @@ since the last rotation stand at the end until the next close-out rotates them. 
 
 Each item says whether armador saw it or a session reported it.
 
-- [ ] `ready` **TASK-0013.29 — `armador docs --check` passes while judging nothing** when an app's
-  only DocC catalog sits in a Swift package beside the modules folder. An app's check looks for
-  catalogs only under the modules folder and doc-builds each through the workspace scheme named after
-  the module, so it finds none and passes on zero modules; the package route (`DocsPackageModules`)
-  serves only a root `Package.swift`, and an app's gathered facts hold its projects but nothing of a
-  nested package. Reported by the second app's session, not seen by armador: its generated workspace
-  lists no scheme for the nested package and no `<Package>-Package` scheme, because Tuist maps the
-  package's modules as framework targets the app depends on. So a fix gathers that package's targets
-  and doc-builds each target with a catalog through the package itself, in its folder, the way
-  `docs --check` already treats a root Swift package; the app does this today in a task of its own.
 - [ ] `blocked` **TASK-0013.30 — Whether the logger prefix prints redacted.** Apple's logging article
   says the system redacts dynamic strings by default, so `\(#fileID)/\(#function)` may print as
   `<private>/<private>` in a log read off a device. Settled by a log line read off a device, or off a
@@ -188,6 +178,15 @@ Each with laia-LLM's recommendation.
 
 ### Committed and not released
 
+- [x] **TASK-0013.29 — `docs --check` judges the catalogs of a package nested in an app.** After the
+  app's own modules, it reads each Swift package at the repository's first level with
+  `swift package dump-package` (`NestedPackages`, `DocsNestedPackage`) and doc-builds each target with a
+  catalog through the package itself, in the package's folder, into its own folder under
+  `build/docc-check`, as a root package's check does; the app's generated workspace has no scheme for
+  such a package. A package with no catalog is not judged, and a module named on the command line that
+  belongs to a nested package goes through its package. The pass line names the judged modules, or says
+  that nothing was judged. Unit tests cover the plan, the arguments and the lines; no real doc build can
+  run in armador's own tests. Not seen in an app yet: no real doc build of a nested package has run.
 - [x] **TASK-0013.46 — `test-matrix` reads a string's punctuation as text.** A parenthesis, bracket or
   comma inside a plain double-quoted string literal, backslash escapes included, no longer closes or
   splits a call's arguments or a parameter's default (`TestKindManifest+Arguments.swift`), so a default

@@ -67,13 +67,16 @@ public enum DocsCheckInvocation {
 
     /// `xcodebuild`'s arguments to check a Swift package's target through `scheme`, run at the package's
     /// root: no workspace, since xcodebuild opens the package there and generates its schemes, and the
-    /// package destination (``DocsLayout/packageDestination``).
-    public static func packageXcodebuildArguments(scheme: String, skipTargets: [String] = skipTargets) -> [String] {
+    /// package destination (``DocsLayout/packageDestination``). `derivedDataPath` is the check's own
+    /// directory for a root package, an absolute one for a nested package (``DocsNestedPackage``).
+    public static func packageXcodebuildArguments(scheme: String,
+                                                  derivedDataPath: String = buildDirectory,
+                                                  skipTargets: [String] = skipTargets) -> [String] {
         [
             "docbuild",
             "-scheme", scheme,
             "-destination", DocsLayout.packageDestination,
-            "-derivedDataPath", buildDirectory
+            "-derivedDataPath", derivedDataPath
         ] + buildSettings(skipTargets: skipTargets)
     }
 
@@ -87,8 +90,11 @@ public enum DocsCheckInvocation {
         "DocC check FAILED: \(failed.joined(separator: " "))"
     }
 
-    /// The line a passed check ends with.
-    public static func passLine(moduleCount: Int) -> String {
-        "DocC check passed — \(moduleCount) module(s) warnings-clean."
+    /// The line a passed check ends with, naming the judged `modules` in order, or saying that none was
+    /// judged, so a check that judged nothing never reads as a clean one.
+    public static func passLine(modules: [String]) -> String {
+        modules.isEmpty
+            ? "DocC check passed — nothing judged: no module has a catalog."
+            : "DocC check passed — warnings-clean: \(modules.joined(separator: " "))."
     }
 }

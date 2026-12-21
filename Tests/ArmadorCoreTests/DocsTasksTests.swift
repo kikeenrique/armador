@@ -159,14 +159,24 @@ enum DocsTasksTests {
             #expect(DocsCheckInvocation.scheme(for: "PersistenceKit") == "PersistenceKit")
         }
 
-        @Test("the headline names the module when one is given; the closing lines name the failures or the count")
+        @Test("the headline names the module when one is given; the closing lines name the failed or the judged modules")
         func lines() {
             // Given/When/Then: the headline with and without a module, the failure line and the pass line.
             #expect(DocsCheckInvocation.headline(moduleFilter: nil) == "Checking DocC (warnings-as-errors)...")
             #expect(DocsCheckInvocation.headline(moduleFilter: "DesignSystem")
                 == "Checking DocC (warnings-as-errors) — DesignSystem...")
             #expect(DocsCheckInvocation.failureLine(failed: ["A", "B"]) == "DocC check FAILED: A B")
-            #expect(DocsCheckInvocation.passLine(moduleCount: 20) == "DocC check passed — 20 module(s) warnings-clean.")
+            #expect(DocsCheckInvocation.passLine(modules: ["A", "KitCore"])
+                == "DocC check passed — warnings-clean: A KitCore.")
+        }
+
+        @Test("a check that judged no module says so instead of passing on a count of zero")
+        func passLineWithNothingJudged() {
+            // Given/When: no module judged, as in an app with no catalog anywhere.
+            let line = DocsCheckInvocation.passLine(modules: [])
+
+            // Then: the line says plainly that nothing was judged.
+            #expect(line == "DocC check passed — nothing judged: no module has a catalog.")
         }
     }
 

@@ -82,7 +82,7 @@ extension CodeStyleHeadersTests {
             try Self.makeFolder("Projects", in: root)
 
             // When: the nested packages are listed, and added to the default surface.
-            let nested = CodeStyleHeaders.nestedPackages(root: root, tuistFolder: "Tuist")
+            let nested = NestedPackages.folders(root: root, tuistFolder: "Tuist")
             let paths = CodeStyleHeaders.presentDefaultPaths(["Projects", "Tuist", "scripts"] + nested, root: root)
 
             // Then: only the first-level package counts, and it joins the surface after the defaults.

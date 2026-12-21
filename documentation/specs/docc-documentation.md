@@ -25,7 +25,8 @@ Projects/<Module>/Sources/
 
 `armador docs --check` finds the catalogs as directories named `*.docc` at most three levels below
 the modules folder, so a module without one is not checked at all. Each catalog's module is its directory
-name without `.docc`.
+name without `.docc`. A Swift package nested in the app's repository has its own catalogs judged too
+(§ A Swift package nested in an app).
 
 All public types, methods and properties carry `///` doc comments, using `> Note:` and `> Important:`
 callouts for gotchas.
@@ -58,8 +59,8 @@ armador docs-setup               # one-time: warm the Tuist binary cache for fas
 depend on its `diagrams` and `modules-graph` tasks, and its `docs-export` task on `docs`, as mise
 `depends`. Every argument list, path, line and the check's verdict is an ArmadorCore type with logic
 tests (`DocsOptions`, `DocsCatalogs`, `DocsCheckInvocation`, `DocsCheckLog`, `DocsCheckVerdict`,
-`DocsBuildInvocation`, `DocsExportInvocation`, `DocsServeInvocation`, `DocsSetupInvocation`). How they
-behave:
+`DocsCheckPlan`, `DocsNestedPackage`, `DocsBuildInvocation`, `DocsExportInvocation`,
+`DocsServeInvocation`, `DocsSetupInvocation`). How they behave:
 
 - **Arguments** are read by hand: `--articles-only`, `--clean` and `--check` anywhere; any other `--`
   flag is ignored, never refused; any other argument names the module `--check` judges, the last one
@@ -112,7 +113,9 @@ of two things:
   dependency's documentation step failing). The check prints the log's `error:` lines, then its tail.
 
 Every module is checked before the command exits; it ends with `DocC check FAILED:` and the failed
-modules' names (exit 1), or with the count of warnings-clean modules.
+modules' names (exit 1), or with `DocC check passed — warnings-clean:` and the judged modules' names.
+A check that judged no module ends with `DocC check passed — nothing judged: no module has a catalog.`,
+so a pass on nothing never reads as a clean one.
 
 ### A Swift package
 
@@ -142,6 +145,29 @@ The Xcode comes from `DEVELOPER_DIR`, as for an app (`ToolchainEnvironment`): a 
 Xcode in `mise.toml` sets it in the untracked `.env.local`, or the command stops before building.
 armador's own repository is such a package, and its `mise.toml` `[env]` names `Subprocess` in
 `DOCC_SKIP_TARGETS`: that dependency's catalog links symbols its sources no longer declare.
+
+### A Swift package nested in an app
+
+A Swift package at the first level of an app's repository (a folder holding a `Package.swift`, apart
+from the `Tuist/` folder and the `build`, `.build`, `Derived` and `tmp` folders: ArmadorCore
+`NestedPackages`) is judged after the app's own modules. The app's generated workspace lists no scheme
+for such a package, because Tuist maps its modules as framework targets the app depends on, so each
+module is doc-built through the package itself, as a root package's is (ArmadorCore
+`DocsNestedPackage`, `DocsCheckPlan`):
+
+- **The modules** are read with `swift package dump-package` on the package's folder; a package that
+  cannot be read stops the check with one `✗` line, exit 1. Each target's folder is made
+  repository-relative (`<package>/<path>`), and the modules, catalogs, schemes and verdict are those of
+  § A Swift package, on those folders.
+- **The docbuild** runs with the package's folder as the working directory, restored after, so
+  xcodebuild opens that package's `Package.swift`. Its DerivedData is an absolute
+  `build/docc-check/<package>` under the repository's root, one folder per nested package, so its
+  products never mix with the app's workspace build; the whole `build/docc-check` is deleted before the
+  first module.
+- **A nested module without a catalog** is not judged, and is not named; an app with no catalog in its
+  modules or in a nested package passes on the line that says nothing was judged.
+  `docs --check <Module>` naming a nested package's module judges it through its package, whether it has
+  a catalog or not; any other name goes through the workspace.
 
 ### Third-party catalogs are not held to warnings-as-errors
 
