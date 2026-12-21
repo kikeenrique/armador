@@ -242,9 +242,10 @@ mise owns every task and every tool pin (`mise.toml`); armador implements the ta
   open on purpose). `armador roadmap` fails on an open item with no state or an unknown one.
 - **The log never repeats a commit.** What a change does and why belongs in its commit message; the
   log holds what no commit carries.
-- **The log is rotated, not kept.** When a piece of work closes, `armador roadmap rotate` moves its
-  done items and its narrative to the archive, in one file named by that work's id, after anything
-  still true in them has reached a spec or decision record. It takes the work's id, never a task's
+- **The log is rotated, not kept.** When a piece of work is ready to merge, with no task pending,
+  `armador roadmap rotate` moves its done items and its narrative to the archive, in one file named by
+  that work's id, in the last commit before the merge and after anything still true in them has
+  reached a spec or decision record. It takes the work's id, never a task's
   dotted counter. The roadmap is never the only copy of a current fact.
 - **History is frozen, not grown.** A decision record's Date line and the archive are the only places
   where a document carries a date, and the archive only when the date is part of what it records: a
