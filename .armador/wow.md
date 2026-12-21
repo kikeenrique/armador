@@ -165,8 +165,9 @@ mise owns every task and every tool pin (`mise.toml`); armador implements the ta
   `mise.toml` `[env]` names the dependencies whose own DocC is not warnings-clean; the app's own
   targets never go there. No command checks the list.
 - **A symbol link names only the module's own public symbols.** Another module's symbol, an internal
-  or private one, and one compiled only for a platform the check does not build (it builds for the
-  iOS Simulator) are written as a code literal or in prose.
+  or private one, and one compiled only for a platform the check does not build (it builds an app's
+  modules for the iOS Simulator and a Swift package's for the Mac) are written as a code literal or
+  in prose.
 - **Every log message starts with `\(#fileID)/\(#function)`.** Either half may carry
   `privacy: .public`, which keeps the prefix readable in a log read off a device. Diagnostic logs are
   never removed, downgraded or silenced once the bug they traced is fixed. The one exception: a
