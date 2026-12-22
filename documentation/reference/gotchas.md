@@ -63,9 +63,12 @@ Each entry in `Tuist/.build/checkouts/` is a symbolic link into the machine-wide
 `~/.cache/tuist/Binaries`. When something empties those folders, every worktree on the machine breaks at
 once: `tuist generate` fails with "Package.swift not found at path …/Tuist/.build/checkouts/<package>", a
 test run against the old workspace with "There is no XCFramework found at …/Binaries/<hash>/…", and
-`tuist install` fails on the same dangling links, so it cannot repair them. **Fix, per worktree:** remove
-`Tuist/.build` (a human decision), then `tuist install`, `tuist cache --cache-profile only-external` and
-`tuist generate --no-open`; with the Tuist server configured the cache comes back as remote hits.
+`tuist install` fails on the same dangling links, so it cannot repair them. `armador generate` looks for
+such links before it runs Tuist and stops, naming them and this fix; it deletes nothing. **Fix, per
+worktree:** remove `Tuist/.build` (a human decision), then `mise run generate --install --warm --generate`
+(`tuist install`, a cache warm with `only-external`, `tuist generate --no-open`); with the Tuist server
+configured the cache comes back as remote hits. An app that does not use the binary cache needs only
+`mise run generate`.
 
 ### `tuist xcodebuild test --help` runs a test
 `tuist xcodebuild test` passes unrecognised arguments through to xcodebuild, `--help` included: it starts a
@@ -240,7 +243,9 @@ found"* — a zero-warnings break. **Rule:** a test-only external a bundle impor
 need the workspace should run `tuist generate` first"*), and the rewritten one has no test scheme. Right
 after a warm a lane fails in a second with *"The workspace named "<App>" does not contain a scheme named
 "<App>-Tests"."* — nothing in the manifest is wrong. **Rule:** `mise run generate` (which runs
-`tuist generate --no-open`) after every warm, before any lane.
+`tuist generate --no-open`) after every warm, before any lane. `armador generate --warm` on its own ends
+with a line saying so and naming the generate to run, with the warm's profile; `--warm --generate` does
+both in one run.
 
 ### Under `--cache-profile all-possible` a module's own scheme has no module in it — DocC fails with "Supported platforms … is empty"
 `tuist generate --cache-profile all-possible` swaps every framework of the project for its cached

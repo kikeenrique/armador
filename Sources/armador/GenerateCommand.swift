@@ -6,10 +6,11 @@
 //  SPDX-License-Identifier: MIT · see the license file
 //
 
-//  `armador generate` — the Tuist floor checked, the app's name dumped and its signing team resolved for
-//  the `tuist` launches that follow (`TuistTeam`), `tuist install` when `Tuist/Package.swift` exists,
-//  `tuist generate --no-open`, then the facts armador needs gathered from `tuist dump`, the generated
-//  `.xcscheme` files and `mise tasks ls` into `build/armador.json` (`GatheredFacts`, `GenerateInvocation`).
+//  `armador generate` — the steps `GeneratePlan` decides from the flags, each done as it comes: the package
+//  checkouts and the Tuist floor checked, the app's name dumped and its signing team resolved for the
+//  `tuist` launches that follow (`TuistTeam`), the install, warm and generate phases, then the facts armador
+//  needs gathered from `tuist dump`, the generated `.xcscheme` files and `mise tasks ls` into
+//  `build/armador.json` (`GatheredFacts`, `GenerateInvocation`).
 //  A Swift package (`ProjectKind`) runs no Tuist: `swift package dump-package` and `mise tasks ls` only.
 //
 
@@ -24,10 +25,37 @@ struct GenerateCommand: AsyncParsableCommand {
         abstract: """
         Run tuist generate, then gather the app's schemes, targets and tasks into build/armador.json \
         (a Swift package: its targets and tasks, no Tuist).
+        """,
+        discussion: """
+        With no phase flag: tuist install when Tuist/Package.swift exists, tuist generate, the facts; the \
+        binary cache is not warmed. --install, --warm and --generate run only the phases given, always in \
+        that order, and the facts are gathered only after a generate. All three together repair a \
+        checkout. Exits 1 before any phase when a package checkout links to a folder that no longer \
+        exists, deleting nothing; a failing tuist step exits with tuist's own code.
         """
     )
 
-    @Flag(name: .long, help: "Skip tuist install and tuist generate; gather the facts again from the workspace on disk.")
+    @Flag(name: .long, help: "Run the install phase: tuist install, when Tuist/Package.swift exists.")
+    var install = false
+
+    @Flag(name: .long, help: """
+    Run the warm phase: tuist cache warm (needs DEVELOPER_DIR, the pinned Xcode). Without --generate, a \
+    generate is needed before any test run.
+    """)
+    var warm = false
+
+    @Flag(name: .long, help: "Run the generate phase: tuist generate --no-open, then gather the facts.")
+    var generate = false
+
+    @Option(name: .long, help: ArgumentHelp("""
+    The cache profile of the warm and the generate, passed to Tuist as typed: only-external, all-possible, \
+    none, or one of the app's own (default: only-external when warming, else the app's or Tuist's default).
+    """, valueName: "name"))
+    var cacheProfile: String?
+
+    @Flag(name: .long, help: """
+    Run no install, warm or generate; gather the facts again from the workspace on disk.
+    """)
     var gatherOnly = false
 
     @Option(name: .long, help: "Write the facts to this file instead of build/armador.json.")
@@ -76,9 +104,17 @@ struct GenerateCommand: AsyncParsableCommand {
         return Data(json.utf8)
     }
 
+    func validate() throws {
+        _ = try plan()
+    }
+
     func run() async throws {
+        let plan = try plan()
         let root = root.map { URL(fileURLWithPath: $0).standardizedFileURL } ?? ReleaseLayout.fromEnvironment().root
         if workspaceDir == nil, ProjectKind.detect(root: root) == .swiftPackage {
+            if let line = plan.packageStopLine {
+                try CheckFailure.stop([line])
+            }
             try await generatePackage(root: root)
             return
         }
@@ -93,29 +129,12 @@ struct GenerateCommand: AsyncParsableCommand {
             }
         }
         let tuistURL = WorkspaceLocation.directoryURL(in: root, directory: tuistDirectory)
-        let tuistVersion = await MachineCommand.tuistVersion()
-        guard let tuistVersion, TuistVersionFloor.isSupported(tuistVersion) else {
-            try CheckFailure.stop(TuistVersionFloor.stopLines(found: tuistVersion))
-        }
+        let steps = plan.steps(tuistDirectory: tuistURL.path,
+                               declaresPackages: GenerateInvocation.needsInstall(root: root, tuistDirectory: tuistDirectory))
         do {
-            // `build/armador.json` may not exist yet, so the name `[app.<name>]` is looked up under comes
-            // from a dump run before the team is known; the name does not depend on it.
-            try await TuistTeam.install(app: Self.appName(tuistURL: tuistURL))
-            if !gatherOnly {
-                if GenerateInvocation.needsInstall(root: root, tuistDirectory: tuistDirectory) {
-                    try await Shell.run("tuist", GenerateInvocation.installArguments(tuistDirectory: tuistURL.path))
-                }
-                try await Shell.run("tuist", GenerateInvocation.generateArguments(tuistDirectory: tuistURL.path))
-            }
-            let facts = try await gather(root: root, tuistDirectory: tuistDirectory, tuistURL: tuistURL)
-            let store = GeneratedFactsStore(root: root, file: output.map { URL(fileURLWithPath: $0) })
-            try store.write(facts)
-            ArmadorLog.output.info("Generated: \(output ?? GeneratedFactsStore.relativePath)")
-            if let scheme = facts.defaultSchemeFacts {
-                let platforms = scheme.platforms.map(\.rawValue).joined(separator: " ")
-                ArmadorLog.output.info("  default scheme \(scheme.name): \(platforms.isEmpty ? "no platform" : platforms)")
-            } else {
-                ArmadorLog.diagnostics.warning("⚠︎ no scheme is named \(facts.defaultScheme)")
+            try await perform(steps, root: root, tuistDirectory: tuistDirectory, tuistURL: tuistURL)
+            if let line = plan.closingLine {
+                ArmadorLog.output.info("\(line)")
             }
         } catch let error as CommandError {
             let shown = CommandEchoRedaction.redacted(error.arguments).joined(separator: " ")
@@ -124,6 +143,66 @@ struct GenerateCommand: AsyncParsableCommand {
         } catch let error as DecodingError {
             ArmadorLog.diagnostics.error("✗ generate: a dump is not in the shape armador reads: \(error)")
             throw ExitCode(1)
+        }
+    }
+
+    /// The run the typed flags ask for, a refused combination as a usage error.
+    private func plan() throws -> GeneratePlan {
+        let typed: [(phase: GeneratePhase, isOn: Bool)] = [(.install, install), (.warm, warm), (.generate, generate)]
+        do {
+            return try GeneratePlan(selected: Set(typed.filter(\.isOn).map(\.phase)),
+                                    profile: cacheProfile,
+                                    gatherOnly: gatherOnly,
+                                    hasOutput: output != nil)
+        } catch {
+            throw ValidationError(error.description)
+        }
+    }
+
+    /// Does each step of the plan in turn; the first that fails ends the run.
+    private func perform(_ steps: [GeneratePlan.Step], root: URL, tuistDirectory: String, tuistURL: URL) async throws {
+        // The variables of the pinned Xcode alone, never the whole environment: what a launch is given wins
+        // over the resolved team, so a blank `TUIST_DEVELOPMENT_TEAM` in it would drop the team.
+        var xcodeVariables: [String: String] = [:]
+        for step in steps {
+            switch step {
+            case .checkLinks:
+                let lines = TuistCheckoutLinks.stopLines(root: root, tuistDirectory: tuistDirectory)
+                if !lines.isEmpty {
+                    try CheckFailure.stop(lines)
+                }
+            case .requirePinnedXcode:
+                xcodeVariables = try ToolchainEnvironment.resolve().developerDirectory.environmentOverride
+            case .checkTuistVersion:
+                let tuistVersion = await MachineCommand.tuistVersion()
+                guard let tuistVersion, TuistVersionFloor.isSupported(tuistVersion) else {
+                    try CheckFailure.stop(TuistVersionFloor.stopLines(found: tuistVersion))
+                }
+            case .resolveTeam:
+                // `build/armador.json` may not exist yet, so the name `[app.<name>]` is looked up under
+                // comes from a dump run before the team is known; the name does not depend on it.
+                try await TuistTeam.install(app: Self.appName(tuistURL: tuistURL))
+            case let .tuist(arguments):
+                try await Shell.run("tuist", arguments, environment: xcodeVariables)
+            case .reportNothingToInstall:
+                ArmadorLog.output.info("\(GeneratePlan.nothingToInstallLine)")
+            case .gatherFacts:
+                try await writeFacts(root: root, tuistDirectory: tuistDirectory, tuistURL: tuistURL)
+            }
+        }
+    }
+
+    /// Gathers the app's facts, writes them and names the default scheme.
+    private func writeFacts(root: URL, tuistDirectory: String, tuistURL: URL) async throws {
+        let facts = try await gather(root: root, tuistDirectory: tuistDirectory, tuistURL: tuistURL)
+        let store = GeneratedFactsStore(root: root, file: output.map { URL(fileURLWithPath: $0) })
+        try store.write(facts)
+        ArmadorLog.output.info("Generated: \(output ?? GeneratedFactsStore.relativePath)")
+        if let scheme = facts.defaultSchemeFacts {
+            let platforms = scheme.platforms.map(\.rawValue).joined(separator: " ")
+            ArmadorLog.output.info("  default scheme \(scheme.name): \(platforms.isEmpty ? "no platform" : platforms)")
+        } else {
+            ArmadorLog.diagnostics.warning("⚠︎ no scheme is named \(facts.defaultScheme)")
         }
     }
 

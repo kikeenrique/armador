@@ -674,6 +674,18 @@ Moving the pin from `0.1.6` to the next release takes these steps, in the commit
 - **The iPad's showcase pictures are taken again once**: the status bar now shows a fixed day, Tuesday
   9 January 2007, beside the 09:41 it already showed, so the committed pictures stop carrying the day
   they were taken. Each simulator canvas's README names that day at its next run.
+- **`mise run generate` runs once after `mise install`**, and the refreshed `mise/tasks/generate` goes in
+  the same commit. A plain run launches the same Tuist commands as before. New: it first stops when a
+  package checkout links to nothing, naming the step to take by hand
+  ([the gotchas](gotchas.md) § *An emptied user cache leaves `Tuist/.build/checkouts` pointing at*
+  *nothing*).
+- **CI calls the task, not Tuist.** An app whose CI calls `tuist install`, `tuist cache` or
+  `tuist generate` moves those lines to `mise run generate --install`, `--warm` and `--generate`. When the
+  warm and the generate are separate steps, both name the same `--cache-profile <name>`: only in one run
+  does the generate take the warm's. No armador command checks the CI files.
+- **A plain run does not warm the binary cache.** An app whose own `generate` task did, or whose pages say
+  so, names `mise run generate --install --warm --generate` for the full repair. A warm needs
+  `DEVELOPER_DIR`, which `armador xcode-pin` writes.
 
 ## 5. Files outside the manifests
 

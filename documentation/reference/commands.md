@@ -116,8 +116,10 @@ mise run release:notarize <tag> [--local] [--no-publish] [--restart]   # Develop
 ```bash
 mise run machine [--json]          # shared task: armador machine
 armador machine [--json] [--max-workers <n>] [--service-xcode <version>] [--no-pin-check]
-mise run generate [--gather-only] # shared task: armador generate
-armador generate [--gather-only] [--output <path>] [--root <path>] [--workspace-dir <dir>]
+mise run generate                  # shared task: armador generate; install when needed, generate, facts
+mise run generate --install --warm --generate   # the full repair: install, warm the binary cache, generate, facts
+armador generate [--install] [--warm] [--generate] [--cache-profile <name>]
+                 [--gather-only] [--output <path>] [--root <path>] [--workspace-dir <dir>]
 armador config [--init]            # the developer's file: each setting and its source; --init writes it
 armador config get <key>           # one resolved value on stdout, for shell tasks; exit 1 when unset
 armador support-write              # write, update and remove .armador/wow.md, swiftlint.yml, swift-format and the shared tasks
@@ -139,15 +141,42 @@ armador xcode-locate <version>     # print the developer directory of that exact
   (`defaults read com.apple.CrashReporter DialogType`; unset is the default) and prints
   `✓ crash dialogs: <mode or unset>`, or, in `developer` mode, a warning (never a failure) with the remedy
   `defaults delete com.apple.CrashReporter DialogType`; `--json` carries it as `crashReporterDialog`.
-- `generate` first checks `tuist version` against the lowest supported Tuist (4.217.0) and stops naming
+- `generate` with no phase flag installs when needed, generates and gathers the facts; it never warms the
+  binary cache. `--install`, `--warm` and `--generate` run only the phases typed, always in that order:
+
+  | Typed | What runs |
+  |---|---|
+  | nothing | install when needed, generate, facts |
+  | `--install` | install only; with no `Tuist/Package.swift` it says there is nothing to install and exits 0 |
+  | `--warm` | warm only, then a line saying a generate is needed before any test run |
+  | `--generate` | generate, facts |
+  | `--warm --generate` | warm, generate, facts |
+  | `--install --warm --generate` | the full repair |
+  | `--gather-only` | facts only |
+
+  `--cache-profile <name>` goes to Tuist as typed: a built-in profile (`only-external`, `all-possible`,
+  `none`) or one the app's Tuist configuration defines. With none typed, a warm uses `only-external` and
+  a generate in the same run gets that same profile; a generate without a warm names none. A warm needs
+  `DEVELOPER_DIR` (the pinned Xcode) and stops without it; no other run asks for it. Refused as usage
+  errors (exit 64), before anything runs: `--gather-only` with a phase flag or a profile,
+  `--cache-profile` when neither warm nor generate runs, and `--output` when no facts are gathered.
+  A failing `tuist` ends the run with Tuist's exit code. The order of a whole run, and why, are in
+  `../specs/build-and-commands.md` § `armador generate`.
+- Before any phase, `generate` stops with exit 1 when an entry of `.build/checkouts` in the app's `Tuist/`
+  folder is a link to nothing: it names the entries and the hand step
+  ([gotchas](gotchas.md) § *An emptied user cache leaves `Tuist/.build/checkouts` pointing at nothing*)
+  and deletes nothing. `--gather-only` and a Swift package skip this check.
+- `generate` then checks `tuist version` against the lowest supported Tuist (4.217.0) and stops naming
   the found and the needed version, and the app's `mise.toml` as the place to pin it, when it is lower.
   It then takes the app's name from `tuist dump workspace` (when there is a `Workspace.swift`, else
   `tuist dump project`) and resolves the signing team for it (`DEVELOPMENT_TEAM`, `[app.<name>] team`,
   `[general] team`); every `tuist` that follows gets it as `TUIST_DEVELOPMENT_TEAM`, the variable the
   manifests read, unless that variable is already set. No team sets nothing and stops nothing; the value
   is never echoed.
-  It runs `tuist install --path <Tuist folder>` when the `Tuist/` folder serving the manifests holds a
-  `Package.swift`, then `tuist generate --no-open`, then gathers what armador needs about the app into the
+  A plain run launches `tuist install --path <Tuist folder>` when the `Tuist/` folder serving the manifests
+  holds a `Package.swift`, then `tuist generate --no-open --path <Tuist folder>`; a warm is
+  `tuist cache warm --cache-profile <name> --path <Tuist folder>`, between the two. After a generate it
+  gathers what armador needs about the app into the
   untracked `build/armador.json`: `tuist dump workspace` (when there is a `Workspace.swift`),
   `tuist dump config` (when there is a `Tuist.swift`), `tuist dump project` once per project, every shared
   scheme Tuist wrote (`<name>.xcworkspace/xcshareddata/xcschemes/*.xcscheme` and the same under each
@@ -172,14 +201,15 @@ armador xcode-locate <version>     # print the developer directory of that exact
   facts as gathered, since such an edit (a comment, a tool version) rarely changes a fact. The Tuist
   folder is the repository root when it holds a `Workspace.swift` or `Project.swift`, else the one
   folder one level down that does (hidden folders, `build`, `tmp`, `Derived` and `Tuist` are not
-  searched); none or several stop the command naming what was found. `--gather-only` skips
-  `tuist install` and `tuist generate` and reads the scheme files already on disk; `--output` writes
+  searched); none or several stop the command naming what was found. `--gather-only` launches no install,
+  warm or generate and reads the scheme files already on disk; `--output` writes
   elsewhere;
   `--root` gathers another checkout and `--workspace-dir` names the Tuist folder when several qualify.
   `ARMADOR_FACTS` points the other commands at a file written with `--output`.
 - In a repository that is a Swift package (a root `Package.swift`, no Tuist manifest), `generate` runs no
   Tuist: it gathers the package's name and targets from `swift package dump-package` and the mise
-  tasks, into the same file. `code-style-headers`, `code-style-fix`, `measures`, `machine` (without the
+  tasks, into the same file, and stops with one line (exit 1) when given a phase flag or
+  `--cache-profile`. `code-style-headers`, `code-style-fix`, `measures`, `machine` (without the
   Xcode, simulator and Tuist checks), `support-write`, `support-check`, `markdown-check`, `roadmap`,
   `config`, `docs --check`, and the commands that read no project work there; every other command
   stops with one line saying what it needs and that the repository is a Swift package

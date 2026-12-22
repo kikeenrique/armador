@@ -9,9 +9,10 @@
 import Foundation
 
 /// The programs `armador generate` runs and their arguments: `tuist install` when the app declares
-/// dependencies, `tuist generate`, then one `tuist dump` per manifest, then `mise tasks ls`; the schemes
-/// are read from the files `tuist generate` wrote. `--gather-only` runs neither install nor generate,
-/// so it needs a workspace generated before.
+/// dependencies, `tuist cache warm` when asked for, `tuist generate`, then one `tuist dump` per manifest,
+/// then `mise tasks ls`; the schemes are read from the files `tuist generate` wrote. ``GeneratePlan``
+/// decides which of them a run launches. `--gather-only` runs neither install nor generate, so it needs
+/// a workspace generated before.
 public enum GenerateInvocation {
     /// The kinds of manifest `tuist dump` reads.
     public enum Manifest: String, Sendable {
@@ -37,9 +38,16 @@ public enum GenerateInvocation {
         return fileManager.fileExists(atPath: root.appendingPathComponent(tuist + "/Package.swift").path)
     }
 
-    /// `tuist`'s arguments to generate the workspace in `tuistDirectory` (absolute) without opening Xcode.
-    public static func generateArguments(tuistDirectory: String) -> [String] {
-        ["generate", "--no-open", "--path", tuistDirectory]
+    /// `tuist`'s arguments to store the binaries of `cacheProfile`'s targets for the manifests in
+    /// `tuistDirectory` (absolute).
+    public static func warmArguments(tuistDirectory: String, cacheProfile: String) -> [String] {
+        ["cache", "warm", "--cache-profile", cacheProfile, "--path", tuistDirectory]
+    }
+
+    /// `tuist`'s arguments to generate the workspace in `tuistDirectory` (absolute) without opening Xcode;
+    /// with no `cacheProfile` the app's or Tuist's default applies.
+    public static func generateArguments(tuistDirectory: String, cacheProfile: String? = nil) -> [String] {
+        ["generate", "--no-open"] + (cacheProfile.map { ["--cache-profile", $0] } ?? []) + ["--path", tuistDirectory]
     }
 
     /// `tuist`'s arguments to print `manifest` in `directory` (absolute) as JSON on stdout.

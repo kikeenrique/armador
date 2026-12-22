@@ -23,22 +23,7 @@ No item is open here.
 
 ### 2. Seen in the app armador came from
 
-Read by laia-LLM in that app's recent commits, not run by armador.
-
-- [ ] `owner` **TASK-0013.56 — `generate` takes in that app's install, warm and generate phases.** In
-  its copy, `armador generate` first checks `Tuist/.build/checkouts` for links to removed package
-  folders and stops on one, deleting nothing, then runs `tuist install`, the cache warm and
-  `tuist generate` in that order, with `--install`, `--warm` and `--generate` to choose and
-  `--cache-profile` for the warm; a test of its own fails a CI step that calls one of those `tuist`
-  commands directly. armador's `generate` has diverged: it locates the Tuist folder, resolves the
-  signing team, checks the Tuist version and gathers the facts, and has no warm, no phase flags and no
-  link check. A design is with the owner. It proposes: the link check and the three flags are ported; a
-  plain run stays as it is, so the warm runs only when `--warm` is typed; the facts are gathered only
-  after a generate; the cache profile is passed to Tuist as typed; a warm needs the pinned Xcode;
-  armador ships no check of CI files. Not known: whether `tuist cache` takes `--path` at the lowest
-  Tuist armador supports, and where `.build/checkouts` sits when `Tuist/` is not at the root. Not
-  verified in that app, by its own record: its changed CI steps, and the stop on a really emptied
-  package cache. Waits on the owner's answer to the design.
+Read by laia-LLM in that app's recent commits, not run by armador. Nothing is open here now.
 
 ### 3. The second app's UI runs
 
@@ -134,6 +119,12 @@ Each with laia-LLM's recommendation.
   from a run there: the grouped runtime warnings in a watch run and the retry-flag refusal. Waits on
   the app armador came from, which has been told the steps of `v0.1.4` and `v0.1.5`, not those of
   `v0.1.6`, and takes them after its pending merge.
+- [ ] `blocked` **The warm and the link check of `generate` are not seen in a run.** Waits on an app at
+  the pin that brings them: `mise run generate --install --warm --generate` in a checkout whose package
+  cache was really emptied should stop on the links first and, after the hand step, end with the
+  workspace linking the binaries the warm stored. An app whose `Tuist/` folder is not at the root also
+  settles that its checkouts sit in that folder's `.build/checkouts`; if they sit elsewhere, the check
+  finds nothing and passes in silence.
 - [ ] `blocked` **Two apps of one repository releasing separately** (a tag prefix): untried, until a
   repository needs it.
 
@@ -152,6 +143,20 @@ Each with laia-LLM's recommendation.
 
 ### Committed and not released
 
+- [x] **TASK-0013.56 — `generate` runs the install, warm and generate phases by name.**
+  Ported from the app armador came from: the check that stops on a package checkout linking to nothing,
+  deleting nothing, and `--install`, `--warm`, `--generate` and `--cache-profile`. Not ported: its closed
+  list of two profiles, since the name goes to Tuist as typed, and its test that reads the CI files. The
+  owner decided three things: a plain run stays without the cache warm, armador ships no check of CI
+  files, and a warm stops when the pinned Xcode (`DEVELOPER_DIR`) is not set. The facts are gathered only
+  after a generate, and a generate in a warm's run gets the warm's profile
+  ([the specification](../specs/build-and-commands.md) § *`armador generate`*). Tested: the steps of each
+  set of flags in order, a plain run's commands exactly, each refused combination, the profile, the
+  closing line of a warm, a Swift package's refusal, and the link check on real links in a temporary
+  folder. Read in the help of Tuist 4.217.0, the lowest supported, and 4.220.0: `tuist cache` is
+  `tuist cache warm`, which takes `--path` and `--cache-profile`. Not seen: armador has run no Tuist with
+  it, so neither a warm storing binaries that a generate then links nor the check against a really
+  emptied package cache (section 7). The steps for an app are in the conventions, § Upgrading from 0.1.6.
 - [x] **TASK-0013.55 — The showcase's status bar shows a fixed day.** Ported from the app armador came
   from. The iPad's status bar shows the day beside the clock and `armador showcase` overrode only the
   clock, so two runs' pictures differed by the date alone. The override is now 09:41 on Tuesday

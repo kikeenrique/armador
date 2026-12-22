@@ -26,9 +26,10 @@ short rules; this file is the full surface. Test *strategy* (what to test, the r
   memory-aware worker cap and per-test timeout only to a run without a plan or with a typed override, and
   streams live raw logs to the console and `build/xcodebuild-<label>.log`.
 - **The app describes itself in its Tuist manifests; armador carries no app's name.** `mise run generate`
-  (`armador generate`) runs `tuist install` (when `Tuist/Package.swift` exists) and `tuist generate`,
-  then `tuist dump` and `mise tasks ls --json`, reads the `.xcscheme` files Tuist generated (the schemes
-  are what those files say, never inferred from target dependencies), and writes what it gathers to
+  (`armador generate`, § *`armador generate`*) runs `tuist install` (when `Tuist/Package.swift` exists) and
+  `tuist generate`, then `tuist dump` and `mise tasks ls --json`, reads the `.xcscheme` files Tuist
+  generated (the schemes are what those files say, never inferred from target dependencies), and writes
+  what it gathers to
   `build/armador.json`, stamped with armador's version and the inputs' state. It stops first when
   `tuist version` is below the lowest supported Tuist, 4.217.0. Every command that needs
   the app reads that file; a missing, unreadable, stale or other-version file stops the command with exit
@@ -419,6 +420,43 @@ direct `xcodebuild` lines; the reference page lists them with their exact behavi
   configuration and typed settings, so it names the folder that variant built into; it leaves out the
   signing arguments, which move no folder.
 
+### `armador generate`
+
+The run is decided from the flags before anything starts (ArmadorCore `GeneratePlan`), and the command
+does the plan's steps as they come. The flags, the table of what each runs and the refused combinations
+are in [`commands.md`](../reference/commands.md) § Setup & support files. The order is fixed:
+
+1. Find the kind of repository and the Tuist folder. A Swift package with a phase flag or a profile stops
+   with one line.
+2. Check the package checkouts (`TuistCheckoutLinks`): a broken symbolic link in `.build/checkouts` of the
+   `Tuist/` folder serving the manifests stops the run with exit 1, naming the entries and the hand step
+   ([gotchas](../reference/gotchas.md) § *An emptied user cache leaves `Tuist/.build/checkouts`*
+   *pointing at nothing*). A missing folder passes, and armador deletes nothing.
+3. For a warm, require the pinned Xcode (`ToolchainEnvironment`).
+4. Check the Tuist version against the floor.
+5. Resolve the signing team, which every `tuist` that follows receives.
+6. Install, warm, generate: the selected ones, always in this order (`GeneratePhase`).
+7. Gather the facts, only when the generate ran.
+
+`--gather-only` does only the version check, the team and the facts: `tuist dump` needs no installed
+package.
+
+- **A plain run does not warm.** An app that does not use Tuist's binary cache pays nothing for it. The
+  full repair of a checkout is `mise run generate --install --warm --generate`; an app that wants a short
+  name for it adds a task of its own.
+- **The facts follow a generate only.** After an install alone a fresh checkout has no scheme file to
+  read, and after a warm alone the workspace lacks the test scheme, so the facts would be wrong. A warm
+  alone does not make the facts on disk stale either, so it ends with a line naming the generate to run.
+- **The warm and its generate name one profile.** With none typed the warm uses `only-external`, and a
+  generate in the same run is given it too, so a default set in the app's Tuist configuration cannot part
+  the two. A generate without a warm names none and keeps that default. The name is passed as typed:
+  Tuist judges it.
+- **A warm requires the pinned Xcode** because it compiles, and a binary's hash includes the toolchain.
+  Other runs do not ask for `DEVELOPER_DIR`.
+- **CI calls the task**, one step per phase if it wants them apart, never `tuist install`, `tuist cache`
+  or `tuist generate`: a direct call skips the link check, the version check and the team, and leaves no
+  facts. armador does not check an app's CI files for it.
+
 ### A repository that is a Swift package
 
 armador also serves a repository that is a plain Swift package, under the same rules an app gets: no
@@ -426,7 +464,8 @@ exemption, no other configuration. The kind is read from disk (ArmadorCore `Proj
 manifest that `TuistFolder` locates makes a Tuist app; otherwise a `Package.swift` at the root makes a
 Swift package. Tuist wins when both exist; Tuist's own `Tuist/Package.swift` decides nothing.
 
-`armador generate` on a package runs no Tuist. It reads `swift package --package-path <root> dump-package`
+`armador generate` on a package runs no Tuist, and stops with one line when given a phase flag or
+`--cache-profile`. It reads `swift package --package-path <root> dump-package`
 (`SwiftPackageDump`: the name, each target's name, type and `path:`, the products' names) and
 `mise tasks ls`, and writes the same `build/armador.json` with `"kind": "swift-package"` and a `package`
 object: the name, the products, and each target with its folder, the `path:` set in the manifest else
