@@ -19,7 +19,14 @@ since the last rotation stand at the end until the next close-out rotates them. 
 
 Each item says whether armador saw it or a session reported it.
 
-No item is open here.
+- [ ] `ready` **TASK-0013.53 — The log prefix lint rule misses a logger named `…Logger`.** The
+  shared rule's pattern starts with a lowercase `logger`, so `probeLogger.info("…")` is never
+  judged. Reported by the second app's session, which has such logs without the prefix and no finding;
+  seen by armador's session in the pattern itself (`Support/swiftlint.yml`), not in a lint run. Other
+  names (a logger held in a property of another name, `Self.logger`) are not tried. The rule's message
+  also still says either half of the prefix may carry `privacy: .public`, which the shared rules no
+  longer want in a committed log. Done when the pattern matches a name ending in `logger` in either
+  case, with a test of each form, and the message agrees with the rules.
 
 ### 2. Seen in the app armador came from
 
@@ -117,7 +124,10 @@ Each with laia-LLM's recommendation.
   call; the shared formatter settings reformatted most of its sources in a commit of its own, after
   which its style check and its unit, snapshot, accessibility and iPhone UI suites pass. Not met in
   that session's runs: the grouped runtime warnings in a watch run, the `sim-ensure` refusal and the
-  retry-flag refusal. Waits on the app armador came from, which has been told the steps and takes them
+  retry-flag refusal. The second app's session also reports, not seen by armador: it is pinned to
+  `0.1.6` in a local commit, `docs --check` passes there with the released binary on its seven modules,
+  its own package docs task is gone, and its `privacy: .public` marks are removed with no `.private`
+  needed. Waits on the app armador came from, which has been told the steps and takes them
   after its pending merge.
 - [ ] `blocked` **Two apps of one repository releasing separately** (a tag prefix): untried, until a
   repository needs it.
