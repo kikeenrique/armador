@@ -64,6 +64,27 @@ struct SharedLintRulesTests {
         #expect(!Self.matches(regex, #"ArmadorLog.output.info("printed")"#))
     }
 
+    @Test(
+        "a logger whose name ends in Logger, or reached through self or Self, is judged: no prefix matches, the prefix passes"
+    )
+    func loggerMessagePrefixNamedLoggers() throws {
+        // Given: the shipped pattern.
+        let regex = try Self.pattern("logger_message_prefix")
+
+        // When/Then: an unprefixed message on a capitalised logger name, on a static logger and on a stored
+        // one matches. They are string literals the rule itself would report.
+        // swiftlint:disable logger_message_prefix
+        #expect(Self.matches(regex, #"probeLogger.info("started")"#))
+        #expect(Self.matches(regex, #"Self.logger.debug("started")"#))
+        #expect(Self.matches(regex, #"self.networkLogger.error("failed")"#))
+        // swiftlint:enable logger_message_prefix
+
+        // When/Then: the same calls with the prefix pass.
+        #expect(!Self.matches(regex, #"probeLogger.info("\(#fileID)/\(#function) started")"#))
+        #expect(!Self.matches(regex, #"Self.logger.debug("\(#fileID)/\(#function) started")"#))
+        #expect(!Self.matches(regex, #"self.networkLogger.error("\(#fileID)/\(#function) failed")"#))
+    }
+
     @Test("a prefix with privacy: .public on either half passes; .private on a half or no prefix matches")
     func loggerMessagePrefixPublicPrivacy() throws {
         // Given: the shipped pattern.

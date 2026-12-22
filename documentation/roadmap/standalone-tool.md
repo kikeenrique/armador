@@ -19,14 +19,7 @@ since the last rotation stand at the end until the next close-out rotates them. 
 
 Each item says whether armador saw it or a session reported it.
 
-- [ ] `ready` **TASK-0013.53 — The log prefix lint rule misses a logger named `…Logger`.** The
-  shared rule's pattern starts with a lowercase `logger`, so `probeLogger.info("…")` is never
-  judged. Reported by the second app's session, which has such logs without the prefix and no finding;
-  seen by armador's session in the pattern itself (`Support/swiftlint.yml`), not in a lint run. Other
-  names (a logger held in a property of another name, `Self.logger`) are not tried. The rule's message
-  also still says either half of the prefix may carry `privacy: .public`, which the shared rules no
-  longer want in a committed log. Done when the pattern matches a name ending in `logger` in either
-  case, with a test of each form, and the message agrees with the rules.
+No item is open here.
 
 ### 2. Seen in the app armador came from
 
@@ -144,6 +137,16 @@ Each with laia-LLM's recommendation.
   only. xcsift 1.7.6 publishes none.
 
 ## Done since the last rotation
+
+### Committed and not released
+
+- [x] **TASK-0013.53 — The log prefix lint rule judges a logger named `…Logger`.** The shared rule's
+  pattern started with a lowercase `logger`, so `probeLogger.info("…")` was never judged; the second
+  app's session reported it, with such logs passing without the prefix. The pattern now takes a
+  receiver whose name ends in `logger` or `Logger`, and the rule's message no longer offers the public
+  mark, which the pattern still accepts. Not judged, as before: a logger under a name without
+  `logger`, and a message passed as a variable. The step for an app is in the conventions,
+  § Upgrading from 0.1.6.
 
 ### Released in `v0.1.6`
 

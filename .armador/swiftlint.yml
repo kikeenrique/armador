@@ -25,10 +25,9 @@ custom_rules:
     name: Logger messages start with the file/function id
     message: >-
       .armador/wow.md § Code, *Every log message starts with `\(#fileID)/\(#function)`* — every
-      `logger.<level>` message starts with `\(#fileID)/\(#function)`, then one space, then the body;
-      either half may carry `privacy: .public` (`\(#fileID, privacy: .public)`); do not prefix it
-      with the type name.
-    regex: 'logger\s*\.(?:debug|info|notice|warning|error|fault|critical)\(\s*"(?!""|\\\(#fileID(?:,\s*privacy:\s*\.public)?\)/\\\(#function(?:,\s*privacy:\s*\.public)?\)|\\\(fileID\)/\\\(function\))'
+      message on a logger (a receiver whose name ends in `logger` or `Logger`) starts with
+      `\(#fileID)/\(#function)`, then one space, then the body; do not prefix it with the type name.
+    regex: '[lL]ogger\s*\.(?:debug|info|notice|warning|error|fault|critical)\(\s*"(?!""|\\\(#fileID(?:,\s*privacy:\s*\.public)?\)/\\\(#function(?:,\s*privacy:\s*\.public)?\)|\\\(fileID\)/\\\(function\))'
     severity: error
 
   no_machine_local_paths:

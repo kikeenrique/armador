@@ -24,7 +24,8 @@ The tools armador runs by name, xcsift and manzanero, are pins of the app's `mis
 Homebrew install. What an app changes when it moves its pin is in the sections
 [Upgrading from 0.1.0](#upgrading-from-010), [Upgrading from 0.1.1](#upgrading-from-011),
 [Upgrading from 0.1.2](#upgrading-from-012), [Upgrading from 0.1.3](#upgrading-from-013),
-[Upgrading from 0.1.4](#upgrading-from-014) and [Upgrading from 0.1.5](#upgrading-from-015).
+[Upgrading from 0.1.4](#upgrading-from-014), [Upgrading from 0.1.5](#upgrading-from-015) and
+[Upgrading from 0.1.6](#upgrading-from-016).
 
 ## Upgrading from 0.1.0
 
@@ -661,6 +662,15 @@ Moving the pin from `0.1.5` to `0.1.6` takes these steps, in the commit that bum
   secret value the system would print in clear; a log added to trace one bug is removed when the bug is
   fixed. The app removes its `privacy: .public` marks, the prefix's among them, at its own pace: the
   lint rule on the prefix accepts both forms, and no armador command checks the rest.
+
+## Upgrading from 0.1.6
+
+Moving the pin from `0.1.6` to the next release takes these steps, in the commit that bumps the pin:
+
+- **The log prefix lint rule judges a logger whose name ends in `Logger`** (`logger_message_prefix`,
+  `.armador/wow.md` § Code): a call such as `probeLogger.info(…)` or `self.networkLogger.error(…)` is
+  judged as `logger.info(…)` is, so such a log without the `\(#fileID)/\(#function)` prefix becomes a
+  lint error. The app adds the prefix to each one the rule now finds.
 
 ## 5. Files outside the manifests
 
