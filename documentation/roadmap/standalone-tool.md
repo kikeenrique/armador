@@ -36,9 +36,21 @@ Read by laia-LLM in that app's recent commits, not run by armador. Nothing is op
   Reported by the second app's session, not seen by armador: before a CoreSimulator restart,
   `sim-reset watchos` failed with "did not finish booting within 300 s — state: Booted", printed
   immediately and not after 300 s. In `SimulatorBoot` that error is raised only when a bounded
-  `simctl boot` or `simctl bootstatus` is stopped at its bound, or when the deadline has passed; which
-  of them fired, and why at once, is not known. Next: that run's full output, then a reading of the
-  bound in `Shell.run`. Done when the cause is named and the message says what happened.
+  `simctl boot` or `simctl bootstatus` is stopped at its bound, or when the deadline has passed. The
+  run's last lines, as that session kept them: the error names the companion phone, the line before it
+  says the phone is already booted, and no waiting line was printed, so `simctl boot` was skipped and
+  the error came from the `bootstatus` check or the deadline. How long the run took was not measured:
+  its output was read through a pipe that shows it only at the end, armador's lines carry the second
+  they were printed and the error carries none. The failure repeated until a CoreSimulator restart, on
+  a heavily loaded Mac. Read in the code: no path gives the message before 300 s on a steady clock; the
+  deadline is a wall-clock date, so a clock jump or a sleep can end it early; a device already booted
+  is checked with `bootstatus` in silence, so a `bootstatus` that hangs gives 300 s with no line and
+  then this message; the message prints the whole budget, not the step that was stopped nor the time
+  it had; nothing tests `bootAndWait` itself. Not known: whether the 300 s passed. Next: the duration
+  of that run from that session's record. Whatever it shows, two things are wrong as read: the message
+  contradicts itself on a booted device, and the check of a booted device prints nothing. Done when
+  the message names the step and its bound, the check says it is waiting, and the deadline does not
+  follow the wall clock.
 
 ### 4. UI tests written with Swift Testing, and xcsift
 
