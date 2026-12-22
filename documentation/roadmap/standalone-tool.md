@@ -32,25 +32,6 @@ Read by laia-LLM in that app's recent commits, not run by armador. Nothing is op
   run left with a synced configuration. Wait on a run of the second app that meets them. Met there
   instead, as that app's session reports: `sim-reset watchos` refused a watch paired with another
   phone, naming both phones and saying armador never unpairs; pairing again by hand cleared it.
-- [ ] `ready` **TASK-0013.54 — A boot wait reported its 300 s bound at once, on a booted device.**
-  Reported by the second app's session, not seen by armador: before a CoreSimulator restart,
-  `sim-reset watchos` failed with "did not finish booting within 300 s — state: Booted", printed
-  immediately and not after 300 s. In `SimulatorBoot` that error is raised only when a bounded
-  `simctl boot` or `simctl bootstatus` is stopped at its bound, or when the deadline has passed. The
-  run's last lines, as that session kept them: the error names the companion phone, the line before it
-  says the phone is already booted, and no waiting line was printed, so `simctl boot` was skipped and
-  the error came from the `bootstatus` check or the deadline. How long the run took was not measured:
-  its output was read through a pipe that shows it only at the end, armador's lines carry the second
-  they were printed and the error carries none. The failure repeated until a CoreSimulator restart, on
-  a heavily loaded Mac. Read in the code: no path gives the message before 300 s on a steady clock; the
-  deadline is a wall-clock date, so a clock jump or a sleep can end it early; a device already booted
-  is checked with `bootstatus` in silence, so a `bootstatus` that hangs gives 300 s with no line and
-  then this message; the message prints the whole budget, not the step that was stopped nor the time
-  it had; nothing tests `bootAndWait` itself. Not known: whether the 300 s passed. Next: the duration
-  of that run from that session's record. Whatever it shows, two things are wrong as read: the message
-  contradicts itself on a booted device, and the check of a booted device prints nothing. Done when
-  the message names the step and its bound, the check says it is waiting, and the deadline does not
-  follow the wall clock.
 
 ### 4. UI tests written with Swift Testing, and xcsift
 
@@ -151,6 +132,21 @@ Each with laia-LLM's recommendation.
 
 ### Committed and not released
 
+- [x] **TASK-0013.54 — A boot that runs out of time names the step that was stopped and its bound.**
+  Reported by the second app's session, not seen by armador: `sim-reset watchos` failed on the companion
+  phone with "did not finish booting within 300 s — state: Booted", at once as that session read it,
+  after the line saying the phone was already booted and with no waiting line; it repeated until a
+  CoreSimulator restart, on a heavily loaded Mac. Read in the code: `simctl boot` was skipped, so the
+  error came from the `bootstatus` check or from the deadline; that check printed no line; the message
+  gave the whole budget whatever was stopped; the deadline was a wall-clock date, which a clock change
+  could end early. Now the error names the command that was stopped and the bound it had, or the command
+  the spent budget left no time to start, and on a device listed `Booted` it says `bootstatus` did not
+  confirm the boot finished; the check of a device already running prints its own line with the seconds
+  left; the deadline is on the continuous clock, the one the commands' own bounds use, so a date change
+  does not move it, while a Mac's sleep still counts; and `simctl boot` gets what is left of the budget,
+  not all of it. The texts, the choice of line and the time left are tested; `bootAndWait` itself is
+  not. Not known: whether the 300 s passed in that run, and, if they did, what made the check hang. Not
+  seen in a run.
 - [x] **TASK-0013.53 — The log prefix lint rule judges a logger named `…Logger`.** The shared rule's
   pattern started with a lowercase `logger`, so `probeLogger.info("…")` was never judged; the second
   app's session reported it, with such logs passing without the prefix. The pattern now takes a

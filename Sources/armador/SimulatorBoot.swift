@@ -30,7 +30,7 @@ enum SimulatorBoot {
                             developerDirectory: DeveloperDirectory) async throws -> SimulatorBootOutcome {
         let toolchain = developerDirectory.environmentOverride
         let limit = SimulatorBootPlan.bootWaitLimit
-        let deadline = Date().addingTimeInterval(limit)
+        let deadline = ContinuousClock.now.advanced(by: .seconds(limit))
         ArmadorLog.output.info("\(SimulatorBootPlan.startLine(name: target.device, udid: udid, limit: limit))")
 
         // The state before the call decides "already running"; the boot's own answer only for a device
@@ -48,12 +48,12 @@ enum SimulatorBoot {
                                     environment: toolchain,
                                     echo: false,
                                     stream: false,
-                                    timeout: limit)
+                                    timeout: timeLeft(for: .boot, until: deadline, udid, target))
             }
         } catch let error as CommandError {
             let state = await listedState(udid, target)
-            if error.timedOutAfter != nil {
-                throw SimulatorBootError.timedOut(udid: udid, limit: limit, state: state)
+            if let bound = error.timedOutAfter {
+                throw SimulatorBootError.timedOut(udid: udid, step: .stopped(.boot, bound: bound), limit: limit, state: state)
             }
             // A thrown `CommandError` is a non-zero exit, so `.booted` cannot come back here.
             guard SimulatorBootPlan.classify(exitCode: error.exitCode,
@@ -70,24 +70,36 @@ enum SimulatorBoot {
 
         // Wait for the boot to finish: a grant or an install against a mid-boot device can be lost. No
         // `-b`: the device is booted or booting by now.
-        guard let remaining = SimulatorBootPlan.remainingWait(until: deadline, now: Date()) else {
-            throw await SimulatorBootError.timedOut(udid: udid, limit: limit, state: listedState(udid, target))
-        }
-        // A device that already runs gets the same bounded `bootstatus` check, silently: "waiting for it
-        // to finish booting" would not be true of it.
-        if outcome == .booted {
-            ArmadorLog.output.info("\(SimulatorBootPlan.waitLine(name: target.device, remaining: remaining))")
-        }
+        let remaining = try await timeLeft(for: .bootstatus, until: deadline, udid, target)
+        ArmadorLog.output.info("\(SimulatorBootPlan.bootstatusLine(after: outcome, name: target.device, remaining: remaining))")
         do {
             try await Shell.run("xcrun", ["simctl", "bootstatus", udid], environment: toolchain, echo: false, timeout: remaining)
         } catch let error as CommandError {
             let state = await listedState(udid, target)
-            if error.timedOutAfter != nil {
-                throw SimulatorBootError.timedOut(udid: udid, limit: limit, state: state)
+            if let bound = error.timedOutAfter {
+                throw SimulatorBootError.timedOut(udid: udid,
+                                                  step: .stopped(.bootstatus, bound: bound),
+                                                  limit: limit,
+                                                  state: state)
             }
             throw SimulatorBootError.waitFailed(udid: udid, exitCode: error.exitCode, output: error.output, state: state)
         }
         return outcome
+    }
+
+    /// The bound `command` runs under: what is left of the budget. Throws
+    /// `SimulatorBootError.timedOut` when nothing is.
+    private static func timeLeft(for command: SimulatorBootError.BootCommand,
+                                 until deadline: ContinuousClock.Instant,
+                                 _ udid: String,
+                                 _ target: SimulatorTarget) async throws -> TimeInterval {
+        guard let remaining = SimulatorBootPlan.remainingWait(until: deadline, now: .now) else {
+            throw await SimulatorBootError.timedOut(udid: udid,
+                                                    step: .notStarted(command),
+                                                    limit: SimulatorBootPlan.bootWaitLimit,
+                                                    state: listedState(udid, target))
+        }
+        return remaining
     }
 
     /// The device's state as `simctl list devices` reports it, for a diagnosis. Itself bounded and

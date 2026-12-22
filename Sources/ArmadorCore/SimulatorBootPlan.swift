@@ -78,10 +78,28 @@ public enum SimulatorBootPlan {
         "→ waiting for \(name) to finish booting (\(Int(remaining.rounded())) s left)"
     }
 
+    /// The line printed before `simctl bootstatus` runs on a device that was already running, with the
+    /// seconds left of the bound: the check can take all of them, and a run that waits says so.
+    public static func checkLine(name: String, remaining: TimeInterval) -> String {
+        "→ checking that \(name) has finished booting (\(Int(remaining.rounded())) s left)"
+    }
+
+    /// The line printed before `simctl bootstatus`: ``waitLine(name:remaining:)`` for a boot this call
+    /// started, ``checkLine(name:remaining:)`` for a device that was already running.
+    public static func bootstatusLine(after outcome: SimulatorBootOutcome,
+                                      name: String,
+                                      remaining: TimeInterval) -> String {
+        outcome == .booted ? waitLine(name: name, remaining: remaining) : checkLine(name: name, remaining: remaining)
+    }
+
     /// The seconds left before `deadline`, or nil once it has passed — the bound the next step of the
     /// boot runs under.
-    public static func remainingWait(until deadline: Date, now: Date) -> TimeInterval? {
-        let remaining = deadline.timeIntervalSince(now)
+    ///
+    /// On the continuous clock, the one `Shell.run`'s bound sleeps on: a change of the Mac's date moves
+    /// neither, and time the Mac spends asleep counts against both.
+    public static func remainingWait(until deadline: ContinuousClock.Instant,
+                                     now: ContinuousClock.Instant) -> TimeInterval? {
+        let remaining = now.duration(to: deadline) / .seconds(1)
         return remaining > 0 ? remaining : nil
     }
 

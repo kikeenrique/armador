@@ -106,14 +106,14 @@ struct SimulatorBootPlanTests {
 
     @Test("the boot wait has time left before its deadline and none at or after it")
     func remainingWaitExpires() {
-        // Given: a deadline 300 s after a fixed start.
-        let start = Date(timeIntervalSinceReferenceDate: 0)
-        let deadline = start.addingTimeInterval(SimulatorBootPlan.bootWaitLimit)
+        // Given: a deadline 300 s after a start, on the monotonic clock.
+        let start = ContinuousClock.now
+        let deadline = start.advanced(by: .seconds(SimulatorBootPlan.bootWaitLimit))
 
         // When: the remaining wait is read before, at and after the deadline.
-        let early = SimulatorBootPlan.remainingWait(until: deadline, now: start.addingTimeInterval(13))
+        let early = SimulatorBootPlan.remainingWait(until: deadline, now: start.advanced(by: .seconds(13)))
         let atDeadline = SimulatorBootPlan.remainingWait(until: deadline, now: deadline)
-        let late = SimulatorBootPlan.remainingWait(until: deadline, now: deadline.addingTimeInterval(1))
+        let late = SimulatorBootPlan.remainingWait(until: deadline, now: deadline.advanced(by: .seconds(1)))
 
         // Then: the next step runs on what is left, and an expired deadline gives it nothing to run on.
         #expect(early == SimulatorBootPlan.bootWaitLimit - 13)
@@ -169,16 +169,66 @@ struct SimulatorBootPlanTests {
         #expect(message.contains("state: Shutdown"), "the device's listed state")
     }
 
-    @Test("a timed-out boot's error names the UDID, the bound and the state — or says the device was not listed")
-    func timedOutDiagnosis() {
-        // Given: a boot that ran out of time, once with a listed state and once without.
-        let listed = SimulatorBootError.timedOut(udid: udid, limit: 300, state: "Booting").description
-        let unlisted = SimulatorBootError.timedOut(udid: udid, limit: 300, state: nil).description
+    @Test("a stopped `simctl boot` is named with the bound it had, and the budget only as the budget")
+    func bootStoppedDiagnosis() {
+        // Given: `simctl boot` stopped after the 298 s left to it, once with a listed state and once without.
+        let step = SimulatorBootError.TimedOutStep.stopped(.boot, bound: 298)
 
-        // When/Then: both name the device and the bound; the state is stated either way.
-        #expect(listed.contains(udid) && listed.contains("300 s"))
-        #expect(listed.contains("state: Booting"))
+        // When: both errors are described.
+        let listed = SimulatorBootError.timedOut(udid: udid, step: step, limit: 300, state: "Shutdown").description
+        let unlisted = SimulatorBootError.timedOut(udid: udid, step: step, limit: 300, state: nil).description
+
+        // Then: the command, its own bound and the state are stated, a state that was not read included.
+        #expect(listed == """
+        `simctl boot \(udid)` was stopped at its 298 s bound (boot + wait budget: 300 s) — state: Shutdown.
+        """)
         #expect(unlisted.contains("not listed by `simctl list devices`"))
+    }
+
+    @Test("a stopped `simctl bootstatus` on a device still booting is named with the bound it had")
+    func bootstatusStoppedDiagnosis() {
+        // Given: `simctl bootstatus` stopped after the 287.6 s left to it, on a device listed Booting.
+        let error = SimulatorBootError.timedOut(udid: udid,
+                                                step: .stopped(.bootstatus, bound: 287.6),
+                                                limit: 300,
+                                                state: "Booting")
+
+        // When/Then: the message names that command and its bound, rounded as the line before it rounds.
+        #expect(error.description == """
+        `simctl bootstatus \(udid)` was stopped at its 288 s bound (boot + wait budget: 300 s) — state: Booting.
+        """)
+    }
+
+    @Test("a stopped `simctl bootstatus` on a device listed Booted does not claim the device is not booted")
+    func bootstatusStoppedOnBootedDevice() {
+        // Given: `simctl bootstatus` stopped at its bound, on a device the list reports as Booted.
+        let error = SimulatorBootError.timedOut(udid: udid,
+                                                step: .stopped(.bootstatus, bound: 299),
+                                                limit: 300,
+                                                state: "Booted")
+
+        // When: it is described.
+        let message = error.description
+
+        // Then: it says what is known, the listed state, and what was not confirmed, with the real bound.
+        #expect(message == """
+        simulator \(udid) is listed as booted, but `simctl bootstatus` did not confirm that the boot \
+        finished within 299 s and was stopped (boot + wait budget: 300 s).
+        """)
+        #expect(!message.contains("did not finish booting"))
+    }
+
+    @Test("a budget spent before a command could start names that command and claims no bound for it",
+          arguments: [SimulatorBootError.BootCommand.boot, .bootstatus])
+    func budgetSpentDiagnosis(command: SimulatorBootError.BootCommand) {
+        // Given: the 300 s are gone before the command starts.
+        let error = SimulatorBootError.timedOut(udid: udid, step: .notStarted(command), limit: 300, state: "Booted")
+
+        // When/Then: the message says the command never ran, and the only figure is the budget.
+        #expect(error.description == """
+        the 300 s boot + wait budget of simulator \(udid) was spent before `\(command.rawValue)` could \
+        start — state: Booted.
+        """)
     }
 
     @Test("the line before the boot names the device, keeps its identifier and the bound, and claims no boot")
@@ -201,5 +251,17 @@ struct SimulatorBootPlanTests {
         // Then: both name the device, never its identifier, and the wait keeps the seconds left.
         #expect(already == "✓ Example Watch is already booted")
         #expect(waiting == "→ waiting for Example Watch to finish booting (288 s left)")
+    }
+
+    @Test("the check of a device that was already running is announced, and a started boot keeps its line")
+    func bootstatusIsNeverSilent() {
+        // Given: a device that was already running, and one this run booted, each about to be waited on.
+        // When: the line before `simctl bootstatus` is chosen for each.
+        let running = SimulatorBootPlan.bootstatusLine(after: .alreadyBooted, name: "Example Phone", remaining: 299.4)
+        let started = SimulatorBootPlan.bootstatusLine(after: .booted, name: "Example Phone", remaining: 287.6)
+
+        // Then: each says what is true of its device, with the seconds the command has.
+        #expect(running == "→ checking that Example Phone has finished booting (299 s left)")
+        #expect(started == "→ waiting for Example Phone to finish booting (288 s left)")
     }
 }

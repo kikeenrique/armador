@@ -1784,11 +1784,18 @@ idempotently.
   gets no `simctl boot`: a warm run prints `✓ <name> is already booted` and carries on, and the run
   reads it as already running (`SimulatorBootPlan.outcomeBeforeBoot`), whatever `simctl boot` would
   have answered for it. A cold one prints
-  `→ waiting for <name> to finish booting (<n> s left)` (`SimulatorBootPlan.startLine`,
-  `.alreadyBootedLine`, `.waitLine`). An already-running device still gets the bounded `bootstatus`
-  check, without a line. `simctl boot` + `simctl bootstatus` share one **300 s**
-  deadline (`SimulatorBootPlan.bootWaitLimit`); any failure or expiry exits non-zero with the UDID,
-  simctl's exit status and text, and the device's listed state. armador's stdout is line-buffered, so
+  `→ waiting for <name> to finish booting (<n> s left)`. An already-running device still gets the
+  bounded `bootstatus` check, after the line
+  `→ checking that <name> has finished booting (<n> s left)` (`SimulatorBootPlan.startLine`,
+  `.alreadyBootedLine`, `.waitLine`, `.checkLine`). The state read, `simctl boot` and
+  `simctl bootstatus` share one **300 s** deadline (`SimulatorBootPlan.bootWaitLimit`), and each of the
+  two commands is bounded by what is left of it. The deadline is on the continuous clock, as
+  `Shell.run`'s bound is: a change of the Mac's date does not move it, and time the Mac spends asleep
+  counts. Any failure exits non-zero with the UDID, simctl's exit status and text, and the device's
+  listed state. An expiry (`SimulatorBootError.timedOut`) names the command that was stopped and the
+  bound it had, or the command the spent budget left no time to start; when `bootstatus` is stopped on a
+  device listed `Booted`, it says the device is listed as booted and that `bootstatus` did not confirm
+  the boot finished. armador's stdout is line-buffered, so
   its `→` / `✓` lines reach a CI log in order with the children's stderr (gotchas § *`simctl boot`*
   *failing with EINVAL, then silence*).
 - **A direct `armador test` run boots its own device** through the same bounded boot (§ Tests,

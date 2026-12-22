@@ -701,8 +701,9 @@ Read CoreSimulator's side with
 **armador fails fast** (`SimulatorBoot`, the one boot path behind `sim-prep`, `run` and `shot`): a failed
 boot is fatal unless the device then lists `Booted`; boot + `bootstatus` share one deadline
 (`SimulatorBootPlan.bootWaitLimit`); each failure names the UDID, simctl's status and text and the
-device's state; stdout is line-buffered with UTC timestamps. It does not retry a refused boot — a retry
-would hide a CoreSimulator fault. Whether the device was already running is read from
+device's state, and an expiry names the command that was stopped and the bound it had; stdout is
+line-buffered with UTC timestamps. It does not retry a refused boot — a retry would hide a
+CoreSimulator fault. Whether the device was already running is read from
 `simctl list devices` before the boot, never from `simctl boot`'s answer: a device listed `Booted` gets
 no boot call and reads `was already running` (`SimulatorBootPlan.outcomeBeforeBoot`); trusting the
 boot's answer reads `booted by this run` for devices that were already up.
