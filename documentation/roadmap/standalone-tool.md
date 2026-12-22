@@ -29,7 +29,16 @@ Read by laia-LLM in that app's recent commits, not run by armador. Nothing is op
 
 - [ ] `blocked` **Two things of the watch slice no run has shown.** A cold boot of the pair by armador
   (both devices were already running in every run seen), and `sim-reset watchos` on a phone an iOS UI
-  run left with a synced configuration. Wait on a run of the second app that meets them.
+  run left with a synced configuration. Wait on a run of the second app that meets them. Met there
+  instead, as that app's session reports: `sim-reset watchos` refused a watch paired with another
+  phone, naming both phones and saying armador never unpairs; pairing again by hand cleared it.
+- [ ] `ready` **TASK-0013.54 — A boot wait reported its 300 s bound at once, on a booted device.**
+  Reported by the second app's session, not seen by armador: before a CoreSimulator restart,
+  `sim-reset watchos` failed with "did not finish booting within 300 s — state: Booted", printed
+  immediately and not after 300 s. In `SimulatorBoot` that error is raised only when a bounded
+  `simctl boot` or `simctl bootstatus` is stopped at its bound, or when the deadline has passed; which
+  of them fired, and why at once, is not known. Next: that run's full output, then a reading of the
+  bound in `Shell.run`. Done when the cause is named and the message says what happened.
 
 ### 4. UI tests written with Swift Testing, and xcsift
 
@@ -82,14 +91,9 @@ Each with laia-LLM's recommendation.
 - [ ] `blocked` **The apps' UI-test tasks call `sim-reset`** where they called `sim-erase`, each at its
   new pin; a test that then turns flaky needed the full reset and gets `--full`. The light reset has
   run on a device once, as `sim-reset watchos` in the second app, which found what TASK-0013.12 fixes.
-- [ ] `blocked` **xcodebuild prints the signing team in its own output.** The second app's dry-run
-  console showed no such lines from xcodebuild (its header never reached the console in armador's piped
-  output); the team appeared only in armador's own echo, now redacted. Its raw output was not kept, so
-  it is confirmed at that app's first archive with the new release: the team must appear nowhere.
 - [ ] `blocked` **The remaining two apps' migration**, after the second app's: each pins a published
   armador, runs `support-write`, adds the four test kinds, its test plans and `@.armador/wow.md` in its
   `AGENTS.md`. Done when each app's `machine`, `check-test-plans` and `test-matrix --check` pass.
-- [ ] `blocked` **The first tag-first release of an app** through the merged flow; it has shipped none.
 - [ ] `blocked` **Each app adapts to the new commit and docs rules** at the pin bump that brings them:
   the commit form, the docs layout, tasks with ids and the plan settings. The second app has,
   as its session reports and armador has not seen: its docs root is the lowercase `documentation/`,
@@ -146,6 +150,15 @@ Each with laia-LLM's recommendation.
   as the owner decided; armador did not
   ([the conventions](../reference/app-conventions.md#2-the-tuist-manifests)). It also reports the
   prefix added to its logs on a logger named `…Logger`, ahead of TASK-0013.53.
+- [x] **The first tag-first release of an app went through the merged flow.** Reported by the second
+  app's session from its own run with the released `0.1.6`, not seen by armador: `release-tag`, the
+  owner's push of the tag, then `release-all` for iOS and macOS. Every step passed on both platforms:
+  archive, the app's archive audit, export, validate, the GitHub Release attached to the existing tag,
+  the app's upload check and the upload.
+- [x] **The signing team is not in a release's console output.** Reported by the second app's session
+  from that release, not seen by armador: the team's value appears nowhere in the console output of
+  `release-all` and nowhere in the release manifest. Not checked there: a raw archive log, since none
+  was found in the build folder, so xcodebuild's own lines were read only as the console shows them.
 
 ### Released in `v0.1.6`
 
