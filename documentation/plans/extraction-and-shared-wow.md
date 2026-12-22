@@ -9,11 +9,11 @@
 > armador's own file). Where this plan and those records differ, the records and the specs hold.
 
 - Date: 2026-12-05
-- Status: steps 1 to 10 done, with step 6's follow-ups listed under it: `v0.1.0` to `v0.1.3` are
-  released, apps pin the published armador, and one has run its tests and a release dry run (archive,
-  audit hook, export, validate; no upload). Step 11 investigated and its default-platform question
-  settled (first by `APP_PLATFORMS`, now by the default scheme's platforms); watchOS is built as a
-  test-and-build platform and released in `v0.1.3`, and tvOS is not started (step 11's status). What
+- Status: steps 1 to 10 done, with step 6's follow-ups listed under it: `v0.1.0` to `v0.1.6` are
+  released, and the second app pins the published armador; its session reports its tests and a
+  tag-first release for iOS and macOS, upload included, run with it. Step 11 investigated and its
+  default-platform question settled (first by `APP_PLATFORMS`, now by the default scheme's platforms);
+  watchOS is built as a test-and-build platform and released in `v0.1.3`, and tvOS is not started (step 11's status). What
   is open, and on whom it waits, is on the board
   [`../roadmap/standalone-tool.md`](../roadmap/standalone-tool.md)
 - Authors: the human owner (decisions), laia-LLM (survey and drafting)
@@ -501,6 +501,7 @@ tvOS and watchOS simulators and their UI tests, and add what is missing.
 ## Not yet verified
 
 - tvOS support (step 11); watchOS is supported for building and testing.
-- An upload to App Store Connect through the published armador: the one release dry run in an app stopped
-  before it. What else has and has not run in an app is on the board.
+- An upload to App Store Connect for visionOS through the published armador. The second app's session
+  reports one for iOS and one for macOS, not seen by armador. What else has and has not run in an app is
+  on the board.
 - That Gitleaks is in maintenance mode, as search results say; its own README was not read.

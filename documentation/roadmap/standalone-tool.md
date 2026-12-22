@@ -82,8 +82,10 @@ Read by laia-LLM in that app's recent commits, not run by armador. Nothing is op
 
 ### 5. CI
 
-No item is open here. The release workflow's two macOS jobs select Xcode 27.3 too and have not run on
-it: the run for `v0.1.6` was cancelled while queued, and the next release's run is their first.
+- [ ] `ci` **The release workflow's two macOS jobs have not run on Xcode 27.3.** They select it since
+  TASK-0013.52, and the workflow's run for `v0.1.6` was cancelled while queued, with no job started.
+  Waits on a run of that workflow that a hosted runner takes, for a tag or started by hand, which
+  creates no release ([releasing](../reference/releasing.md) § The flow). Done when both jobs pass.
 
 ### 6. The owner's decisions
 
@@ -97,9 +99,10 @@ Each with laia-LLM's recommendation.
 
 - [ ] `blocked` **The app armador came from** still runs its own copy of armador inside its repository.
   It has been told what `v0.1.4` and `v0.1.5` ask: armador's session sent it and that app's session
-  answered. In order: its pending merge, which armador's session saw still open, then a pin of a
-  published armador and deleting its copy, then a real run. Its layout has no `Workspace.swift`, untried
-  with the scheme files. Until then, each change it makes to its copy is ported here by hand.
+  answered. It has not been told what `v0.1.6` asks. In order: its pending merge, which armador's
+  session saw still open, then a pin of a published armador and deleting its copy, then a real run. Its
+  layout has no `Workspace.swift`, untried with the scheme files. Until then, each change it makes to
+  its copy is ported here by hand.
 - [ ] `blocked` **The apps' UI-test tasks call `sim-reset`** where they called `sim-erase`, each at its
   new pin; a test that then turns flaky needed the full reset and gets `--full`. The light reset has
   run on a device once, as `sim-reset watchos` in the second app, which found what TASK-0013.12 fixes.
@@ -112,24 +115,24 @@ Each with laia-LLM's recommendation.
   and its boards carry ids. The app armador came from has been told
   (armador's session sent it, and that app's session answered); it adapts at the pin it first takes,
   after its pending merge.
-- [ ] `blocked` **Each app takes the steps `v0.1.4` and `v0.1.5` ask of it**, in the commit that bumps
-  the pin (conventions § Upgrading from 0.1.3 and § Upgrading from 0.1.4). The second app has, as its
-  session reports and armador has not seen: it is pinned to `0.1.5` and its upgrade steps pass,
-  `test-matrix --check` included; every public symbol carries `///`, no `switch` over its own enums has a
-  `default:`, its fixtures are read from `#filePath`, every source has its header, and its package
-  modules and its two app modules have DocC catalogs, with `docs --check` passing for the two app
-  modules. Seen by armador's session in that app's checkout: its own project
-  targets compile in Swift 6 mode and its package manifests declare a Swift 6 tools version. Reported
-  by that session after its move to `v0.1.4`: `sim-reset watchos` uninstalled the watch app, its widget
-  and its UI-test runner, and the iOS side on the paired phone; a device already booted got no boot
+- [ ] `blocked` **Each app takes the steps `v0.1.4`, `v0.1.5` and `v0.1.6` ask of it**, in the commit
+  that bumps the pin (conventions § Upgrading from 0.1.3, § Upgrading from 0.1.4 and § Upgrading from
+  0.1.5). The second app has, as its session reports and armador has not seen. For `v0.1.6`: it is
+  pinned to `0.1.6`, `docs --check` passes there with the released binary on its seven modules, its own
+  package docs task is gone, and its `privacy: .public` marks are removed with no `.private` needed. For
+  the two before: its upgrade steps pass, `test-matrix --check` included; every public symbol carries
+  `///`, no `switch` over its own enums has a `default:`, its fixtures are read from `#filePath`, every
+  source has its header, and its package modules and its two app modules have DocC catalogs. Seen by
+  armador's session in that app's checkout: its own project targets compile in Swift 6 mode and its
+  package manifests declare a Swift 6 tools version. Reported by the second app's session after its
+  move to `v0.1.4`: `sim-reset watchos` uninstalled the watch app, its widget and its UI-test
+  runner, and the iOS side on the paired phone; a device already booted got no boot
   call; the shared formatter settings reformatted most of its sources in a commit of its own, after
-  which its style check and its unit, snapshot, accessibility and iPhone UI suites pass. Not met in
-  that session's runs: the grouped runtime warnings in a watch run, the `sim-ensure` refusal and the
-  retry-flag refusal. The second app's session also reports, not seen by armador: it is pinned to
-  `0.1.6` in a local commit, `docs --check` passes there with the released binary on its seven modules,
-  its own package docs task is gone, and its `privacy: .public` marks are removed with no `.private`
-  needed. Waits on the app armador came from, which has been told the steps and takes them
-  after its pending merge.
+  which its style check and its unit, snapshot, accessibility and iPhone UI suites pass. The refusal
+  of a watch paired with another phone was met later, in `sim-reset watchos` (section 3). Not reported
+  from a run there: the grouped runtime warnings in a watch run and the retry-flag refusal. Waits on
+  the app armador came from, which has been told the steps of `v0.1.4` and `v0.1.5`, not those of
+  `v0.1.6`, and takes them after its pending merge.
 - [ ] `blocked` **Two apps of one repository releasing separately** (a tag prefix): untried, until a
   repository needs it.
 
@@ -190,7 +193,9 @@ Each with laia-LLM's recommendation.
   after multiple attempts", the job's annotation), which was cancelled after fifteen minutes with no
   step run; on the second attempt, started by the human owner, the job passed in under seven minutes,
   its toolchain record reading Xcode 27.3, build 27C47, Swift 6.4.4, with build, code style check and
-  tests green. A UI suite that must run on CI can now move to Swift Testing, which needs 27.3.
+  tests green. The second app's session reports, not seen by armador, that its package workflow ran on
+  Xcode 27.3 on the hosted image too. A UI suite that must run on CI can now move to Swift Testing,
+  which needs 27.3. The release workflow's macOS jobs have not run on it (section 5).
 - [x] **TASK-0013.51 — `armador roadmap` no longer flags a board's length or its done items.** The
   notice asked for a rotation as soon as a live board passed a line count or held a done item, while
   the shared rules set no size for a board and rotate it only when its work is ready to merge. It was
@@ -360,9 +365,11 @@ Each with laia-LLM's recommendation.
   published: the release is not a draft and has four assets, the macOS arm64 archive, the two Linux musl
   archives and `SHA256SUMS`. This was the first release to use the bounded wait and the cancel of a
   queued run, and both worked. The Linux archives were not executed, as before.
-- [x] **TASK-0013.12 — Four things the second app's run on `v0.1.3` read or did wrong are fixed.** None
-  is seen in a run yet. `sim-reset watchos` listed the iOS app, the iOS widget and the watch widget but
-  not the watch app, which the iOS app embeds as an app of its own on another platform: the reset now
+- [x] **TASK-0013.12 — Four things the second app's run on `v0.1.3` read or did wrong are fixed.**
+  None is seen in a run by armador; that app's session has since reported from its own runs the reset,
+  a booted device getting no boot call and the refusal, and not the grouped runtime warnings.
+  `sim-reset watchos` listed the iOS app, the iOS widget and the watch widget but not the watch app,
+  which the iOS app embeds as an app of its own on another platform: the reset now
   lists what the scheme installs on the device's platform, the watch app, its extensions and the
   UI-test runner (`<UI-test bundle id>.xctrunner`) on a watch, the iOS app, its extensions and runner on
   the phone, from the facts already gathered. A "Multiple Runtime Warnings" node has no children in
@@ -442,14 +449,16 @@ Each with laia-LLM's recommendation.
   a parent's rules, and in `disabled_rules` it switches them all off. armador complies; the log prefix
   rule found three swift-log calls in the log handler's own test, whose messages are test input, and
   those lines are exempted one by one. The platform rule no longer names one framework's
-  `canImport`. Not seen: no app has adopted it; the formatter's settings are not shared.
+  `canImport`. The second app has adopted it, as its session reports and armador has not seen; the
+  formatter's settings are TASK-0013.25.
 - [x] **TASK-0013.25 — armador delivers the shared formatter settings.** `support-write` writes
   `.armador/swift-format`, the SwiftFormat options armador's own root file held, beside the lint rules,
   so `support-check` and `machine` fail on a stale or hand-edited copy. `code-style-fix` passes
   `--config .armador/swift-format`, followed by `,.swift-format` only when the app has that root file;
   with the pinned SwiftFormat the later file wins on an option both set, so an app's file adds options
   and an override is not refused. armador's root `.swift-format` is gone, as it added nothing, and its
-  `code-style-check` passes the same value. Not seen: no app has adopted it.
+  `code-style-check` passes the same value. The second app has adopted it, as its session reports and
+  armador has not seen.
 
 ### Released in `v0.1.3`
 
@@ -773,5 +782,5 @@ reaching Tuist, `machine`, and `test` on a test plan beside `Workspace.swift` al
 - [x] **The second app's switch.** It pins `0.1.0`, takes the shared tasks from `support-write`, tests
   through a test scheme and plan, and has removed its bundled copy of armador. Its release dry run
   passed on both of its platforms with no tag, upload or publication: `machine`, `archive`, the audit
-  hook, `export` and `validate`. It has since added the four test kinds; `check-test-plans` there
-  waits on the new release's container check.
+  hook, `export` and `validate`. It has since added the four test kinds, and its session reports
+  `check-test-plans` passing on `0.1.6` (*Committed and not released*, above).

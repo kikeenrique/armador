@@ -286,7 +286,7 @@ and the bump procedure: [`testing-strategy.md`](testing-strategy.md) § Pin CI X
 
 Every status line armador writes goes through Apple's **swift-log** and one handler of its own,
 `ArmadorLogHandler` (ReleaseCore), bootstrapped once in armador's `main()`. The line format is in
-[`../reference/commands.md`](../reference/commands.md) § *armador output format*.
+[`../reference/commands.md`](../reference/commands.md) § *armador output*.
 
 - **UTC, ISO-8601, second precision**, then the level word for `warning` / `error` / `critical` only;
   `info` and `notice` carry none. A multi-line message gets the prefix on every non-empty line (fixed

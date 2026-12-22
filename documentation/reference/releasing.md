@@ -194,6 +194,9 @@ On the owner's Mac:
 
 ## The workflows
 
+Every `xcode-27` job of `release.yml` and `ci.yml` first selects Xcode 27.3
+(`/Applications/Xcode_27.3.app`), since the image's default is another version.
+
 `.github/workflows/release.yml` runs on a pushed `v*` tag and on manual dispatch:
 
 - **`linux-musl`** (`xcode-27`, macOS): installs the swift.org toolchain and the Static Linux SDK pinned
@@ -235,7 +238,7 @@ path under `.github/` does.
 `.github/workflows/ci.yml` runs for pushes to `main` and pull requests; a newer run for the same ref
 cancels an older one. Both of its jobs run `mise tasks validate`, `mise run build` and `mise run test`:
 
-- **`build-test`** (`xcode-27`, macOS), with Xcode 27.3. Between the build and the tests it runs
+- **`build-test`** (`xcode-27`, macOS). Between the build and the tests it runs
   `mise run code-style-check`, the style gate, with the `armador` just built and `COPYRIGHT_OWNER` taken
   from the repository variable of that name (CI has no developer's armador file, and the repository
   states the owner nowhere else); the Linux job does not
@@ -246,6 +249,11 @@ cancels an older one. Both of its jobs run `mise tasks validate`, `mise run buil
   `ARMADOR_LINUX_TOOLCHAIN`, and the two move together. There is no aarch64 job: the xcsift pinned in
   `mise.toml` publishes no aarch64 Linux build, so mise cannot install it there. The aarch64 Linux binary
   is still run by the release workflow's `linux-run`.
+
+**A CI run can be marked failed with no step of its macOS job run.** No hosted runner took the job, and
+nothing of the code was judged. Unlike a release run, a CI run has no fallback on the Mac: the remedy is
+to run it again (`gh run rerun <run>`). The signature is in
+[the gotchas](gotchas.md) § *A job cancelled after about 15 minutes with no runner*.
 
 A push or pull request that changes only `documentation/`, `README.md`, `license`, `.gitignore` or
 `ThirdParty/` starts no CI run: neither the build nor the tests read them. Two Markdown files still run

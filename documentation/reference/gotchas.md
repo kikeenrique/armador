@@ -464,6 +464,14 @@ Static Linux SDK and encodes the traps:
 - **Bagbutik's zlib module map names `/usr/include/zlib.h`**, absent in a cross-compile sysroot; the task
   maps it onto the SDK's header with a clang VFS overlay. A native Linux build needs nothing.
 
+### Output read through a pipe that prints at the end does not show when a command failed
+A task piped into a reader that prints only at the end (`tail`, for one) shows every line at once, so a
+wait that took minutes and one that failed immediately look the same. armador's status lines still tell
+them apart, since each carries the UTC second it was printed; the final `Error: …` line does not: the
+argument parser prints it, with no stamp, so the time between the last status line and the failure is
+lost. **Rule:** run the task plain, as `.armador/wow.md` § Commands asks, and time the command when the
+duration of a failure matters.
+
 ### A debug `swift test` in armador's shared `.build` invalidates the release binary
 **The trap:** a release build of armador after a debug `swift test` in the same package pays a full
 rebuild with no source change — it looks like a flaky build. SwiftPM shares one scratch tree between the
@@ -521,9 +529,11 @@ Read a job's annotations with `gh api`.
 ### A job cancelled after about 15 minutes with no runner is GitHub's shortage, not the code
 Signature: a job on a preview macOS image (`xcode-27`) stays queued, then ends `cancelled` with no steps
 and the annotation *"The job was not acquired by Runner of type hosted even after multiple attempts"*.
-No runner of that image was free; nothing of the code ran. Rerun the job later, when the image has
-capacity. A release workflow cancelled this way after `mise run release` built the release on the Mac
-needs no rerun ([releasing](releasing.md) § The flow).
+The run as a whole can be marked failed, so it reads as a red build until the job is opened. No runner
+of that image took the job; nothing of the code ran. **Rule:** before triaging a failed run, check that
+a step ran; when none did and the annotation is this one, rerun it (`gh run rerun <run>`), later if the
+image is still short of runners. A release workflow cancelled this way after `mise run release` built
+the release on the Mac needs no rerun ([releasing](releasing.md) § The flow).
 
 ### `cmagic build logs` can SILENTLY TRUNCATE a failing step — triage from the artefact's own raw log
 The served step log can stop mid-step with no truncation marker — no `Test case '` lines, no

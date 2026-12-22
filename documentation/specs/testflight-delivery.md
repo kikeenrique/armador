@@ -332,5 +332,3 @@ checkout of the tag gives.
 - Whether a release generates the workspace from source (`--cache-profile none`), as Tuist's
   module-cache guide advises for archives, instead of the plain `tuist generate --no-open` the tasks
   assume today.
-- The tag-first flow has not yet shipped a release from an app that installs armador as a pinned
-  release.
