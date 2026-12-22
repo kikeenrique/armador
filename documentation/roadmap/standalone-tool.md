@@ -86,14 +86,6 @@ Each with laia-LLM's recommendation.
   console showed no such lines from xcodebuild (its header never reached the console in armador's piped
   output); the team appeared only in armador's own echo, now redacted. Its raw output was not kept, so
   it is confirmed at that app's first archive with the new release: the team must appear nowhere.
-- [ ] `blocked` **`check-test-plans` in the second app.** Reported by the second app's session on
-  `0.1.5`, not seen by armador: its upgrade steps pass there, `test-matrix --check`
-  included. `check-test-plans` is not reported. It derives the expected targets as `<Module><Kind>`,
-  while that app named its unit and UI test targets with a platform between the two
-  (`<Module>IOSTests`, `<Module>IOSUITests`) and built three UI-test targets from one `UITests/`
-  folder, one subfolder per platform. Decided by the owner: the app changes, armador does not
-  ([the conventions](../reference/app-conventions.md#2-the-tuist-manifests)). Whether the app has
-  renamed those targets is not reported. Done when `check-test-plans` is reported passing there.
 - [ ] `blocked` **The remaining two apps' migration**, after the second app's: each pins a published
   armador, runs `support-write`, adds the four test kinds, its test plans and `@.armador/wow.md` in its
   `AGENTS.md`. Done when each app's `machine`, `check-test-plans` and `test-matrix --check` pass.
@@ -147,6 +139,13 @@ Each with laia-LLM's recommendation.
   mark, which the pattern still accepts. Not judged, as before: a logger under a name without
   `logger`, and a message passed as a variable. The step for an app is in the conventions,
   § Upgrading from 0.1.6.
+- [x] **`check-test-plans` passes in the second app.** Reported by that app's session from a run with
+  the released `0.1.6`, not seen by armador: four plans and five manifests checked, with no parts
+  file. Its test targets are now `<Module><Kind>`: none carries a platform between the two, and the
+  watch app's and the Mac UI-test host's UI tests are named after their own modules. The app changed,
+  as the owner decided; armador did not
+  ([the conventions](../reference/app-conventions.md#2-the-tuist-manifests)). It also reports the
+  prefix added to its logs on a logger named `…Logger`, ahead of TASK-0013.53.
 
 ### Released in `v0.1.6`
 
