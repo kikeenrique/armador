@@ -66,24 +66,9 @@ struct ShowcaseRun {
                                      ["simctl", "terminate", booted, bundleID],
                                      environment: toolchain,
                                      echo: false)
-            try await Shell.run("xcrun",
-                                [
-                                    "simctl",
-                                    "status_bar",
-                                    booted,
-                                    "override",
-                                    "--time",
-                                    "9:41",
-                                    "--batteryState",
-                                    "charged",
-                                    "--batteryLevel",
-                                    "100",
-                                    "--cellularBars",
-                                    "4",
-                                    "--wifiBars",
-                                    "3"
-                                ],
-                                environment: toolchain)
+            for call in ShowcaseStatusBar.overrideCalls(udid: booted) {
+                try await Shell.run("xcrun", ["simctl", "status_bar"] + call, environment: toolchain)
+            }
             // A device keeps the appearance it was last given, so it is pinned every run, and left so.
             try await Shell.run("xcrun",
                                 ["simctl", "ui"] + appearance.simctlUIArguments(udid: booted),

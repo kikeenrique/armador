@@ -137,6 +137,18 @@ Each with laia-LLM's recommendation.
 
 ### Committed and not released
 
+- [x] **TASK-0013.55 — The showcase's status bar shows a fixed day.** Ported from the app armador came
+  from. The iPad's status bar shows the day beside the clock and `armador showcase` overrode only the
+  clock, so two runs' pictures differed by the date alone. The override is now 09:41 on Tuesday
+  9 January 2007, with the Mac's own zone offset, in a `simctl` call of its own after battery and signal:
+  in that app, set with them or before them, the iPad showed the wrong weekday, and why is not known
+  ([the gotchas](../reference/gotchas.md) § *`simctl status_bar --time` takes a date in one shape only*).
+  The run's README names the fixed day on its status bar line, and its title keeps the run's real day.
+  Tested: the date-time in four time zones, the weekday, the two calls and their order, and the README's
+  line. Not seen: armador has run no showcase with it. In that app two canvases were run with it, an iPad
+  landscape one showing the fixed day and an iPhone portrait one with its bar unchanged; the other
+  canvases, and a Mac in another time zone, were not. The step for an app is in the conventions,
+  § Upgrading from 0.1.6.
 - [x] **TASK-0013.54 — A boot that runs out of time names the step that was stopped and its bound.**
   Reported by the second app's session, not seen by armador: `sim-reset watchos` failed on the companion
   phone with "did not finish booting within 300 s — state: Booted", at once as that session read it,

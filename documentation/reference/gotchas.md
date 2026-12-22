@@ -820,6 +820,26 @@ persists across launches. Where the prompt lives:
   `host.buttons["Allow While Using App"]` finds its buttons.
 - **macOS:** no reset exists (`XCUIProtectedResource.location` is iOS-family only).
 
+### `simctl status_bar --time` takes a date in one shape only, converts it to the Mac's local time, and must be set last
+Seen in the app armador came from, on the iPad simulator, not observed by armador. The facts below are
+that app's session's report.
+
+**The trap:** the iPad's status bar shows the day beside the clock, and fixing that day with
+`simctl status_bar <udid> override --time <ISO 8601 date-time>` goes wrong in three ways:
+
+- a date-time without fractional seconds, or without a zone, is refused ("Invalid, non-ISO date/time
+  string");
+- the time is converted to the Mac's local time: `…T09:41:00.000Z` read "10:41" on a Mac at UTC+1. A
+  `TZ` set for the command does not change the conversion;
+- with a battery or signal override in the same call, or in a later one, the weekday is wrong: "Sun 9
+  Jan" for Tuesday 9 January 2007. Why is not known.
+
+The date-time set alone, after the other overrides, read right, and stayed right through an appearance
+change and an app launch.
+
+**The rule:** battery and signal first, then the date-time in a call of its own, with fractional seconds
+and the Mac's own zone offset. `armador showcase` takes its calls from `ShowcaseStatusBar`, which does this.
+
 ### After an erase and boot, the iPhone Duo can refuse to switch displays
 **The trap:** right after `sim-erase` (or `sim-reset --full`) + `sim-prep`, `axe hinge` can set the angle
 and still never switch the active display, so AXe gives up after its 8 s wait ("Send the angle again after a

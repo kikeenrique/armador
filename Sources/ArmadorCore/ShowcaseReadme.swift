@@ -60,7 +60,7 @@ public struct ShowcaseReadme: Equatable, Sendable {
             lines.append("- **Appearance:** \(appearance.rawValue), pinned before launch")
         }
         if capture.canvas.platform != .macOS {
-            lines.append("- **Status bar:** overridden to 9:41, full battery, full signal")
+            lines.append("- **Status bar:** overridden to 09:41 on Tuesday 9 January 2007, full battery, full signal")
         }
         lines += [
             "",

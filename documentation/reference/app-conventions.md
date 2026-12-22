@@ -671,6 +671,9 @@ Moving the pin from `0.1.6` to the next release takes these steps, in the commit
   `.armador/wow.md` § Code): a call such as `probeLogger.info(…)` or `self.networkLogger.error(…)` is
   judged as `logger.info(…)` is, so such a log without the `\(#fileID)/\(#function)` prefix becomes a
   lint error. The app adds the prefix to each one the rule now finds.
+- **The iPad's showcase pictures are taken again once**: the status bar now shows a fixed day, Tuesday
+  9 January 2007, beside the 09:41 it already showed, so the committed pictures stop carrying the day
+  they were taken. Each simulator canvas's README names that day at its next run.
 
 ## 5. Files outside the manifests
 

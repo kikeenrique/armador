@@ -1548,10 +1548,16 @@ shared one, `mise run crashes`, which every app receives and a Swift package doe
     needs the Automation Mode grant a macOS UI run needs.
   - **Before the run** the device is booted, a running instance of the app is ended (the device is not
     erased; the Duo's pose is the flow's, above), the status bar is overridden
-    (`simctl status_bar … override --time 9:41`, charged, full bars) and cleared after, and the system
+    (`simctl status_bar … override`: 09:41 on Tuesday 9 January 2007, charged, full bars, from
+    `ShowcaseStatusBar`) and cleared after, and the system
     appearance is pinned (`simctl ui <udid> appearance`, set by `--appearance light|dark`, light unless
     typed) and left so: a device keeps the appearance it was
-    last given, so an unpinned run would be light or dark by accident. **The Mac's pictures follow the**
+    last given, so an unpinned run would be light or dark by accident. The status bar's day is fixed
+    because the iPad shows it beside the clock; the README's date stays the run's real day. The day and
+    time go to simctl with the Mac's own zone offset (`2007-01-09T09:41:00.000+01:00` in Madrid), in a
+    second call after the battery and signal one
+    ([gotchas](../reference/gotchas.md) § *`simctl status_bar --time` takes a date in one shape only*).
+    **The Mac's pictures follow the**
     **host's appearance:** there is no `simctl ui` for the host, `--appearance` pins simulators only, and
     armador never changes the owner's system setting.
   - **The Mac app is warmed up first.** The first activation of a freshly built Mac app can fail under
