@@ -6,17 +6,14 @@
 //  SPDX-License-Identifier: MIT · see the license file
 //
 
-//  swift-subprocess has no pipeline API, so the link between the two children is a pipe wired by hand
-//  and each child runs in a task of its own.
+//  swift-subprocess has no pipeline API, so this process is the link: it reads the producer's output and
+//  writes it to the consumer, each child in a task of its own. The two never share one OS pipe, because a
+//  consumer on such a pipe sees end-of-file only when every process holding its write end has closed it,
+//  and a process the producer left behind may never do so.
 //
 
 import Foundation
 import Subprocess
-#if canImport(System)
-    import System
-#else
-    import SystemPackage
-#endif
 
 extension Shell {
     /// Run `first 2>&1 | second` with pipefail semantics: `first`'s combined stdout+stderr feeds
@@ -29,9 +26,11 @@ extension Shell {
     ///   ``CommandEchoRedaction``.
     /// - A program that cannot be launched counts as exiting 127 (not found) or 126 (not runnable), as
     ///   `env` reports them; the launch error's text goes to this process's stderr.
-    /// - A `lineFilter` puts this process between the two: it reads `first`'s output, and `second` reads
-    ///   only the lines the filter admits, in order (``ShellLineForwarding``). A line it refuses is
-    ///   printed nowhere. Without one, the two children share a plain OS pipe.
+    /// - This process reads `first`'s output and passes it on to `second`, byte for byte. With a
+    ///   `lineFilter`, `second` reads only the lines the filter admits, in order (``ShellLineForwarding``),
+    ///   and a line it refuses is printed nowhere.
+    /// - `second`'s input ends when `first` exits, even if a process `first` started still holds its
+    ///   output; what such a process writes afterwards is lost.
     @discardableResult
     public static func pipe(_ first: String,
                             _ firstArguments: [String],
@@ -56,11 +55,7 @@ extension Shell {
             environment: environment(for: second, merging: [:]),
             platformOptions: boundedPlatformOptions()
         )
-        let outcome = if let lineFilter {
-            try await runFiltered(producer, named: first, into: consumer, through: lineFilter)
-        } else {
-            try await runLinked(producer, named: first, into: consumer)
-        }
+        let outcome = try await relay(producer, named: first, into: consumer, through: lineFilter)
         let text = String(data: outcome.captured, encoding: .utf8) ?? ""
         guard outcome.producerCode == 0 else {
             throw CommandError(executable: first, arguments: firstArguments, exitCode: outcome.producerCode, output: text)
@@ -71,38 +66,14 @@ extension Shell {
         return text
     }
 
-    /// The two children joined by one OS pipe: the producer's combined output IS the consumer's stdin.
-    static func runLinked(_ producer: Configuration,
-                          named first: String,
-                          into consumer: Configuration) async throws -> ShellPipeOutcome {
-        // Each end is handed to its child with `closeAfterSpawningProcess`, so this process keeps
-        // neither: the consumer sees end-of-file when the producer exits, and the producer is not left
-        // writing into a pipe nobody reads. swift-subprocess closes an end on a failed launch too.
-        let link = try FileDescriptor.pipe()
-        async let producerExit = exitCode(launching: first) {
-            let result = try await Subprocess.run(
-                producer,
-                input: .currentStandardInput,
-                output: .fileDescriptor(link.writeEnd, closeAfterSpawningProcess: true),
-                error: .combinedWithOutput
-            )
-            return result.terminationStatus
-        }
-        async let consumerRun = consume(consumer, input: .fileDescriptor(link.readEnd, closeAfterSpawningProcess: true))
-
-        let producerCode = try await producerExit
-        let (consumerCode, captured) = try await consumerRun
-        return ShellPipeOutcome(producerCode: producerCode, consumerCode: consumerCode, captured: captured)
-    }
-
-    /// The two children with this process between them: the producer's combined output is read here,
-    /// split into lines, and only the lines `filter` admits are written to the consumer's stdin. The
-    /// stream between the two ends when the producer's output does — or when it could not be launched —
-    /// so the consumer always sees end-of-file.
-    static func runFiltered(_ producer: Configuration,
-                            named first: String,
-                            into consumer: Configuration,
-                            through filter: any ShellLineFilter) async throws -> ShellPipeOutcome {
+    /// The two children with this process between them: the producer's combined output is read here and
+    /// written to the consumer's stdin, whole or, with a `filter`, only the lines it admits. The stream
+    /// between the two ends when the producer's output does, when the producer has exited and what its
+    /// pipe held is read, or when it could not be launched, so the consumer always sees end-of-file.
+    static func relay(_ producer: Configuration,
+                      named first: String,
+                      into consumer: Configuration,
+                      through filter: (any ShellLineFilter)?) async throws -> ShellPipeOutcome {
         let (admitted, continuation) = AsyncStream<Data>.makeStream()
         async let producerExit = exitCode(launching: first) {
             defer {
@@ -125,24 +96,32 @@ extension Shell {
         return ShellPipeOutcome(producerCode: producerCode, consumerCode: consumerCode, captured: captured)
     }
 
-    /// Reads `output` to its end — always, so the producer never blocks on a full pipe — and yields the
-    /// admitted lines of each chunk, then the admitted last line if the output ended without a terminator.
+    /// Passes `output` on until its end: each chunk as it arrives, so a line still being written is not
+    /// held back; or, with a `filter`, the admitted lines of each chunk, then the admitted last line if the
+    /// output ended without a terminator.
+    ///
+    /// Without a filter, the read stops once the consumer has exited: the producer's pipe then closes and
+    /// SIGPIPE ends a producer that keeps printing, as in a shell pipe. With one, the output is read to its
+    /// end whatever the consumer does.
     static func forward(_ output: SubprocessOutputSequence,
-                        through filter: any ShellLineFilter,
+                        through filter: (any ShellLineFilter)?,
                         into continuation: AsyncStream<Data>.Continuation) async {
-        var forwarding = ShellLineForwarding(filter: filter)
+        var forwarding = filter.map { ShellLineForwarding(filter: $0) }
         do {
             for try await buffer in output {
-                let admitted = forwarding.admitted(from: Data(buffer: buffer))
-                if !admitted.isEmpty {
-                    continuation.yield(admitted)
+                let chunk = Data(buffer: buffer)
+                let admitted = forwarding?.admitted(from: chunk) ?? chunk
+                guard !admitted.isEmpty else {
+                    continue
+                }
+                if case .terminated = continuation.yield(admitted), forwarding == nil {
+                    return
                 }
             }
         } catch {
             // The read ends here, as `readToEnd`'s does; what was admitted so far was already yielded.
         }
-        let remainder = forwarding.admittedRemainder()
-        if !remainder.isEmpty {
+        if let remainder = forwarding?.admittedRemainder(), !remainder.isEmpty {
             continuation.yield(remainder)
         }
     }

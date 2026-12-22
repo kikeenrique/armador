@@ -340,26 +340,30 @@ failure into `nil`.
   and the call throws `CommandError` with `timedOutAfter` set. The signals go to **the launched process**
   **only, not its process group**: no caller needs the group stopped. A cancelled task stops its child
   the same way.
-- **Pipe.** The two children are joined by an OS pipe that armador does not keep an end of, so the
-  consumer sees end-of-file when the producer exits. The consumer's merged output streams to armador's
-  stderr and is returned. Pipefail order: a failing **producer** is the error reported, even when the
-  consumer failed too; the consumer's failure is reported only when the producer succeeded.
-- **Line filters** (`pipe`'s `lineFilter:`, `run`'s `inputLineFilter:`). With one, armador sits between
-  the two children: it reads the producer's merged output to its end, splits it into lines
+- **Pipe.** armador sits between the two children, with a line filter or without one: it reads the
+  producer's merged output and writes it on to the consumer, byte for byte, each piece as it arrives. The
+  consumer sees end-of-file when the producer exits, even if a process the producer left behind still
+  holds its output. Without a filter, a consumer that exits first ends a producer that keeps printing
+  (SIGPIPE), as in a shell pipe; with one, the producer runs to its end. Limit: a consumer that closes its
+  input while armador is writing to it can end armador itself with SIGPIPE, with or without a filter. The
+  consumer's merged output streams to armador's stderr and is returned. Pipefail order: a failing
+  **producer** is the error reported, even when the consumer failed too; the consumer's failure is
+  reported only when the producer succeeded.
+- **Line filters** (`pipe`'s `lineFilter:`, `run`'s `inputLineFilter:`). With one, armador
+  reads the producer's merged output to its end, splits it into lines
   (`ShellLineForwarding`, pure and unit-tested), and writes on only the lines the `ShellLineFilter`
   admits, byte for byte, unless the filter's `replacement(for:)` rewrites an admitted line's text, which
   then goes on with the line's own terminator (a line that is not valid UTF-8 is never rewritten). A
   refused line is printed nowhere. The exit codes and the pipefail order are unchanged: the filter
-  decides only what the consumer reads. Without a filter the two children share a plain OS pipe. The
-  filters are `XcodebuildOutputBoundary` and, on the via-tuist test line, `PresignedURLRedactingFilter`
-  (§ *The xcodebuild route*).
+  decides only what the consumer reads. The filters are `XcodebuildOutputBoundary` and, on the via-tuist
+  test line, `PresignedURLRedactingFilter` (§ *The xcodebuild route*).
 - **Exit codes.** A non-zero exit throws `CommandError` with the code and the captured output; a child
   ended by a signal carries the signal number. A program that cannot be launched is exit **127** (not
   found) or **126** (found but not runnable), as `env` reports them, with the launch error's text in
   the output (`run`) or on armador's stderr (`pipe`). The launch-failure text is swift-subprocess's
   wording.
-- **A grandchild is not waited for**: the read ends once the child has exited and the pipe is drained,
-  so output a grandchild writes after that is lost.
+- **A grandchild is not waited for**, by `run` or by either end of a `pipe`: the read ends once the child
+  has exited and the pipe is drained, so output a leftover process writes after that is lost.
 - **The echo shows no account value.** `echo: true` (the default) logs `→ <program> <arguments>` on
   stderr before the launch: the arguments, never the environment. The shown line, and a
   `CommandError`'s description, go through `CommandEchoRedaction` (ReleaseCore): a `DEVELOPMENT_TEAM=`
@@ -1136,7 +1140,7 @@ exits 2. The banner line says which: `▶ xcodebuild: direct`, or
   `X-Amz-Signature`, `X-Amz-Credential` and `X-Amz-Security-Token` replaced by `[REDACTED]`
   (`PresignedURLRedaction`, the one copy of the rules). Every other line, a blank one included, passes
   byte for byte; a value ends at whitespace, so redacting line by line never misses one. The direct
-  route keeps its plain OS pipe, unfiltered. `XcodebuildRouteTestLineTests` feeds a presigned line
+  route runs without a filter. `XcodebuildRouteTestLineTests` feeds a presigned line
   through the real pipe and checks the console copy and the saved log.
 - **After xcodebuild's marker, xcsift reads only test-result lines.** Tuist's `--verbose` lines come
   after xcodebuild's `** TEST SUCCEEDED **` / `** TEST FAILED **` (or `TEST EXECUTE …`,
@@ -1207,7 +1211,7 @@ all (a killed or crashed run) it admits everything, so a failure is never hidden
 passes it to `Shell.pipe` as the line filter, so armador reads the producer and writes on to xcsift only
 the admitted lines. The lines after the marker are **printed nowhere**: a build prints only xcsift's
 TOON. The verdict is the producer's exit status, then xcsift's under `-W`/`-E`. The direct route runs
-without the filter (xcodebuild prints nothing after its marker), so its pipe is a plain OS pipe. Limit:
+without the filter (xcodebuild prints nothing after its marker). Limit:
 a Tuist line printed **before** xcodebuild starts is not bounded; on a via-tuist log that is one line,
 `Running xcodebuild command: …`. `armador test` reads its raw log through the same type in its
 test-run form, which also admits the clones' result lines (§ *On `armador test`* above).

@@ -19,35 +19,21 @@ since the last rotation stand at the end until the next close-out rotates them. 
 
 Each item says whether armador saw it or a session reported it.
 
-- [ ] `ready` **TASK-0013.59 — `armador test` did not end after xcodebuild refused the destination.**
+- [ ] `blocked` **TASK-0013.59 — `armador test` did not end after xcodebuild refused the destination.**
   Reported by the second app's session from a CI run of its watch UI tests, not seen by armador:
-  armador `0.1.6` on the hosted image with Xcode 27.3 and a watchOS 27.0 simulator created, paired and
-  booted the watch and its phone; `xcodebuild test` then answered "Unable to find a device matching the
-  provided destination specifier" for that watch and listed only placeholder destinations. No line
-  followed, armador's warning about a silent run came twenty minutes later, and the step stayed alive
-  until the run was cancelled after about an hour and twenty minutes. Expected: the command ends with
-  xcodebuild's error. Not known: whether xcodebuild had exited, and what kept the step alive; the run's
-  log is no longer on the service, and the report comes from a copy of its page. Why xcodebuild did not
-  see the watch is not known either, and nothing shows it is armador's doing; that app tries the
-  permissions of the system developer folder named in the Xcode's release notes, and an older watch
-  runtime, when a runner is free. Read in the code since, at the released version too: the warning
-  comes only while the test line runs (`xcodebuild … | tee <log>`), so the run was stuck there and not
-  in the boot or the result processing; that line has no time bound, and the warning only warns, by
-  design. Two states fit and the report does not say which. If xcodebuild had exited: on the direct
-  route `Shell.pipe` joins xcodebuild and `tee` with one pipe and waits for `tee` after xcodebuild
-  (`runLinked`), and `tee` ends only when every holder of the pipe has closed it, so a process
-  xcodebuild started and left behind keeps the command alive for ever, with xcodebuild's exit code
-  already read and never reported. The route through Tuist reads the producer itself and is not
-  exposed this way. If xcodebuild had not exited: armador waits on it without limit, passes the
-  destination by id and no destination timeout, and checks nothing between the boot and xcodebuild
-  seeing the device. Also not matching: the code warns after about ten minutes of an unchanged log,
-  not twenty. Next: the first state is a defect whatever happened in that run, with a small fix:
-  read the producer on the direct route too, as the other route does, with a test where a child
-  leaves a process holding its output. Whether a run should also end on xcodebuild's destination
-  error changes the rule that armador never kills a silent run, and is the owner's to decide. A
-  future run of this kind is settled by the list of live processes during the silence. The same session reports the app's migration closed on its side: its remaining CI runs, none of
-  which has passed on that image yet for lack of a runner or for this failure, moved to a board of its
-  own.
+  armador `0.1.6` on the hosted image with Xcode 27.3 booted a watchOS 27.0 simulator and its phone;
+  `xcodebuild test` answered "Unable to find a device matching the provided destination specifier" for
+  that watch, no line followed, and the step stayed alive until the run was cancelled after about an hour
+  and twenty minutes. The run's log is no longer on the service. Not known: which of two states it was
+  in. Either xcodebuild had exited and a process it left behind held the log pipe, which no longer keeps
+  the command alive (the fix is under *Committed and not released*), or xcodebuild had not exited, and
+  armador waits on it without limit. Not matching either: the silent-run warning came after twenty
+  minutes, where the code warns after about ten of an unchanged log. Why xcodebuild did not see the watch
+  is not known, and nothing shows it is armador's doing. Decided by the owner: armador does not end a run
+  on xcodebuild's destination error, and the silent-run warning stays as it is. Waits on a future run of
+  this kind, settled by the list of live processes during the silence. That session also reports, not
+  seen by armador, that the app's migration board stays open by the owner's decision with no pending
+  item, and that its CI runs on that image moved to another board of that app.
 
 ### 2. Seen in the app armador came from
 
@@ -164,6 +150,20 @@ Each with laia-LLM's recommendation.
 
 ### Committed and not released
 
+- [x] **`armador test` returns when xcodebuild exits, even if a process it left holds the log pipe.**
+  Part of TASK-0013.59. Read in the code: without a line filter, `Shell.pipe` joined its two programs with
+  one OS pipe and waited for the second, which ends only when every holder of the pipe has closed it, so
+  a process the first left behind kept the command alive with the exit code already read. With a filter,
+  armador reads the first program itself, and swift-subprocess ends that read when the program exits. Now
+  both forms do that, on every call without a filter: the direct route's test line and its build. What a
+  leftover process prints after the exit is lost, as the owner accepted
+  ([the specification](../specs/build-and-commands.md) § *armador's `Shell`*). Tested with shell scripts:
+  a program that leaves a `sleep` holding its output and exits 70 is reported at once, where before it
+  waited for the `sleep`; fifty thousand lines, a very long line, bytes that are not text and an
+  unterminated last line arrive unchanged; and a second program that exits early still ends the first.
+  Seen while testing, and there before with a filter: a second program that closes its input while armador
+  writes to it can end armador with SIGPIPE; the form without a filter now shares that limit. Not seen: a
+  run where xcodebuild itself leaves a process behind.
 - [x] **TASK-0013.58 — xcsift counts the results of a parallel run's clones.**
   Reported by the second app's session: xcsift 1.7.6 closed a parallel run that failed one test with
   `failed_tests: 0`, while armador's line from the result bundle counted and named it. xcodebuild prints

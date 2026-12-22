@@ -6,8 +6,8 @@
 //  SPDX-License-Identifier: MIT · see the license file
 //
 
-//  How the two children of one `Shell.pipe` ended, whichever way they were joined (an OS pipe, or a line
-//  filter in between); `Shell.pipe` turns it into its `CommandError` contract.
+//  How the two children of one `Shell.pipe` ended, with or without a line filter between them; `Shell.pipe`
+//  turns it into its `CommandError` contract.
 //
 
 import Foundation

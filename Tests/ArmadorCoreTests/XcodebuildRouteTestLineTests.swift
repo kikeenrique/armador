@@ -120,7 +120,7 @@ struct XcodebuildRouteTestLineTests {
     @Test("the direct route has no line filter; via-tuist redacts")
     func lineFilterPerRoute() {
         // Given/When: each route's filter.
-        // Then: direct runs a plain OS pipe; via-tuist runs the redacting filter.
+        // Then: direct passes the stream on whole; via-tuist runs the redacting filter.
         #expect(XcodebuildRoute.direct.testLineFilter == nil)
         #expect(XcodebuildRoute.viaTuist.testLineFilter is PresignedURLRedactingFilter)
     }

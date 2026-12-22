@@ -1267,6 +1267,19 @@ the 600 s "waiting for a response" idle — no such line appears.
 bound; on GitHub the killed step's tee'd raw log still uploads, while a Codemagic VM killed by
 `max_build_duration` ships no artefacts. Diagnose by re-running.
 
+### A process xcodebuild leaves behind kept `armador test` alive after xcodebuild exited
+**The trap:** a reader of an OS pipe (`tee` in `xcodebuild … | tee <log>`) sees end-of-file only when
+**every** process holding the write end has closed it, not when xcodebuild exits. A process xcodebuild
+started can inherit that end, and one it leaves behind then keeps `tee`, and armador, waiting with
+xcodebuild's exit code already read and never reported. Read in the code, and reproduced with a shell
+script that leaves a `sleep` behind; not reproduced with xcodebuild. It fits a test run that did not end,
+reported once from an app's CI, but whether that run was in this state is not known.
+
+**The rule:** never join two children with one OS pipe. `Shell.pipe` reads the producer itself and ends the
+consumer's input when the producer exits; what a leftover process prints after that is lost. A test line
+that stays silent then points to an xcodebuild that has not exited: list the live processes before
+cancelling the run.
+
 ### "Failed to create promise" when installing a test runner is the simulator's install service, not the suite
 **The trap:** a UI-test step reds with *"Simulator device failed to install the application. Failed to
 create promise. (Failed to set metadata for `<bundle>`.xctrunner)"*, and under it *"Couldn't communicate

@@ -260,4 +260,63 @@ struct ShellTests {
             try await Shell.pipe("printf", ["x"], into: "armador-test-no-such-program", [], echo: false)
         }
     }
+
+    @Test("a process the producer leaves behind, still holding its output, does not keep the pipe waiting",
+          .timeLimit(.minutes(1)))
+    func leftoverProcessDoesNotHoldThePipe() async throws {
+        // Given: a producer that starts a child which inherits its output and outlives it by seconds,
+        // prints that child's process id, and exits 70.
+        let script = "sleep 5 & echo $!; exit 70"
+
+        // When: it is piped into a consumer that reads to end-of-file.
+        let error = await #expect(throws: CommandError.self) {
+            try await Shell.pipe("sh", ["-c", script], into: "cat", [], echo: false)
+        }
+
+        // Then: the producer's exit code and line are reported while the child still runs. The signal that
+        // checks it is alive also ends it, so the test leaves no process behind.
+        #expect(error?.exitCode == 70)
+        let output = try #require(error?.output)
+        let leftover = try #require(pid_t(output.trimmingCharacters(in: .whitespacesAndNewlines)))
+        #expect(kill(leftover, SIGKILL) == 0, "the pipe returned only after the leftover process had ended")
+    }
+
+    @Test("without a line filter every byte reaches the consumer unchanged")
+    func pipeKeepsEveryByte() async throws {
+        // Given: a file with many lines, a line longer than any read buffer, bytes that are not UTF-8, a
+        // CRLF line and a last line without a newline.
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("shell-pipe-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer {
+            try? FileManager.default.removeItem(at: folder)
+        }
+        let source = folder.appendingPathComponent("source")
+        let copy = folder.appendingPathComponent("copy")
+        var contents = Data((1 ... 50000).map { "line \($0) of a long log\n" }.joined().utf8)
+        contents.append(Data(repeating: UInt8(ascii: "a"), count: 300_000))
+        contents.append(contentsOf: [0x0A, 0xFF, 0x00, 0xFE, 0x0A])
+        contents.append(Data("crlf\r\n\nno newline at the end".utf8))
+        try contents.write(to: source)
+
+        // When: it is piped into a consumer that saves what it reads and prints nothing.
+        try await Shell.pipe("cat", [source.path], into: "sh", ["-c", "cat > \"$1\"", "sh", copy.path], echo: false)
+
+        // Then: the copy is the source, byte for byte.
+        #expect(try Data(contentsOf: copy) == contents)
+    }
+
+    @Test("a consumer that has exited ends a producer that still prints, as a shell pipe does",
+          .timeLimit(.minutes(1)))
+    func consumerExitEndsTheProducer() async {
+        // Given: a consumer that exits at once, and a producer that starts printing later and never stops
+        // by itself (`exec`, so the signal that ends it is the producer's own status).
+        // When: they are piped without a line filter.
+        let error = await #expect(throws: CommandError.self) {
+            try await Shell.pipe("sh", ["-c", "sleep 1; exec yes"], into: "sh", ["-c", "exit 4"], echo: false)
+        }
+
+        // Then: the producer is ended by SIGPIPE, and its failure is the one reported.
+        #expect(error?.arguments == ["-c", "sleep 1; exec yes"])
+        #expect(error?.exitCode == SIGPIPE)
+    }
 }

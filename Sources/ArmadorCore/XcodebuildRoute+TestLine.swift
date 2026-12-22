@@ -15,7 +15,7 @@ import ReleaseCore
 extension XcodebuildRoute {
     /// The line filter on the test line's stream: ``PresignedURLRedactingFilter`` on the via-tuist route,
     /// whose `--verbose` output carries Tuist's presigned storage URLs; none on the direct route, whose
-    /// output is xcodebuild's alone and passes through a plain OS pipe.
+    /// output is xcodebuild's alone and passes byte for byte.
     public var testLineFilter: (any ShellLineFilter)? {
         switch self {
         case .direct:

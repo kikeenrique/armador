@@ -80,8 +80,8 @@ extension Shell {
     /// Reads `output` to its end, keeping every byte and, when `echoesToStandardError`, copying each
     /// chunk to this process's stderr as it arrives. swift-subprocess ends the sequence at end-of-file,
     /// or — once the child has exited — after draining what the pipe still holds, so a grandchild that
-    /// inherited the pipe cannot hold the read open. A read error ends the capture with what was read
-    /// so far.
+    /// inherited the pipe cannot hold the read open (`Shell.pipe`'s read of its producer ends the same
+    /// way). A read error ends the capture with what was read so far.
     static func readToEnd(_ output: SubprocessOutputSequence, echoesToStandardError: Bool) async -> Data {
         var data = Data()
         do {
