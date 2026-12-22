@@ -58,8 +58,13 @@ Read by laia-LLM in that app's recent commits, not run by armador. Nothing is op
   `** TEST FAILED **` in a second block that xcodebuild prints for the clone (`Testing started`,
   `Test suite '<Suite>' started on 'Clone N of <device>'`); before that marker the failure appears only
   as a tab-indented entry of the failure summary. Whether xcsift misses the result line after the end
-  marker or the tab-indented summary entry is not established. Waits on a report to xcsift's
-  maintainer or a reading of xcsift's parser.
+  marker or the tab-indented summary entry is not established. Read in armador's code since: armador
+  gives xcsift the log only up to xcodebuild's first end marker (`XcodebuildOutputBoundary`, in both
+  xcsift passes of `armador test`), so xcsift never received the clone's result line; the miss may be
+  armador's cut and not xcsift's parser. Next: a saved log of such a run, passed whole to xcsift. If
+  xcsift then counts the failure, the fix is in armador, where the cut ends for a test run; if not, it
+  goes into the report to xcsift's maintainer. A draft of that report is with the owner; it holds
+  this case back as not established.
 
 ### 5. CI
 
