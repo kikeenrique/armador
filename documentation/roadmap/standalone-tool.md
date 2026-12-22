@@ -30,9 +30,22 @@ Each item says whether armador saw it or a session reported it.
   log is no longer on the service, and the report comes from a copy of its page. Why xcodebuild did not
   see the watch is not known either, and nothing shows it is armador's doing; that app tries the
   permissions of the system developer folder named in the Xcode's release notes, and an older watch
-  runtime, when a runner is free. Next: a reading of how `armador test` waits for xcodebuild and what
-  its warning about a silent run does, and whether a destination error can be told apart and end the
-  run. The same session reports the app's migration closed on its side: its remaining CI runs, none of
+  runtime, when a runner is free. Read in the code since, at the released version too: the warning
+  comes only while the test line runs (`xcodebuild … | tee <log>`), so the run was stuck there and not
+  in the boot or the result processing; that line has no time bound, and the warning only warns, by
+  design. Two states fit and the report does not say which. If xcodebuild had exited: on the direct
+  route `Shell.pipe` joins xcodebuild and `tee` with one pipe and waits for `tee` after xcodebuild
+  (`runLinked`), and `tee` ends only when every holder of the pipe has closed it, so a process
+  xcodebuild started and left behind keeps the command alive for ever, with xcodebuild's exit code
+  already read and never reported. The route through Tuist reads the producer itself and is not
+  exposed this way. If xcodebuild had not exited: armador waits on it without limit, passes the
+  destination by id and no destination timeout, and checks nothing between the boot and xcodebuild
+  seeing the device. Also not matching: the code warns after about ten minutes of an unchanged log,
+  not twenty. Next: the first state is a defect whatever happened in that run, with a small fix:
+  read the producer on the direct route too, as the other route does, with a test where a child
+  leaves a process holding its output. Whether a run should also end on xcodebuild's destination
+  error changes the rule that armador never kills a silent run, and is the owner's to decide. A
+  future run of this kind is settled by the list of live processes during the silence. The same session reports the app's migration closed on its side: its remaining CI runs, none of
   which has passed on that image yet for lack of a runner or for this failure, moved to a board of its
   own.
 
