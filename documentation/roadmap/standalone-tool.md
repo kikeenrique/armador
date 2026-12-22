@@ -19,7 +19,22 @@ since the last rotation stand at the end until the next close-out rotates them. 
 
 Each item says whether armador saw it or a session reported it.
 
-No item is open here.
+- [ ] `ready` **TASK-0013.59 — `armador test` did not end after xcodebuild refused the destination.**
+  Reported by the second app's session from a CI run of its watch UI tests, not seen by armador:
+  armador `0.1.6` on the hosted image with Xcode 27.3 and a watchOS 27.0 simulator created, paired and
+  booted the watch and its phone; `xcodebuild test` then answered "Unable to find a device matching the
+  provided destination specifier" for that watch and listed only placeholder destinations. No line
+  followed, armador's warning about a silent run came twenty minutes later, and the step stayed alive
+  until the run was cancelled after about an hour and twenty minutes. Expected: the command ends with
+  xcodebuild's error. Not known: whether xcodebuild had exited, and what kept the step alive; the run's
+  log is no longer on the service, and the report comes from a copy of its page. Why xcodebuild did not
+  see the watch is not known either, and nothing shows it is armador's doing; that app tries the
+  permissions of the system developer folder named in the Xcode's release notes, and an older watch
+  runtime, when a runner is free. Next: a reading of how `armador test` waits for xcodebuild and what
+  its warning about a silent run does, and whether a destination error can be told apart and end the
+  run. The same session reports the app's migration closed on its side: its remaining CI runs, none of
+  which has passed on that image yet for lack of a runner or for this failure, moved to a board of its
+  own.
 
 ### 2. Seen in the app armador came from
 
