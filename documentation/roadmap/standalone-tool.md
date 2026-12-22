@@ -23,7 +23,22 @@ No item is open here.
 
 ### 2. Seen in the app armador came from
 
-Read by laia-LLM in that app's recent commits, not run by armador. Nothing is open here now.
+Read by laia-LLM in that app's recent commits, not run by armador.
+
+- [ ] `owner` **TASK-0013.56 — `generate` takes in that app's install, warm and generate phases.** In
+  its copy, `armador generate` first checks `Tuist/.build/checkouts` for links to removed package
+  folders and stops on one, deleting nothing, then runs `tuist install`, the cache warm and
+  `tuist generate` in that order, with `--install`, `--warm` and `--generate` to choose and
+  `--cache-profile` for the warm; a test of its own fails a CI step that calls one of those `tuist`
+  commands directly. armador's `generate` has diverged: it locates the Tuist folder, resolves the
+  signing team, checks the Tuist version and gathers the facts, and has no warm, no phase flags and no
+  link check. A design is with the owner. It proposes: the link check and the three flags are ported; a
+  plain run stays as it is, so the warm runs only when `--warm` is typed; the facts are gathered only
+  after a generate; the cache profile is passed to Tuist as typed; a warm needs the pinned Xcode;
+  armador ships no check of CI files. Not known: whether `tuist cache` takes `--path` at the lowest
+  Tuist armador supports, and where `.build/checkouts` sits when `Tuist/` is not at the root. Not
+  verified in that app, by its own record: its changed CI steps, and the stop on a really emptied
+  package cache. Waits on the owner's answer to the design.
 
 ### 3. The second app's UI runs
 
