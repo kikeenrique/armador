@@ -1570,9 +1570,17 @@ header and before `** TEST FAILED **`, `xcsift -w -f toon` counts:
 | a leading space | 0 | 0 |
 | another line's text glued before it | 0 | 0 |
 
+**Where the lines stand matters too.** A parallel run on clones prints its result lines after
+`** TEST SUCCEEDED **` or `** TEST FAILED **`, in a block that opens with `Testing started`; before the
+marker it prints none. xcsift reads and counts them there, so a log cut at the marker gives it
+`failed_tests: 0` and no `passed_tests` on any parallel run. armador cuts the log there to keep Tuist's
+debug lines out, and lets the block's own lines through
+([`../specs/build-and-commands.md`](../specs/build-and-commands.md) § *On `armador test`*). Anything else
+that feeds xcsift a parallel run's log must not stop at the marker.
+
 **The rule:** read the counts from the result bundle. After xcsift's block and the summary paths,
 `armador test` prints `▶ results (result bundle): N passed · N failed · N skipped` and the failed tests'
 names: that line is the figure to trust. When xcsift's failed count differs from the bundle's it also
 prints `⚠︎ xcsift counted N failed tests; the result bundle records M`, which marks a run where the TOON
 block is wrong ([`../specs/build-and-commands.md`](../specs/build-and-commands.md) § After every run).
-`XcsiftCloneFailureTests` pins the shapes xcsift counts.
+`XcsiftCloneFailureTests` pins the shapes xcsift counts, before the marker and after it.

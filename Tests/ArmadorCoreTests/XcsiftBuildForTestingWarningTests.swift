@@ -72,7 +72,7 @@ struct XcsiftBuildForTestingWarningTests {
                                          stream: false,
                                          mergeStandardError: false,
                                          input: input,
-                                         inputLineFilter: XcodebuildOutputBoundary(),
+                                         inputLineFilter: XcodebuildOutputBoundary(afterMarker: .testResults),
                                          timeout: 30)
         } catch let error as CommandError {
             output = error.output

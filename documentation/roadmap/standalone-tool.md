@@ -47,33 +47,11 @@ Read by laia-LLM in that app's recent commits, not run by armador. Nothing is op
   the stop on a UI-test runner an earlier run left, and the `-only-testing` line for a selector that
   matched no test. Waits on the apps' UI runs that reach each
   case. Upstream, to report to xcsift's maintainer: after a runner relaunch it counts the old
-  process's failures beside the reruns'; it loses an automation failure's message, file and line; on
-  a parallel run it counted 0 failed tests where the result bundle recorded 2 Swift Testing failures;
-  its summary says "warnings: 0" on a run whose bundle records a runtime warning.
-- [ ] `ready` **TASK-0013.58 — armador cuts a clone's result lines off the log it gives xcsift.** In
-  the second app, xcsift 1.7.6 still closed a run
-  that failed one test with `failed_tests: 0`; armador's line from the result bundle counted the
-  failure and named the test. The missed line starts at column 0, with no leading space and no escape
-  sequence. It is a parallel-testing clone's result line,
-  `Test case '<Suite>.<test>()' failed on 'Clone N of <device>' (<seconds> seconds)`, printed after
-  `** TEST FAILED **` in a second block that xcodebuild prints for the clone (`Testing started`,
-  `Test suite '<Suite>' started on 'Clone N of <device>'`); before that marker the failure appears only
-  as a tab-indented entry of the failure summary. Whether xcsift misses the result line after the end
-  marker or the tab-indented summary entry is not established. Read in armador's code since: armador
-  gives xcsift the log only up to xcodebuild's first end marker (`XcodebuildOutputBoundary`, in both
-  xcsift passes of `armador test`), so xcsift never received the clone's result line; the miss may be
-  armador's cut and not xcsift's parser. Tried by laia-LLM with xcsift 1.7.6 on a saved log of a
-  passing parallel run of the second app, whose 92 clone result lines all follow `** TEST SUCCEEDED **`:
-  given whole, xcsift reports 85 passed tests; cut at the marker as armador cuts it, it reports no
-  passed count at all. With one clone line after the marker changed by hand to `failed on` and the
-  marker to `** TEST FAILED **`, the whole log gives `failed_tests: 1` and the cut log
-  `failed_tests: 0`. So xcsift reads the lines after the marker and counts them, and the miss is
-  armador's cut. Not seen: a log of a run that really failed, since none was kept; the failed line
-  tried is an edited passing line of the recorded shape. The cut exists because, when Tuist runs
-  xcodebuild, Tuist's own verbose lines follow the marker, and one shaped like a diagnostic would fail
-  a green build. Next: a design for where the cut ends on a test run, so the clone's block reaches
-  xcsift and Tuist's lines do not. Done when a parallel run's failed clone line is counted in xcsift's
-  closing block, with a test on such a log. The draft report to xcsift's maintainer drops this case.
+  process's failures beside the reruns'; it loses an automation failure's message, file and line;
+  its summary says "warnings: 0" on a run whose bundle records a runtime warning. No longer to be
+  reported: the parallel run where it counted 0 failed tests and the result bundle recorded 2 Swift
+  Testing failures, now explained by armador's own cut of the log (TASK-0013.58). That is inferred from
+  the same signature, since that run's log was not kept.
 
 ### 5. CI
 
@@ -137,6 +115,9 @@ Each with laia-LLM's recommendation.
   workspace linking the binaries the warm stored. An app whose `Tuist/` folder is not at the root also
   settles that its checkouts sit in that folder's `.build/checkouts`; if they sit elsewhere, the check
   finds nothing and passes in silence.
+- [ ] `blocked` **A parallel run that really fails is not seen through `armador test`** since
+  TASK-0013.58. Waits on an app at the pin that brings it. Done when such a run's closing xcsift block
+  counts the failure and armador prints no line saying that xcsift and the result bundle disagree.
 - [ ] `blocked` **Two apps of one repository releasing separately** (a tag prefix): untried, until a
   repository needs it.
 
@@ -155,6 +136,21 @@ Each with laia-LLM's recommendation.
 
 ### Committed and not released
 
+- [x] **TASK-0013.58 — xcsift counts the results of a parallel run's clones.**
+  Reported by the second app's session: xcsift 1.7.6 closed a parallel run that failed one test with
+  `failed_tests: 0`, while armador's line from the result bundle counted and named it. xcodebuild prints
+  the clones' results after `** TEST FAILED **`, and armador gave xcsift the log only up to that marker,
+  because under via-tuist Tuist's debug lines follow it and one shaped like a diagnostic would fail a
+  green build. Tried by laia-LLM with xcsift 1.7.6 on a saved log of a passing parallel run of that app,
+  whose 92 clone result lines all follow the marker: the whole log counted 85 passed tests, and cut at
+  the marker it gave no passed count; with one clone line changed by hand to a failure, the whole log
+  counted 1 failed and the cut log 0. Now a test run's boundary also passes, after the marker, a line
+  that is wholly one of xcodebuild's three result-block lines, and nothing else; a build's still passes
+  nothing ([the specification](../specs/build-and-commands.md) § *On `armador test`*). The same three
+  shapes, picked out of that saved log by hand, give the whole log's 85. Tested: both forms line by
+  line, and the pinned xcsift on a written log whose clone block is followed by a Tuist line shaped like
+  an error: the test-run form counts the failure and no error, the build form counts 0. Not seen: a
+  parallel run that really fails, through `armador test`, in an app (section 7).
 - [x] **TASK-0013.57 — armador's repository pins its Xcode and checks its own documentation.**
   The shared rules ask for `armador docs --check` before a documentation change is finished, and this
   repository could not run it as an app does: no `XCODE_VERSION`, nothing that loads `.env.local`, no

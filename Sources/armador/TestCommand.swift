@@ -263,16 +263,16 @@ struct TestCommand: AsyncParsableCommand {
         let xcodebuildFailure = testLine.failure
         var pipelineError = testLine.pipelineError
 
-        // Both xcsift passes read the log only up to xcodebuild's terminal marker
-        // (`XcodebuildOutputBoundary`): under via-tuist, Tuist's `--verbose` lines follow it. The saved
-        // log itself stays whole.
+        // Both xcsift passes read the log up to xcodebuild's terminal marker and, after it, only the
+        // results a parallel run prints for its clones (`XcodebuildOutputBoundary`): under via-tuist,
+        // Tuist's `--verbose` lines follow the marker too. The saved log itself stays whole.
         var xcsiftFailure: CommandError?
         do {
             try await Shell.pipe("cat",
                                  [rawLog.path],
                                  into: "xcsift",
                                  invocation.xcsiftArguments,
-                                 lineFilter: XcodebuildOutputBoundary(),
+                                 lineFilter: XcodebuildOutputBoundary(afterMarker: .testResults),
                                  echo: false)
         } catch let error as CommandError {
             xcsiftFailure = error

@@ -623,8 +623,9 @@ structural rather than opt-in per task:
   every run), **no `-c`** (xcsift's coverage reader is SwiftPM-only; use
   `xcrun xccov view --report --json <bundle>.xcresult`), and **no `--xcbeautify`** (on raw xcodebuild
   output it invents a failure). **The exception is `--build-for-testing`**, which runs no test: its log
-  is build output alone, so it carries `-W -E` and a warning fails it. Both passes read the log only up to
-  xcodebuild's terminal marker.
+  is build output alone, so it carries `-W -E` and a warning fails it. Both passes read the log up to
+  xcodebuild's terminal marker and, after it, only the result lines a parallel run prints for its clones
+  ([`build-and-commands.md`](build-and-commands.md) § *On `armador test`*).
 - **Destination is one override point** — the platform is `armador test`'s first argument and maps to that
   platform's destination (§ *Simulator identity — one device per worktree*), which is how one plan is
   pointed at another platform without duplicating a task

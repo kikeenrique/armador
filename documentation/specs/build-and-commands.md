@@ -1138,15 +1138,25 @@ exits 2. The banner line says which: `▶ xcodebuild: direct`, or
   byte for byte; a value ends at whitespace, so redacting line by line never misses one. The direct
   route keeps its plain OS pipe, unfiltered. `XcodebuildRouteTestLineTests` feeds a presigned line
   through the real pipe and checks the console copy and the saved log.
-- **What armador parses of the raw log stops at xcodebuild's marker.** Tuist's `--verbose` lines come
+- **After xcodebuild's marker, xcsift reads only test-result lines.** Tuist's `--verbose` lines come
   after xcodebuild's `** TEST SUCCEEDED **` / `** TEST FAILED **` (or `TEST EXECUTE …`,
   `TEST BUILD …`) line: hundreds of them, the HTTP bodies with the HEAD commit message verbatim, and on
-  a failure Tuist's reprint of xcodebuild's tail. Both xcsift passes (the printed TOON and the JSON that
-  feeds the timing line, the near-allowance warning, the flaky reconciliation and the run summary) read
-  the log through `XcodebuildOutputBoundary` (below), so none of those lines can be read as a
-  diagnostic or a test result. The saved log is **not** truncated: it stays the whole, redacted record.
-  A direct log ends at the marker, so the boundary changes nothing there. The other readers of the run
-  (the `.xcresult` reads: counts, attempts, test span) never touch the log.
+  a failure Tuist's reprint of xcodebuild's tail. A parallel run on simulator clones prints its results
+  after the marker too, on both routes, and only there. So both xcsift passes (the printed TOON and the
+  JSON that feeds the timing line, the near-allowance warning, the flaky reconciliation and the run
+  summary) read the log through `XcodebuildOutputBoundary(afterMarker: .testResults)` (below), which
+  after the marker admits a line only when the whole of it is one of these:
+  - `Testing started`
+  - `Test suite '<suite>' started on '<device>'`
+  - `Test case '<test>' passed|failed|skipped on '<device>' (<n> seconds)`
+
+  A diagnostic, a Tuist debug line and a result line with text around it are refused. A result line that
+  Tuist reprints whole passes again and changes no failed count, since xcsift counts a test's name once.
+  Limit: a commit-message line that is exactly a result line would be counted; the verdict stays
+  xcodebuild's. A build-for-testing run reads through the same form and prints no such block. The saved
+  log is **not** truncated: it stays the whole, redacted record. The other readers of the run never use
+  the boundary: the `.xcresult` reads (counts, attempts, test span) do not touch the log, and the
+  relaunch line is looked for in the whole of it.
 - **Test insights need credentials that may create runs:** a `tuist auth login` session, or a token
   with `project:runs:write` and `project:tests:write` (the scopes: § Configuration, *Creating the CI*
   *Tuist token*). On CI an app can pass `--xcodebuild via-tuist` on every test step
@@ -1191,15 +1201,16 @@ presigned URLs, and the HEAD commit message verbatim. A commit-message line shap
 `path/File.swift:12:3: warning: …` would be parsed as a diagnostic, and `-W` would fail a green build.
 xcodebuild ends its own output with one terminal marker: `** BUILD SUCCEEDED **`, `** BUILD FAILED **`,
 and on the other actions `** TEST … **` and `** ARCHIVE … **`. `XcodebuildOutputBoundary` (ArmadorCore,
-pure) admits every line up to and including the first such marker and nothing after; with no marker at
+pure) admits every line up to and including the first such marker and, in the form a build uses
+(`afterMarker: .nothing`, the default), nothing after; with no marker at
 all (a killed or crashed run) it admits everything, so a failure is never hidden. `BuildLaunch+Run.swift`
 passes it to `Shell.pipe` as the line filter, so armador reads the producer and writes on to xcsift only
 the admitted lines. The lines after the marker are **printed nowhere**: a build prints only xcsift's
 TOON. The verdict is the producer's exit status, then xcsift's under `-W`/`-E`. The direct route runs
 without the filter (xcodebuild prints nothing after its marker), so its pipe is a plain OS pipe. Limit:
 a Tuist line printed **before** xcodebuild starts is not bounded; on a via-tuist log that is one line,
-`Running xcodebuild command: …`. `armador test` reads its raw log through the same boundary
-(§ *On `armador test`* above).
+`Running xcodebuild command: …`. `armador test` reads its raw log through the same type in its
+test-run form, which also admits the clones' result lines (§ *On `armador test`* above).
 
 - **DerivedData is shared: no `-derivedDataPath`.** Both routes pass `-workspace`, so both build the
   workspace's one `DerivedData/<name>-<hash>` folder, the one read by `AppLocator`'s

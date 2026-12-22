@@ -13,8 +13,8 @@ import ReleaseCore
 /// `armador test`'s second, silent xcsift pass: the saved log read as JSON data for the timing line,
 /// the near-allowance warning and the run summary, never printed.
 ///
-/// Like the printed pass it reads only up to xcodebuild's terminal marker (`XcodebuildOutputBoundary`),
-/// so Tuist's post-run lines feed none of that data.
+/// Like the printed pass it reads up to xcodebuild's terminal marker and, after it, only the clones'
+/// result lines (`XcodebuildOutputBoundary`), so Tuist's post-run lines feed none of that data.
 enum XcsiftSummaryPass {
     /// The parsed document, or `nil` when the log is missing or empty (a run stopped before xcodebuild
     /// printed anything — xcsift would only print a usage error) or the output is not a document.
@@ -33,7 +33,7 @@ enum XcsiftSummaryPass {
                                          stream: false,
                                          mergeStandardError: false,
                                          input: rawLog,
-                                         inputLineFilter: XcodebuildOutputBoundary())
+                                         inputLineFilter: XcodebuildOutputBoundary(afterMarker: .testResults))
         } catch let error as CommandError {
             output = error.output
         } catch {
