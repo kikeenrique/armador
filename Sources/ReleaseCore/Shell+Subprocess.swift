@@ -89,7 +89,7 @@ extension Shell {
                 let chunk = Data(buffer: buffer)
                 data.append(chunk)
                 if echoesToStandardError {
-                    FileHandle.standardError.write(chunk)
+                    ArmadorLogStream.write(chunk, to: .standardError)
                 }
             }
         } catch {

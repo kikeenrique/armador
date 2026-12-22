@@ -307,6 +307,10 @@ Every status line armador writes goes through Apple's **swift-log** and one hand
   manifests, the code-measures page. armador emits one GitHub workflow command of its own, the stall
   alert's `::warning`, which is all the alert shows on GitHub; it posts no PR comment
   (§ *`armador test` — options, banner, exit codes*). The `::error` lines in a log are xcsift's.
+- **Piped into a program that stops reading** (`armador … | head -1`), armador drops what that stream no
+  longer takes and goes on to its own exit code: a test run whose console was cut still writes its
+  summary. It does not stop early, so a long command runs to its end. Text for stderr goes through
+  `ArmadorLogStream.write`, never `FileHandle.write(_:)`, which crashes on a failed write.
 - An app's SwiftLint rule that requires a log-message prefix does not apply to armador: these lines are
   the CLI's user-facing output.
 
@@ -343,12 +347,20 @@ failure into `nil`.
 - **Pipe.** armador sits between the two children, with a line filter or without one: it reads the
   producer's merged output and writes it on to the consumer, byte for byte, each piece as it arrives. The
   consumer sees end-of-file when the producer exits, even if a process the producer left behind still
-  holds its output. Without a filter, a consumer that exits first ends a producer that keeps printing
-  (SIGPIPE), as in a shell pipe; with one, the producer runs to its end. Limit: a consumer that closes its
-  input while armador is writing to it can end armador itself with SIGPIPE, with or without a filter. The
-  consumer's merged output streams to armador's stderr and is returned. Pipefail order: a failing
-  **producer** is the error reported, even when the consumer failed too; the consumer's failure is
-  reported only when the producer succeeded.
+  holds its output. The consumer's merged output streams to armador's stderr and is returned. Pipefail
+  order: a failing **producer** is the error reported, even when the consumer failed too; the consumer's
+  failure is reported only when the producer succeeded.
+- **A consumer that stops reading**, because it exited or closed its input, never ends armador. Without a
+  filter it ends a producer that keeps printing (SIGPIPE), as in a shell pipe; with one, the producer runs
+  to its end. armador still waits for the consumer's exit, as a shell does, and the pipefail order
+  stands. When both programs exit 0 but part of the output found no reader, the call throws a
+  `CommandError` that names the consumer, says that it closed its input before the end and carries
+  SIGPIPE's number, 13. Output small enough to sit unread in the pipe goes unnoticed, as in a shell. A
+  command `run` feeds through `inputLineFilter:` is judged by its exit code alone, as with a plain file.
+- **SIGPIPE** is ignored in armador, from the first line of its `main()` (`BrokenPipe`, ReleaseCore), so a
+  write to a closed pipe fails instead of ending the process. `Shell` does not set it, because the setting
+  belongs to the whole process: another program that uses ReleaseCore calls `BrokenPipe.failsTheWrite()`
+  itself. Children do not inherit it: swift-subprocess gives each the default dispositions back.
 - **Line filters** (`pipe`'s `lineFilter:`, `run`'s `inputLineFilter:`). With one, armador
   reads the producer's merged output to its end, splits it into lines
   (`ShellLineForwarding`, pure and unit-tested), and writes on only the lines the `ShellLineFilter`

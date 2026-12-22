@@ -7,7 +7,7 @@
 //
 
 import ArgumentParser
-import Foundation
+import ReleaseCore
 
 /// A failure of the thing a command checks — an app's check, the release gate, a parts file — rather
 /// than of its command line.
@@ -17,7 +17,7 @@ import Foundation
 enum CheckFailure {
     /// Writes `lines` raw on stderr, one per line, and exits 1.
     static func stop(_ lines: [String]) throws -> Never {
-        FileHandle.standardError.write(Data(lines.map { $0 + "\n" }.joined().utf8))
+        ArmadorLogStream.write(.standardError, lines.map { $0 + "\n" }.joined())
         throw ExitCode(1)
     }
 }

@@ -25,7 +25,7 @@ struct CodeStyleHeadersCommand: ParsableCommand {
 
     /// Writes `lines` raw on stderr, each ended by a newline.
     private static func writeStandardError(_ lines: [String]) {
-        FileHandle.standardError.write(Data(lines.map { $0 + "\n" }.joined().utf8))
+        ArmadorLogStream.write(.standardError, lines.map { $0 + "\n" }.joined())
     }
 
     func run() throws {

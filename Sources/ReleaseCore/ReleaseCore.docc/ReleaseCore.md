@@ -17,6 +17,7 @@ from the app, which ``AppIdentity`` turns into names, and ``ReleaseLayout`` plac
 
 - ``Shell``
 - ``CommandError``
+- ``BrokenPipe``
 
 ### The app and its release
 

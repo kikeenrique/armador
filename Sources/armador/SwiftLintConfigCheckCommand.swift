@@ -62,7 +62,7 @@ struct SwiftLintConfigCheckCommand: AsyncParsableCommand {
     /// Prints the failure block raw on stderr and returns exit 1 to throw.
     private static func fail(_ configURL: URL, _ errors: [String]) -> ExitCode {
         let lines = SwiftLintConfigCheck.failureLines(configPath: configURL.path, errors: errors)
-        FileHandle.standardError.write(Data((lines.joined(separator: "\n") + "\n").utf8))
+        ArmadorLogStream.write(.standardError, lines.joined(separator: "\n") + "\n")
         return ExitCode(1)
     }
 

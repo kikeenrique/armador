@@ -28,14 +28,21 @@ public enum ArmadorLogStream: String, CaseIterable, Sendable {
     ///
     /// stdout goes through `print`, i.e. C stdio, so it shares the line buffering armador's `main()`
     /// sets up and interleaves in order with the raw `print`s (JSON, TSV, a single value); stderr goes
-    /// through `FileHandle.standardError`.
+    /// through `FileHandle.standardError`. Text a stream no longer takes, because its reader has gone, is
+    /// dropped: the command goes on to its own exit code.
     @Sendable
     public static func write(_ stream: Self, _ text: String) {
         switch stream {
         case .standardOutput:
             print(text, terminator: "")
         case .standardError:
-            FileHandle.standardError.write(Data(text.utf8))
+            write(Data(text.utf8), to: .standardError)
         }
+    }
+
+    /// Writes `data` to `handle`, dropping what it no longer takes. `write(contentsOf:)`, because the older
+    /// `write(_:)` crashes the process on a failed write.
+    static func write(_ data: Data, to handle: FileHandle) {
+        try? handle.write(contentsOf: data)
     }
 }

@@ -33,7 +33,9 @@ extension Shell {
     ///   "Filtering the log data using …" banner on stderr that must not open the sim-logs archive).
     /// - `input` feeds a file to the command's stdin; `nil` leaves stdin inherited.
     /// - `inputLineFilter` feeds only the lines of `input` the filter admits (``ShellLineForwarding``),
-    ///   read whole into memory first; the file itself is not changed. Ignored without an `input`.
+    ///   read whole into memory first; the file itself is not changed. Ignored without an `input`. A
+    ///   command that does not read them all is judged by its exit code, as with the file itself, once
+    ///   ``BrokenPipe/failsTheWrite()`` has been called.
     /// - `timeout` (seconds) stops a command still running at the deadline with SIGTERM to the
     ///   launched process, then SIGKILL 5 s later, and throws `CommandError` with `timedOutAfter` set;
     ///   `nil` waits for as long as the command runs.
@@ -65,7 +67,7 @@ extension Shell {
         do {
             outcome = if let input, let inputLineFilter {
                 try await capture(configuration,
-                                  input: .data(filteredLines(of: input, through: inputLineFilter)),
+                                  input: ShellChildInput(filteredLines(of: input, through: inputLineFilter)),
                                   mergeStandardError: mergeStandardError,
                                   stream: stream,
                                   timeout: timeout)
@@ -82,7 +84,7 @@ extension Shell {
             }
             let message = "\(executable): \(error.description)\n"
             if !mergeStandardError || stream {
-                FileHandle.standardError.write(Data(message.utf8))
+                ArmadorLogStream.write(.standardError, message)
             }
             throw CommandError(executable: executable,
                                arguments: arguments,

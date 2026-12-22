@@ -150,6 +150,22 @@ Each with laia-LLM's recommendation.
 
 ### Committed and not released
 
+- [x] **TASK-0013.60 — A broken pipe is an error armador reports, not its silent end.**
+  Seen in a probe: a second program that closes its input and stays alive, while the first prints a lot,
+  ended armador with SIGPIPE and no message. Now armador ignores the signal in its own process, and its
+  children still get it: swift-subprocess resets every child's signals, read in its sources for macOS and
+  Linux. The first program is ended as a shell pipe ends it, or read to its end when there is a line filter;
+  the second is waited for; and when both exit 0 with output left unread, the error names the second program
+  and says that it closed its input before the end. That last case could pass as a success before. armador's
+  own output piped into a program that stops reading is dropped, and the command goes on to its real exit
+  code ([the specification](../specs/build-and-commands.md) § *armador's `Shell`* and § *armador output*).
+  Tested with shell scripts: the probe, which ended the test process with signal 13 before the change; each
+  outcome above; a second program that cannot be launched, which now ends an endless first one; a command
+  fed filtered lines it does not read; a child that sends itself SIGPIPE; and a write to a pipe with no
+  reader. By hand on a Mac: `armador --help` into `head -1` ends at once with status 0, and
+  `armador measures --json` and `armador generate 2>&1`, piped into a program that exits at once, run to
+  their end with status 0. Not seen: the tests on Linux, which this Mac only compiles for, and a real run
+  where `tee` or xcsift dies midway.
 - [x] **`armador test` returns when xcodebuild exits, even if a process it left holds the log pipe.**
   Part of TASK-0013.59. Read in the code: without a line filter, `Shell.pipe` joined its two programs with
   one OS pipe and waited for the second, which ends only when every holder of the pipe has closed it, so
@@ -161,9 +177,8 @@ Each with laia-LLM's recommendation.
   a program that leaves a `sleep` holding its output and exits 70 is reported at once, where before it
   waited for the `sleep`; fifty thousand lines, a very long line, bytes that are not text and an
   unterminated last line arrive unchanged; and a second program that exits early still ends the first.
-  Seen while testing, and there before with a filter: a second program that closes its input while armador
-  writes to it can end armador with SIGPIPE; the form without a filter now shares that limit. Not seen: a
-  run where xcodebuild itself leaves a process behind.
+  A second program that closes its input while armador writes to it is TASK-0013.60, above. Not seen: a run
+  where xcodebuild itself leaves a process behind.
 - [x] **TASK-0013.58 — xcsift counts the results of a parallel run's clones.**
   Reported by the second app's session: xcsift 1.7.6 closed a parallel run that failed one test with
   `failed_tests: 0`, while armador's line from the result bundle counted and named it. xcodebuild prints

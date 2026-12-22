@@ -31,6 +31,10 @@ extension Shell {
     ///   and a line it refuses is printed nowhere.
     /// - `second`'s input ends when `first` exits, even if a process `first` started still holds its
     ///   output; what such a process writes afterwards is lost.
+    /// - A `second` that stops reading before `first`'s output ends is a failure even when both exit 0:
+    ///   the error names `second`, has ``CommandError/closedInputEarly`` set and carries SIGPIPE's number,
+    ///   what a shell would have ended `first` with. `second` is waited for either way. A process that has
+    ///   not called ``BrokenPipe/failsTheWrite()`` is ended by SIGPIPE instead.
     @discardableResult
     public static func pipe(_ first: String,
                             _ firstArguments: [String],
@@ -63,6 +67,13 @@ extension Shell {
         guard outcome.consumerCode == 0 else {
             throw CommandError(executable: second, arguments: secondArguments, exitCode: outcome.consumerCode, output: text)
         }
+        guard !outcome.wasCutShort else {
+            throw CommandError(executable: second,
+                               arguments: secondArguments,
+                               exitCode: SIGPIPE,
+                               output: text,
+                               closedInputEarly: true)
+        }
         return text
     }
 
@@ -75,6 +86,7 @@ extension Shell {
                       into consumer: Configuration,
                       through filter: (any ShellLineFilter)?) async throws -> ShellPipeOutcome {
         let (admitted, continuation) = AsyncStream<Data>.makeStream()
+        let delivery = ShellPipeDelivery()
         async let producerExit = exitCode(launching: first) {
             defer {
                 continuation.finish()
@@ -85,27 +97,40 @@ extension Shell {
                 output: .sequence,
                 error: .combinedWithOutput
             ) { execution in
-                await forward(execution.standardOutput, through: filter, into: continuation)
+                await forward(execution.standardOutput, through: filter, into: continuation, delivery: delivery)
             }
             return result.terminationStatus
         }
-        async let consumerRun = consume(consumer, input: .sequence(admitted))
+        // Finished as soon as the consumer stops reading, so the producer's side learns it on its next
+        // piece of output instead of queueing bytes nobody will take.
+        let input = ShellChildInput(chunks: admitted) {
+            await delivery.cutShort()
+            continuation.finish()
+        }
+        async let consumerRun = consume(consumer, input: input) {
+            continuation.finish()
+        }
 
         let producerCode = try await producerExit
         let (consumerCode, captured) = try await consumerRun
-        return ShellPipeOutcome(producerCode: producerCode, consumerCode: consumerCode, captured: captured)
+        return await ShellPipeOutcome(producerCode: producerCode,
+                                      consumerCode: consumerCode,
+                                      captured: captured,
+                                      wasCutShort: delivery.wasCutShort)
     }
 
     /// Passes `output` on until its end: each chunk as it arrives, so a line still being written is not
     /// held back; or, with a `filter`, the admitted lines of each chunk, then the admitted last line if the
     /// output ended without a terminator.
     ///
-    /// Without a filter, the read stops once the consumer has exited: the producer's pipe then closes and
-    /// SIGPIPE ends a producer that keeps printing, as in a shell pipe. With one, the output is read to its
-    /// end whatever the consumer does.
+    /// Without a filter, the read stops once the consumer has exited or closed its input: the producer's
+    /// pipe then closes and SIGPIPE ends a producer that keeps printing, as in a shell pipe. With one, the
+    /// output is read to its end whatever the consumer does. Output that has nowhere to go is recorded in
+    /// `delivery`.
     static func forward(_ output: SubprocessOutputSequence,
                         through filter: (any ShellLineFilter)?,
-                        into continuation: AsyncStream<Data>.Continuation) async {
+                        into continuation: AsyncStream<Data>.Continuation,
+                        delivery: ShellPipeDelivery) async {
         var forwarding = filter.map { ShellLineForwarding(filter: $0) }
         do {
             for try await buffer in output {
@@ -114,20 +139,30 @@ extension Shell {
                 guard !admitted.isEmpty else {
                     continue
                 }
-                if case .terminated = continuation.yield(admitted), forwarding == nil {
-                    return
+                if case .terminated = continuation.yield(admitted) {
+                    await delivery.cutShort()
+                    if forwarding == nil {
+                        return
+                    }
                 }
             }
         } catch {
             // The read ends here, as `readToEnd`'s does; what was admitted so far was already yielded.
         }
-        if let remainder = forwarding?.admittedRemainder(), !remainder.isEmpty {
-            continuation.yield(remainder)
+        if let remainder = forwarding?.admittedRemainder(), !remainder.isEmpty,
+           case .terminated = continuation.yield(remainder) {
+            await delivery.cutShort()
         }
     }
 
-    /// Runs the pipe's consumer on `input`, streaming and capturing its combined output.
-    static func consume(_ consumer: Configuration, input: some InputProtocol) async throws -> (Int32, Data) {
+    /// Runs the pipe's consumer on `input`, streaming and capturing its combined output. `onEnd` runs once
+    /// it has exited or could not be launched.
+    static func consume(_ consumer: Configuration,
+                        input: ShellChildInput,
+                        onEnd: @Sendable () -> Void) async throws -> (Int32, Data) {
+        defer {
+            onEnd()
+        }
         var captured = Data()
         let code = try await exitCode(launching: consumer.executable.description) {
             let result = try await Subprocess.run(
@@ -154,7 +189,7 @@ extension Shell {
             guard let code = launchFailureExitCode(error) else {
                 throw error
             }
-            FileHandle.standardError.write(Data("\(program): \(error.description)\n".utf8))
+            ArmadorLogStream.write(.standardError, "\(program): \(error.description)\n")
             return code
         }
     }

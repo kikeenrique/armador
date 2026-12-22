@@ -469,6 +469,20 @@ Static Linux SDK and encodes the traps:
 - **Bagbutik's zlib module map names `/usr/include/zlib.h`**, absent in a cross-compile sysroot; the task
   maps it onto the SDK's header with a clang VFS overlay. A native Linux build needs nothing.
 
+### An ignored SIGPIPE is inherited by every child, unless the launcher resets it
+**The trap:** a process that ignores SIGPIPE, so that a write to a closed pipe fails instead of ending it,
+passes the ignored signal on through `exec`. A child that relies on the signal to stop (`yes`, or any
+program that never checks its writes) then keeps running with nobody reading, and a shell script cannot
+undo it: POSIX forbids a shell to reset a signal that was ignored when it started. Two more surprises come
+with ignoring it: `FileHandle.write(_:)` answers the failed write with an Objective-C exception, which
+ends the process all the same, where `write(contentsOf:)` throws; and swift-subprocess's own `.sequence`
+and `.data` inputs throw, which loses the child's exit code and output.
+
+**The rule:** armador ignores the signal in its own process only, at the start of `main()`, and starts every
+child through `Shell`: swift-subprocess resets all signal dispositions in the child, on macOS and on Linux.
+A launch by any other means must reset SIGPIPE itself. `ShellBrokenPipeTests` pins that a child is still
+ended by the signal ([`../specs/build-and-commands.md`](../specs/build-and-commands.md) § *armador's `Shell`*).
+
 ### Output read through a pipe that prints at the end does not show when a command failed
 A task piped into a reader that prints only at the end (`tail`, for one) shows every line at once, so a
 wait that took minutes and one that failed immediately look the same. armador's status lines still tell

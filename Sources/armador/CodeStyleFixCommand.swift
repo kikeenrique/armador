@@ -46,10 +46,10 @@ struct CodeStyleFixCommand: AsyncParsableCommand {
                                                               nestedPackages: surface.nestedPackages)
             _ = try CodeStyleHeaders.run(mode: .fix, paths: paths, root: root, formatter: formatter)
         } catch let error as CodeStyleHeaderError {
-            FileHandle.standardError.write(Data("\(error.message)\n".utf8))
+            ArmadorLogStream.write(.standardError, "\(error.message)\n")
             throw ExitCode(1)
         } catch {
-            FileHandle.standardError.write(Data("\(error.localizedDescription)\n".utf8))
+            ArmadorLogStream.write(.standardError, "\(error.localizedDescription)\n")
             throw ExitCode(1)
         }
         do {

@@ -17,11 +17,13 @@ import Foundation
 import ReleaseCore
 
 extension Armador {
-    /// Replaces ArgumentParser's `main()` only to line-buffer stdout, bootstrap logging, stop a command a
-    /// Swift package cannot serve (``FactsAccess/guardSwiftPackage(arguments:)``), check the gathered
-    /// facts first and, for a command that reads them, install the signing team its `tuist`
-    /// launches get (``TuistTeam``); parsing, dispatch and error exits are ArgumentParser's `main(_:)` unchanged.
+    /// Replaces ArgumentParser's `main()` only to turn a broken pipe into a failed write (`BrokenPipe`),
+    /// line-buffer stdout, bootstrap logging, stop a command a Swift package cannot serve
+    /// (``FactsAccess/guardSwiftPackage(arguments:)``), check the gathered facts first and, for a command
+    /// that reads them, install the signing team its `tuist` launches get (``TuistTeam``); parsing, dispatch
+    /// and error exits are ArgumentParser's `main(_:)` unchanged.
     static func main() async {
+        BrokenPipe.failsTheWrite()
         #if canImport(Darwin)
             setvbuf(stdout, nil, _IOLBF, 0)
         #endif

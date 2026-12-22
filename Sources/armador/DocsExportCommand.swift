@@ -41,7 +41,7 @@ struct DocsExportCommand: AsyncParsableCommand {
                                 environment: environment,
                                 stream: false)
         } catch let error as CommandError {
-            FileHandle.standardError.write(Data(error.output.utf8))
+            ArmadorLogStream.write(.standardError, error.output)
             ArmadorLog.diagnostics.error("✗ docc process-archive failed (exit \(error.exitCode))")
             throw ExitCode(error.exitCode)
         }
