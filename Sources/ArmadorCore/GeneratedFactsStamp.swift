@@ -33,7 +33,7 @@ public struct GeneratedFactsStamp: Codable, Equatable, Sendable {
 
     /// The stamp of `contents` (repository-relative path → bytes; a missing file is absent), each path in
     /// `miseSide` hashed on the mise side and every other one on the Tuist side. On the mise side only
-    /// what can change the gathered task names is hashed (``factBearing(path:bytes:)``).
+    /// what can change the gathered task names is hashed (`factBearing(path:bytes:)`).
     public init(contents: [String: Data], miseSide: Set<String>) {
         let paths = contents.keys.sorted()
         let mise = paths.filter { miseSide.contains($0) }

@@ -11,7 +11,7 @@ public extension TestPlanCheck {
     /// Logic plan skips that tag on every target, so a tagged suite in a target the Contract plan does
     /// not list runs in neither plan, and stays green while nothing runs it.
     ///
-    /// The tag is the one every Contract entry selects; with none, or with several, ``contractProblems``
+    /// The tag is the one every Contract entry selects; with none, or with several, `contractProblems`
     /// already reports the plan and this rule has nothing to read. A problem names the target and the
     /// first of its files, in path order, that uses the tag (``usesTag(_:in:)``).
     static func contractCoverageProblems(contract: TestPlanFile, testSources: [String: [String: String]]) -> [String] {

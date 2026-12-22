@@ -80,6 +80,13 @@ jobs:
         env:
           COPYRIGHT_OWNER: ${{ vars.COPYRIGHT_OWNER }}
       - run: mise run test
+      # The documentation check, macOS only: it needs xcodebuild. armador takes its Xcode from
+      # DEVELOPER_DIR alone, and a runner has no .env.local to give it, so the Xcode selected above is
+      # put in the environment, read back rather than named a second time. Last, so no step before it
+      # sees the variable.
+      - name: Hand the selected Xcode to armador
+        run: echo "DEVELOPER_DIR=$(xcode-select -p)" >> "$GITHUB_ENV"
+      - run: mise run docs --check
 
   build-test-linux:
     # The same tasks, built and tested natively on Linux, where the cross-compiled release binaries run:

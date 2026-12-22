@@ -78,6 +78,7 @@ mise run build                       # swift build; warnings are errors
 mise run test                        # swift test
 mise run code-style-check            # the style gate: headers, Markdown, SwiftFormat, SwiftLint…
 mise run code-style-fix [paths…]     # armador code-style-fix: the headers, then SwiftFormat
+mise run docs --check [Module]       # armador docs --check: each module doc-built, warnings as errors
 mise run linux                       # compile the whole package for Linux on a Mac (Static Linux SDK)
 mise run check:secrets [--all | --since <revision>]       # Gitleaks over the commits to push
 mise run check:identifiers [--all | --since <revision>]   # no machine or account identifier in them
@@ -100,6 +101,11 @@ mise run release:notarize <tag> [--local] [--no-publish] [--restart]   # Develop
   whose parent is the generated `.armador/swiftlint.yml`, and SwiftFormat the generated
   `.armador/swift-format`; this repository keeps no root `.swift-format`, as it adds no option.
   `generate` and `machine` below are the shared shims `support-write` delivers here too.
+- `docs` is this repository's own task too, under the name an app gives it; a package runs only its
+  `--check` form. Like the style tasks it depends on `build` and gathers the facts first. It needs the
+  pinned Xcode: `mise exec -- armador xcode-pin`, once per checkout and after a change of
+  `XCODE_VERSION`, writes it into `.env.local` (no `postinstall` hook does it here, since `armador` is
+  not built yet when `mise install` runs).
 - `linux` is a compile check: its product is a static musl binary that does not run on the Mac. It
   needs a one-time setup per machine (a swift.org toolchain matching the installed Xcode's Swift and
   its Static Linux SDK), named in the task's header. A warning fails it.

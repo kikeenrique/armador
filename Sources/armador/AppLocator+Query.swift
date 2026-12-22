@@ -14,7 +14,7 @@ extension AppLocator {
     /// The built products directory of `invocation`, from the `-showBuildSettings` query that names the
     /// same container, scheme, destination, configuration and build settings the build used. Read by
     /// `armador build --print-products-dir` and by `run` and `shot` to find their `.app`. Throws
-    /// ``AppLocatorError/noBuiltProductsDir`` when the output names none.
+    /// `AppLocatorError.noBuiltProductsDir` when the output names none.
     static func builtProductsDirectory(for invocation: BuildInvocation,
                                        developerDirectory: DeveloperDirectory) async throws -> String {
         let settings = try await Shell.run("xcodebuild",

@@ -2,6 +2,13 @@
 includes = ["mise/tasks"]
 
 [env]
+# The one Xcode pin, the version both workflows select: `armador docs --check` needs an Xcode and
+# armador falls back to none. The path differs per machine, so `armador xcode-pin` derives it from this
+# version into the untracked `.env.local`, once per checkout and after a change of the pin. mise ignores
+# the file when it is missing: CI has none and puts DEVELOPER_DIR in the environment, and the Linux job
+# has no Xcode and runs nothing that asks for one.
+XCODE_VERSION = "27.3"
+_.file = ".env.local"
 # The shared task shims (`generate`, `machine`) call plain `armador`: here it is the one this checkout
 # builds, so every check exercises the code at HEAD rather than a pinned release. `mise run build`
 # comes first; there is no postinstall build, which would compile cold inside `mise install` on CI,

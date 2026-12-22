@@ -19,7 +19,7 @@ import ReleaseCore
 extension DocsCommand {
     /// Checks `moduleFilter`, or every catalog's module, in an app: its own modules through the
     /// workspace, then those of the Swift packages nested in its repository through each package
-    /// (``DocsCheckPlan``).
+    /// (`DocsCheckPlan`).
     func check(moduleFilter: String?, root: URL, environment: [String: String]) async throws {
         let plan = try await DocsCheckPlan(
             moduleFilter: moduleFilter,

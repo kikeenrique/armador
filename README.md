@@ -163,9 +163,11 @@ with the next pin bump.
 ```bash
 mise install        # the pinned tools
 mise run build      # swift build; warnings are errors
+mise exec -- armador xcode-pin   # once per checkout, on a Mac: the pinned Xcode's path into .env.local
 mise run test       # swift test
 mise run code-style-check    # headers, Markdown, the board, the generated files, SwiftFormat, SwiftLint
 mise run code-style-fix      # rewrite the headers, then SwiftFormat (no SwiftLint fix)
+mise run docs --check        # doc-build each module, warnings as errors (needs the xcode-pin step)
 mise run generate            # the shared shim: this package's facts into build/armador.json
 mise run machine             # the shared shim: this host's shape and the generated-files check
 mise run linux      # compile the whole package for Linux (Static Linux SDK), from a Mac
@@ -178,8 +180,9 @@ mise run smoke-test          # unpack each archive as an installer would and run
 
 armador uses itself under the rules an app gets: this repository is a Swift package, so
 `support-write` delivers it the way of working and the `generate` and `machine` shims, and its own
-`code-style-check` and `code-style-fix` tasks run the `armador` it has just built, which `mise.toml`
-puts first on PATH (`.build/debug`); `mise run build` therefore comes before the shims. SwiftFormat
+`code-style-check`, `code-style-fix` and `docs` tasks run the `armador` it has just built, which
+`mise.toml` puts first on PATH (`.build/debug`); `mise run build` therefore comes before the shims and
+before `xcode-pin`, which an app runs from its `postinstall` hook. SwiftFormat
 reads the generated `.armador/swift-format`, with no root `.swift-format` since armador adds no option
 of its own, and SwiftLint reads `.swiftlint.yml` at the root.
 

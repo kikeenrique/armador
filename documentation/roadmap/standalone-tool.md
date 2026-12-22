@@ -72,6 +72,9 @@ Read by laia-LLM in that app's recent commits, not run by armador. Nothing is op
   TASK-0013.52, and the workflow's run for `v0.1.6` was cancelled while queued, with no job started.
   Waits on a run of that workflow that a hosted runner takes, for a tag or started by hand, which
   creates no release ([releasing](../reference/releasing.md) § The flow). Done when both jobs pass.
+- [ ] `ci` **The documentation check has not run on CI.** The macOS job runs `mise run docs --check`
+  after the tests since TASK-0013.57. Waits on a run on `main` or a pull request. Done when the step
+  passes there, with its duration read: on a cold build folder it is not known.
 
 ### 6. The owner's decisions
 
@@ -143,6 +146,18 @@ Each with laia-LLM's recommendation.
 
 ### Committed and not released
 
+- [x] **TASK-0013.57 — armador's repository pins its Xcode and checks its own documentation.**
+  The shared rules ask for `armador docs --check` before a documentation change is finished, and this
+  repository could not run it as an app does: no `XCODE_VERSION`, nothing that loads `.env.local`, no
+  task and no CI step. Now `mise.toml` pins the Xcode the workflows select and loads `.env.local`, which
+  `armador xcode-pin` writes once per checkout, by hand, since no `postinstall` hook can run an `armador`
+  not built yet; `mise run docs --check` is a task of this repository, under the name an app gives it,
+  because armador ships no shared one; and CI's macOS job runs it last, with `DEVELOPER_DIR` read back
+  from the Xcode it selected. The first runs found four symbol links that do not resolve, each now a code
+  literal: two in ArmadorCore to its own internal functions and, seen only once ArmadorCore passed, two
+  in the executable to ArmadorCore's types. The check then passes on the four modules. No task of this
+  repository that ran before reads the pin: only armador's own commands do, and `machine` skips it in a
+  Swift package. Not seen: the CI step (section 5).
 - [x] **TASK-0013.56 — `generate` runs the install, warm and generate phases by name.**
   Ported from the app armador came from: the check that stops on a package checkout linking to nothing,
   deleting nothing, and `--install`, `--warm`, `--generate` and `--cache-profile`. Not ported: its closed

@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+#MISE dir = "{{ config_root }}"
+#MISE description = "Doc-build armador's modules with warnings as errors: mise run docs --check [Module]"
+#MISE depends = ["build"]
+# An app's own `docs` task under the same name and form, with the `armador` this checkout builds
+# (mise.toml puts .build/debug first on PATH). A Swift package has no merged archive to build, so
+# without `--check` the command stops and says so. It needs DEVELOPER_DIR: `armador xcode-pin` writes
+# it into .env.local, once per checkout, and CI sets it in the environment.
+set -euo pipefail
+
+# The modules come from the gathered facts, which are not tracked, so a fresh checkout has none.
+armador generate
+armador docs "$@"

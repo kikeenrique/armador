@@ -243,7 +243,10 @@ cancels an older one. Both of its jobs run `mise tasks validate`, `mise run buil
   from the repository variable of that name (CI has no developer's armador file, and the repository
   states the owner nowhere else); the Linux job does not
   repeat it, though `mise install` installs SwiftLint and SwiftFormat there too (both publish x86_64
-  Linux builds).
+  Linux builds). After the tests it puts `DEVELOPER_DIR` in the job's environment, read back with
+  `xcode-select -p` from the Xcode the first step selected, and runs `mise run docs --check`: armador's
+  modules doc-built with warnings as errors. When the workflows select another Xcode, `XCODE_VERSION` in
+  `mise.toml` moves in the same change: no step compares the two.
 - **`build-test-linux`** (`ubuntu-26.04`, x86_64), in the official `swift:6.4.0-resolute` container: the
   native Linux build and tests, which the release workflow does not run. The image's Swift is
   `ARMADOR_LINUX_TOOLCHAIN`, and the two move together. There is no aarch64 job: the xcsift pinned in
