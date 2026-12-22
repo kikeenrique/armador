@@ -50,7 +50,8 @@ Read by laia-LLM in that app's recent commits, not run by armador. Nothing is op
   process's failures beside the reruns'; it loses an automation failure's message, file and line; on
   a parallel run it counted 0 failed tests where the result bundle recorded 2 Swift Testing failures;
   its summary says "warnings: 0" on a run whose bundle records a runtime warning.
-- [ ] `blocked` **Which line shape xcsift misses.** In the second app, xcsift 1.7.6 still closed a run
+- [ ] `ready` **TASK-0013.58 — armador cuts a clone's result lines off the log it gives xcsift.** In
+  the second app, xcsift 1.7.6 still closed a run
   that failed one test with `failed_tests: 0`; armador's line from the result bundle counted the
   failure and named the test. The missed line starts at column 0, with no leading space and no escape
   sequence. It is a parallel-testing clone's result line,
@@ -61,10 +62,18 @@ Read by laia-LLM in that app's recent commits, not run by armador. Nothing is op
   marker or the tab-indented summary entry is not established. Read in armador's code since: armador
   gives xcsift the log only up to xcodebuild's first end marker (`XcodebuildOutputBoundary`, in both
   xcsift passes of `armador test`), so xcsift never received the clone's result line; the miss may be
-  armador's cut and not xcsift's parser. Next: a saved log of such a run, passed whole to xcsift. If
-  xcsift then counts the failure, the fix is in armador, where the cut ends for a test run; if not, it
-  goes into the report to xcsift's maintainer. A draft of that report is with the owner; it holds
-  this case back as not established.
+  armador's cut and not xcsift's parser. Tried by laia-LLM with xcsift 1.7.6 on a saved log of a
+  passing parallel run of the second app, whose 92 clone result lines all follow `** TEST SUCCEEDED **`:
+  given whole, xcsift reports 85 passed tests; cut at the marker as armador cuts it, it reports no
+  passed count at all. With one clone line after the marker changed by hand to `failed on` and the
+  marker to `** TEST FAILED **`, the whole log gives `failed_tests: 1` and the cut log
+  `failed_tests: 0`. So xcsift reads the lines after the marker and counts them, and the miss is
+  armador's cut. Not seen: a log of a run that really failed, since none was kept; the failed line
+  tried is an edited passing line of the recorded shape. The cut exists because, when Tuist runs
+  xcodebuild, Tuist's own verbose lines follow the marker, and one shaped like a diagnostic would fail
+  a green build. Next: a design for where the cut ends on a test run, so the clone's block reaches
+  xcsift and Tuist's lines do not. Done when a parallel run's failed clone line is counted in xcsift's
+  closing block, with a test on such a log. The draft report to xcsift's maintainer drops this case.
 
 ### 5. CI
 
