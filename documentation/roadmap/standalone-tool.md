@@ -61,17 +61,8 @@ Read by laia-LLM in that app's recent commits, not run by armador. Nothing is op
 
 ### 5. CI
 
-- [ ] `ci` **TASK-0013.52 — CI and the release workflow select Xcode 27.3.** The `xcode-27` image lists
-  it, build 27C47, the build of the Xcode used here, installed under a release-candidate name with
-  `/Applications/Xcode_27.3.app` pointing at it (seen in the image's own page). The three jobs that
-  selected 27.2 now select 27.3. No job has run on it: closes when a CI run on `main` passes. A UI suite
-  that must run on CI can then move to Swift Testing, which needs 27.3. The release's push started the
-  first runs that select 27.3: in the CI run on `main` the Linux job passed and the macOS job was never
-  taken by a hosted runner ("The job was not acquired by Runner of type hosted even after multiple
-  attempts", read from the job's annotation with `gh`) and was cancelled after fifteen minutes, so the
-  run is marked failed without any step having run; the release workflow's run was cancelled by the
-  release flow while queued. So no job has yet run on 27.3, and the item still closes when a CI run on
-  `main` passes.
+No item is open here. The release workflow's two macOS jobs select Xcode 27.3 too and have not run on
+it: the run for `v0.1.6` was cancelled while queued, and the next release's run is their first.
 
 ### 6. The owner's decisions
 
@@ -154,6 +145,15 @@ Each with laia-LLM's recommendation.
   signed the macOS archive with the Developer ID, notarized it and smoke-tested it again, and published:
   the release has four assets, the three archives and `SHA256SUMS`, read back with `gh release view`.
   The items below shipped in it.
+- [x] **TASK-0013.52 — CI and the release workflow select Xcode 27.3.** The `xcode-27` image lists it,
+  build 27C47, the build of the Xcode used here, installed under a release-candidate name with
+  `/Applications/Xcode_27.3.app` pointing at it (seen in the image's own page). The three jobs that
+  selected 27.2 now select 27.3. Seen in the CI run on `main` for the release commit: on its first
+  attempt no hosted runner took the macOS job ("The job was not acquired by Runner of type hosted even
+  after multiple attempts", the job's annotation), which was cancelled after fifteen minutes with no
+  step run; on the second attempt, started by the human owner, the job passed in under seven minutes,
+  its toolchain record reading Xcode 27.3, build 27C47, Swift 6.4.4, with build, code style check and
+  tests green. A UI suite that must run on CI can now move to Swift Testing, which needs 27.3.
 - [x] **TASK-0013.51 — `armador roadmap` no longer flags a board's length or its done items.** The
   notice asked for a rotation as soon as a live board passed a line count or held a done item, while
   the shared rules set no size for a board and rotate it only when its work is ready to merge. It was
