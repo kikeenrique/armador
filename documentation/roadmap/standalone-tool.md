@@ -26,7 +26,7 @@ Each item says whether armador saw it or a session reported it.
   that watch, no line followed, and the step stayed alive until the run was cancelled after about an hour
   and twenty minutes. The run's log is no longer on the service. Not known: which of two states it was
   in. Either xcodebuild had exited and a process it left behind held the log pipe, which no longer keeps
-  the command alive (the fix is under *Committed and not released*), or xcodebuild had not exited, and
+  the command alive (the fix is under *Released in `v0.1.7`*), or xcodebuild had not exited, and
   armador waits on it without limit. Not matching either: the silent-run warning came after twenty
   minutes, where the code warns after about ten of an unchanged log. Why xcodebuild did not see the watch
   is not known, and nothing shows it is armador's doing: that session reports that the developer folder's
@@ -40,10 +40,6 @@ Each item says whether armador saw it or a session reported it.
   processes already ended. That session also reports, not seen by armador, that the app's migration board
   stays open by the owner's decision with no pending item, and that its CI runs on that image moved to
   another board of that app.
-- [ ] `blocked` **The trait-set exemption is not seen in a run.** The fix is TASK-0013.61, under
-  *Committed and not released*. Waits on a watch build for testing of the second app on a release that
-  carries it: the run exits 0, prints the line as let through, and no longer says "No action log
-  available".
 
 ### 2. Seen in the app armador came from
 
@@ -155,8 +151,22 @@ Each with laia-LLM's recommendation.
 
 ## Done since the last rotation
 
-### Committed and not released
+### Released in `v0.1.7`
 
+- [x] **`v0.1.7` is released.** `main` and the tag were pushed together by `mise run release v0.1.7` on
+  2026-12-23. The tag's workflow run stayed queued for three minutes with no runner taking it, so the
+  flow cancelled it and ran `release:ci` on the releasing Mac: both test suites passed, the three
+  archives were built, and the macOS one was signed with the Developer ID, notarized and smoke-tested
+  through `bin/armador`; the two Linux archives were checked by contents and file type and not executed.
+  Seen by armador on GitHub: the release is published with the three archives and `SHA256SUMS`. The
+  release workflow's two macOS jobs therefore still have not run on Xcode 27.3 (§ 5).
+- [x] **The trait-set exemption is seen in a run of the second app.** Reported by the second app's
+  session from local runs on `0.1.7`, not seen by armador: a watch build for testing of its UI test plan
+  exits 0 with no error and no warning counted, prints the line as let through, and no longer says "No
+  action log available"; on `0.1.6` the same command had exited 1 once. Its unit, watch UI and iOS UI
+  runs on the phone and the tablet and a Mac build passed with no flaky test; its Mac UI suite was not
+  run, and nothing has run on its CI with `0.1.7`. Neither the return after xcodebuild exits nor a
+  reader that goes away came up in those runs.
 - [x] **The documentation check passes on CI, and the pipe tests pass on Linux.** Seen by armador in
   the CI run of `main` that holds TASK-0013.57 to TASK-0013.61. The macOS job, on Xcode 27.3, passed
   `mise run docs --check` on the four modules; the step took about eleven minutes on a cold build
