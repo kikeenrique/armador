@@ -138,7 +138,11 @@ Each with laia-LLM's recommendation.
 - [ ] `blocked` **The second app lints with the shared rule set.** Its lint file has an `only_rules` list
   naming the four shared custom rules, as armador's session read in it, so it lints for nothing else. Waits
   on that app's pin bump past `0.1.7`, where `swiftlint-config-check` fails until the list is deleted
-  (conventions § Upgrading from 0.1.7). Not known: how many findings the full set raises there. Done when
+  (conventions § Upgrading from 0.1.7). At `0.1.8`, in its working tree, that app's session counted 3545
+  findings in 256 files, the largest from `type_contents_order`, `multiline_arguments`,
+  `identifier_name` and `switch_case_on_newline`, and named two default rules it doubts:
+  `optional_data_string_conversion`, whose fix changes what invalid UTF-8 decodes to, and
+  `redundant_discardable_let` inside a widget bundle's body. Neither is judged by armador yet. Done when
   its `code-style-check` passes with no `only_rules` list.
 - [ ] `blocked` **Two apps of one repository releasing separately** (a tag prefix): untried, until a
   repository needs it.
