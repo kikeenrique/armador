@@ -160,6 +160,19 @@ Each with laia-LLM's recommendation.
 
 ## Done since the last rotation
 
+### Committed and not released
+
+- [x] **TASK-0013.63 — The shared lint file allows `x` and `y` as identifier names.**
+  Decided by the owner: `identifier_name` in `.armador/swiftlint.yml` exempts the two coordinate names,
+  and its shortest name stays two characters. A third app's three one-line exemptions, as that app's
+  session reported, and those in the app armador came from, as laia-LLM read them there, were all for
+  these names; neither is a run by armador. Seen with the pinned SwiftLint, in a child config whose
+  parent is the shared file: `var x`, `let y` and `case x, y` pass, while `var z`, `case z` and `let a`
+  still fail; an entry matches the whole name, so a too long name that holds an `x` still fails; a
+  `disable:next` left above an `x` fails a strict lint as `superfluous_disable_command`; and an app's own
+  `identifier_name` block replaces the shared one, the exemption included. The step for an app is in the
+  conventions, § Upgrading from 0.1.8. Not seen: a run in an app.
+
 ### Released in `v0.1.8`
 
 - [x] **`v0.1.8` is released.** `main` and the tag were pushed together by `mise run release v0.1.8` on
@@ -188,7 +201,8 @@ Each with laia-LLM's recommendation.
   that fires on correct code is reported to armador as a false positive. That app then reported its
   `code-style-check` clean, with three one-line exemptions, all of `identifier_name` on the coordinate
   names `x` and `y`, and one gap between the two shared files: the formatter leaves a trailing comma in
-  an array inside `@Test(arguments:)`, which `trailing_comma` then reports. Neither is acted on.
+  an array inside `@Test(arguments:)`, which `trailing_comma` then reports. The names are now
+  allowed (TASK-0013.63); the comma is not acted on.
 
 ### Released in `v0.1.7`
 

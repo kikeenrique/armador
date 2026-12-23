@@ -25,7 +25,8 @@ Homebrew install. What an app changes when it moves its pin is in the sections
 [Upgrading from 0.1.0](#upgrading-from-010), [Upgrading from 0.1.1](#upgrading-from-011),
 [Upgrading from 0.1.2](#upgrading-from-012), [Upgrading from 0.1.3](#upgrading-from-013),
 [Upgrading from 0.1.4](#upgrading-from-014), [Upgrading from 0.1.5](#upgrading-from-015),
-[Upgrading from 0.1.6](#upgrading-from-016) and [Upgrading from 0.1.7](#upgrading-from-017).
+[Upgrading from 0.1.6](#upgrading-from-016), [Upgrading from 0.1.7](#upgrading-from-017) and
+[Upgrading from 0.1.8](#upgrading-from-018).
 
 ## Upgrading from 0.1.0
 
@@ -161,8 +162,9 @@ Moving the pin from `0.1.0` to `0.1.1` takes these steps, in the commit that bum
   shared custom rule under its own `custom_rules`. `armador swiftlint-config-check` fails on each of
   these and on a missing `parent_config`. Known limit: it does not refuse a rule SwiftLint enables by
   default under `disabled_rules`. Nor does it refuse a threshold the app sets itself, whose block replaces
-  the shared one whole: a `line_length` with only a `warning` loses the shared `ignores_comments` too. A
-  single line is exempted in the code, with
+  the shared one whole: a `line_length` with only a `warning` loses the shared `ignores_comments` too,
+  and an `identifier_name` of the app's own loses the shared exemption of the coordinate names `x` and
+  `y`. A single line is exempted in the code, with
   `// swiftlint:disable:next <rule>` and the reason. The `--only-rule` pass of the app's
   `code-style-check` (the custom-rules pass over the Tuist manifests) names each of the four shared
   rules beside its own, one `--only-rule <id>` per rule: `--only-rule custom_rules` selects nothing,
@@ -710,6 +712,15 @@ Moving the pin from `0.1.7` to the next release takes these steps, in the commit
   the commit that bumps the pin.
 - **The `--only-rule` pass over the Tuist manifests does not change**: it still names the four shared
   custom rules beside the app's own.
+
+## Upgrading from 0.1.8
+
+Moving the pin from `0.1.8` to the next release takes these steps, in the commit that bumps the pin:
+
+- **The one-line `identifier_name` exemptions on `x` and `y` are deleted.** The shared lint file allows
+  the two coordinate names (§ 1, *The lint settings*), so SwiftLint reports a
+  `// swiftlint:disable:next identifier_name` left above one of them as `superfluous_disable_command`,
+  which fails a `--strict` lint. Any other one-letter name is still a finding.
 
 ## 5. Files outside the manifests
 

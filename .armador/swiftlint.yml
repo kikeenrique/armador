@@ -117,9 +117,12 @@ type_name:
   max_length: 90
   allowed_symbols: [_]
 
+# `x` and `y` are the usual names of coordinates. An entry matches the whole name, so any other
+# one-letter name is still too short.
 identifier_name:
   min_length: 2
   max_length: 60
+  excluded: [x, y]
 
 custom_rules:
   # A negated platform condition anywhere on an `#if` or `#elseif` line: `#if !os(tvOS)`,

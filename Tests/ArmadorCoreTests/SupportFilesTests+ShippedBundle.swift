@@ -96,7 +96,8 @@ extension SupportFilesTests {
             #expect(config.ruleLists[key]?.isEmpty == true, "\(key)")
         }
 
-        // Then: each threshold is there, with its value on the next line.
+        // Then: each threshold is there, with its value on the next line. The blank line that ends the
+        // identifier_name block shows that it exempts `x` and `y` and nothing else.
         for threshold in [
             "line_length:\n  warning: 130\n",
             "file_length:\n  warning: 900\n",
@@ -104,7 +105,7 @@ extension SupportFilesTests {
             "cyclomatic_complexity:\n- 15\n",
             "number_separator:\n  minimum_length: 6\n",
             "type_name:\n  max_length: 90\n",
-            "identifier_name:\n  min_length: 2\n  max_length: 60\n"
+            "identifier_name:\n  min_length: 2\n  max_length: 60\n  excluded: [x, y]\n\n"
         ] {
             #expect(lint.contents.contains("\n" + threshold), "\(threshold)")
         }
