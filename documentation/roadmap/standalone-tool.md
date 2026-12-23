@@ -40,16 +40,23 @@ Each item says whether armador saw it or a session reported it.
   processes already ended. That session also reports, not seen by armador, that the app's migration board
   stays open by the owner's decision with no pending item, and that its CI runs on that image moved to
   another board of that app.
-- [ ] `ready` **TASK-0013.61 — A build for testing that xcodebuild passed ended with one error.**
-  Reported by the second app's session from one local run, not seen by armador and not investigated:
-  `armador test watchos` on a UI test plan with `--build-for-testing` and `--test-products` exited 1 with
-  `errors: 1` although xcodebuild printed `** TEST BUILD SUCCEEDED **`. The one error was an asset catalog
-  line that the raw log holds as a warning ("Could not get trait set for device …"), and the output also
-  said "No action log available". A plain `armador test` of the same plan minutes later counted that line
-  as a warning and exited 0. Not known: whether the error count and the exit status come from xcsift, from
-  armador's reading of its summary or of the result bundle, or from the missing action log. Next: a
-  reading of that run's raw log, which that session keeps, against what armador does after a build for
-  testing.
+- [ ] `owner` **TASK-0013.61 — A build for testing that xcodebuild passed ended with one error.**
+  Reported by the second app's session from one local run: `armador test watchos` on a UI test plan with
+  `--build-for-testing` exited 1 with `errors: 1` although xcodebuild printed
+  `** TEST BUILD SUCCEEDED **`, and the output also said "No action log available"; a plain `armador test`
+  of the same plan exited 0. Read since, in that run's raw log and with the pinned xcsift: it is the
+  rule of [the specification](../specs/build-and-commands.md) at work, "A build-for-testing run fails on
+  a warning". The log holds one warning, from Apple's asset catalog tool, "Could not get trait set for
+  device <model> with version <version>", printed while it compiles the phone app's catalog with the
+  watch as thinning device; xcsift with armador's build flags (`-W -E`) counts it as an error and exits
+  1, and without them counts one warning and exits 0, which is the plain run's path. Neither tool
+  misbehaves. Not proven: that the app cannot remove the warning; it rests on the tool's arguments and on
+  the line being in every watch log of that checkout and in no other. Waits on the owner: whether a
+  build for testing lets this one line through, or the rule stays whole and the line goes on the gotchas
+  page. The other message is a small defect of armador: after every run it asks the result bundle for
+  its test log with `xcresulttool get log --type action`, and a bundle that ran no test answers
+  "No action log available" on the console; nothing else changes, the timing line says its tests are not
+  known. Its fix: not to ask when the run executes no test.
 
 ### 2. Seen in the app armador came from
 
