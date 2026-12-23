@@ -19,6 +19,16 @@ since the last rotation stand at the end until the next close-out rotates them. 
 
 Each item says whether armador saw it or a session reported it.
 
+- [ ] `owner` **TASK-0013.64 — `armador docs` asks for a scheme name an app may not have.** Reported by a
+  third app's session at `0.1.8`, from a delegated agent's run, not seen by armador: the full build fails
+  there because it names the scheme `<app>-Workspace (<app> Workspace)`, while that app's scheme file is
+  `<app>-Workspace.xcscheme`; `armador docs --check` passes in the same checkout. Read by laia-LLM in
+  `DocsBuildInvocation.workspaceScheme`: the name is composed with the parenthesised suffix always, as
+  the DocC specification states it. That app keeps everything at the root with no `Workspace.swift`,
+  names project and workspace alike and has automatic schemes off. Not known: which of those makes
+  Xcode list the scheme without the suffix, and whether the second app's full build fails too. Waits on
+  the owner's go to look into it.
+
 - [ ] `blocked` **TASK-0013.59 — `armador test` did not end after xcodebuild refused the destination.**
   Reported by the second app's session from a CI run of its watch UI tests, not seen by armador:
   armador `0.1.6` on the hosted image with Xcode 27.3 booted a watchOS 27.0 simulator and its phone;
