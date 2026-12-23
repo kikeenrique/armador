@@ -25,9 +25,13 @@ Each item says whether armador saw it or a session reported it.
   `<app>-Workspace.xcscheme`; `armador docs --check` passes in the same checkout. Read by laia-LLM in
   `DocsBuildInvocation.workspaceScheme`: the name is composed with the parenthesised suffix always, as
   the DocC specification states it. That app keeps everything at the root with no `Workspace.swift`,
-  names project and workspace alike and has automatic schemes off. Not known: which of those makes
-  Xcode list the scheme without the suffix, and whether the second app's full build fails too. Waits on
-  the owner's go to look into it.
+  names project and workspace alike and has automatic schemes off. Read by laia-LLM in the three
+  checkouts' scheme files: the app armador came from has a scheme of that name in its project and
+  another in its workspace; the third app has it in the workspace alone; the second app has it in the
+  workspace alone, with a second workspace one folder down that holds one too. So the suffix goes with a
+  second scheme of the same name in a container of the workspace, which is not run-proven. Proposed:
+  the full build adds the suffix only when the gathered facts hold a project scheme of the same name.
+  Not known: whether the second app's full build fails too. Waits on the owner's go to implement.
 
 - [ ] `blocked` **TASK-0013.59 — `armador test` did not end after xcodebuild refused the destination.**
   Reported by the second app's session from a CI run of its watch UI tests, not seen by armador:
