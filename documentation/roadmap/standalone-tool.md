@@ -19,20 +19,6 @@ since the last rotation stand at the end until the next close-out rotates them. 
 
 Each item says whether armador saw it or a session reported it.
 
-- [ ] `owner` **TASK-0013.64 — `armador docs` asks for a scheme name an app may not have.** Reported by a
-  third app's session at `0.1.8`, from a delegated agent's run, not seen by armador: the full build fails
-  there because it names the scheme `<app>-Workspace (<app> Workspace)`, while that app's scheme file is
-  `<app>-Workspace.xcscheme`; `armador docs --check` passes in the same checkout. Read by laia-LLM in
-  `DocsBuildInvocation.workspaceScheme`: the name is composed with the parenthesised suffix always, as
-  the DocC specification states it. That app keeps everything at the root with no `Workspace.swift`,
-  names project and workspace alike and has automatic schemes off. Read by laia-LLM in the three
-  checkouts' scheme files: the app armador came from has a scheme of that name in its project and
-  another in its workspace; the third app has it in the workspace alone; the second app has it in the
-  workspace alone, with a second workspace one folder down that holds one too. So the suffix goes with a
-  second scheme of the same name in a container of the workspace, which is not run-proven. Proposed:
-  the full build adds the suffix only when the gathered facts hold a project scheme of the same name.
-  Not known: whether the second app's full build fails too. Waits on the owner's go to implement.
-
 - [ ] `blocked` **TASK-0013.59 — `armador test` did not end after xcodebuild refused the destination.**
   Reported by the second app's session from a CI run of its watch UI tests, not seen by armador:
   armador `0.1.6` on the hosted image with Xcode 27.3 booted a watchOS 27.0 simulator and its phone;
@@ -149,6 +135,9 @@ Each with laia-LLM's recommendation.
 - [ ] `blocked` **A parallel run that really fails is not seen through `armador test`** since
   TASK-0013.58. Waits on an app at the pin that brings it. Done when such a run's closing xcsift block
   counts the failure and armador prints no line saying that xcsift and the result bundle disagree.
+- [ ] `blocked` **The full docs build runs in an app whose workspace scheme has no twin.** Waits on a third
+  app's pin bump to a release that carries TASK-0013.64. Done when its `armador docs` ends with a merged
+  archive.
 - [ ] `blocked` **Two apps of one repository releasing separately** (a tag prefix): untried, until a
   repository needs it.
 
@@ -177,6 +166,19 @@ Each with laia-LLM's recommendation.
   `disable:next` left above an `x` fails a strict lint as `superfluous_disable_command`; and an app's own
   `identifier_name` block replaces the shared one, the exemption included. The step for an app is in the
   conventions, § Upgrading from 0.1.8. Not seen: a run in an app.
+
+- [x] **TASK-0013.64 — The full docs build names the workspace scheme as the app has it.**
+  Reported by a third app's session at `0.1.8`, from a delegated agent's run, not seen by armador: the
+  full build failed there because it asked for `<app>-Workspace (<app> Workspace)`, while that app's
+  scheme is listed without the suffix; `armador docs --check` passed in the same checkout. Read by
+  laia-LLM in the three checkouts' scheme files: the app armador came from, where the suffixed name
+  works, has a scheme of that name in its project and another in its workspace; the third app, at the
+  root with no `Workspace.swift` and automatic schemes off, has it in the workspace alone; so does the
+  second app. Decided by the owner: the full build adds the suffix only when the gathered facts hold a
+  project scheme of the same name, and passes `<app>-Workspace` otherwise
+  (`DocsBuildInvocation.workspaceScheme(in:)`). Not proven: no full docs build was run in any app with
+  the change, and the rule for when Xcode adds the suffix rests on that comparison of files. Not known:
+  whether the second app's full build failed too.
 
 ### Released in `v0.1.8`
 

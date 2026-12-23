@@ -261,16 +261,32 @@ enum DocsTasksTests {
 
     @Suite("docs build invocation")
     struct BuildInvocation {
-        @Test("the full build doc-builds the workspace scheme into build/docc")
-        func xcodebuildArguments() {
-            // Given/When/Then: the docbuild argv, verbatim.
-            #expect(DocsBuildInvocation.xcodebuildArguments() == [
+        @Test("the full build doc-builds the workspace scheme into build/docc, suffixed beside a project's twin", arguments: [
+            (["ExampleApp", "ExampleApp-Tests"], "ExampleApp-Workspace"),
+            (["ExampleApp", "ExampleApp-Workspace"], "ExampleApp-Workspace (ExampleApp Workspace)")
+        ])
+        func xcodebuildArguments(projectSchemes: [String], scheme: String) {
+            // Given: an app whose projects hold `projectSchemes`.
+            let context = AppContext(name: "ExampleApp", projectSchemes: projectSchemes)
+
+            // When: the docbuild argv is composed.
+            let arguments = DocsBuildInvocation.xcodebuildArguments(context: context)
+
+            // Then: the argv, verbatim, with the scheme named as Xcode lists it.
+            #expect(arguments == [
                 "docbuild",
                 "-workspace", "ExampleApp.xcworkspace",
-                "-scheme", "ExampleApp-Workspace (ExampleApp Workspace)",
+                "-scheme", scheme,
                 "-destination", "generic/platform=iOS Simulator",
                 "-derivedDataPath", "build/docc"
             ])
+        }
+
+        @Test("without gathered facts the full build names the placeholder's bare workspace scheme")
+        func placeholderScheme() {
+            // Given: a test process, which loads no facts, so no project scheme is known.
+            // When / Then: the scheme named with no context given carries no suffix.
+            #expect(DocsBuildInvocation.workspaceScheme() == "ExampleApp-Workspace")
         }
 
         @Test("docc convert and merge run through xcrun with the shell task's flags")

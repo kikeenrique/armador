@@ -31,6 +31,9 @@ public struct AppContext: Equatable, Sendable {
     public let schemePlatforms: [String: [Platform]]
     /// The bundle identifier of the app each scheme builds; a scheme that builds no app is absent.
     public let schemeBundleIdentifiers: [String: String]
+    /// The names of the schemes the projects hold, sorted, each once; a scheme only the workspace holds is
+    /// absent.
+    public let projectSchemes: [String]
     /// The app's mise task names.
     public let tasks: [String]
     /// The app's Tuist `organizationName`, when set.
@@ -65,6 +68,7 @@ public struct AppContext: Equatable, Sendable {
                 appModule: String = "Application",
                 schemePlatforms: [String: [Platform]] = [:],
                 schemeBundleIdentifiers: [String: String] = [:],
+                projectSchemes: [String] = [],
                 tasks: [String] = [],
                 organizationName: String? = nil) {
         self.name = name
@@ -73,6 +77,7 @@ public struct AppContext: Equatable, Sendable {
         self.appModule = appModule
         self.schemePlatforms = schemePlatforms
         self.schemeBundleIdentifiers = schemeBundleIdentifiers
+        self.projectSchemes = projectSchemes
         self.tasks = tasks
         self.organizationName = organizationName
     }

@@ -70,11 +70,15 @@ tests (`DocsOptions`, `DocsCatalogs`, `DocsCheckInvocation`, `DocsCheckLog`, `Do
   `documentation/docc/site` and `build/docc`.
 - **Every docbuild** names the workspace explicitly (auto-detection breaks when a stray
   `Manifests.xcworkspace` from `tuist edit` is present) and builds for `generic/platform=iOS Simulator`.
-- **The full build** doc-builds the workspace scheme (`<app>-Workspace (<app> Workspace)`, `<app>`
-  being the default scheme) into `build/docc` with xcodebuild directly, its output captured; a failure
-  prints xcsift's TOON summary of that output and exits 1. The archives of the modules with a catalog
-  are merged. `build/docc` is a DerivedData of its own because the archives are read back from its
-  `Build/Products` without asking xcodebuild where they went, and `--clean` deletes it as a whole.
+- **The full build** doc-builds the workspace scheme (`<app>-Workspace`, `<app>` being the default
+  scheme) into `build/docc` with xcodebuild directly, its output captured. When the gathered facts hold
+  a project scheme of that same name, the scheme is passed as `<app>-Workspace (<app> Workspace)`, so
+  that it names the workspace's (`DocsBuildInvocation.workspaceScheme(in:)`;
+  [the gotchas](../reference/gotchas.md) § *Xcode lists a scheme with its container's name in*
+  *parentheses in some workspaces only*). A failure prints xcsift's TOON summary of that output and
+  exits 1. The archives of the modules with a catalog are merged. `build/docc` is a DerivedData of its
+  own because the archives are read back from its `Build/Products` without asking xcodebuild where they
+  went, and `--clean` deletes it as a whole.
   **`--articles-only`** runs `xcrun docc convert` on every catalog at once, each one's output in
   `documentation/docc/logs/<Module>.log` (a `Converted:` line per success, a `Note:` line counting the
   non-empty logs). Both end in `xcrun docc merge … --synthesized-landing-page-name <app>` into

@@ -216,6 +216,14 @@ workspace holds everything. "The scheme of target X tests the test targets that 
 **Rule:** read what a scheme builds and tests from its `.xcscheme` file (`armador generate` does), never
 infer it from the manifests' dependencies.
 
+### Xcode lists a scheme with its container's name in parentheses in some workspaces only
+`xcodebuild -scheme '<app>-Workspace (<app> Workspace)'` works in one app and fails in another, which has
+the scheme as plain `<app>-Workspace`. Read in the apps' scheme files: where the suffixed name works, the
+project and the workspace each hold an `<app>-Workspace.xcscheme`; where it fails, the workspace alone
+holds one. **Not proven by a run:** that a second scheme of the same name in the workspace's containers is
+what makes Xcode add the suffix. **Rule:** never write the suffix as a constant; `armador docs` adds it
+only when the gathered facts hold a project scheme of the same name.
+
 ### `tuist dump` needs no installed dependencies; `tuist generate` does
 `tuist dump project`, `workspace` and `config` evaluate the manifests alone: on a checkout whose
 `Tuist/Package.swift` dependencies were never installed they answer in about half a second and change

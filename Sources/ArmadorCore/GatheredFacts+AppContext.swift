@@ -26,6 +26,7 @@ extension GatheredFacts {
                           appModule: defaultSchemeFacts?.appTarget ?? AppContext.placeholder.appModule,
                           schemePlatforms: platforms,
                           schemeBundleIdentifiers: bundleIdentifiers,
+                          projectSchemes: Set(projects.flatMap(\.schemes).map(\.name)).sorted(),
                           tasks: tasks,
                           organizationName: organizationName)
     }

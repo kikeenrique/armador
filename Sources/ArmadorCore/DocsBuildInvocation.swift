@@ -13,9 +13,6 @@ import ReleaseCore
 ///
 /// See `specs/docc-documentation.md` § Tasks.
 public enum DocsBuildInvocation {
-    /// The workspace scheme the full build doc-builds, as Xcode lists it:
-    /// `<name>-Workspace (<name> Workspace)`.
-    public static let workspaceScheme = "\(AppIdentity.workspaceScheme) (\(AppIdentity.name) Workspace)"
     /// Where the full build's products are searched for archives, relative to the repo root.
     public static let productsDirectory = DocsLayout.fullBuildDirectory + "/Build/Products"
     /// How many levels under ``productsDirectory`` an archive may sit.
@@ -34,9 +31,16 @@ public enum DocsBuildInvocation {
     /// The last line of a build: how to look at the result.
     public static let serveHintLine = "Run: mise run docs-serve"
 
-    /// `xcodebuild`'s arguments for the full build.
-    public static func xcodebuildArguments() -> [String] {
-        DocsLayout.docbuildArguments(scheme: workspaceScheme, derivedDataPath: DocsLayout.fullBuildDirectory)
+    /// The workspace scheme the full build doc-builds, as Xcode lists it: `<name>-Workspace`, followed by
+    /// ` (<name> Workspace)` when a project in `context` holds a scheme of the same name.
+    public static func workspaceScheme(in context: AppContext = AppContextStore.current) -> String {
+        let scheme = context.name + "-Workspace"
+        return context.projectSchemes.contains(scheme) ? "\(scheme) (\(context.name) Workspace)" : scheme
+    }
+
+    /// `xcodebuild`'s arguments for the full build, its scheme named from `context`.
+    public static func xcodebuildArguments(context: AppContext = AppContextStore.current) -> [String] {
+        DocsLayout.docbuildArguments(scheme: workspaceScheme(in: context), derivedDataPath: DocsLayout.fullBuildDirectory)
     }
 
     /// xcsift's arguments to summarise a failed full build's log.

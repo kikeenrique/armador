@@ -13,8 +13,8 @@ import Testing
 
 @Suite("AppContext from the gathered facts")
 struct AppContextFactsTests {
-    private func facts(sourceFolders: [[String]] = [["Projects/Kit/Sources"], ["Projects/App/Sources"]])
-        -> GatheredFacts {
+    private func facts(sourceFolders: [[String]] = [["Projects/Kit/Sources"], ["Projects/App/Sources"]],
+                       extraProjectSchemes: [GatheredScheme] = []) -> GatheredFacts {
         let targets = [
             GatheredTarget(name: "ExampleApp",
                            product: "app",
@@ -40,7 +40,7 @@ struct AppContextFactsTests {
                                       path: "",
                                       organizationName: "Example Ltd",
                                       targets: targets,
-                                      schemes: schemes)
+                                      schemes: schemes + extraProjectSchemes)
         return GatheredFacts(armadorVersion: "1.0.0",
                              stamp: GeneratedFactsStamp(contents: [:], miseSide: []),
                              tuistDirectory: "",
@@ -73,6 +73,31 @@ struct AppContextFactsTests {
         #expect(context.schemeBundleIdentifiers["ExampleKit"] == nil)
         #expect(context.organizationName == "Example Ltd")
         #expect(context.definesTask("release-upload-check") && !context.definesTask("release-archive-audit"))
+    }
+
+    @Test("The full docs build names a scheme the workspace alone holds without a suffix")
+    func docsSchemeInTheWorkspaceAlone() {
+        // Given: facts whose workspace holds `Example-Workspace` and whose project does not.
+        let context = facts().appContext
+
+        // When: the full docs build names its scheme.
+        let scheme = DocsBuildInvocation.workspaceScheme(in: context)
+
+        // Then: the bare name; the context lists the project's schemes without the workspace's.
+        #expect(scheme == "Example-Workspace")
+        #expect(context.projectSchemes == ["Example", "ExampleKit", "ExampleWatch"])
+    }
+
+    @Test("The full docs build names a scheme a project holds too with the workspace's suffix")
+    func docsSchemeInAProjectToo() {
+        // Given: facts whose workspace and project each hold `Example-Workspace`.
+        let context = facts(extraProjectSchemes: [GatheredScheme(name: "Example-Workspace")]).appContext
+
+        // When: the full docs build names its scheme.
+        let scheme = DocsBuildInvocation.workspaceScheme(in: context)
+
+        // Then: the suffix says which container's scheme is meant.
+        #expect(scheme == "Example-Workspace (Example Workspace)")
     }
 
     @Test("The modules folder is the common parent of the module folders", arguments: [
