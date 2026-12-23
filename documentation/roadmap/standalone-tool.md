@@ -149,15 +149,6 @@ Each with laia-LLM's recommendation.
 - [ ] `blocked` **A parallel run that really fails is not seen through `armador test`** since
   TASK-0013.58. Waits on an app at the pin that brings it. Done when such a run's closing xcsift block
   counts the failure and armador prints no line saying that xcsift and the result bundle disagree.
-- [ ] `blocked` **The second app lints with the shared rule set.** Its lint file has an `only_rules` list
-  naming the four shared custom rules, as armador's session read in it, so it lints for nothing else. Waits
-  on that app's pin bump past `0.1.7`, where `swiftlint-config-check` fails until the list is deleted
-  (conventions § Upgrading from 0.1.7). At `0.1.8`, in its working tree, that app's session counted 3545
-  findings in 256 files, the largest from `type_contents_order`, `multiline_arguments`,
-  `identifier_name` and `switch_case_on_newline`, and named two default rules it doubts:
-  `optional_data_string_conversion`, whose fix changes what invalid UTF-8 decodes to, and
-  `redundant_discardable_let` inside a widget bundle's body. Neither is judged by armador yet. Done when
-  its `code-style-check` passes with no `only_rules` list.
 - [ ] `blocked` **Two apps of one repository releasing separately** (a tag prefix): untried, until a
   repository needs it.
 
@@ -193,6 +184,15 @@ Each with laia-LLM's recommendation.
   2026-12-23. No runner took the release workflow's run within three minutes, so the task cancelled it
   and built the archives on the releasing Mac; the macOS archive is Developer ID signed and notarized.
   The release workflow's two macOS jobs have still not run on Xcode 27.3 (§ 5).
+- [x] **The second app lints with the shared rule set.** Reported by that app's session, not seen by
+  armador: at `0.1.8` it deleted its `only_rules` list, counted 3545 findings in 256 files, fixed them
+  by hand as the owner decided, and its `code-style-check` passes with no shared rule switched off. It
+  keeps about eighty one-line exemptions, the most for `discouraged_optional_collection` and
+  `no_work_ids_in_comments`. Its remarks: `redundant_discardable_let`'s SwiftUI option does not cover a
+  widget bundle's or a control's body; SwiftLint's own corrections for `trailing_closure` and
+  `empty_count` changed the meaning of some lines and were undone by hand; an exemption between a doc
+  comment and its declaration raises `orphaned_doc_comment`. It also reports 707 findings of
+  `armador markdown-check` in its documents, not fixed.
 - [x] **TASK-0013.62 — armador shares the whole lint rule set.**
   Read by laia-LLM in the second app's lint file, not run by armador: that app passed
   `armador swiftlint-config-check` while it linted for four rules only, because the shared file held just
