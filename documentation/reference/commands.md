@@ -537,7 +537,8 @@ armador clean-scratch [--build|--tmp|--all] [--dry-run] [--keep <NAME>]… [--ro
   and, by SwiftFormat's order, wins on one it repeats; no command refuses that.
   `markdown-check` defaults to every tracked `*.md` file, and it exits 1 on a finding.
   `swiftlint-config-check` defaults to `.swiftlint.yml`, and fails when that file does not name
-  `.armador/swiftlint.yml` as its `parent_config` or drops one of its shared rules
+  `.armador/swiftlint.yml` as its `parent_config`, has an `only_rules` list, switches off an opt-in or
+  custom rule of that file, or redefines a custom one
   (`../specs/build-and-commands.md` § Style, docs, housekeeping).
 - `manifest-check` type-checks `Project.swift`, `Tuist.swift`, `Workspace.swift` when present,
   `Tuist/Package.swift` and `Tuist/ProjectDescriptionHelpers` against the `ProjectDescription` module

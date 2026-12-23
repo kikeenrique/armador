@@ -24,8 +24,8 @@ The tools armador runs by name, xcsift and manzanero, are pins of the app's `mis
 Homebrew install. What an app changes when it moves its pin is in the sections
 [Upgrading from 0.1.0](#upgrading-from-010), [Upgrading from 0.1.1](#upgrading-from-011),
 [Upgrading from 0.1.2](#upgrading-from-012), [Upgrading from 0.1.3](#upgrading-from-013),
-[Upgrading from 0.1.4](#upgrading-from-014), [Upgrading from 0.1.5](#upgrading-from-015) and
-[Upgrading from 0.1.6](#upgrading-from-016).
+[Upgrading from 0.1.4](#upgrading-from-014), [Upgrading from 0.1.5](#upgrading-from-015),
+[Upgrading from 0.1.6](#upgrading-from-016) and [Upgrading from 0.1.7](#upgrading-from-017).
 
 ## Upgrading from 0.1.0
 
@@ -151,12 +151,18 @@ Moving the pin from `0.1.0` to `0.1.1` takes these steps, in the commit that bum
   licence line verbatim. An app whose owner and notice are not decided calls the formatter directly
   until they are, and then runs no `armador code-style-fix`.
 - **The lint settings.** The app's root `.swiftlint.yml` is its own, and starts with
-  `parent_config: .armador/swiftlint.yml`: that generated file holds the shared custom rules behind
-  `.armador/wow.md` (`positive_platform_conditions`, `logger_message_prefix`, `no_machine_local_paths`,
-  `no_work_ids_in_comments`), and SwiftLint adds the app's own rules beside them. The app never lists a
-  shared rule (or `custom_rules`) under `disabled_rules`, never redefines one under its own
-  `custom_rules`, and an `only_rules` list names each of them; `armador swiftlint-config-check` fails on
-  each of these and on a missing `parent_config`. A single line is exempted in the code, with
+  `parent_config: .armador/swiftlint.yml`: that generated file holds the whole shared rule set, which is
+  the opt-in rules and the thresholds, on top of the rules SwiftLint enables by default, and the custom
+  rules behind `.armador/wow.md` (`positive_platform_conditions`, `logger_message_prefix`,
+  `no_machine_local_paths`, `no_work_ids_in_comments`). SwiftLint adds the app's own rules beside them:
+  the app's `opt_in_rules` and `custom_rules` join the shared ones, so its file lists only what it adds.
+  The app has no `only_rules` list, which makes SwiftLint run the rules it names and no other; it never
+  lists a shared opt-in or custom rule (or `custom_rules`) under `disabled_rules`, and never redefines a
+  shared custom rule under its own `custom_rules`. `armador swiftlint-config-check` fails on each of
+  these and on a missing `parent_config`. Known limit: it does not refuse a rule SwiftLint enables by
+  default under `disabled_rules`. Nor does it refuse a threshold the app sets itself, whose block replaces
+  the shared one whole: a `line_length` with only a `warning` loses the shared `ignores_comments` too. A
+  single line is exempted in the code, with
   `// swiftlint:disable:next <rule>` and the reason. The `--only-rule` pass of the app's
   `code-style-check` (the custom-rules pass over the Tuist manifests) names each of the four shared
   rules beside its own, one `--only-rule <id>` per rule: `--only-rule custom_rules` selects nothing,
@@ -686,6 +692,24 @@ Moving the pin from `0.1.6` to the next release takes these steps, in the commit
 - **A plain run does not warm the binary cache.** An app whose own `generate` task did, or whose pages say
   so, names `mise run generate --install --warm --generate` for the full repair. A warm needs
   `DEVELOPER_DIR`, which `armador xcode-pin` writes.
+
+## Upgrading from 0.1.7
+
+Moving the pin from `0.1.7` to the next release takes these steps, in the commit that bumps the pin:
+
+- **`.armador/swiftlint.yml` carries the whole lint rule set** (§ 1, *The lint settings*): the opt-in rules
+  and the thresholds too, where it held four custom rules. The app deletes from its root `.swiftlint.yml`
+  what now repeats the shared file, its own `opt_in_rules` entries and thresholds of the same value, and
+  keeps what it adds.
+- **An `only_rules` list is deleted.** SwiftLint runs the rules such a list names and no other, so an app
+  that named the four shared rules there was linted for those alone. `armador swiftlint-config-check` now
+  fails on any `only_rules` list, and on a shared opt-in rule under `disabled_rules`, with one line per
+  problem that names the fix.
+- **The full set's findings are fixed, or exempted line by line** with
+  `// swiftlint:disable:next <rule>` and the reason. An app that linted for less meets them all at once, in
+  the commit that bumps the pin.
+- **The `--only-rule` pass over the Tuist manifests does not change**: it still names the four shared
+  custom rules beside the app's own.
 
 ## 5. Files outside the manifests
 

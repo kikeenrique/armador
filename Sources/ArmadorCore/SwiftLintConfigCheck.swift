@@ -45,17 +45,18 @@ public enum SwiftLintConfigCheck {
             }
     }
 
-    /// The configured opt-in rules, distinct and sorted.
-    public static func configuredOptInRules(config: SwiftLintConfigFile) -> [String] {
-        Array(Set(config.ruleLists["opt_in_rules", default: []].map(\.rule))).sorted()
+    /// The opt-in rules `config` lists and `sharedOptInRules`, the ones its parent brings, distinct and sorted.
+    public static func configuredOptInRules(config: SwiftLintConfigFile, sharedOptInRules: [String] = []) -> [String] {
+        Set(config.ruleLists["opt_in_rules", default: []].map(\.rule)).union(sharedOptInRules).sorted()
     }
 
     /// The error naming the known opt-in rules SwiftLint did not enable, or none.
     public static func dormantOptInErrors(config: SwiftLintConfigFile,
+                                          sharedOptInRules: [String] = [],
                                           validRules: Set<String>,
                                           enabledRules: [String]) -> [String] {
         let enabled = Set(enabledRules)
-        let dormant = configuredOptInRules(config: config).filter { rule in
+        let dormant = configuredOptInRules(config: config, sharedOptInRules: sharedOptInRules).filter { rule in
             rule != "all" && validRules.contains(rule) && !enabled.contains(rule)
         }
         guard !dormant.isEmpty else {

@@ -135,6 +135,11 @@ Each with laia-LLM's recommendation.
 - [ ] `blocked` **A parallel run that really fails is not seen through `armador test`** since
   TASK-0013.58. Waits on an app at the pin that brings it. Done when such a run's closing xcsift block
   counts the failure and armador prints no line saying that xcsift and the result bundle disagree.
+- [ ] `blocked` **The second app lints with the shared rule set.** Its lint file has an `only_rules` list
+  naming the four shared custom rules, as armador's session read in it, so it lints for nothing else. Waits
+  on that app's pin bump past `0.1.7`, where `swiftlint-config-check` fails until the list is deleted
+  (conventions § Upgrading from 0.1.7). Not known: how many findings the full set raises there. Done when
+  its `code-style-check` passes with no `only_rules` list.
 - [ ] `blocked` **Two apps of one repository releasing separately** (a tag prefix): untried, until a
   repository needs it.
 
@@ -150,6 +155,23 @@ Each with laia-LLM's recommendation.
   only. xcsift 1.7.6 publishes none.
 
 ## Done since the last rotation
+
+### Committed and not released
+
+- [x] **TASK-0013.62 — armador shares the whole lint rule set.**
+  Read by laia-LLM in the second app's lint file, not run by armador: that app passed
+  `armador swiftlint-config-check` while it linted for four rules only, because the shared file held just
+  four custom rules and the check accepted an `only_rules` list that named them. Now, as the owner
+  decided, `.armador/swiftlint.yml` also carries the opt-in rules and the thresholds, moved out of
+  armador's own root lint file. They are the rule set of the app armador came from, as laia-LLM
+  compared the two lists; two custom rules of that app, on banned words and on `minimumScaleFactor`, stay
+  its own. The check now fails on any `only_rules` list and on a shared opt-in rule under `disabled_rules`,
+  naming the fix, and it reads the shared ids from the file it ships. It does not refuse a default rule
+  under `disabled_rules`, nor a threshold set again
+  ([the specification](../specs/build-and-commands.md) § *Style, docs, housekeeping*). Seen with the pinned
+  SwiftLint: a child config gets the parent's opt-in rules and thresholds, its `only_rules` drops them
+  without a word, and armador's own config enables the same 169 rules as before. Not known: how many
+  findings the full set raises in the second app (section 7).
 
 ### Released in `v0.1.7`
 

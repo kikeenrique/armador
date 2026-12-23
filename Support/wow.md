@@ -129,8 +129,10 @@ mise owns every task and every tool pin (`mise.toml`); armador implements the ta
   target sets an earlier language mode.
 - **No warnings.** Builds and tests finish with none: compiler, linter, formatter and test runner.
 - **The app's lint file keeps the shared lint rules.** Its root `.swiftlint.yml` names
-  `.armador/swiftlint.yml` as its `parent_config` and never switches a shared rule off; a single line
-  is exempted in the code, with `// swiftlint:disable:next <rule>` and the reason. The formatter runs
+  `.armador/swiftlint.yml` as its `parent_config`. That file carries the whole rule set: SwiftLint's
+  defaults, the opt-in rules, the thresholds and the custom rules. The app's file adds rules; it never
+  narrows the set with an `only_rules` list and never switches a shared rule off. A single line is
+  exempted in the code, with `// swiftlint:disable:next <rule>` and the reason. The formatter runs
   with the shared settings in `.armador/swift-format`, and an app's own root `.swift-format` only
   adds to them. The app pins SwiftLint and SwiftFormat in its `mise.toml`, at the versions armador's
   own `mise.toml` pins or later ones.

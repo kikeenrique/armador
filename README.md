@@ -116,9 +116,10 @@ Two steps only some apps have are mise tasks of a fixed name; an app without the
 ## Support files: the way of working and the shared tasks
 
 `Support/` holds the files every app receives: `wow.md`, the shared way of working; `swiftlint.yml`,
-the shared SwiftLint custom rules behind it, which the app's `.swiftlint.yml` names as its
-`parent_config`; `swift-format`, the shared SwiftFormat options, which the formatter reads before the
-app's own `.swift-format`; and `tasks/`, the shared mise task shims. They ship as a resource bundle
+the shared SwiftLint rule set (the opt-in rules, the thresholds and the custom rules behind the way of
+working), which the app's `.swiftlint.yml` names as its `parent_config`; `swift-format`, the shared
+SwiftFormat options, which the formatter reads before the app's own `.swift-format`; and `tasks/`, the
+shared mise task shims. They ship as a resource bundle
 beside the binary, not as text inside it. The shims are the release tasks above, `generate`, `machine`,
 `result-uploads`, the CI step that passes a failed job's result bundles of at most 200 MB to its
 artifact upload and leaves a larger one in the runner's results archive, and `crashes`, the app's

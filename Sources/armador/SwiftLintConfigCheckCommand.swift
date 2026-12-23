@@ -45,12 +45,12 @@ struct SwiftLintConfigCheckCommand: AsyncParsableCommand {
         try await Shell.run("swiftlint", ["rules", "--config", configPath, "--enabled"], echo: false, stream: false)
     }
 
-    /// The ids of the shared custom rules, parsed from the lint file in the support bundle beside this
-    /// binary: the one `support-write` copies to `.armador/swiftlint.yml`, where `support-check` holds
-    /// the app's copy to it.
-    private static func sharedRuleIds() throws -> [String] {
+    /// The shared lint rules, parsed from the lint file in the support bundle beside this binary: the
+    /// one `support-write` copies to `.armador/swiftlint.yml`, where `support-check` holds the app's
+    /// copy to it.
+    private static func sharedRules() throws -> SwiftLintConfigFile {
         let url = try SupportCommandContext.supportDirectory().appendingPathComponent(SupportFiles.swiftlintFileName)
-        return try SwiftLintConfigFile(contents: String(contentsOf: url, encoding: .utf8)).customRuleIds
+        return try SwiftLintConfigFile(contents: String(contentsOf: url, encoding: .utf8))
     }
 
     /// `swiftlint <arguments> failed: <its trimmed output>`.
@@ -82,25 +82,29 @@ struct SwiftLintConfigCheckCommand: AsyncParsableCommand {
 
         let file = SwiftLintConfigFile(contents: contents)
         var errors = file.errors
-        let sharedRuleIds: [String]
+        let shared: SwiftLintConfigFile
         do {
-            sharedRuleIds = try Self.sharedRuleIds()
+            shared = try Self.sharedRules()
         } catch {
             throw Self.fail(configURL, errors + ["cannot read the shared lint rules armador ships: \(error)"])
         }
-        errors += SwiftLintConfigCheck.sharedRuleErrors(
+        let sharedErrors = SwiftLintConfigCheck.sharedRuleErrors(
             config: file,
-            sharedRuleIds: sharedRuleIds,
+            shared: shared,
             namesSharedParent: SwiftLintConfigCheck.namesSharedParent(parentConfig: file.parentConfig,
                                                                       configURL: configURL,
                                                                       root: root)
         )
+        errors += sharedErrors
+        // A config that drops shared rules is already told which key does it, so its dormant list and
+        // its count hold only the rules it lists itself.
+        let sharedOptInRules = sharedErrors.isEmpty ? SwiftLintConfigCheck.configuredOptInRules(config: shared) : []
         let validRules: Set<String>
         let enabledOutput: String
         do {
             validRules = try await SwiftLintConfigCheck.validRules(known: Self.knownRules(),
                                                                    config: file,
-                                                                   sharedRuleIds: sharedRuleIds)
+                                                                   sharedRuleIds: shared.customRuleIds)
         } catch let error as CommandError {
             throw Self.fail(configURL, errors + [Self.describe(error)])
         }
@@ -112,19 +116,22 @@ struct SwiftLintConfigCheckCommand: AsyncParsableCommand {
         }
         errors += SwiftLintConfigCheck.warningErrors(enabledOutput: enabledOutput)
         let enabledRules = SwiftLintRuleTable.identifiers(in: enabledOutput)
-        errors += SwiftLintConfigCheck.dormantOptInErrors(config: file, validRules: validRules, enabledRules: enabledRules)
+        errors += SwiftLintConfigCheck.dormantOptInErrors(config: file,
+                                                          sharedOptInRules: sharedOptInRules,
+                                                          validRules: validRules,
+                                                          enabledRules: enabledRules)
 
         let task = try? String(contentsOf: root.appendingPathComponent(SwiftLintConfigCheck.taskPath), encoding: .utf8)
         errors += SwiftLintConfigCheck.onlyRuleErrors(taskText: task,
                                                       customRuleIds: SwiftLintConfigCheck.allCustomRuleIds(
                                                           config: file,
-                                                          sharedRuleIds: sharedRuleIds
+                                                          sharedRuleIds: shared.customRuleIds
                                                       ),
                                                       configName: configURL.lastPathComponent)
         guard errors.isEmpty else {
             throw Self.fail(configURL, errors)
         }
-        let optInCount = SwiftLintConfigCheck.configuredOptInRules(config: file).count
+        let optInCount = SwiftLintConfigCheck.configuredOptInRules(config: file, sharedOptInRules: sharedOptInRules).count
         let pass = SwiftLintConfigCheck.passLines(configPath: configURL.path,
                                                   enabledRules: enabledRules.count,
                                                   configuredOptInRules: optInCount)

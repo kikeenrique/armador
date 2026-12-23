@@ -157,8 +157,9 @@ leaves it out of the hook and runs `armador xcode-pin` by hand instead.
 ### The support files: `support-write` and `support-check`
 
 armador's `Support/` folder holds the files every app receives: `wow.md`, the shared way of working;
-`swiftlint.yml`, the shared SwiftLint custom rules behind it (`positive_platform_conditions`,
-`logger_message_prefix`, `no_machine_local_paths`, `no_work_ids_in_comments`); `swift-format`, the
+`swiftlint.yml`, the shared SwiftLint rule set (the opt-in rules, the thresholds, and the custom rules
+behind the way of working: `positive_platform_conditions`, `logger_message_prefix`,
+`no_machine_local_paths`, `no_work_ids_in_comments`); `swift-format`, the
 shared SwiftFormat options; and `tasks/`, the shared
 mise task shims (`machine`, `generate`, `release-tag`, `release-all`, `archive`,
 `export`, `validate`, `publish-release`, `testflight`, `upload-all`, `status`, `crashes`,
@@ -2027,15 +2028,20 @@ the four rule lists (`opt_in_rules`, `disabled_rules`, `only_rules`, `analyzer_r
 lists of rule-id strings, `custom_rules` a mapping, the root a mapping. Every listed id must be one
 `swiftlint rules` knows (run in an empty temporary directory, so no config colours it), a custom rule,
 or `all`; `swiftlint rules --config <file> --enabled` must print no `warning:` and must enable every
-listed opt-in rule; and the custom rules the config runs, its own and the shared ones, must equal
-`code-style-check`'s `--only-rule` list. It also holds the app to the shared lint rules: the ids come from
-the `swiftlint.yml` in the support bundle beside the binary, parsed, and the check fails, one line per
-problem naming the rule and the fix, when the config's `parent_config` is not `.armador/swiftlint.yml`
-(resolved from the config's own folder, as SwiftLint resolves it), when `disabled_rules` lists a shared
-rule or `custom_rules`, when the config's own `custom_rules` redefines a shared rule's key, or when an
-`only_rules` list leaves a shared rule out. Each of those drops a rule without a word from the pinned
-SwiftLint, and `custom_rules` in `only_rules` does not enable a parent's rules, so the list must name
-each. A per-line `swiftlint:disable` comment in the code is the intended exemption and is not checked. A
+opt-in rule the config or the shared file lists; and the custom rules the config runs, its own and the
+shared ones, must equal `code-style-check`'s `--only-rule` list. It also holds the app to the shared lint
+rules: the opt-in and custom rule ids are parsed from the `swiftlint.yml` in the support bundle beside the
+binary, the file `support-write` copies to `.armador/swiftlint.yml` and `support-check` holds that copy
+to. The check fails, one line per problem naming the fix, when the config's `parent_config` is not
+`.armador/swiftlint.yml` (resolved from the config's own folder, as SwiftLint resolves it), when it has an
+`only_rules` list, whatever the list names, when `disabled_rules` lists a shared opt-in or custom rule or
+`custom_rules`, or when the config's own `custom_rules` redefines a shared rule's key. Each of those drops
+rules without a word from the pinned SwiftLint: with a parent, a child's `opt_in_rules` and
+`custom_rules` add to the parent's, its `disabled_rules` switch the parent's off, its `only_rules` replace
+the whole set, and its block for a rule's settings replaces the parent's block whole. A rule SwiftLint
+enables by default may still be listed under `disabled_rules`, and a threshold may still be set again:
+the check refuses neither. A per-line `swiftlint:disable` comment in the code is the intended exemption
+and is not checked. The pass line counts the opt-in rules of both files. A
 failure prints, raw on stderr, `SwiftLint config check failed for <path>:` and one `- <error>` line
 each, and exits 1. It exists because a malformed rule list or a stale rule id silently *reduces*
 coverage. Logic: ArmadorCore `SwiftLintConfigFile`, `SwiftLintRuleTable`, `SwiftLintConfigCheck` (the

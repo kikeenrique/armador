@@ -312,6 +312,12 @@ from `.swiftlint.yml`, from `swiftlint rules` on the pinned binary and from the 
 phases call `mise exec -- swiftlint`. After a version bump, check the number of enabled rules the pinned
 binary reports.
 
+### An `only_rules` list drops the parent config's rules, the opt-in ones included, and SwiftLint says nothing
+With `parent_config`, a child's `opt_in_rules` and `custom_rules` join the parent's, but its `only_rules`
+replaces the whole set: only the rules it names run, SwiftLint's defaults left out too, and the lint passes
+on nearly everything. `swiftlint rules --config <file> --enabled` shows it, counting the custom rules as
+one. **Rule:** an app's lint file has no `only_rules` list; `armador swiftlint-config-check` fails on one.
+
 ### A missing test scheme after a generate means its plans resolved to nothing, not that the scheme needs a build action
 A test scheme with a `TestAction.testPlans([...])` test action and no build action is kept by Tuist as
 long as one plan survives (`TreeShakePrunedTargetsGraphMapper`: `hasBuildTargets || hasTestTargets ||

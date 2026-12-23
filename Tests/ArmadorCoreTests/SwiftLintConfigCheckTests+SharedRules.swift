@@ -13,7 +13,17 @@ import Testing
 extension SwiftLintConfigCheckTests {
     @Suite("swiftlint-config-check — the shared rules an app keeps")
     struct SharedRules {
-        static let shared = ["rule_shared", "rule_other"]
+        static let sharedConfig = SwiftLintConfigFile(contents: """
+        opt_in_rules:
+          - array_init
+          - empty_count
+        custom_rules:
+          rule_shared:
+            regex: 'x'
+          rule_other:
+            regex: 'y'
+        """)
+        static let shared = sharedConfig.customRuleIds
         static let root = URL(fileURLWithPath: "/app")
         static let configURL = URL(fileURLWithPath: "/app/.swiftlint.yml")
 
@@ -22,7 +32,7 @@ extension SwiftLintConfigCheckTests {
             let config = SwiftLintConfigFile(contents: contents)
             return SwiftLintConfigCheck.sharedRuleErrors(
                 config: config,
-                sharedRuleIds: shared,
+                shared: sharedConfig,
                 namesSharedParent: SwiftLintConfigCheck.namesSharedParent(parentConfig: config.parentConfig,
                                                                           configURL: configURL,
                                                                           root: root)
@@ -31,16 +41,15 @@ extension SwiftLintConfigCheckTests {
 
         @Test("a config naming the shared parent, with its own rules beside the shared ones, passes")
         func compliant() {
-            // Given/When: the parent named (quoted, with ./), an own rule, an unrelated disabled rule, and an
-            // only_rules list that keeps both shared rules.
+            // Given/When: the parent named (quoted, with ./), an own custom rule, an own opt-in rule and one the
+            // shared file also lists, and a disabled rule the shared file does not name.
             let errors = Self.errors("""
             parent_config: './.armador/swiftlint.yml' # the shared rules
             disabled_rules:
               - todo
-            only_rules:
-              - rule_shared
-              - rule_other
-              - rule_own
+            opt_in_rules:
+              - sorted_imports
+              - empty_count
             custom_rules:
               rule_own:
                 regex: 'x'
@@ -50,15 +59,15 @@ extension SwiftLintConfigCheckTests {
             #expect(errors.isEmpty)
         }
 
-        @Test("a missing or other parent_config is one error naming the shared rules and the fix")
+        @Test("a missing or other parent_config is one error naming what it found and the fix")
         func parent() {
             // Given/When: a config with no parent, and one naming another file.
             let missing = Self.errors("line_length: 130\n")
             let other = Self.errors("parent_config: lint/base.yml\n")
 
             // Then: each says what it found and what to set.
-            #expect(missing == ["parent_config is not .armador/swiftlint.yml (it has none), so the shared rules " +
-                    "rule_shared, rule_other do not run — set `parent_config: .armador/swiftlint.yml`"])
+            #expect(missing == ["parent_config is not .armador/swiftlint.yml (it has none), so the shared rule set " +
+                    "does not run — set `parent_config: .armador/swiftlint.yml`"])
             #expect(other.first?.contains("(it names 'lint/base.yml')") == true)
         }
 
@@ -77,9 +86,9 @@ extension SwiftLintConfigCheckTests {
             #expect(!SwiftLintConfigCheck.namesSharedParent(parentConfig: nil, configURL: Self.configURL, root: Self.root))
         }
 
-        @Test("a shared rule or custom_rules under disabled_rules is an error each; another rule is not")
+        @Test("a shared custom rule or custom_rules under disabled_rules is an error each; another rule is not")
         func disabled() {
-            // Given/When: three disabled entries, two of which switch shared rules off.
+            // Given/When: three disabled entries, two of which switch shared custom rules off.
             let errors = Self.errors("""
             parent_config: .armador/swiftlint.yml
             disabled_rules:
@@ -92,7 +101,27 @@ extension SwiftLintConfigCheckTests {
             #expect(errors == [
                 "disabled_rules[2] switches off shared rule 'rule_other' — remove it; " +
                     "exempt one line with `// swiftlint:disable:next rule_other` and the reason",
-                "disabled_rules[3] 'custom_rules' switches off every shared rule (rule_shared, rule_other) — remove it"
+                "disabled_rules[3] 'custom_rules' switches off every shared custom rule (rule_shared, rule_other) — remove it"
+            ])
+        }
+
+        @Test("a rule the shared file opts into is an error under disabled_rules, even beside an own opt_in_rules entry")
+        func disabledOptIn() {
+            // Given/When: a default rule and a shared opt-in rule disabled, the second also listed as opt-in,
+            // which SwiftLint leaves off.
+            let errors = Self.errors("""
+            parent_config: .armador/swiftlint.yml
+            opt_in_rules:
+              - array_init
+            disabled_rules:
+              - line_length
+              - array_init
+            """)
+
+            // Then: only the shared opt-in rule is named, with its position and the fix.
+            #expect(errors == [
+                "disabled_rules[2] switches off shared rule 'array_init' — remove it; " +
+                    "exempt one line with `// swiftlint:disable:next array_init` and the reason"
             ])
         }
 
@@ -114,22 +143,39 @@ extension SwiftLintConfigCheckTests {
             ])
         }
 
-        @Test("an only_rules list that leaves a shared rule out names each missing one; custom_rules there does not count")
+        @Test("an only_rules list is one error, even when it names every shared custom rule")
         func onlyRules() {
-            // Given/When: an allow-list with one shared rule and the custom_rules group.
+            // Given/When: an allow-list of exactly the shared custom rules.
             let errors = Self.errors("""
             parent_config: .armador/swiftlint.yml
             only_rules:
-              - line_length
-              - custom_rules
               - rule_shared
+              - rule_other
             """)
 
-            // Then: the shared rule left out is named with the fix.
+            // Then: one line says that the list replaces the shared set, and to delete it.
             #expect(errors == [
-                "only_rules leaves out shared rule 'rule_other' — add `- rule_other` to it " +
-                    "(`custom_rules` there does not enable a parent's rules)"
+                "only_rules replaces the shared rule set: SwiftLint runs the rules it lists and no other — delete the list; " +
+                    "exempt one line with `// swiftlint:disable:next <rule>` and the reason"
             ])
+        }
+
+        @Test("the opt-in rules counted and checked for being enabled are the config's own and the shared ones")
+        func sharedOptInRules() {
+            // Given: a config with an own opt-in rule and one the shared file also lists.
+            let config = SwiftLintConfigFile(contents: "opt_in_rules:\n  - sorted_imports\n  - empty_count\n")
+            let sharedOptIns = SwiftLintConfigCheck.configuredOptInRules(config: Self.sharedConfig)
+
+            // When: SwiftLint enabled every one but a shared rule.
+            let errors = SwiftLintConfigCheck.dormantOptInErrors(config: config,
+                                                                 sharedOptInRules: sharedOptIns,
+                                                                 validRules: ["array_init", "empty_count", "sorted_imports"],
+                                                                 enabledRules: ["empty_count", "sorted_imports"])
+
+            // Then: each rule is counted once, and the shared one left off is named.
+            #expect(SwiftLintConfigCheck.configuredOptInRules(config: config, sharedOptInRules: sharedOptIns)
+                == ["array_init", "empty_count", "sorted_imports"])
+            #expect(errors == ["configured opt-in rules are not enabled by SwiftLint: array_init"])
         }
 
         @Test("the custom rules the config runs are its own then the shared ones, each once")
