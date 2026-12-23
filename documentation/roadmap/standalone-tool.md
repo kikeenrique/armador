@@ -181,7 +181,10 @@ Each with laia-LLM's recommendation.
   from `type_contents_order`, `multiline_arguments`, `switch_case_on_newline` and `attributes` (that
   app's session's report, not run by armador). The formatter preserves those layouts and the lint
   rules ask for them, as in the app armador came from, so they are fixed by hand in each app; a rule
-  that fires on correct code is reported to armador as a false positive.
+  that fires on correct code is reported to armador as a false positive. That app then reported its
+  `code-style-check` clean, with three one-line exemptions, all of `identifier_name` on the coordinate
+  names `x` and `y`, and one gap between the two shared files: the formatter leaves a trailing comma in
+  an array inside `@Test(arguments:)`, which `trailing_comma` then reports. Neither is acted on.
 
 ### Released in `v0.1.7`
 
