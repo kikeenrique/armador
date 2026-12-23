@@ -176,6 +176,12 @@ Each with laia-LLM's recommendation.
   SwiftLint: a child config gets the parent's opt-in rules and thresholds, its `only_rules` drops them
   without a word, and armador's own config enables the same 169 rules as before. Not known: how many
   findings the full set raises in the second app (section 7).
+- [x] **The owner keeps every shared lint rule after an app's first run of the full set.** A third app
+  pinned `0.1.8` and reported 777 findings on sources the shared formatter had already formatted, most
+  from `type_contents_order`, `multiline_arguments`, `switch_case_on_newline` and `attributes` (that
+  app's session's report, not run by armador). The formatter preserves those layouts and the lint
+  rules ask for them, as in the app armador came from, so they are fixed by hand in each app; a rule
+  that fires on correct code is reported to armador as a false positive.
 
 ### Released in `v0.1.7`
 
