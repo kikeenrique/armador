@@ -83,9 +83,6 @@ Read by laia-LLM in that app's recent commits, not run by armador. Nothing is op
   TASK-0013.52, and the workflow's run for `v0.1.6` was cancelled while queued, with no job started.
   Waits on a run of that workflow that a hosted runner takes, for a tag or started by hand, which
   creates no release ([releasing](../reference/releasing.md) § The flow). Done when both jobs pass.
-- [ ] `ci` **The documentation check has not run on CI.** The macOS job runs `mise run docs --check`
-  after the tests since TASK-0013.57. Waits on a run on `main` or a pull request. Done when the step
-  passes there, with its duration read: on a cold build folder it is not known.
 
 ### 6. The owner's decisions
 
@@ -160,6 +157,13 @@ Each with laia-LLM's recommendation.
 
 ### Committed and not released
 
+- [x] **The documentation check passes on CI, and the pipe tests pass on Linux.** Seen by armador in
+  the CI run of `main` that holds TASK-0013.57 to TASK-0013.61. The macOS job, on Xcode 27.3, passed
+  `mise run docs --check` on the four modules; the step took about eleven minutes on a cold build
+  folder, against about three on a warm one locally. The Linux job ran both test suites whole, the suite
+  of a reader that goes away among them, so the code of TASK-0013.59 and TASK-0013.60 is tested there
+  and not only compiled. The macOS job needed a second attempt: on the first, no hosted runner took it
+  and the service cancelled it after fifteen minutes, with no step run.
 - [x] **TASK-0013.61 — A build for testing passes over the asset catalog tool's trait-set warning.**
   Reported by the second app's session from one local run: `armador test watchos` on a UI test plan with
   `--build-for-testing` exited 1 with `errors: 1` although xcodebuild printed
