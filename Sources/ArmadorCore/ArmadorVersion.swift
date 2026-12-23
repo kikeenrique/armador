@@ -8,4 +8,4 @@
 
 /// The single version source: `armador --version`, the packaging tasks and release tags (`v<version>`)
 /// all read this line, so its shape stays `public let armadorVersion = "<version>"`.
-public let armadorVersion = "0.1.6"
+public let armadorVersion = "0.1.7"
