@@ -193,8 +193,11 @@ Each with laia-LLM's recommendation.
   `no_work_ids_in_comments`. Its remarks: `redundant_discardable_let`'s SwiftUI option does not cover a
   widget bundle's or a control's body; SwiftLint's own corrections for `trailing_closure` and
   `empty_count` changed the meaning of some lines and were undone by hand; an exemption between a doc
-  comment and its declaration raises `orphaned_doc_comment`. It also reports 707 findings of
-  `armador markdown-check` in its documents, not fixed.
+  comment and its declaration raises `orphaned_doc_comment`. It also reported 707 findings of
+  `armador markdown-check` in its documents, three quarters of them in archived pages. As the owner
+  decided, it fixed those of its living pages and its style check now runs the command on the pages git
+  lists outside the archive, because a directory argument reads its subfolders and the command has no
+  exclude option. One finding in its agent instructions file waits on the owner there.
 - [x] **TASK-0013.62 — armador shares the whole lint rule set.**
   Read by laia-LLM in the second app's lint file, not run by armador: that app passed
   `armador swiftlint-config-check` while it linted for four rules only, because the shared file held just
