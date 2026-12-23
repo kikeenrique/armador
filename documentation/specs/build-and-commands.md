@@ -367,7 +367,8 @@ failure into `nil`.
   admits, byte for byte, unless the filter's `replacement(for:)` rewrites an admitted line's text, which
   then goes on with the line's own terminator (a line that is not valid UTF-8 is never rewritten). A
   refused line is printed nowhere. The exit codes and the pipefail order are unchanged: the filter
-  decides only what the consumer reads. The filters are `XcodebuildOutputBoundary` and, on the via-tuist
+  decides only what the consumer reads. The filters are `XcodebuildOutputBoundary`, on a build
+  `AssetCatalogTraitSetFilter` over it (§ *Build once, test elsewhere*) and, on the via-tuist
   test line, `PresignedURLRedactingFilter` (§ *The xcodebuild route*).
 - **Exit codes.** A non-zero exit throws `CommandError` with the code and the captured output; a child
   ended by a signal carries the signal number. A program that cannot be launched is exit **127** (not
@@ -412,7 +413,9 @@ formatter, so neither the formatter's dropped actool line nor its GitHub rendere
 switched on by `GITHUB_ACTIONS`) is in the path, and the producer inherits armador's environment
 unchanged. Under `-q` a green build prints nothing; a warning-only build prints the failure TOON (the
 warning under `errors`, as `-W` promotes it), plus xcsift's own `::error` annotations on GitHub, and
-exits 1. See gotchas § *xcsift's `--xcbeautify` on RAW xcodebuild output…*.
+exits 1. See gotchas § *xcsift's `--xcbeautify` on RAW xcodebuild output…*. One line is exempt, the asset
+catalog tool's trait-set warning: armador keeps it away from xcsift, so the build stays green, and prints it
+after the build (§ *Build once, test elsewhere*, *One warning is let through*).
 
 `armador build --clean` first runs `xcodebuild clean` of the workspace scheme (§ Configuration, *Nor is
 a warning replayed*), naming the build's `--configuration` when one is given.
@@ -1169,7 +1172,8 @@ exits 2. The banner line says which: `▶ xcodebuild: direct`, or
   A diagnostic, a Tuist debug line and a result line with text around it are refused. A result line that
   Tuist reprints whole passes again and changes no failed count, since xcsift counts a test's name once.
   Limit: a commit-message line that is exactly a result line would be counted; the verdict stays
-  xcodebuild's. A build-for-testing run reads through the same form and prints no such block. The saved
+  xcodebuild's. A build-for-testing run reads through the same form, under the filter that holds back the
+  one warning it lets through (§ *Build once, test elsewhere*), and prints no such block. The saved
   log is **not** truncated: it stays the whole, redacted record. The other readers of the run never use
   the boundary: the `.xcresult` reads (counts, attempts, test span) do not touch the log, and the
   relaunch line is looked for in the whole of it.
@@ -1201,7 +1205,7 @@ tasks forward `--xcodebuild <value>` / `--xcodebuild=<value>` and keep the rest 
 | xcsift | `-w -W -E -f toon -q`, reading raw output | the same |
 | xcsift's input | the producer's lines up to and including xcodebuild's `** BUILD … **` marker (`XcodebuildOutputBoundary`) | the producer's whole output (it ends at the marker) |
 | producer environment | this process's, unchanged | this process's, unchanged |
-| actool warning | **caught**: red | **caught**: red |
+| actool warning | **caught**: red, but for the trait-set line (`AssetCatalogTraitSetFilter`) | the same |
 
 **Why via-tuist builds with `--verbose`.** Without it, Tuist formats every xcodebuild line through its
 embedded xcbeautify: the formatter drops actool's warning line, so an asset-catalog warning would leave
@@ -1220,10 +1224,12 @@ and on the other actions `** TEST … **` and `** ARCHIVE … **`. `XcodebuildOu
 pure) admits every line up to and including the first such marker and, in the form a build uses
 (`afterMarker: .nothing`, the default), nothing after; with no marker at
 all (a killed or crashed run) it admits everything, so a failure is never hidden. `BuildLaunch+Run.swift`
-passes it to `Shell.pipe` as the line filter, so armador reads the producer and writes on to xcsift only
+passes it to `Shell.pipe` as the line filter, inside the one that holds back the trait-set warning
+(`BuildLaunch.lineFilter`), so armador reads the producer and writes on to xcsift only
 the admitted lines. The lines after the marker are **printed nowhere**: a build prints only xcsift's
-TOON. The verdict is the producer's exit status, then xcsift's under `-W`/`-E`. The direct route runs
-without the filter (xcodebuild prints nothing after its marker). Limit:
+TOON and, when there was one, the warning let through. The verdict is the producer's exit status, then
+xcsift's under `-W`/`-E`. The direct route runs without the boundary (xcodebuild prints nothing after its
+marker), under the trait-set filter alone. Limit:
 a Tuist line printed **before** xcodebuild starts is not bounded; on a via-tuist log that is one line,
 `Running xcodebuild command: …`. `armador test` reads its raw log through the same type in its
 test-run form, which also admits the clones' result lines (§ *On `armador test`* above).
@@ -1284,6 +1290,24 @@ lane's log, and the run goes on; CI's build step is where it fails. Typing the l
   main-actor warning line through the xcsift on `PATH` with both modes' arguments. The appintents
   processor's `Metadata extraction skipped` lines are not in xcsift's diagnostic shape and do not
   count.
+- **One warning is let through**, in a build for testing and in `armador build`, `run` and `shot`: Apple's
+  asset catalog tool (actool) saying that it knows no trait set for the device it thins for. The whole line
+  must be
+  `<absolute path>.xcassets: warning: Could not get trait set for device <model> with version <version>`,
+  the path with no colon and the model and version with no space (`AssetCatalogTraitSetWarning`). The tool
+  prints it while it compiles a phone app's catalog with a watch as the thinning device. The device is an
+  argument xcodebuild gives the tool, so armador takes it that an app cannot remove the line; that is not
+  proven ([`../reference/gotchas.md`](../reference/gotchas.md) § *A watch build prints "Could not get trait*
+  *set for device"*). Every other warning of the tool, a missing image among them, still fails the run.
+  - `-W -E` stay as they are: `AssetCatalogTraitSetFilter` keeps the line out of what xcsift reads, in both
+    passes of the run (`TestInvocation.xcsiftLineFilter`) and in the build's one
+    (`BuildLaunch.lineFilter`). The raw log keeps it.
+  - **The run says so**: one `⚠︎ warning let through (…):` message with each different line, in the console
+    of either command, and for `armador test` also `letThroughWarnings` in the run record and a
+    *Warnings let through* section in the summary. Neither changes the exit code.
+  - A mode that runs tests filters nothing: there the line is a warning xcsift counts, which fails no run.
+  - `XcsiftTraitSetWarningTests` feeds the line, alone and beside other warnings, through the xcsift on
+    `PATH` with each command's own arguments and filter.
 - **`--clean`** runs `xcodebuild clean` of the workspace scheme for the run's destination before the
   build (§ Configuration, *Nor is a warning replayed*). Refused with `--without-building`.
 - **One bundle serves every plan when no `-testPlan` is forwarded.** The bundle's `Info.plist` lists one
@@ -1334,7 +1358,9 @@ and failed tests (sample in [`../reference/commands.md`](../reference/commands.m
 - **The timing line.** *tests* is read from the lane's `.xcresult`: the summed duration of the action
   log's "Testing Configuration" sections (`xcrun xcresulttool get log --type action`, domain type
   `TestLogConfigurationGroup`), first bundle launch to last bundle end, build excluded. Not
-  `get test-results summary`, whose start/finish bound the whole action, build included. When the
+  `get test-results summary`, whose start/finish bound the whole action, build included. A
+  build-for-testing run, which executes no test, does not ask for that log: its bundle has none, and
+  `xcresulttool` would print `Error: No action log available` on the console. When the
   bundle is missing or unreadable, xcsift's `test_time` is the fallback and the line says
   `tests <s> s (xcsift test_time)`; with neither, `tests n/a (…)`. The two sources measure different
   things (xcsift sums the `Test run … passed after N seconds` lines), so figures from different sources

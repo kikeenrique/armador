@@ -193,6 +193,38 @@ struct TestRunRecordTests {
         #expect(!record.markdown.contains("0 passed"), "a build is not a run of 0 tests")
     }
 
+    @Test("A warning the run let through is in its record with a relative path, and in its summary; none leaves no key")
+    func letThroughWarningIsRecorded() throws {
+        // Given: a green build-for-testing run that let one warning through, and one that let none.
+        let text = "Projects/App/Assets.xcassets: warning: Could not get trait set for device Watch8,3 with version 27.3"
+        func record(_ letThrough: [String]) -> TestRunRecord {
+            TestRunSummary(timing: timing,
+                           scheme: "ExampleApp-Tests",
+                           status: .success,
+                           report: XcsiftTestReport(passedCount: 0),
+                           nearAllowance: NearAllowanceCheck(defaultAllowance: 120),
+                           slowThreshold: 1,
+                           repositoryRoot: "/repo",
+                           bundle: XcresultTestCases([]),
+                           letThroughWarnings: letThrough,
+                           context: TestRunContext(startedAt: started, endedAt: ended, buildOnly: true)).record
+        }
+
+        // When: both records are built, and the first is round-tripped.
+        let recorded = record(["/repo/\(text)"])
+        let clean = record([])
+        let cleanText = try #require(String(data: ArmadorJSON.data(clean), encoding: .utf8))
+
+        // Then: the line is listed as let through, never as a build error; the clean run says nothing of it.
+        #expect(recorded.letThroughWarnings == [text])
+        #expect(recorded.buildErrors.isEmpty && recorded.result == .passed)
+        #expect(try roundTrip(recorded) == recorded)
+        #expect(recorded.markdown.contains("**Warnings let through (1)**"))
+        #expect(recorded.markdown.contains("- \(text)"))
+        #expect(!cleanText.contains("letThroughWarnings"))
+        #expect(!clean.markdown.contains("let through"))
+    }
+
     @Test("A run that tests leaves the build-only mark out of its record")
     func runThatTestsHasNoBuildOnlyMark() throws {
         // Given: a green unit lane's run.

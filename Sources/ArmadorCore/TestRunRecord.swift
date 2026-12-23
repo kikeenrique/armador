@@ -182,6 +182,10 @@ public struct TestRunRecord: Sendable, Equatable, Codable {
     /// `true` for a build-for-testing run, which executes no test, so its counts are no test result and
     /// a passing one stays out of the test report (``TestReportScope``); absent on a run that tested.
     public let buildOnly: Bool?
+    /// The warnings the run let through (``AssetCatalogTraitSetWarning``), each a whole log line that starts
+    /// with its repository-relative path; absent when there were none.
+    public let letThroughWarnings: [String]?
+    // swiftlint:disable:previous discouraged_optional_collection - a record without the key must still decode
 
     /// Whether this is a build-for-testing run.
     public var isBuildOnly: Bool {

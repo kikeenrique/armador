@@ -51,7 +51,10 @@ extension TestRunSummary {
                              rawLogPath: "build/\(logPath)",
                              sessionID: context.sessionID,
                              ci: context.ci,
-                             buildOnly: context.buildOnly ? true : nil)
+                             buildOnly: context.buildOnly ? true : nil,
+                             letThroughWarnings: letThroughWarnings.isEmpty ? nil : letThroughWarnings.compactMap {
+                                 Self.relativePath($0, repositoryRoot: repositoryRoot)
+                             })
     }
 
     /// `unreadable` whenever the bundle could not be read; otherwise the exit verdict.

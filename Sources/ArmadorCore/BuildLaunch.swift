@@ -6,6 +6,8 @@
 //  SPDX-License-Identifier: MIT · see the license file
 //
 
+import ReleaseCore
+
 /// The program, argv, xcsift flags and output boundary of one `armador build|run|shot` build:
 /// `<program> <arguments> 2>&1 | xcsift <xcsiftArguments>`.
 ///
@@ -28,5 +30,15 @@ public struct BuildLaunch: Sendable, Equatable {
         self.arguments = arguments
         self.xcsiftArguments = xcsiftArguments
         self.boundsOutputAtMarker = boundsOutputAtMarker
+    }
+
+    /// The line filter between the producer and xcsift: ``AssetCatalogTraitSetFilter`` on both routes,
+    /// since ``xcsiftArguments`` fail the build on any warning, over the marker boundary where
+    /// ``boundsOutputAtMarker`` asks for it.
+    ///
+    /// - Parameter letThrough: Where the lines held back are recorded.
+    public func lineFilter(recordingIn letThrough: LetThroughWarnings) -> any ShellLineFilter {
+        AssetCatalogTraitSetFilter(boundary: boundsOutputAtMarker ? XcodebuildOutputBoundary() : nil,
+                                   recordingIn: letThrough)
     }
 }

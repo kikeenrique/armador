@@ -18,15 +18,23 @@ import Logging
 import ReleaseCore
 
 /// What a finished run left to read: xcsift's document of the raw log, the result bundle's test tree,
-/// and the raw log itself. Each read is best-effort; a missing one is `nil`.
+/// the raw log itself and the warnings held back from xcsift. Each read is best-effort; a missing one is
+/// `nil`.
 struct TestRunReadings {
     let report: XcsiftTestReport?
     let bundle: XcresultTestCases?
     let rawLog: URL
+    let letThroughWarnings: [String]
 
     /// The readings, with the result bundle at `bundle` read once.
-    static func read(report: XcsiftTestReport?, bundle: URL, rawLog: URL) async -> Self {
-        await Self(report: report, bundle: XcresultTestCasesPass.read(bundle: bundle), rawLog: rawLog)
+    static func read(report: XcsiftTestReport?,
+                     bundle: URL,
+                     rawLog: URL,
+                     letThroughWarnings: [String]) async -> Self {
+        await Self(report: report,
+                   bundle: XcresultTestCasesPass.read(bundle: bundle),
+                   rawLog: rawLog,
+                   letThroughWarnings: letThroughWarnings)
     }
 }
 
@@ -66,6 +74,7 @@ extension TestCommand {
                                      repositoryRoot: layout.root.path,
                                      flaky: flaky,
                                      bundle: readings.bundle,
+                                     letThroughWarnings: readings.letThroughWarnings,
                                      context: context)
         // `GITHUB_STEP_SUMMARY` is a delivery address GitHub's runner sets per step, not a lane switch;
         // read here so the core type never reads the environment.

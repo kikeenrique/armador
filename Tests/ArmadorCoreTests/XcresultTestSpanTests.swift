@@ -12,6 +12,9 @@ import Testing
 
 @Suite("XcresultTestSpan")
 struct XcresultTestSpanTests {
+    private static let bundle = URL(fileURLWithPath: "/repo/build/TestResults-Unit.xcresult")
+    private static let products = URL(fileURLWithPath: "/repo/build/Unit.xctestproducts")
+
     /// The top level of `xcrun xcresulttool get log --type action` on this repo's
     /// `TestResults-Unit-macOS.xcresult` (the pinned Xcode), with every nested `subsections`/`messages`
     /// array emptied — the real document is several MB. The three sections, their
@@ -100,12 +103,21 @@ struct XcresultTestSpanTests {
         #expect(seconds == nil)
     }
 
-    @Test("The xcrun arguments print the bundle's action log")
-    func xcrunArguments() {
+    @Test("A run that tests asks for the bundle's action log",
+          arguments: [TestBuildMode.buildAndTest, .testWithoutBuilding(products: products)])
+    func xcrunArguments(mode: TestBuildMode) {
         // Given/When/Then: `xcresulttool get log --type action` on the given bundle.
-        let bundle = URL(fileURLWithPath: "/repo/build/TestResults-Unit.xcresult")
-        #expect(XcresultTestSpan.xcrunArguments(bundle: bundle) == [
+        #expect(XcresultTestSpan.xcrunArguments(bundle: Self.bundle, mode: mode) == [
             "xcresulttool", "get", "log", "--type", "action", "--path", "/repo/build/TestResults-Unit.xcresult"
         ])
+    }
+
+    @Test("A build for testing, which executes no test, asks for no action log")
+    func buildForTestingAsksForNoLog() {
+        // Given: the mode whose bundle holds no action log.
+        let mode = TestBuildMode.buildForTesting(products: Self.products)
+
+        // When/Then: there is no command to run.
+        #expect(XcresultTestSpan.xcrunArguments(bundle: Self.bundle, mode: mode).isEmpty)
     }
 }

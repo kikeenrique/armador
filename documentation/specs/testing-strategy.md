@@ -727,9 +727,9 @@ not by probes on a CI runner; a cause only the runner could confirm stays *infer
 Both CI services run the same lanes through the same mise tasks, so a lane cannot drift between them; the
 lanes' tuning is in their plans, and the only flags a CI step adds are the build-once pair
 (`--build-for-testing` / `--without-building` with `--test-products`; a build-for-testing run fails on any
-build warning, which is where CI catches a warning the compiler will not promote), `--clean` on build steps
-(an incremental build prints no warning for a file it already compiled), `--archive-results` on a
-persistent runner, and `--xcodebuild via-tuist` where Tuist's test insights are wanted
+build warning but the one armador lets through, which is where CI catches a warning the compiler will not
+promote), `--clean` on build steps (an incremental build prints no warning for a file it already
+compiled), `--archive-results` on a persistent runner, and `--xcodebuild via-tuist` where Tuist's test insights are wanted
 ([ADR-0005](../decisions/0005-xcodebuild-route-direct-or-via-tuist.md); the local default stays `direct`).
 On the via-tuist route armador launches `tuist xcodebuild test --verbose --skip-quarantine …`
 (`--skip-quarantine`, because a quarantined test skipped by Tuist could turn a red run green, and armador

@@ -263,8 +263,8 @@ armador build <platform> [scheme] [--xcodebuild via-tuist|direct] [--clean] [--g
               [-- KEY=VALUE …]
 ```
 
-Compile only, for the platform's canonical destination; a warning fails it as an error does. The
-platform (`ios`, `macos`, `visionos`, `watchos`) is required; the scheme defaults to the default scheme.
+Compile only, for the platform's canonical destination; a warning fails it as an error does, but for one
+line of Apple's asset catalog tool (`build-and-commands.md` § Build once, test elsewhere). The platform (`ios`, `macos`, `visionos`, `watchos`) is required; the scheme defaults to the default scheme.
 
 - `--xcodebuild via-tuist` (the default for `build`, `run` and `shot`) runs
   `tuist xcodebuild build --verbose`; `direct` runs `xcodebuild build` on the same workspace and
@@ -412,7 +412,7 @@ armador snapshot-record <Module> [--suite <Suite>[/<case>]] [--visionos | --maco
   test process (`TEST_RUNNER_ARMADOR_DUO_DISPLAY=cover|inner`); the UI tests set it with
   `XCUIDevice.hinge`, and armador never folds or turns the device.
 - `--build-for-testing --test-products <p>.xctestproducts`: build the tests into one bundle and run
-  none; a build warning fails it.
+  none; a build warning fails it, with the same one exemption as `armador build`.
 - `--without-building --test-products <p>.xctestproducts`: run the tests in that bundle without
   compiling; needs no workspace.
 - `--clean` (off): clean the workspace's targets for the destination first, so every warning prints

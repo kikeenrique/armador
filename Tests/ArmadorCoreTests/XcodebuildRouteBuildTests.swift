@@ -68,7 +68,7 @@ struct XcodebuildRouteBuildTests {
         let launch = route.buildLaunch(for: Self.invocation)
 
         // Then: `xcodebuild build …` with no Tuist option, xcsift raw and still gating
-        // warnings (-W) and errors (-E), and no line filter between the two.
+        // warnings (-W) and errors (-E), and no marker boundary between the two.
         #expect(launch == BuildLaunch(
             program: "xcodebuild",
             arguments: [
@@ -132,12 +132,18 @@ struct XcodebuildRouteBuildTests {
         #expect(launchRun.contains("Shell.pipe(program"))
     }
 
-    @Test("the build's pipe filters at the output marker only when asked to")
-    func buildLaunchFiltersAtMarkerWhenAsked() throws {
-        // Given: the one place a build is launched.
+    @Test("the build's pipe holds back the trait-set warning on both routes, and filters at the marker only when asked to",
+          arguments: XcodebuildRoute.allCases)
+    func buildLaunchLineFilter(route: XcodebuildRoute) throws {
+        // Given: the launch of either route, and the one place a build is launched.
+        let launch = route.buildLaunch(for: Self.invocation)
         let launchRun = try Self.source("BuildLaunch+Run.swift")
 
-        // When/Then: its line filter is the marker boundary when asked for, and no filter otherwise.
-        #expect(launchRun.contains("lineFilter: boundsOutputAtMarker ? XcodebuildOutputBoundary() : nil"))
+        // When: its line filter is made.
+        let filter = try #require(launch.lineFilter(recordingIn: LetThroughWarnings()) as? AssetCatalogTraitSetFilter)
+
+        // Then: the marker boundary is under it only when the launch asks for one, and the pipe uses it.
+        #expect(filter.boundary == (launch.boundsOutputAtMarker ? XcodebuildOutputBoundary() : nil))
+        #expect(launchRun.contains("lineFilter: lineFilter(recordingIn: letThrough)"))
     }
 }

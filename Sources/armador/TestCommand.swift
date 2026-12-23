@@ -265,33 +265,34 @@ struct TestCommand: AsyncParsableCommand {
 
         // Both xcsift passes read the log up to xcodebuild's terminal marker and, after it, only the
         // results a parallel run prints for its clones (`XcodebuildOutputBoundary`): under via-tuist,
-        // Tuist's `--verbose` lines follow the marker too. The saved log itself stays whole.
+        // Tuist's `--verbose` lines follow the marker too. A build-for-testing run also holds back the one
+        // warning armador lets through (`AssetCatalogTraitSetWarning`). The saved log itself stays whole.
+        let letThrough = LetThroughWarnings()
         var xcsiftFailure: CommandError?
         do {
-            try await Shell.pipe("cat",
-                                 [rawLog.path],
-                                 into: "xcsift",
-                                 invocation.xcsiftArguments,
-                                 lineFilter: XcodebuildOutputBoundary(afterMarker: .testResults),
-                                 echo: false)
+            try await printXcsiftSummary(invocation: invocation, rawLog: rawLog, letThrough: letThrough)
         } catch let error as CommandError {
             xcsiftFailure = error
         } catch {
             pipelineError = pipelineError ?? error
         }
         // The second pass reads the same log as JSON data; its output is never printed.
-        let report = await XcsiftSummaryPass.read(rawLog: rawLog, arguments: invocation.xcsiftSummaryArguments)
+        let report = await XcsiftSummaryPass.read(rawLog: rawLog, invocation: invocation)
 
         // Printed on every run; neither line can change the exit code.
         let elapsed = (clock.now - invocationStart).components
         let timing = await TestLaneTiming(label: runLabel,
                                           platform: platform.rawValue,
-                                          xcresultTestTime: XcresultTestSpanPass.read(bundle: invocation.resultBundle),
+                                          xcresultTestTime: XcresultTestSpanPass.read(bundle: invocation.resultBundle,
+                                                                                      mode: mode),
                                           xcsiftTestTime: report?.testTime,
                                           wallTime: Double(elapsed.seconds) + Double(elapsed.attoseconds) / 1e18)
         ArmadorLog.diagnostics.info("⏱ timing: \(timing.line)")
         // One read of the bundle's test tree serves the near-allowance check and the run summary below.
-        let readings = await TestRunReadings.read(report: report, bundle: invocation.resultBundle, rawLog: rawLog)
+        let readings = await TestRunReadings.read(report: report,
+                                                  bundle: invocation.resultBundle,
+                                                  rawLog: rawLog,
+                                                  letThroughWarnings: letThrough.lines)
         printNearAllowance(invocation: invocation, readings: readings)
 
         let exitCode = await verdict(xcodebuildFailure: xcodebuildFailure,
@@ -328,6 +329,23 @@ struct TestCommand: AsyncParsableCommand {
             throw ExitCode(exitCode)
         }
         ArmadorLog.output.info("\(successLine(for: invocation))")
+    }
+
+    /// The printed xcsift pass over the saved log, then, green or red, the warning it let through, if any.
+    private func printXcsiftSummary(invocation: TestInvocation,
+                                    rawLog: URL,
+                                    letThrough: LetThroughWarnings) async throws {
+        defer {
+            if let notice = AssetCatalogTraitSetWarning.notice(for: letThrough.lines) {
+                ArmadorLog.diagnostics.warning("\(notice)")
+            }
+        }
+        try await Shell.pipe("cat",
+                             [rawLog.path],
+                             into: "xcsift",
+                             invocation.xcsiftArguments,
+                             lineFilter: invocation.xcsiftLineFilter(recordingIn: letThrough),
+                             echo: false)
     }
 
     /// The exit code this run ends with, decided here and thrown by ``run()`` only after the run summary

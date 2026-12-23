@@ -19,14 +19,15 @@ enum XcresultTestSpanPass {
     /// How long the read may take; it bounds only a pathological case.
     static let timeoutSeconds: TimeInterval = 30
 
-    /// The tests' span in seconds, or `nil` when the bundle gave none.
-    static func read(bundle: URL) async -> TimeInterval? {
+    /// The tests' span in seconds, or `nil` when the bundle gave none or the run's mode executes no test.
+    static func read(bundle: URL, mode: TestBuildMode) async -> TimeInterval? {
         #if canImport(Darwin)
-            guard FileManager.default.fileExists(atPath: bundle.path) else {
+            let arguments = XcresultTestSpan.xcrunArguments(bundle: bundle, mode: mode)
+            guard !arguments.isEmpty, FileManager.default.fileExists(atPath: bundle.path) else {
                 return nil
             }
             guard let json = try? await Shell.run("xcrun",
-                                                  XcresultTestSpan.xcrunArguments(bundle: bundle),
+                                                  arguments,
                                                   echo: false,
                                                   stream: false,
                                                   mergeStandardError: false,

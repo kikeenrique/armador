@@ -15,12 +15,19 @@ import ReleaseCore
 
 extension BuildLaunch {
     /// Runs the build. Throws `CommandError` for the producer's non-zero exit (a compile error), or for
-    /// xcsift's (a warning under `-W`, an error under `-E`) — the boundary decides only what xcsift reads.
+    /// xcsift's (a warning under `-W`, an error under `-E`) — the filter decides only what xcsift reads.
+    /// Green or red, a warning the filter let through is printed once the build has ended.
     func run() async throws {
+        let letThrough = LetThroughWarnings()
+        defer {
+            if let notice = AssetCatalogTraitSetWarning.notice(for: letThrough.lines) {
+                ArmadorLog.diagnostics.warning("\(notice)")
+            }
+        }
         try await Shell.pipe(program,
                              arguments,
                              into: "xcsift",
                              xcsiftArguments,
-                             lineFilter: boundsOutputAtMarker ? XcodebuildOutputBoundary() : nil)
+                             lineFilter: lineFilter(recordingIn: letThrough))
     }
 }

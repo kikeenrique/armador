@@ -15,7 +15,8 @@ public struct BuildInvocation: Sendable {
     /// the caller's `✓` line is the only output.
     ///
     /// No `--xcbeautify`: both routes feed xcsift raw xcodebuild output, and `-W` then fails the
-    /// build on every warning line, an actool warning included.
+    /// build on every warning line it reads, an actool warning included; the one it never reads is
+    /// ``AssetCatalogTraitSetWarning``.
     public static let xcsiftArguments = ["-w", "-W", "-E", "-f", "toon", "-q"]
 
     /// Tuist's own options, placed after the action as on the test side

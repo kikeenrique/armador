@@ -176,6 +176,25 @@ line never reaches xcsift and the build stays green. armador's `via-tuist` route
 it. **Rule:** any `tuist xcodebuild` whose warnings must gate runs with `--verbose`; never feed xcsift
 formatted output ([ADR-0005](../decisions/0005-xcodebuild-route-direct-or-via-tuist.md)).
 
+### A watch build prints "Could not get trait set for device" — an asset-catalog (actool) warning the app is not known to cause
+Reported by the second app's session and read in that run's raw log; no build of armador's own shows it.
+
+**The trap:** a watch build for testing that xcodebuild passed held one warning, under
+`/* com.apple.actool.notices */`:
+`…/Assets.xcassets: warning: Could not get trait set for device <model> with version <version>`. Apple's
+asset catalog tool prints it while it compiles the phone app's catalog with the watch as the thinning
+device. xcsift's `-W -E` counts it as an error and exits 1 under `** TEST BUILD SUCCEEDED **`.
+
+**What armador does:** a build for testing and `armador build`, `run` and `shot` let that exact line
+through and print it as let through; any other actool warning still fails them
+([`../specs/build-and-commands.md`](../specs/build-and-commands.md) § *Build once, test elsewhere*). A run
+that tests counts it as a warning and passes.
+
+**Not proven:** that an app cannot remove the line. It rests on the device being an argument xcodebuild gives
+the tool, and on the line being in every watch log of that checkout and in no other. A change in an app's
+catalog, project or settings that makes the line go away, with the same watch and the same Xcode, would
+refute it; the exemption then has no reason to stay.
+
 ### External-SPM-dep modules need a cache rebuild before they build macOS/visionOS
 A module depending on an external package that the local binary cache holds only iOS slices of fails its
 first macOS or visionOS build with *"unable to resolve module dependency"*. **Recipe:** `tuist generate` →

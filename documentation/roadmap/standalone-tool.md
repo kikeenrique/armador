@@ -40,23 +40,10 @@ Each item says whether armador saw it or a session reported it.
   processes already ended. That session also reports, not seen by armador, that the app's migration board
   stays open by the owner's decision with no pending item, and that its CI runs on that image moved to
   another board of that app.
-- [ ] `owner` **TASK-0013.61 — A build for testing that xcodebuild passed ended with one error.**
-  Reported by the second app's session from one local run: `armador test watchos` on a UI test plan with
-  `--build-for-testing` exited 1 with `errors: 1` although xcodebuild printed
-  `** TEST BUILD SUCCEEDED **`, and the output also said "No action log available"; a plain `armador test`
-  of the same plan exited 0. Read since, in that run's raw log and with the pinned xcsift: it is the
-  rule of [the specification](../specs/build-and-commands.md) at work, "A build-for-testing run fails on
-  a warning". The log holds one warning, from Apple's asset catalog tool, "Could not get trait set for
-  device <model> with version <version>", printed while it compiles the phone app's catalog with the
-  watch as thinning device; xcsift with armador's build flags (`-W -E`) counts it as an error and exits
-  1, and without them counts one warning and exits 0, which is the plain run's path. Neither tool
-  misbehaves. Not proven: that the app cannot remove the warning; it rests on the tool's arguments and on
-  the line being in every watch log of that checkout and in no other. Waits on the owner: whether a
-  build for testing lets this one line through, or the rule stays whole and the line goes on the gotchas
-  page. The other message is a small defect of armador: after every run it asks the result bundle for
-  its test log with `xcresulttool get log --type action`, and a bundle that ran no test answers
-  "No action log available" on the console; nothing else changes, the timing line says its tests are not
-  known. Its fix: not to ask when the run executes no test.
+- [ ] `blocked` **The trait-set exemption is not seen in a run.** The fix is TASK-0013.61, under
+  *Committed and not released*. Waits on a watch build for testing of the second app on a release that
+  carries it: the run exits 0, prints the line as let through, and no longer says "No action log
+  available".
 
 ### 2. Seen in the app armador came from
 
@@ -173,6 +160,25 @@ Each with laia-LLM's recommendation.
 
 ### Committed and not released
 
+- [x] **TASK-0013.61 — A build for testing passes over the asset catalog tool's trait-set warning.**
+  Reported by the second app's session from one local run: `armador test watchos` on a UI test plan with
+  `--build-for-testing` exited 1 with `errors: 1` although xcodebuild printed
+  `** TEST BUILD SUCCEEDED **`, and the output also said "No action log available"; a plain `armador test`
+  of the same plan exited 0. Read in that run's raw log and with the pinned xcsift: the log holds one
+  warning, from Apple's asset catalog tool, "Could not get trait set for device <model> with version
+  <version>", printed while it compiles the phone app's catalog with the watch as thinning device, and
+  xcsift with armador's build flags (`-W -E`) counts it as an error. Now, as the owner decided, armador
+  keeps that exact line away from xcsift in both passes of a build for testing and in `armador build`,
+  `run` and `shot`, which carry the same flags; the flags stay, every other warning still fails, and the
+  raw log is whole. The run prints the line as let through, and the run record and summary of
+  `armador test` list it ([the specification](../specs/build-and-commands.md) § *Build once, test*
+  *elsewhere*). The other message was a defect of armador: it asked every result bundle for its test log,
+  and one that ran no test has none; a run that executes no test no longer asks. Tested with the pinned
+  xcsift: the line alone passes, where it exited 1 with `errors: 1` before the change; beside a missing
+  image's warning or a compiler's, the run still fails with that one error; and a run that tests still
+  counts the line as a warning. Not seen: a run in an app. Not proven: that an app cannot remove the
+  warning ([gotchas](../reference/gotchas.md) § *A watch build prints "Could not get trait set for*
+  *device"*).
 - [x] **TASK-0013.60 — A broken pipe is an error armador reports, not its silent end.**
   Seen in a probe: a second program that closes its input and stays alive, while the first prints a lot,
   ended armador with SIGPIPE and no message. Now armador ignores the signal in its own process, and its

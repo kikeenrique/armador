@@ -31,6 +31,7 @@ extension TestRunRecord {
             ""
         ]
         lines += Self.buildErrorLines(buildErrors, source: resultsSource, buildOnly: isBuildOnly)
+        lines += letThroughWarningLines
         lines += Self.failedTestLines(failures, source: resultsSource)
         lines += Self.expectedFailureLines(expectedFailures)
         lines += flakyTestLines
@@ -41,6 +42,16 @@ extension TestRunRecord {
             ""
         ]
         return lines.joined(separator: "\n")
+    }
+
+    /// The warnings the run let through, so a green build still shows them; empty when there were none.
+    var letThroughWarningLines: [String] {
+        guard let letThroughWarnings, !letThroughWarnings.isEmpty else {
+            return []
+        }
+        return ["**Warnings let through (\(letThroughWarnings.count))** — \(AssetCatalogTraitSetWarning.reason)", ""]
+            + letThroughWarnings.map { "- \(TestRunSummary.cell($0))" }
+            + [""]
     }
 
     /// The flaky list as reconciled with the `.xcresult`: the confirmed and the unconfirmed names listed,

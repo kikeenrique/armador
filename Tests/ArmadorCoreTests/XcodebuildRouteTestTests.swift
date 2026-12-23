@@ -101,8 +101,8 @@ struct XcodebuildRouteTestTests {
         #expect(programs == ["xcodebuild", "tuist"])
     }
 
-    @Test("both xcsift passes read the raw log through the boundary's test-run form, and the log is kept whole")
-    func xcsiftPassesAreBounded() throws {
+    @Test("both xcsift passes read the raw log through the invocation's line filter, and the log is kept whole")
+    func xcsiftPassesAreFiltered() throws {
         // Given: the `armador` target's sources, climbed from this file (it has no test target of its own).
         let sources = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent() // ArmadorCoreTests
@@ -118,12 +118,13 @@ struct XcodebuildRouteTestTests {
         let summaryPass = try text("XcsiftSummaryPass.swift")
         let testLine = try text("TestCommand+TestLine.swift")
 
-        // Then: each xcsift pass applies the boundary's test-run form as its line filter, so a parallel run's
-        // results after the marker are counted; the tee writing the log has none, so the saved log stays a
-        // full (redacted) record.
-        let boundary = "XcodebuildOutputBoundary(afterMarker: .testResults)"
-        #expect(command.contains("lineFilter: \(boundary)"), "the TOON pass must be bounded")
-        #expect(summaryPass.contains("inputLineFilter: \(boundary)"), "the JSON pass must be bounded")
-        #expect(!testLine.contains("XcodebuildOutputBoundary"), "the raw log itself is never truncated")
+        // Then: each xcsift pass applies the invocation's filter (its content by mode: TestInvocationModeTests),
+        // so the two agree on what a run's log says; the tee writing the log has neither, so the saved log
+        // stays a full (redacted) record.
+        #expect(command.contains("lineFilter: invocation.xcsiftLineFilter(recordingIn: letThrough)"),
+                "the TOON pass must be filtered, and must record what it lets through")
+        #expect(summaryPass.contains("inputLineFilter: invocation.xcsiftLineFilter()"), "the JSON pass must be filtered")
+        #expect(!testLine.contains("XcodebuildOutputBoundary") && !testLine.contains("xcsiftLineFilter"),
+                "the raw log itself is never truncated")
     }
 }

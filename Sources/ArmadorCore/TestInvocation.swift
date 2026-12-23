@@ -306,4 +306,19 @@ public struct TestInvocation: Sendable {
     public static func summaryURL(label: String, buildDir: URL) -> URL {
         buildDir.appendingPathComponent(label.isEmpty ? "TestSummary.md" : "TestSummary-\(label).md")
     }
+
+    /// The line filter both xcsift passes read the saved log through: ``XcodebuildOutputBoundary`` in its
+    /// test-run form and, under build-for-testing only, ``AssetCatalogTraitSetFilter`` over it, because
+    /// that mode's `-W` would fail the run on the one warning armador lets through. In a running mode the
+    /// line stays a warning xcsift counts.
+    ///
+    /// - Parameter letThrough: Where the lines held back are recorded; the silent pass leaves it out, so
+    ///   the printed pass alone says them.
+    public func xcsiftLineFilter(recordingIn letThrough: LetThroughWarnings? = nil) -> any ShellLineFilter {
+        let boundary = XcodebuildOutputBoundary(afterMarker: .testResults)
+        guard !mode.runsTests else {
+            return boundary
+        }
+        return AssetCatalogTraitSetFilter(boundary: boundary, recordingIn: letThrough)
+    }
 }

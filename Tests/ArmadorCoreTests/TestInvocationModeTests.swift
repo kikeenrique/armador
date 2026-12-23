@@ -159,6 +159,26 @@ struct TestInvocationModeTests {
         }
     }
 
+    @Test("build-for-testing reads its log through the trait-set filter; a running mode through the boundary alone")
+    func onlyBuildForTestingHoldsBackTheTraitSetWarning() throws {
+        // Given: the same plan in each of the three modes.
+        let build = makeInvocation(mode: .buildForTesting(products: Self.products))
+        let running = [
+            makeInvocation(mode: .testWithoutBuilding(products: Self.products)),
+            makeInvocation(mode: .buildAndTest)
+        ]
+
+        // When: each gives the line filter of its xcsift passes.
+        let filter = try #require(build.xcsiftLineFilter() as? AssetCatalogTraitSetFilter)
+
+        // Then: every mode keeps the boundary's test-run form, and only build-for-testing wraps it.
+        let boundary = XcodebuildOutputBoundary(afterMarker: .testResults)
+        #expect(filter.boundary == boundary)
+        for invocation in running {
+            #expect(invocation.xcsiftLineFilter() as? XcodebuildOutputBoundary == boundary, "\(invocation.mode)")
+        }
+    }
+
     @Test("the 0-test tripwire applies to a running mode only")
     func tripwireOnlyWhenTestsRun() {
         // Given: the same `-only-testing:` scope in each of the three modes.

@@ -9,9 +9,9 @@
 //  A line-by-line decision on what a consumer gets to read: `Shell.pipe(…lineFilter:)` passes each line of
 //  the producer's output through one, and `Shell.run(…inputLineFilter:)` each line of its input file
 //  (``ShellLineForwarding`` does the splitting). Generic on purpose — ReleaseCore knows no xcodebuild; the
-//  filters armador uses are `XcodebuildOutputBoundary`, which admits or refuses, and
-//  `PresignedURLRedactingFilter`, which admits every line and rewrites the few that carry a secret (both
-//  ArmadorCore).
+//  filters armador uses are `XcodebuildOutputBoundary` and `AssetCatalogTraitSetFilter`, which admit or
+//  refuse, and `PresignedURLRedactingFilter`, which admits every line and rewrites the few that carry a
+//  secret (all ArmadorCore).
 //
 
 /// Decides, line by line and in order, which lines reach a consumer, and may forward an admitted line's

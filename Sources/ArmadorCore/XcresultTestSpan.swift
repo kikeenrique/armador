@@ -18,9 +18,14 @@ public enum XcresultTestSpan {
     /// The action-log section type whose duration is the tests' span.
     public static let testingSectionDomainType = "Xcode.IDEActivityLogDomainType.TestLogConfigurationGroup"
 
-    /// `xcrun` arguments that print the bundle's action log as JSON.
-    public static func xcrunArguments(bundle: URL) -> [String] {
-        ["xcresulttool", "get", "log", "--type", "action", "--path", bundle.path]
+    /// `xcrun` arguments that print the bundle's action log as JSON; empty, nothing to run, when `mode`
+    /// executes no test: that run's bundle has no action log, and asking for it prints an error on the
+    /// console.
+    public static func xcrunArguments(bundle: URL, mode: TestBuildMode) -> [String] {
+        guard mode.runsTests else {
+            return []
+        }
+        return ["xcresulttool", "get", "log", "--type", "action", "--path", bundle.path]
     }
 
     /// The summed `duration` of the action log's top-level testing sections, or `nil` when the JSON is

@@ -52,6 +52,9 @@ public struct TestRunSummary: Sendable, Equatable {
     public let flaky: FlakyTestReconciliation
     /// The counts, Failed table and expected failures — the bundle's, or xcsift's marked fallback.
     public let results: TestRunResults
+    /// The log lines held back from xcsift because the run lets them through
+    /// (``AssetCatalogTraitSetWarning``), as the log has them.
+    public let letThroughWarnings: [String]
     /// The run's identity the figures do not carry: session, UTC start and end, test plan, CI run.
     public let context: TestRunContext
 
@@ -81,6 +84,7 @@ public struct TestRunSummary: Sendable, Equatable {
                 repositoryRoot: String,
                 flaky: FlakyTestReconciliation? = nil,
                 bundle: XcresultTestCases? = nil,
+                letThroughWarnings: [String] = [],
                 context: TestRunContext = TestRunContext()) {
         self.timing = timing
         self.scheme = scheme
@@ -93,6 +97,7 @@ public struct TestRunSummary: Sendable, Equatable {
         self.flaky = flaky ?? FlakyTestReconciliation(xcsiftFlakyTests: report?.flakyTests ?? [], bundle: nil)
         // No bundle given: xcsift's counts and failed list, marked — exactly what an unreadable bundle gives.
         results = TestRunResults(bundle: bundle, report: report, repositoryRoot: repositoryRoot)
+        self.letThroughWarnings = letThroughWarnings
         self.context = context
     }
 
