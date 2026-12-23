@@ -156,8 +156,12 @@ Each with laia-LLM's recommendation.
 
 ## Done since the last rotation
 
-### Committed and not released
+### Released in `v0.1.8`
 
+- [x] **`v0.1.8` is released.** `main` and the tag were pushed together by `mise run release v0.1.8` on
+  2026-12-23. No runner took the release workflow's run within three minutes, so the task cancelled it
+  and built the archives on the releasing Mac; the macOS archive is Developer ID signed and notarized.
+  The release workflow's two macOS jobs have still not run on Xcode 27.3 (§ 5).
 - [x] **TASK-0013.62 — armador shares the whole lint rule set.**
   Read by laia-LLM in the second app's lint file, not run by armador: that app passed
   `armador swiftlint-config-check` while it linted for four rules only, because the shared file held just
