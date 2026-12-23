@@ -29,11 +29,27 @@ Each item says whether armador saw it or a session reported it.
   the command alive (the fix is under *Committed and not released*), or xcodebuild had not exited, and
   armador waits on it without limit. Not matching either: the silent-run warning came after twenty
   minutes, where the code warns after about ten of an unchanged log. Why xcodebuild did not see the watch
-  is not known, and nothing shows it is armador's doing. Decided by the owner: armador does not end a run
-  on xcodebuild's destination error, and the silent-run warning stays as it is. Waits on a future run of
-  this kind, settled by the list of live processes during the silence. That session also reports, not
-  seen by armador, that the app's migration board stays open by the owner's decision with no pending
-  item, and that its CI runs on that image moved to another board of that app.
+  is not known, and nothing shows it is armador's doing: that session reports that the developer folder's
+  permissions were already right and that xcodebuild offered simulators of that runtime, so neither cause
+  it had tried holds. It also reports a later watch UI run on the same armador and Xcode, with a newer
+  watch runtime, where xcodebuild accepted the watch, the build failed for a reason of the app, and
+  armador ended with xcodebuild's exit code after about a minute: the wait did not come back. Decided by
+  the owner: armador does not end a run on xcodebuild's destination error, and the silent-run warning
+  stays as it is. Waits on a future run of this kind, settled by the list of live processes during the
+  silence; that list has to be taken while the test step still runs, since a later step finds its
+  processes already ended. That session also reports, not seen by armador, that the app's migration board
+  stays open by the owner's decision with no pending item, and that its CI runs on that image moved to
+  another board of that app.
+- [ ] `ready` **TASK-0013.61 — A build for testing that xcodebuild passed ended with one error.**
+  Reported by the second app's session from one local run, not seen by armador and not investigated:
+  `armador test watchos` on a UI test plan with `--build-for-testing` and `--test-products` exited 1 with
+  `errors: 1` although xcodebuild printed `** TEST BUILD SUCCEEDED **`. The one error was an asset catalog
+  line that the raw log holds as a warning ("Could not get trait set for device …"), and the output also
+  said "No action log available". A plain `armador test` of the same plan minutes later counted that line
+  as a warning and exited 0. Not known: whether the error count and the exit status come from xcsift, from
+  armador's reading of its summary or of the result bundle, or from the missing action log. Next: a
+  reading of that run's raw log, which that session keeps, against what armador does after a build for
+  testing.
 
 ### 2. Seen in the app armador came from
 
