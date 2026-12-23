@@ -197,7 +197,7 @@ Each with laia-LLM's recommendation.
   `armador markdown-check` in its documents, three quarters of them in archived pages. As the owner
   decided, it fixed those of its living pages and its style check now runs the command on the pages git
   lists outside the archive, because a directory argument reads its subfolders and the command has no
-  exclude option. One finding in its agent instructions file waits on the owner there.
+  exclude option. Its agent instructions file passes too.
 - [x] **TASK-0013.62 — armador shares the whole lint rule set.**
   Read by laia-LLM in the second app's lint file, not run by armador: that app passed
   `armador swiftlint-config-check` while it linted for four rules only, because the shared file held just
