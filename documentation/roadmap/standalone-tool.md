@@ -237,6 +237,24 @@ Each with laia-LLM's recommendation.
   stays. Reported by that session afterwards, not seen by armador: a full docs build with a debug build
   of this code ended with a merged archive and exit code 0. Not seen: the same with a released armador.
 
+- [x] **TASK-0013.68 — The Mac's readiness for a UI run can be asked alone.**
+  Reported by an app's session, not seen by armador: a delegated agent met the macOS UI preflight's
+  refusal, understood it, and still tried four times in about 13 minutes; the session that had delegated
+  the work learned of it from the agent's final report, the owner later still, and that session then
+  started a fifth real run only to learn whether the Mac was unlocked. Mac code and Mac UI tests were
+  committed there as unverified on the Mac. The agent's brief said nothing of a locked Mac, and every
+  run there was piped, so nobody read armador's exit code. Decided by the owner: a command that gives the
+  verdict alone, and a shared rule. `armador test-preflight` runs the check `armador test` runs before a
+  macOS UI run, through the same code, prints its lines, and exits 0 when a run would start and 75 when
+  it would be refused; it builds and runs nothing. The shared rules (`Support/wow.md` § Tests) now say
+  that a refused run is the Mac's state and is not retried, that it is reported at once, what goes on
+  without it, and that the session asks with this command before it plans or delegates such work. Seen in
+  logic tests: the exit status for no verdict, an ok, a warning, one stop and two, and the warning's
+  wording for each command. Seen on armador's own Mac: in this repository the command stops with exit 1,
+  since a Swift package has no app; in a throwaway app root with hand-written facts it printed
+  `▶ preflight: ok — <user> on the console, screen unlocked, 1 of 1 display awake` and exited 0. Not
+  seen: the command on a locked Mac, the command in a real app, and an agent following the rule in an app.
+
 ### Released in `v0.1.8`
 
 - [x] **`v0.1.8` is released.** `main` and the tag were pushed together by `mise run release v0.1.8` on

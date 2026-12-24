@@ -8,7 +8,7 @@
 
 import Foundation
 
-/// The answer of ``MacUITestPreflight/verdict(for:)``: whether a macOS UI-test run may start, with the
+/// The answer of ``MacUITestPreflight/verdict(for:startsRun:)``: whether a macOS UI-test run may start, with the
 /// one line armador prints either way.
 public enum MacUITestPreflightVerdict: Equatable, Sendable {
     /// Every condition is met.

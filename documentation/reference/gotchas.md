@@ -1136,10 +1136,11 @@ the desktop: on a locked screen or a sleeping display XCTest cannot bring the ap
 displays — and stops at once with exit 75 and a `❌ preflight:` line naming the condition; a run that
 starts holds a display-sleep assertion so the idle timer cannot sleep the display or lock the screen
 part-way (`MacUITestPreflight`). Unlock the Mac, wake the display, leave it alone during the run, and
-re-run. The lock flag the check reads is an undocumented session key, present only while the screen is
-locked, so its absence reads as unlocked: if a macOS release stops writing it, a locked screen passes the
-preflight with its ok line, and this entry's symptom is back to read by eye. A lock taken by hand mid-run
-is not preventable and still fails the rest of the run.
+re-run. `armador test-preflight` gives the same verdict without starting a run. The lock flag the check
+reads is an undocumented session key, present only while the screen is locked, so its absence reads as
+unlocked: if a macOS release stops writing it, a locked screen passes the preflight with its ok line, and
+this entry's symptom is back to read by eye. A lock taken by hand mid-run is not preventable and still
+fails the rest of the run.
 
 ### Every test of a macOS UI run fails to activate the app — a left-over test host, or a locked screen
 **The trap:** every test of a macOS UI run fails the same way,

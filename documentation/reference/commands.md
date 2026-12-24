@@ -305,6 +305,7 @@ armador test-report [--session <id> | --all] [--output <path>]   # one report ov
 armador test-report --post [--job-name <name>] [--job-status <status>]   # GitHub Actions only
 armador test-parts <group> --file <parts file> --test-products <path> [--archive-results] \
   [--xcodebuild direct|via-tuist] [--slow-threshold <s>]   # a group's parts at once, one simulator each
+armador test-preflight                         # whether this Mac can host a macOS UI run now; builds and runs nothing
 armador test-cleanup [--dry-run]               # end the test processes this checkout left running
 mise run result-uploads <bundle>…              # shared task: armador result-uploads
 armador result-uploads <bundle>…               # CI: the listed result bundles at most 200 MB, for the upload step
@@ -333,6 +334,10 @@ armador snapshot-record <Module> [--suite <Suite>[/<case>]] [--visionos | --maco
   (`simctl keychain <device> reset`). Other apps' data, system settings, the pasteboard and a changed
   locale stay. `"device"` keeps the factory reset (shutdown and `simctl erase`, then boot) for a run that
   truly needs a clean device, and prints a warning first; `false`, the default, leaves the device as it is.
+- `test-preflight` makes the check `test` makes before a macOS UI run (below) and prints the same lines.
+  It exits 0 when a run would start, a `⚠︎ preflight:` warning included, and 75 when it would be
+  refused. Like `test-cleanup` it needs the gathered facts, for the app's name, and stops with exit 1
+  without them or in a Swift package.
 - `test-cleanup` sends SIGTERM, waits up to 5 s, then SIGKILLs what is left, touching nothing outside
   this checkout. It exits 0 once it has run and 1 only when the process list cannot be read.
 - `result-uploads` is the step before a CI job's `.xcresult` upload: it measures each bundle listed

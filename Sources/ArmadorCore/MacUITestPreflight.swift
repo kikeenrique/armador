@@ -46,7 +46,12 @@ public enum MacUITestPreflight {
 
     /// The verdict on `conditions`: blocked when a read condition fails, every failure named on the one
     /// line; ready with a warning when a condition could not be read; ready otherwise.
-    public static func verdict(for conditions: MacUITestConditions) -> MacUITestPreflightVerdict {
+    ///
+    /// - Parameters:
+    ///   - conditions: What was read of this Mac.
+    ///   - startsRun: Whether a run follows a verdict that proceeds. `armador test-preflight` starts
+    ///     none, so its warning speaks of a run that would go on.
+    public static func verdict(for conditions: MacUITestConditions, startsRun: Bool = true) -> MacUITestPreflightVerdict {
         let failures = failedConditions(conditions)
         if !failures.isEmpty {
             return .blocked("preflight: macOS UI tests cannot drive this Mac — \(failures.joined(separator: "; ")). "
@@ -58,7 +63,8 @@ public enum MacUITestPreflight {
         let unknowns = unknownConditions(conditions)
         if !unknowns.isEmpty {
             return .readyWithWarning("preflight: \(conditions.userName) on the console; \(unknowns.joined(separator: "; ")) "
-                + "— the run goes on, and a \"Failed to activate application\" red means the Mac was not usable")
+                + "— \(startsRun ? "the run goes on" : "a run would go on"), "
+                + "and a \"Failed to activate application\" red means the Mac was not usable")
         }
         return .ready("preflight: ok — \(conditions.userName) on the console, screen unlocked, \(displays)")
     }

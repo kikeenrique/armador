@@ -617,7 +617,7 @@ Behaviour worth knowing before running them:
   timeout (gotchas § *A macOS UI run on a locked or sleeping Mac fails in bulk*). So before a macOS run
   that runs tests and is a UI run (`-testPlan UITests`, or an `-only-testing` selector naming a
   `<Module>UITests` target: `MacUITestPreflight.applies`, ArmadorCore) `armador test` reads the Mac
-  (`MacUITestConditionsReader`) and decides (`MacUITestPreflight.verdict(for:)`), before the toolchain,
+  (`MacUITestConditionsReader`) and decides (`MacUITestPreflight.verdict(for:startsRun:)`), before the toolchain,
   the build or xcodebuild. It covers `test-uitests --macos`, its `--without-building` half and a direct
   `mise run test macos … -testPlan UITests`; a build-for-testing run, the other plans and the simulator
   platforms are never checked. `test-parts` runs only iOS. What it reads, and from where:
@@ -677,6 +677,18 @@ Behaviour worth knowing before running them:
   `armador test` ends nothing: ending processes stays the explicit `test-cleanup`. A process list that
   cannot be read prints a `⚠︎ preflight:` warning and the run goes on. The check costs one `ps` and is
   unit-tested over fake process tables (`MacUITestPreflightLeftoverRunnersTests`).
+
+  **The same verdict can be asked alone, with `armador test-preflight`**, which builds nothing, runs
+  nothing and takes no display assertion. Both commands run one check (`MacUIPreflightCheck`), so the
+  lines are the same but for the warning on an unreadable condition, which says "a run would go on"
+  where `armador test` says "the run goes on". It exits **0** when a run would start, a warning
+  included, and **75** when it would be refused (`MacUITestPreflight.exitCode(for:)`, unit-tested in
+  `MacUITestPreflightRefusalTests`). It takes no scheme and no plan, but it needs the gathered facts:
+  the left-over runners are found through the workspace's name. Without them, and in a Swift package, it
+  stops with exit 1 as every command that needs an app does. On Linux, where `armador test macos` gets no
+  verdict from the preflight and goes on, it prints a `⚠︎ preflight:` line saying that nothing was read,
+  and exits 0. The shared way of working (`Support/wow.md` § Tests) says when it is asked and what a
+  refused run means.
 - **`test-parts <group>` runs one group of a parts file, its parts at once, each on a simulator**
   (`armador test-parts <group> --file <parts file> --test-products <path>`). The file, at the
   repository root beside the test plans, names the scheme and groups of parts. A **part** is one of

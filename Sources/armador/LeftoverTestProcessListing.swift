@@ -12,7 +12,7 @@ import ReleaseCore
 
 /// What `LeftoverTestProcessPlan` selects from: this checkout's workspace, its build products in
 /// Xcode's default DerivedData, and the machine's process list. `armador test-cleanup` ends the plan's
-/// selection; the macOS UI preflight of `armador test` only reads it.
+/// selection; the macOS UI preflight (``MacUIPreflightCheck``) only reads it.
 struct LeftoverTestProcessListing {
     /// The checkout's workspace path.
     let workspace: String

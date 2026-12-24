@@ -9,7 +9,7 @@
 import Foundation
 
 /// What this Mac's console and displays look like before a macOS UI-test run: the input of
-/// ``MacUITestPreflight/verdict(for:)``, read by armador's macOS-only reader.
+/// ``MacUITestPreflight/verdict(for:startsRun:)``, read by armador's macOS-only reader.
 ///
 /// An optional is a value the reader could not get, which the verdict treats as unknown rather than
 /// as a failure (specs/build-and-commands.md § Tests, *The macOS UI preflight*).

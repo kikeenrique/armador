@@ -119,6 +119,15 @@ mise owns every task and every tool pin (`mise.toml`); armador implements the ta
   "Failed to activate application … Running Background" on every test means a test host left from
   an earlier run, or a locked screen: run `armador test-cleanup`, unlock the Mac, and run again. A
   real failure has an assertion of its own.
+- **A macOS UI run `armador test` refuses before building is the Mac's state, not the code.** It exits
+  75 and its line ends "nothing was built or run": a locked screen, a sleeping display, nobody on the
+  console, or UI-test runners left by an earlier run. It is not retried. Whoever met it reports it at
+  once: an agent stops the work that needs the run and says so first in its report; the main
+  session's next reply, not the end of the task, tells the owner that the Mac needs unlocking, or
+  `armador test-cleanup` for left-over runners. Work that needs no Mac UI run goes on. Mac code or
+  tests written without the run are committed only marked "unverified on the Mac", and their roadmap
+  items stay open. Before planning or delegating work that needs a macOS UI run, the session asks with
+  `armador test-preflight`, which builds and runs nothing; a brief for such work names this rule.
 - **"Empty" never doubles as "loading" or "failed".** A caught async error becomes an explicit failure
   state the view shows, with a test of that path.
 
