@@ -101,21 +101,16 @@ Each with laia-LLM's recommendation.
 
 ### 7. In the apps
 
-- [ ] `blocked` **The app armador came from** still runs its own copy of armador inside its repository.
-  It has been told what `v0.1.4` and `v0.1.5` ask: armador's session sent it and that app's session
-  answered. It has not been told what `v0.1.6` asks. In order: its pending merge, which armador's
-  session saw still open, then a pin of a published armador and deleting its copy, then a real run. Its
-  layout has no `Workspace.swift`, untried with the scheme files. Until then, each change it makes to
-  its copy is ported here by hand.
 - [ ] `blocked` **The apps' UI-test tasks call `sim-reset`** where they called `sim-erase`, each at its
   new pin; a test that then turns flaky needed the full reset and gets `--full`. The light reset has
   run on a device once, as `sim-reset watchos` in the second app, which found what TASK-0013.12 fixes.
   A third app has no UI-test task of its own and calls neither command, as its session reports from a
   search of its tasks: its UI tests run through `armador test` with the UI plan, and each test starts on
   an empty data folder.
-- [ ] `blocked` **The remaining two apps' migration**, after the second app's: each pins a published
+- [ ] `blocked` **A third app's migration**, after the second app's: it pins a published
   armador, runs `support-write`, adds the four test kinds, its test plans and `@.armador/wow.md` in its
-  `AGENTS.md`. A third app has pinned `0.1.8`, and its session reports from its own runs, which armador has not seen,
+  `AGENTS.md`. The app armador came from is out of this item by the owner's decision, recorded
+  under *Done since the last rotation*. The third app has pinned `0.1.8`, and its session reports from its own runs, which armador has not seen,
   that `code-style-check`, `docs --check` and the three commands that close this item pass there, with
   four test plans on iOS. Left there, by the same report: the Mac's capture, its Logic, Snapshot and
   Accessibility tests and its release lane, and the release tasks, which wait on a remote for that
@@ -125,33 +120,7 @@ Each with laia-LLM's recommendation.
   accessibility tree, the Apple menu's recent items included, which the configuration that stops screen
   capture does not prevent; and a window's screenshot shows what lies behind its rounded corners. Neither
   is judged by armador. Done when
-  each app's `machine`, `check-test-plans` and `test-matrix --check` pass.
-- [ ] `blocked` **Each app adapts to the new commit and docs rules** at the pin bump that brings them:
-  the commit form, the docs layout, tasks with ids and the plan settings. The second app has,
-  as its session reports and armador has not seen: its docs root is the lowercase `documentation/`,
-  and its boards carry ids. The app armador came from has been told
-  (armador's session sent it, and that app's session answered); it adapts at the pin it first takes,
-  after its pending merge.
-- [ ] `blocked` **Each app takes the steps `v0.1.4` to `v0.1.8` ask of it**, in the commit that bumps
-  the pin (conventions § Upgrading from 0.1.3 to § Upgrading from 0.1.7). The second app has taken those
-  up to `v0.1.6` and the lint steps of `v0.1.8`, as its session reports and armador has not seen. For
-  `v0.1.8`: its `only_rules` list is deleted and its `code-style-check` passes (*Released in `v0.1.8`*,
-  below). For `v0.1.7`: its local runs on that pin passed, and its steps are not reported one by one. For
-  `v0.1.6`: `docs --check` passed there with the released binary on its seven modules, its own
-  package docs task is gone, and its `privacy: .public` marks are removed with no `.private` needed. For
-  the two before: its upgrade steps pass, `test-matrix --check` included; every public symbol carries
-  `///`, no `switch` over its own enums has a `default:`, its fixtures are read from `#filePath`, every
-  source has its header, and its package modules and its two app modules have DocC catalogs. Seen by
-  armador's session in that app's checkout: its own project targets compile in Swift 6 mode and its
-  package manifests declare a Swift 6 tools version. Reported by the second app's session after its
-  move to `v0.1.4`: `sim-reset watchos` uninstalled the watch app, its widget and its UI-test
-  runner, and the iOS side on the paired phone; a device already booted got no boot
-  call; the shared formatter settings reformatted most of its sources in a commit of its own, after
-  which its style check and its unit, snapshot, accessibility and iPhone UI suites pass. The refusal
-  of a watch paired with another phone was met later, in `sim-reset watchos` (section 3). Not reported
-  from a run there: the grouped runtime warnings in a watch run and the retry-flag refusal. Waits on
-  the app armador came from, which has been told the steps of `v0.1.4` and `v0.1.5`, not those of
-  `v0.1.6`, and takes them after its pending merge.
+  its `machine`, `check-test-plans` and `test-matrix --check` pass with its Mac stages done.
 - [ ] `blocked` **The warm and the link check of `generate` are not seen in a run.** `v0.1.7` brings them,
   and the second app and a third app are at a later pin, as their sessions report. Waits on a run in an app:
   `mise run generate --install --warm --generate` in a checkout whose package
@@ -191,6 +160,39 @@ Each with laia-LLM's recommendation.
 ## Done since the last rotation
 
 ### Committed and not released
+
+- [x] **The app armador came from is off this board until the owner says its work starts.**
+  Decided by the owner: its migration and its upgrade steps are closed here, and armador's session
+  sends it nothing until then. What stood when it closed: it runs its own copy of armador inside its
+  repository; it was told what `v0.1.4` and `v0.1.5` ask (armador's session sent it, and that app's
+  session answered), the commit and docs rules among them, and nothing later; armador's session saw
+  its pending merge still open; its layout has no `Workspace.swift`, untried with the scheme files.
+  When it starts: a pin of a published armador, deleting its copy, the steps of every release since
+  `v0.1.3` (the conventions' upgrading sections), then a real run.
+
+- [x] **The second app adapted to the commit and docs rules**, as its session reports and armador has
+  not seen: its docs root is the lowercase `documentation/`, and its boards carry ids. A third app's
+  session reports the same of its boards.
+
+- [x] **The second app took the steps `v0.1.4` to `v0.1.8` ask of it**, in the commits that bump
+  the pin (conventions § Upgrading from 0.1.3 to § Upgrading from 0.1.7). It has taken those
+  up to `v0.1.6` and the lint steps of `v0.1.8`, as its session reports and armador has not seen. For
+  `v0.1.8`: its `only_rules` list is deleted and its `code-style-check` passes (*Released in `v0.1.8`*,
+  below). For `v0.1.7`: its local runs on that pin passed, and its steps are not reported one by one. For
+  `v0.1.6`: `docs --check` passed there with the released binary on its seven modules, its own
+  package docs task is gone, and its `privacy: .public` marks are removed with no `.private` needed. For
+  the two before: its upgrade steps pass, `test-matrix --check` included; every public symbol carries
+  `///`, no `switch` over its own enums has a `default:`, its fixtures are read from `#filePath`, every
+  source has its header, and its package modules and its two app modules have DocC catalogs. Seen by
+  armador's session in that app's checkout: its own project targets compile in Swift 6 mode and its
+  package manifests declare a Swift 6 tools version. Reported by the second app's session after its
+  move to `v0.1.4`: `sim-reset watchos` uninstalled the watch app, its widget and its UI-test
+  runner, and the iOS side on the paired phone; a device already booted got no boot
+  call; the shared formatter settings reformatted most of its sources in a commit of its own, after
+  which its style check and its unit, snapshot, accessibility and iPhone UI suites pass. The refusal
+  of a watch paired with another phone was met later, in `sim-reset watchos` (section 3). Not reported
+  from a run there: the grouped runtime warnings in a watch run and the retry-flag refusal. The item
+  waited only on the app armador came from, which the owner has taken off this board (above).
 
 - [x] **TASK-0013.65 — The summary no longer says a build for testing fails on any warning.**
   Read by laia-LLM in the build specification: one warning is let through, the asset catalog tool's
