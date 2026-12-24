@@ -102,8 +102,14 @@ Each with laia-LLM's recommendation.
   run on a device once, as `sim-reset watchos` in the second app, which found what TASK-0013.12 fixes.
 - [ ] `blocked` **The remaining two apps' migration**, after the second app's: each pins a published
   armador, runs `support-write`, adds the four test kinds, its test plans and `@.armador/wow.md` in its
-  `AGENTS.md`. A third app has pinned `0.1.8`, and its session reports that `code-style-check` and
-  `docs --check` pass there; the three commands that close this item are not reported from it. Done when
+  `AGENTS.md`. A third app has pinned `0.1.8`, and its session reports from its own runs, which armador has not seen,
+  that `code-style-check`, `docs --check` and the three commands that close this item pass there, with
+  four test plans on iOS. Left there, by the same report: the Mac's capture, its Logic, Snapshot and
+  Accessibility tests and its release lane, and the release tasks, which wait on a remote for that
+  repository. Its remarks on the Mac, from its agents' reports: a failed UI test attaches the app's
+  accessibility tree, the Apple menu's recent items included, which the configuration that stops screen
+  capture does not prevent; and a window's screenshot shows what lies behind its rounded corners. Neither
+  is judged by armador. Done when
   each app's `machine`, `check-test-plans` and `test-matrix --check` pass.
 - [ ] `blocked` **Each app adapts to the new commit and docs rules** at the pin bump that brings them:
   the commit form, the docs layout, tasks with ids and the plan settings. The second app has,
@@ -143,8 +149,9 @@ Each with laia-LLM's recommendation.
   closing xcsift block counts the failure and armador prints no line saying that xcsift and the result
   bundle disagree.
 - [ ] `blocked` **The full docs build runs in an app whose workspace scheme has no twin.** Waits on a third
-  app's pin bump to a release that carries TASK-0013.64. Done when its `armador docs` ends with a merged
-  archive.
+  app's pin bump to a release that carries TASK-0013.64. At `0.1.8` that app's session ran the full build
+  again and it fails on the scheme name, with no workaround in place. Done when its `armador docs` ends
+  with a merged archive.
 - [ ] `blocked` **Two apps of one repository releasing separately** (a tag prefix): untried, until a
   repository needs it.
 
@@ -162,6 +169,14 @@ Each with laia-LLM's recommendation.
 ## Done since the last rotation
 
 ### Committed and not released
+
+- [x] **TASK-0013.65 — The summary no longer says a build for testing fails on any warning.**
+  Read by laia-LLM in the build specification: one warning is let through, the asset catalog tool's
+  trait-set line, and a line outside xcsift's diagnostic shape does not count, so "any" was untrue. The
+  note under the summary's *Build errors* heading, the specification's sentence about it and a gotchas
+  entry on `armador build` now say "fails on a warning". The same words about `armador roadmap` stay:
+  that command does exit 1 on any warning. Not seen: a summary of a real build-for-testing run with the
+  new note.
 
 - [x] **TASK-0013.63 — The shared lint file allows `x` and `y` as identifier names.**
   Decided by the owner: `identifier_name` in `.armador/swiftlint.yml` exempts the two coordinate names,

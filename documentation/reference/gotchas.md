@@ -421,10 +421,10 @@ the test names, which is the cheapest way to confirm the bundle belongs to the r
 
 ---
 
-### A cold build of package dependencies prints libtool "has no symbols" warnings — and `armador build` fails on any warning
+### A cold build of package dependencies prints libtool "has no symbols" warnings — and `armador build` fails on a warning
 Reported by an app, not observed by armador: the second app's session saw it.
 
-**The trap:** `armador build` fails on any warning. A cold build of package dependencies that carry
+**The trap:** `armador build` fails on a warning. A cold build of package dependencies that carry
 per-platform assembly or empty platform stubs made the archive tool, `libtool`, print "has no symbols"
 warnings by the hundred, so the build failed on warnings from code the app does not own. Other apps
 with such dependencies will meet the same; which dependencies do it was not recorded.

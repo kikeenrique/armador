@@ -1285,7 +1285,7 @@ lane's log, and the run goes on; CI's build step is where it fails. Typing the l
   TOON lists them under `errors`, and the second, silent JSON pass
   (`TestInvocation.xcsiftSummaryArguments`) carries `-W` in this mode too, so each one (message,
   repository-relative file, line) is in the record's `buildErrors`, the summary's *Build errors* table
-  and the job's PR-comment section, both headings saying a build-for-testing run fails on any warning.
+  and the job's PR-comment section, both headings saying a build-for-testing run fails on a warning.
   Without that `-W` xcsift only counts a warning (`summary.warnings`) and lists no entry, which is how a
   red would read "❌ failed" with no table. `XcsiftBuildForTestingWarningTests` feeds a recorded
   main-actor warning line through the xcsift on `PATH` with both modes' arguments. The appintents

@@ -17,7 +17,7 @@ extension TestRunRecord {
 
     /// The Build errors heading's note on a build-for-testing run, which fails on a compiler warning
     /// too (`TestInvocation.xcsiftArguments`), so a listed entry may be one.
-    public static let buildOnlyWarningsNote = "a build-for-testing run fails on any warning, so a warning is listed here too"
+    public static let buildOnlyWarningsNote = "a build-for-testing run fails on a warning, so a warning is listed here too"
 
     /// The whole document, ending in a newline so appended sections stay separate.
     public var markdown: String {
