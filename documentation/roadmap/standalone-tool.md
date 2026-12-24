@@ -169,8 +169,11 @@ Each with laia-LLM's recommendation.
   ran the full build again and it fails on the scheme name, with no workaround in place. With a debug
   build of armador's code that held TASK-0013.64, as that session reports from its own run and armador
   has not seen: `xcodebuild docbuild` was given `-scheme <app>-Workspace` and finished, and `docc merge`
-  then failed on the missing `documentation/docc/` folder, which TASK-0013.66 answers. That session did
-  not read armador's exit code in that run. Done when its `armador docs` ends with a merged archive.
+  then failed on the missing `documentation/docc/` folder, which TASK-0013.66 answers. With a debug
+  build that held both, by the same session's run and at the same pin: the run ended with "Merged 1
+  modules → documentation/docc/merged.doccarchive" and exit code 0, the archive exists, and no tracked
+  file changed, since that app ignores the folder in git. What is left is the same run with a released
+  armador. Done when its `armador docs` ends with a merged archive at such a pin.
 - [ ] `blocked` **Two apps of one repository releasing separately** (a tag prefix): untried, until a
   repository needs it.
 
@@ -217,8 +220,10 @@ Each with laia-LLM's recommendation.
   root with no `Workspace.swift` and automatic schemes off, has it in the workspace alone; so does the
   second app. Decided by the owner: the full build adds the suffix only when the gathered facts hold a
   project scheme of the same name, and passes `<app>-Workspace` otherwise
-  (`DocsBuildInvocation.workspaceScheme(in:)`). Not proven: no full docs build was run in any app with
-  the change, and the rule for when Xcode adds the suffix rests on that comparison of files. Not known:
+  (`DocsBuildInvocation.workspaceScheme(in:)`). Reported by the third app's session afterwards, not seen
+  by armador: its full build passed `-scheme <app>-Workspace` and the docbuild step finished. Not
+  proven: the suffixed name was not run with the change in the app that has both schemes, and the rule
+  for when Xcode adds the suffix rests on that comparison of files. Not known:
   whether the second app's full build failed too.
 
 - [x] **TASK-0013.66 — The docs build creates the folder its merged archive goes in.**
@@ -229,7 +234,8 @@ Each with laia-LLM's recommendation.
   archive and creates its folder when it is missing (`DocsLayout.prepareMergedArchive(root:fileManager:)`),
   for the full build and for `--articles-only` alike. Seen in logic tests: a root with no
   `documentation/docc` gets the folder, and an old archive with a file in it is deleted while its folder
-  stays. Not seen: a full docs build in an app ending with a merged archive.
+  stays. Reported by that session afterwards, not seen by armador: a full docs build with a debug build
+  of this code ended with a merged archive and exit code 0. Not seen: the same with a released armador.
 
 ### Released in `v0.1.8`
 
