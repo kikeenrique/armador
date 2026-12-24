@@ -6,6 +6,7 @@
 //  SPDX-License-Identifier: MIT · see the license file
 //
 
+import Foundation
 import ReleaseCore
 
 /// The DocC tasks' paths, relative to the repo root, and their shared docbuild argv.
@@ -44,6 +45,16 @@ public enum DocsLayout {
             "-destination", destination,
             "-derivedDataPath", derivedDataPath
         ]
+    }
+
+    /// Clears the way for a new ``mergedArchive`` under `root`: the old one is deleted, and its folder is
+    /// created when missing, because `docc merge` does not create the parent of its output path.
+    public static func prepareMergedArchive(root: URL, fileManager: FileManager = .default) throws {
+        let archive = root.appendingPathComponent(mergedArchive)
+        if (try? fileManager.attributesOfItem(atPath: archive.path)) != nil {
+            try fileManager.removeItem(at: archive)
+        }
+        try fileManager.createDirectory(at: archive.deletingLastPathComponent(), withIntermediateDirectories: true)
     }
 
     /// The `Completed in <n> seconds` line every run of `docs` ends with.

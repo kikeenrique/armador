@@ -83,7 +83,8 @@ tests (`DocsOptions`, `DocsCatalogs`, `DocsCheckInvocation`, `DocsCheckLog`, `Do
   `documentation/docc/logs/<Module>.log` (a `Converted:` line per success, a `Note:` line counting the
   non-empty logs). Both end in `xcrun docc merge … --synthesized-landing-page-name <app>` into
   `documentation/docc/merged.doccarchive` (`Merged <n> modules → …`; a failed merge exits with docc's
-  code).
+  code). armador creates that folder first when it is missing, because `docc merge` does not
+  (`DocsLayout.prepareMergedArchive(root:fileManager:)`).
 - **Output.** Status lines carry armador's UTC stamp; the indented diagnostics, error lines and log
   tail under a failed `--check` module and xcsift's summary print raw. Each docbuild's command line is
   echoed on stderr.

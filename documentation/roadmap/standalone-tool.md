@@ -41,6 +41,14 @@ Each item says whether armador saw it or a session reported it.
   stays open by the owner's decision with no pending item, and that its CI runs on that image moved to
   another board of that app.
 
+- [ ] `ready` **TASK-0013.67 — One run of armador's own tests failed, and the test is not known.**
+  The target was `ReleaseCoreTests`. Seen by laia-LLM: one `mise run test` ended with "Some test targets reported
+  failures: ReleaseCoreTests (Swift Testing)" while the other test target's run passed; the failing
+  test's name was not read from that run, and the next six runs passed with no change to the code. The
+  tree then held TASK-0013.66, which touches no file of that target. Not known: which test, and whether
+  the machine's load took part; another session was building on the same Mac. Next: read the failing
+  test from the output of a run that fails, starting with the tests that hold a deadline.
+
 ### 2. Seen in the app armador came from
 
 Read by laia-LLM in that app's recent commits, not run by armador. Nothing is open here now.
@@ -65,7 +73,9 @@ Read by laia-LLM in that app's recent commits, not run by armador. Nothing is op
   `-only-test-configuration NoScreenCapture`, and its result bundle held no screen recording. Never
   seen in a run: a Swift Testing UI test failing under `complete`, `strict`, the runner-relaunch lines,
   the stop on a UI-test runner an earlier run left, and the `-only-testing` line for a selector that
-  matched no test. Waits on the apps' UI runs that reach each
+  matched no test. A third app's session reports, from an agent's account alone, one Mac run with a
+  wrong selector where no test ran, in four seconds; what armador printed and its exit status were not
+  reported. Waits on the apps' UI runs that reach each
   case. Upstream, to report to xcsift's maintainer: after a runner relaunch it counts the old
   process's failures beside the reruns'; it loses an automation failure's message, file and line;
   its summary says "warnings: 0" on a run whose bundle records a runtime warning. No longer to be
@@ -100,13 +110,18 @@ Each with laia-LLM's recommendation.
 - [ ] `blocked` **The apps' UI-test tasks call `sim-reset`** where they called `sim-erase`, each at its
   new pin; a test that then turns flaky needed the full reset and gets `--full`. The light reset has
   run on a device once, as `sim-reset watchos` in the second app, which found what TASK-0013.12 fixes.
+  A third app has no UI-test task of its own and calls neither command, as its session reports from a
+  search of its tasks: its UI tests run through `armador test` with the UI plan, and each test starts on
+  an empty data folder.
 - [ ] `blocked` **The remaining two apps' migration**, after the second app's: each pins a published
   armador, runs `support-write`, adds the four test kinds, its test plans and `@.armador/wow.md` in its
   `AGENTS.md`. A third app has pinned `0.1.8`, and its session reports from its own runs, which armador has not seen,
   that `code-style-check`, `docs --check` and the three commands that close this item pass there, with
   four test plans on iOS. Left there, by the same report: the Mac's capture, its Logic, Snapshot and
   Accessibility tests and its release lane, and the release tasks, which wait on a remote for that
-  repository. Its remarks on the Mac, from its agents' reports: a failed UI test attaches the app's
+  repository and a pushed tag; the Mac's release lane also waits on an App Store Connect record for the
+  Mac. No release task has run there. Its three `identifier_name` exemptions for `x` and `y` leave at the
+  pin that brings TASK-0013.63. Its remarks on the Mac, from its agents' reports: a failed UI test attaches the app's
   accessibility tree, the Apple menu's recent items included, which the configuration that stops screen
   capture does not prevent; and a window's screenshot shows what lies behind its rounded corners. Neither
   is judged by armador. Done when
@@ -143,15 +158,19 @@ Each with laia-LLM's recommendation.
   cache was really emptied should stop on the links first and, after the hand step, end with the
   workspace linking the binaries the warm stored. An app whose `Tuist/` folder is not at the root also
   settles that its checkouts sit in that folder's `.build/checkouts`; if they sit elsewhere, the check
-  finds nothing and passes in silence.
+  finds nothing and passes in silence. A third app's session reports it has not met such a run.
 - [ ] `blocked` **A parallel run that really fails is not seen through `armador test`** since
   TASK-0013.58, which `v0.1.7` brings. Waits on such a run in an app at that pin or later. Done when its
   closing xcsift block counts the failure and armador prints no line saying that xcsift and the result
-  bundle disagree.
+  bundle disagree. A third app's session reports failing Mac UI runs by its agents whose logs it did
+  not read and whose result bundles are gone, so they settle nothing.
 - [ ] `blocked` **The full docs build runs in an app whose workspace scheme has no twin.** Waits on a third
-  app's pin bump to a release that carries TASK-0013.64. At `0.1.8` that app's session ran the full build
-  again and it fails on the scheme name, with no workaround in place. Done when its `armador docs` ends
-  with a merged archive.
+  app's pin bump to a release that carries TASK-0013.64 and TASK-0013.66. At `0.1.8` that app's session
+  ran the full build again and it fails on the scheme name, with no workaround in place. With a debug
+  build of armador's code that held TASK-0013.64, as that session reports from its own run and armador
+  has not seen: `xcodebuild docbuild` was given `-scheme <app>-Workspace` and finished, and `docc merge`
+  then failed on the missing `documentation/docc/` folder, which TASK-0013.66 answers. That session did
+  not read armador's exit code in that run. Done when its `armador docs` ends with a merged archive.
 - [ ] `blocked` **Two apps of one repository releasing separately** (a tag prefix): untried, until a
   repository needs it.
 
@@ -201,6 +220,16 @@ Each with laia-LLM's recommendation.
   (`DocsBuildInvocation.workspaceScheme(in:)`). Not proven: no full docs build was run in any app with
   the change, and the rule for when Xcode adds the suffix rests on that comparison of files. Not known:
   whether the second app's full build failed too.
+
+- [x] **TASK-0013.66 — The docs build creates the folder its merged archive goes in.**
+  Reported by another app's session, from a run of armador's code with TASK-0013.64 in it, not seen by
+  armador: `armador docs` got past `xcodebuild docbuild`, then `docc merge` stopped with "Missing
+  intermediate directory" and exit 64, because that app has no `documentation/docc/` and `docc merge`
+  does not create the parent of its output path. Before the merge, armador now deletes the old merged
+  archive and creates its folder when it is missing (`DocsLayout.prepareMergedArchive(root:fileManager:)`),
+  for the full build and for `--articles-only` alike. Seen in logic tests: a root with no
+  `documentation/docc` gets the folder, and an old archive with a file in it is deleted while its folder
+  stays. Not seen: a full docs build in an app ending with a merged archive.
 
 ### Released in `v0.1.8`
 

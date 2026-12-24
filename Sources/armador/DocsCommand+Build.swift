@@ -132,7 +132,7 @@ extension DocsCommand {
         if let note = DocsBuildInvocation.warningsNote(count: Self.nonEmptyLogCount(in: logDirectory)) {
             ArmadorLog.output.info("\(note)")
         }
-        try await merge(from: staging, environment: environment)
+        try await merge(from: staging, root: root, environment: environment)
     }
 
     /// One `xcodebuild docbuild` of the workspace scheme, then the merge of the archives of modules
@@ -157,12 +157,12 @@ extension DocsCommand {
             try Self.remove(destination.path)
             try FileManager.default.copyItem(atPath: archive, toPath: destination.path)
         }
-        try await merge(from: staging, environment: environment)
+        try await merge(from: staging, root: root, environment: environment)
     }
 
     /// `docc merge` of every `.doccarchive` directory in `directory`, in glob order, replacing the
     /// merged archive; the no-archives line when there is none. A failed merge exits with docc's code.
-    func merge(from directory: URL, environment: [String: String]) async throws {
+    func merge(from directory: URL, root: URL, environment: [String: String]) async throws {
         let names = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
         let archives = names
             .filter { $0.hasSuffix(".doccarchive") }
@@ -173,7 +173,7 @@ extension DocsCommand {
             ArmadorLog.output.info("\(DocsBuildInvocation.nothingToMergeLine)")
             return
         }
-        try Self.remove(DocsLayout.mergedArchive)
+        try DocsLayout.prepareMergedArchive(root: root)
         do {
             try await Shell.run("xcrun", DocsBuildInvocation.mergeArguments(archives: archives), environment: environment)
         } catch let error as CommandError {
