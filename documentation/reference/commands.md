@@ -535,7 +535,9 @@ armador clean-scratch [--build|--tmp|--all] [--dry-run] [--keep <NAME>]… [--ro
   the run when it does not exist. SwiftFormat leaves out that `Tuist/` folder's `.build`, and reads
   `.armador/swift-format`, then the app's root `.swift-format` when there is one, which adds options
   and, by SwiftFormat's order, wins on one it repeats; no command refuses that.
-  `markdown-check` defaults to every tracked `*.md` file, and it exits 1 on a finding.
+  `markdown-check` defaults to every tracked `*.md` file, and it exits 1 on a finding. A directory
+  argument reads every `*.md` file in it and its subfolders, tracked or not; no option excludes a path,
+  so a run that leaves some out names the files it reads.
   `swiftlint-config-check` defaults to `.swiftlint.yml`, and fails when that file does not name
   `.armador/swiftlint.yml` as its `parent_config`, has an `only_rules` list, switches off an opt-in or
   custom rule of that file, or redefines a custom one

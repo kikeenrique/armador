@@ -14,7 +14,7 @@ is found as Tuist finds it, the first one from the Tuist folder up to the reposi
 that remain (defaults, where each is read) are listed once, in
 [`environment.md`](environment.md). The closing section, *Fixed today*, collects what nothing moves.
 
-armador itself reaches the app through its `mise.toml`: `"github:kikeenrique/armador" = "0.1.6"` in
+armador itself reaches the app through its `mise.toml`: `"github:kikeenrique/armador" = "0.1.8"` in
 `[tools]` (the version without the `v`), then `mise install`. The `postinstall` hook runs
 `armador xcode-pin && armador support-write`. `xcode-pin` is optional there: it rewrites only its own
 `DEVELOPER_DIR` line in the untracked `.env.local`, and an app that treats that file as hand-written runs
@@ -673,7 +673,7 @@ Moving the pin from `0.1.5` to `0.1.6` takes these steps, in the commit that bum
 
 ## Upgrading from 0.1.6
 
-Moving the pin from `0.1.6` to the next release takes these steps, in the commit that bumps the pin:
+Moving the pin from `0.1.6` to `0.1.7` takes these steps, in the commit that bumps the pin:
 
 - **The log prefix lint rule judges a logger whose name ends in `Logger`** (`logger_message_prefix`,
   `.armador/wow.md` § Code): a call such as `probeLogger.info(…)` or `self.networkLogger.error(…)` is
@@ -697,7 +697,7 @@ Moving the pin from `0.1.6` to the next release takes these steps, in the commit
 
 ## Upgrading from 0.1.7
 
-Moving the pin from `0.1.7` to the next release takes these steps, in the commit that bumps the pin:
+Moving the pin from `0.1.7` to `0.1.8` takes these steps, in the commit that bumps the pin:
 
 - **`.armador/swiftlint.yml` carries the whole lint rule set** (§ 1, *The lint settings*): the opt-in rules
   and the thresholds too, where it held four custom rules. The app deletes from its root `.swiftlint.yml`
@@ -721,6 +721,9 @@ Moving the pin from `0.1.8` to the next release takes these steps, in the commit
   the two coordinate names (§ 1, *The lint settings*), so SwiftLint reports a
   `// swiftlint:disable:next identifier_name` left above one of them as `superfluous_disable_command`,
   which fails a `--strict` lint. Any other one-letter name is still a finding.
+- **The full `armador docs` build needs no step.** It asks for the scheme `<app>-Workspace`, and adds the
+  suffix ` (<app> Workspace)` only when a project of the app holds a scheme of the same name
+  ([`docc-documentation.md`](../specs/docc-documentation.md) § Tasks).
 
 ## 5. Files outside the manifests
 

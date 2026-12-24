@@ -76,7 +76,8 @@ Read by laia-LLM in that app's recent commits, not run by armador. Nothing is op
 ### 5. CI
 
 - [ ] `ci` **The release workflow's two macOS jobs have not run on Xcode 27.3.** They select it since
-  TASK-0013.52, and the workflow's run for `v0.1.6` was cancelled while queued, with no job started.
+  TASK-0013.52, and the workflow's runs for `v0.1.6`, `v0.1.7` and `v0.1.8` were each cancelled while
+  queued, with no job started.
   Waits on a run of that workflow that a hosted runner takes, for a tag or started by hand, which
   creates no release ([releasing](../reference/releasing.md) § The flow). Done when both jobs pass.
 
@@ -101,17 +102,21 @@ Each with laia-LLM's recommendation.
   run on a device once, as `sim-reset watchos` in the second app, which found what TASK-0013.12 fixes.
 - [ ] `blocked` **The remaining two apps' migration**, after the second app's: each pins a published
   armador, runs `support-write`, adds the four test kinds, its test plans and `@.armador/wow.md` in its
-  `AGENTS.md`. Done when each app's `machine`, `check-test-plans` and `test-matrix --check` pass.
+  `AGENTS.md`. A third app has pinned `0.1.8`, and its session reports that `code-style-check` and
+  `docs --check` pass there; the three commands that close this item are not reported from it. Done when
+  each app's `machine`, `check-test-plans` and `test-matrix --check` pass.
 - [ ] `blocked` **Each app adapts to the new commit and docs rules** at the pin bump that brings them:
   the commit form, the docs layout, tasks with ids and the plan settings. The second app has,
   as its session reports and armador has not seen: its docs root is the lowercase `documentation/`,
   and its boards carry ids. The app armador came from has been told
   (armador's session sent it, and that app's session answered); it adapts at the pin it first takes,
   after its pending merge.
-- [ ] `blocked` **Each app takes the steps `v0.1.4`, `v0.1.5` and `v0.1.6` ask of it**, in the commit
-  that bumps the pin (conventions § Upgrading from 0.1.3, § Upgrading from 0.1.4 and § Upgrading from
-  0.1.5). The second app has, as its session reports and armador has not seen. For `v0.1.6`: it is
-  pinned to `0.1.6`, `docs --check` passes there with the released binary on its seven modules, its own
+- [ ] `blocked` **Each app takes the steps `v0.1.4` to `v0.1.8` ask of it**, in the commit that bumps
+  the pin (conventions § Upgrading from 0.1.3 to § Upgrading from 0.1.7). The second app has taken those
+  up to `v0.1.6` and the lint steps of `v0.1.8`, as its session reports and armador has not seen. For
+  `v0.1.8`: its `only_rules` list is deleted and its `code-style-check` passes (*Released in `v0.1.8`*,
+  below). For `v0.1.7`: its local runs on that pin passed, and its steps are not reported one by one. For
+  `v0.1.6`: `docs --check` passed there with the released binary on its seven modules, its own
   package docs task is gone, and its `privacy: .public` marks are removed with no `.private` needed. For
   the two before: its upgrade steps pass, `test-matrix --check` included; every public symbol carries
   `///`, no `switch` over its own enums has a `default:`, its fixtures are read from `#filePath`, every
@@ -126,15 +131,17 @@ Each with laia-LLM's recommendation.
   from a run there: the grouped runtime warnings in a watch run and the retry-flag refusal. Waits on
   the app armador came from, which has been told the steps of `v0.1.4` and `v0.1.5`, not those of
   `v0.1.6`, and takes them after its pending merge.
-- [ ] `blocked` **The warm and the link check of `generate` are not seen in a run.** Waits on an app at
-  the pin that brings them: `mise run generate --install --warm --generate` in a checkout whose package
+- [ ] `blocked` **The warm and the link check of `generate` are not seen in a run.** `v0.1.7` brings them,
+  and the second app and a third app are at a later pin, as their sessions report. Waits on a run in an app:
+  `mise run generate --install --warm --generate` in a checkout whose package
   cache was really emptied should stop on the links first and, after the hand step, end with the
   workspace linking the binaries the warm stored. An app whose `Tuist/` folder is not at the root also
   settles that its checkouts sit in that folder's `.build/checkouts`; if they sit elsewhere, the check
   finds nothing and passes in silence.
 - [ ] `blocked` **A parallel run that really fails is not seen through `armador test`** since
-  TASK-0013.58. Waits on an app at the pin that brings it. Done when such a run's closing xcsift block
-  counts the failure and armador prints no line saying that xcsift and the result bundle disagree.
+  TASK-0013.58, which `v0.1.7` brings. Waits on such a run in an app at that pin or later. Done when its
+  closing xcsift block counts the failure and armador prints no line saying that xcsift and the result
+  bundle disagree.
 - [ ] `blocked` **The full docs build runs in an app whose workspace scheme has no twin.** Waits on a third
   app's pin bump to a release that carries TASK-0013.64. Done when its `armador docs` ends with a merged
   archive.
@@ -210,8 +217,8 @@ Each with laia-LLM's recommendation.
   under `disabled_rules`, nor a threshold set again
   ([the specification](../specs/build-and-commands.md) § *Style, docs, housekeeping*). Seen with the pinned
   SwiftLint: a child config gets the parent's opt-in rules and thresholds, its `only_rules` drops them
-  without a word, and armador's own config enables the same 169 rules as before. Not known: how many
-  findings the full set raises in the second app (section 7).
+  without a word, and armador's own config enables the same 169 rules as before. What the full
+  set raised in the second app is in the item above.
 - [x] **The owner keeps every shared lint rule after an app's first run of the full set.** A third app
   pinned `0.1.8` and reported 777 findings on sources the shared formatter had already formatted, most
   from `type_contents_order`, `multiline_arguments`, `switch_case_on_newline` and `attributes` (that
@@ -279,7 +286,7 @@ Each with laia-LLM's recommendation.
   fed filtered lines it does not read; a child that sends itself SIGPIPE; and a write to a pipe with no
   reader. By hand on a Mac: `armador --help` into `head -1` ends at once with status 0, and
   `armador measures --json` and `armador generate 2>&1`, piped into a program that exits at once, run to
-  their end with status 0. Not seen: the tests on Linux, which this Mac only compiles for, and a real run
+  their end with status 0. The tests have since passed on Linux, in CI (above). Not seen: a real run
   where `tee` or xcsift dies midway.
 - [x] **`armador test` returns when xcodebuild exits, even if a process it left holds the log pipe.**
   Part of TASK-0013.59. Read in the code: without a line filter, `Shell.pipe` joined its two programs with
@@ -320,7 +327,7 @@ Each with laia-LLM's recommendation.
   literal: two in ArmadorCore to its own internal functions and, seen only once ArmadorCore passed, two
   in the executable to ArmadorCore's types. The check then passes on the four modules. No task of this
   repository that ran before reads the pin: only armador's own commands do, and `machine` skips it in a
-  Swift package. Not seen: the CI step (section 5).
+  Swift package. The CI step has since passed (above).
 - [x] **TASK-0013.56 — `generate` runs the install, warm and generate phases by name.**
   Ported from the app armador came from: the check that stops on a package checkout linking to nothing,
   deleting nothing, and `--install`, `--warm`, `--generate` and `--cache-profile`. Not ported: its closed
@@ -640,8 +647,8 @@ Each with laia-LLM's recommendation.
   each symbol link to another module's or an internal symbol now a code literal or the right link, and
   each undescribed parameter described. Unmeasured: no command reports a public declaration with no
   doc comment at all, since DocC reports one only through its parameters; a count needs another tool.
-  Also left: the check passes an app with no catalog, as the shared rules say, and armador has no
-  `docs` task, so its run sets `DEVELOPER_DIR` for the command by hand.
+  Also left: the check passes an app with no catalog, as the shared rules say. armador had no
+  `docs` task then; TASK-0013.57 since added one, with the Xcode pin it needs.
 - [x] **TASK-0013.24 — Four findings the apps reported are on the gotchas page.** Each is marked as
   reported by an app, not observed by armador: typing on the iPad simulator stalling a UI test 60 s at a
   time, a test cut off by its time allowance skipping its teardown, an ad hoc signed macOS UI-test host
@@ -655,13 +662,13 @@ Each with laia-LLM's recommendation.
   made generic, so `support-check` and `machine` fail on a stale or hand-edited copy. The app's root
   `.swiftlint.yml` names it as its `parent_config`, and `swiftlint-config-check` fails, one line per
   problem, on a missing parent, a shared rule or `custom_rules` under `disabled_rules`, a shared rule
-  redefined, and an `only_rules` list without a shared rule; its `--only-rule` agreement counts the
-  shared rules. Seen with the pinned SwiftLint: `custom_rules` in a child's `only_rules` does not enable
-  a parent's rules, and in `disabled_rules` it switches them all off. armador complies; the log prefix
-  rule found three swift-log calls in the log handler's own test, whose messages are test input, and
-  those lines are exempted one by one. The platform rule no longer names one framework's
-  `canImport`. The second app has adopted it, as its session reports and armador has not seen; the
-  formatter's settings are TASK-0013.25.
+  redefined, and an `only_rules` list without a shared rule (since TASK-0013.62, any such list); its
+  `--only-rule` agreement counts the shared rules. Seen with the pinned SwiftLint: `custom_rules` in a
+  child's `only_rules` does not enable a parent's rules, and in `disabled_rules` it switches them all off.
+  armador complies; the log prefix rule found three swift-log calls in the log handler's own test, whose
+  messages are test input, and those lines are exempted one by one. The platform rule no longer names one
+  framework's `canImport`. The second app has adopted it, as its session reports and armador has not seen;
+  the formatter's settings are TASK-0013.25.
 - [x] **TASK-0013.25 — armador delivers the shared formatter settings.** `support-write` writes
   `.armador/swift-format`, the SwiftFormat options armador's own root file held, beside the lint rules,
   so `support-check` and `machine` fail on a stale or hand-edited copy. `code-style-fix` passes
@@ -994,4 +1001,4 @@ reaching Tuist, `machine`, and `test` on a test plan beside `Workspace.swift` al
   through a test scheme and plan, and has removed its bundled copy of armador. Its release dry run
   passed on both of its platforms with no tag, upload or publication: `machine`, `archive`, the audit
   hook, `export` and `validate`. It has since added the four test kinds, and its session reports
-  `check-test-plans` passing on `0.1.6` (*Committed and not released*, above).
+  `check-test-plans` passing on `0.1.6` (*Released in `v0.1.7`*, above).

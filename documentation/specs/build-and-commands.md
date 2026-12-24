@@ -2082,7 +2082,8 @@ that `swiftc -warnings-as-errors` leaves a warning, through xcsift. Logic: Armad
 `TuistManifestCheck`, unit-tested.
 
 **The Markdown span check** (`armador markdown-check`) reads every tracked `*.md` file, or the files
-and directories it is given (a tracked file deleted from the working tree but not yet staged is
+and directories it is given (a directory means every `*.md` file in it and its subfolders, tracked or
+not, and no option excludes a path; a tracked file deleted from the working tree but not yet staged is
 skipped; one that exists but is not UTF-8 fails the run), and reports each line where a code, bold,
 italic or GFM strikethrough (`~~`) span is still open at the end of the line and the next line is
 indented. Xcode's Markdown preview renders each source line on its own, so that continuation breaks
