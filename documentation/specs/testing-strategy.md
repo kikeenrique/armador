@@ -51,8 +51,9 @@ since it puts several app-hosted bundles in one run.
 selector the caller forwards, so `-only-testing:` / `-skip-testing:` keep working *inside* a plan.
 armador forwards every argument it does not know to `xcodebuild` verbatim. With `-testPlan` it leaves
 the run's tuning to the plan (§ *The plans carry the lane's tuning*). A run reads the plan it names
-only to decide whether to boot the device (a plan with a parallelizable target tests on clones) and
-which `UITests` capture configuration it selects ([build and commands](build-and-commands.md) § Tests);
+only to decide whether to boot the device (a plan with a parallelizable target tests on clones), which
+`UITests` capture configuration it selects ([build and commands](build-and-commands.md) § Tests) and,
+without building, which of its targets are for the platform (§ Build once, test elsewhere there);
 `check-test-plans` checks every plan, and `armador test-matrix` reads each plan's targets and tag
 filters (§ *Platform scope comments*). Both CI services call the same tasks, so a lane cannot drift
 between them. A plan belongs to `<app>-Tests`: naming one against another scheme is an xcodebuild
@@ -217,8 +218,8 @@ only when a run scoped with `-only-testing` executes *zero* tests — what a mis
 
 **ONE run of the `UITests` plan, serial, no retry, on every platform.** The UI lane task opens a test
 session, prepares the platform, then runs **one**
-`armador test <platform> <app>-Tests --label UITests-<Platform> -testPlan UITests` — `UITests-iOS`,
-`UITests-visionOS` or `UITests-macOS` — plus `--archive-results` / `--slow-threshold` and the build-once
+`armador test <platform> <app>-Tests --label UITests-<Platform> -testPlan UITests` (`UITests-iOS`,
+`UITests-macOS` and so on), plus `--archive-results` / `--slow-threshold` and the build-once
 flags when the caller passes them, and nothing else: no `-only-testing` / `-skip-testing` selectors, and no
 worker, retry or iteration flags. **Each simulator is prepared the same way**: `armador sim-reset
 <platform>`, then `armador sim-prep <platform>` (boot, awaited, bounded —
@@ -410,8 +411,9 @@ verbatim as the *Why* of the test matrix's table of tests that don't run on ever
 written to stand alone — no "above" or "below".
 
 - **The baseline is the app's platforms** (the default scheme's, from the destinations of the
-  targets it builds). Code outside every guard compiles for those, so a platform the app does not ship on
-  needs no scope, and `#if os(visionOS)` in an app without visionOS admits no platform.
+  targets it builds, plus watchOS or tvOS when the tests scheme builds for it). Code outside every
+  guard compiles for those, so a platform the app does not ship on needs no scope,
+  and `#if os(visionOS)` in an app without visionOS admits no platform.
 - **Which guards need one:** a group (`#if` with its `#elseif` / `#else` branches) any branch of which keeps
   a declared test off a platform its parent admits. One comment covers the whole group, so a Variant fork
   states both arms once; a nested guard that narrows again carries its own, and a test takes the class of
@@ -492,8 +494,9 @@ checkout owns its **own** device, and nothing has to be provisioned by hand:
   name, and a name-based `-destination` then fails with *"multiple devices matched the request"* and runs
   zero tests.
 - **The model is separate** — `SIM_DEVICE_TYPE_IOS` / `SIM_DEVICE_TYPE_VISIONOS`, plus
-  `SIM_DEVICE_TYPE_IPAD` and `SIM_DEVICE_TYPE_DUO` for the other iOS run devices. This is what the device
-  is *created from*, and what snapshot references are pinned to: **device type + runtime**
+  `SIM_DEVICE_TYPE_IPAD` and `SIM_DEVICE_TYPE_DUO` for the other iOS run devices; the watch's and the
+  Apple TV's variables are in [`../reference/environment.md`](../reference/environment.md).
+  This is what the device is *created from*, and what snapshot references are pinned to: **device type + runtime**
   **(`SIM_OS_VERSION`), never the device name**, so per-worktree naming is byte-neutral by construction.
 - **The device is created on demand.** armador resolves the `[env]` target, lists the available devices,
   and if the name isn't there runs `simctl create <name> <device-type-id> <runtime-id>`, both identifiers

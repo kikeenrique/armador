@@ -6,7 +6,7 @@
 //  SPDX-License-Identifier: MIT · see the license file
 //
 
-//  A run without building narrowed to the plan's targets built for its platform (`PlanTargetSelection`;
+//  A run without building narrowed to the plan's targets for its platform (`PlanTargetSelection`;
 //  specs/build-and-commands.md § Build once, test elsewhere), and the reading of the plan file the run
 //  names. Internal rather than private only because they live in their own file.
 //
@@ -20,7 +20,7 @@ extension TestCommand {
     /// This command, its forwarded arguments followed by the selectors `PlanTargetSelection` adds, so
     /// every later reader of the arguments sees them as if the caller had typed them. Prints what it
     /// selected, or why it could not judge; stops with exit 64, before anything is booted or run, when no
-    /// target of the plan is built for the platform.
+    /// target of the plan is for the platform.
     func narrowedToPlanTargets(root: URL) throws -> TestCommand {
         let mode = resolvedBuildMode(root: root)
         // Only a run without building reads the plan here; any other reads it once, later.

@@ -63,7 +63,7 @@ short rules; this file is the full surface. Test *strategy* (what to test, the r
   |---|---|
   | `DOCC_SKIP_TARGETS` | Third-party targets, comma-separated, exempt from DocC warnings-as-errors |
   | `XCODE_VERSION` | The toolchain pin (§ *The Xcode pin*) |
-  | `SIM_OS_VERSION`, `SIM_DEVICE_TYPE_*`, `SIM_DEVICE_*` | The simulator matrix |
+  | `SIM_OS_VERSION`, `SIM_OS_VERSION_*`, `SIM_DEVICE_TYPE_*`, `SIM_DEVICE_*` | The simulator matrix; watchOS and tvOS have a runtime pin of their own |
   | `DEST_MACOS` | The macOS destination; default `platform=macOS,arch=<host architecture>` |
   | `DEVELOPMENT_TEAM`, `ASC_*` | The release ([`testflight-delivery.md`](testflight-delivery.md)) |
   | `COPYRIGHT_OWNER`, `COPYRIGHT_NOTICE` | The Swift header's copyright line (§ *Style, docs, housekeeping*) |
@@ -610,9 +610,10 @@ Behaviour worth knowing before running them:
   ([`testing-strategy.md`](testing-strategy.md) § *Simulator identity — one device per worktree*).
 - **`test-uitests` is ONE run of the `UITests` plan on every platform**: iOS by default, `--visionos`,
   `--macos`, labelled `UITests-iOS` / `UITests-visionOS` / `UITests-macOS` (and, on iOS,
-  `UITests-iOS-<Device>` with `--device`, the bullet above). On both simulators it factory-resets the
-  device first and boots it, **granting no permission** (a pre-install permission grant does not apply
-  on the current simulators; tests that depend on one reset and answer the prompt themselves —
+  `UITests-iOS-<Device>` with `--device`, the bullet above). On a simulator it
+  first runs `armador sim-reset` (light on iOS, a factory erase on visionOS) and boots the device,
+  **granting no permission** (a pre-install permission grant does not apply on the current
+  simulators; tests that depend on one reset and answer the prompt themselves —
   [`testing-strategy.md`](testing-strategy.md) § UI-test lane), then runs the plan serially on the one
   device, with no retry. `--macos` runs natively with no preparation beyond the preflight below.
 - **The macOS UI preflight.** XCTest drives the real app on this Mac's real desktop; on a locked screen
@@ -1336,8 +1337,7 @@ lane's log, and the run goes on; CI's build step is where it fails. Typing the l
   `-testProductsPath` with more than one `-testPlan` ("Cannot specify -testProductsPath argument with
   more than one test plan"), so the scheme-wide build (no plan) is the one way to cover several plans
   with one build. Each build-for-testing copies the whole DerivedData `Build/Products` into its bundle
-  (several GB for a multi-module scheme), so one build is also one copy. An example job's step is in
-  [`../reference/commands.md`](../reference/commands.md) § Build once, test elsewhere.
+  (several GB for a multi-module scheme), so one build is also one copy.
 - **The scheme-wide build can fail off iOS.** With a macOS or visionOS destination the scheme also
   builds its iOS-only targets (iOS-only test targets and their host apps) as an iPhone slice, which can
   fail to link; a job for such a platform builds one bundle per plan (`-testPlan` scopes the build to
@@ -1357,15 +1357,15 @@ lane's log, and the run goes on; CI's build step is where it fails. Typing the l
   *every platform's test runner*). So a `--without-building` run with a `-testPlan` gains one
   `-only-testing:<target>` per target of the plan whose `platforms` in `build/armador.json` include the
   run's (`PlanTargetSelection`, ArmadorCore), and says so before the run:
-  `▶ test targets: <App>WatchUITests of the UITests plan; left out: <App>UITests, <App>UITestHostUITests (not built for watchos)`.
+  `▶ test targets: <App>WatchUITests of the UITests plan; left out: <App>UITests, <App>UITestHostUITests (not for watchos)`.
   - **It adds nothing** when the caller typed any `-only-testing` (that selection stands), when the run
     builds, when there is no `-testPlan`, when the plan file or the facts cannot be read, and when every
-    target of the plan is built for the platform.
+    target of the plan is for the platform.
   - **A plan target the facts do not have** cannot be judged, so nothing at all is added and one line
     warns: `⚠︎ test targets: the gathered facts have no <target>, which the UITests plan lists, so the`
-    `run is not narrowed to the targets built for watchos`.
-  - **A plan with no target built for the platform stops the run**, exit 64, before any device is
-    created or booted: `✗ no test target of the UITests plan is built for tvos: <App>UITests (ios),`
+    `run is not narrowed to the targets for watchos`.
+  - **A plan with no target for the platform stops the run**, exit 64, before any device is
+    created or booted: `✗ no test target of the UITests plan is for tvos: <App>UITests (ios),`
     `<App>WatchUITests (watchos). The run could only fail to install their test runners; nothing was run`.
   - **The added selectors count as typed ones** for everything that reads them after that: the 0-test
     tripwire (exit 3), the line for a selector that matched no test, the macOS UI preflight. The checks
@@ -1380,7 +1380,7 @@ lane's log, and the run goes on; CI's build step is where it fails. Typing the l
   the pixel lanes' `--record-snapshots=never` reaches the test runner through the `TEST_RUNNER_`
   environment, which xcodebuild passes to the runner in any test action (`man xcodebuild` § Environment
   Variables). A build-for-testing run is labelled `Build-<label>`, so it never overwrites the lane's own
-  log or record, and `test-uitests` prepares no device for it (a test-without-building run still erases
+  log or record, and `test-uitests` prepares no device for it (a test-without-building run still resets
   and boots).
 - What a transfer between machines needs: prune the bundle to `Binaries/*/Debug` (build-for-testing
   copies the whole DerivedData `Build/Products`, every platform included); tar it, because an artifact
@@ -1393,7 +1393,7 @@ lane's log, and the run goes on; CI's build step is where it fails. Typing the l
 
 After the TOON summary, every run that reaches its end, green or red, prints the timing line, the
 near-allowance line, the paths of the run record and the summary, and last the result bundle's counts
-and failed tests (sample in [`../reference/commands.md`](../reference/commands.md) § After a run).
+and failed tests (sample in [`../reference/commands.md`](../reference/commands.md) § Test).
 
 - **The timing line.** *tests* is read from the lane's `.xcresult`: the summed duration of the action
   log's "Testing Configuration" sections (`xcrun xcresulttool get log --type action`, domain type
@@ -2319,8 +2319,9 @@ in those files are gathered for an adopter in
   call's `destinations:` and `deploymentTargets:` (or the defaults of `func target(name:…)`), followed
   through a property to its literal. **Plans** (`TestPlanFile`): the targets and the selected / skipped
   tags. **Pins** (`SimulatorPins`): `SIM_OS_VERSION` and the device types as `mise.toml` writes them,
-  never the environment, and only those the app's platforms (the default scheme's) run on.
-- **Platform scope** is enforced here, against the app's platforms (the default scheme's): a guard that keeps
+  never the environment, and only those the app's platforms run on: the default scheme's, plus watchOS
+  or tvOS when the tests scheme builds for it (`AppContext.testMatrixPlatforms`).
+- **Platform scope** is enforced here, against the app's platforms: a guard that keeps
   a declared test off a platform its parent admits needs the `Platform scope` comment directly above it,
   and a kind whose destinations leave one of the app's platforms out needs it above the declaring
   property; a missing or malformed one, or one above a guard that scopes no test, fails both runs naming
@@ -2354,9 +2355,11 @@ in-process (`sysctlbyname` / `ProcessInfo`). It then checks, in order:
 - **The gathered facts load**: it prints the default scheme and its platforms, or warns with the
   reason and the `mise run generate` remedy and goes on (a fresh machine has none yet).
 - **The toolchain-pin tripwire**, which does shell out: `xcodebuild -version` under `DEVELOPER_DIR` and
-  one `simctl list runtimes`, checking `XCODE_VERSION` and the `SIM_OS_VERSION` runtime of each simulator
-  platform of the app (iOS, visionOS, as the default scheme's platforms list them; all of them when no
-  facts are gathered); `--service-xcode <version>` adds a CI service's own Xcode selector. Drift prints
+  one `simctl list runtimes`, checking `XCODE_VERSION` and the runtime of each simulator platform the
+  default scheme or the tests scheme builds for: iOS and visionOS at `SIM_OS_VERSION`, watchOS at
+  `SIM_OS_VERSION_WATCHOS`, tvOS at `SIM_OS_VERSION_TVOS` (iOS and
+  visionOS when no facts are gathered);
+  `--service-xcode <version>` adds a CI service's own Xcode selector. Drift prints
   `✗ <subject>: …` naming both values and exits **5**; a green run prints
   `✓ toolchain pin: Xcode <version> — <path>`. The same report checks `tuist version` against the
   lowest supported Tuist (`TuistVersionFloor.lowest`, 4.217.0): a lower or missing Tuist is a

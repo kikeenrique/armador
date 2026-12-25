@@ -14,9 +14,9 @@ import ReleaseCore
 /// and `xcodebuild test-without-building` tries to install all of them on the run's one device: the
 /// other platforms' runners fail to install and the run exits 65 with every test passing
 /// (`reference/gotchas.md` § *A run without building installs every platform's test runner*). So such a
-/// run is narrowed with one `-only-testing:<target>` per plan target built for its platform
-/// (`specs/build-and-commands.md` § Build once, test elsewhere). Pure: the plan and the gathered facts
-/// come in.
+/// run is narrowed with one `-only-testing:<target>` per plan target for its platform, as the gathered
+/// facts declare it (`specs/build-and-commands.md` § Build once, test elsewhere). Pure: the plan and the
+/// facts come in.
 public enum PlanTargetSelection: Equatable, Sendable {
     /// The run keeps the caller's arguments as they are.
     case unchanged
@@ -49,7 +49,7 @@ public enum PlanTargetSelection: Equatable, Sendable {
         let unknown = planTargets.filter { targetPlatforms[$0] == nil }
         guard unknown.isEmpty else {
             return .undecided(warning: "⚠︎ test targets: the gathered facts have no \(unknown.joined(separator: ", ")), "
-                + "which the \(plan) plan lists, so the run is not narrowed to the targets built for \(platform.rawValue)")
+                + "which the \(plan) plan lists, so the run is not narrowed to the targets for \(platform.rawValue)")
         }
         let selected = planTargets.filter { targetPlatforms[$0]?.contains(platform.rawValue) == true }
         let leftOut = planTargets.filter { !selected.contains($0) }
@@ -61,13 +61,13 @@ public enum PlanTargetSelection: Equatable, Sendable {
                 let platforms = (targetPlatforms[target] ?? []).sorted().joined(separator: ", ")
                 return "\(target) (\(platforms.isEmpty ? "no platform" : platforms))"
             }
-            return .impossible(message: "no test target of the \(plan) plan is built for \(platform.rawValue): "
+            return .impossible(message: "no test target of the \(plan) plan is for \(platform.rawValue): "
                 + "\(targets.joined(separator: ", ")). "
                 + "The run could only fail to install their test runners; nothing was run")
         }
         return .narrowed(arguments: selected.map { "-only-testing:\($0)" },
                          line: "▶ test targets: \(selected.joined(separator: ", ")) of the \(plan) plan; "
-                             + "left out: \(leftOut.joined(separator: ", ")) (not built for \(platform.rawValue))")
+                             + "left out: \(leftOut.joined(separator: ", ")) (not for \(platform.rawValue))")
     }
 
     /// Whether the caller selected tests, in the one-dash or the two-dash spelling; a selector armador
@@ -76,7 +76,7 @@ public enum PlanTargetSelection: Equatable, Sendable {
         arguments.contains { $0.hasPrefix("-only-testing") || $0.hasPrefix("--only-testing") }
     }
 
-    /// The platforms (`Platform` raw values) each gathered target builds for, by target name; two
+    /// The platforms (`Platform` raw values) each gathered target declares, by target name; two
     /// projects' targets of one name count together, since `-only-testing:` names them both.
     public static func targetPlatforms(facts: GatheredFacts) -> [String: Set<String>] {
         var platforms: [String: Set<String>] = [:]

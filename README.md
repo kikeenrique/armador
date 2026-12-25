@@ -39,7 +39,7 @@ What the manifests do not say stays in the `[env]` table of `mise.toml`:
 | Variable | Meaning |
 |---|---|
 | `XCODE_VERSION` | The one toolchain pin; `DEVELOPER_DIR` derives from it |
-| `SIM_OS_VERSION`, `SIM_DEVICE_TYPE_*`, `SIM_DEVICE_*`, `DEST_MACOS` | The simulator matrix and the macOS destination (default: the running Mac's architecture) |
+| `SIM_OS_VERSION`, `SIM_OS_VERSION_*`, `SIM_DEVICE_TYPE_*`, `SIM_DEVICE_*`, `DEST_MACOS` | The simulator matrix (watchOS and tvOS have a runtime pin of their own) and the macOS destination (default: the running Mac's architecture) |
 | `DOCC_SKIP_TARGETS` | Third-party targets (comma-separated) exempt from DocC warnings-as-errors |
 
 The developer's own values (signing team, copyright owner and notice) live in one file outside every

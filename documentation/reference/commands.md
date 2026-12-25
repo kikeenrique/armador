@@ -425,7 +425,7 @@ armador snapshot-record <Module> [--suite <Suite>[/<case>]] [--visionos | --maco
   none; a build warning fails it, with the same one exemption as `armador build`.
 - `--without-building --test-products <p>.xctestproducts`: run the tests in that bundle without
   compiling; needs no workspace. With a `-testPlan` and no typed `-only-testing`, it tests only the
-  plan's targets built for the platform and prints them on a `▶ test targets:` line; a plan with none
+  plan's targets for the platform and prints them on a `▶ test targets:` line; a plan with none
   stops with exit `64`.
 - `--clean` (off): clean the workspace's targets for the destination first, so every warning prints
   again; refused with `--without-building`.

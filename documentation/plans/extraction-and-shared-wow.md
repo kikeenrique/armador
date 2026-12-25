@@ -10,8 +10,9 @@
 
 - Date: 2026-12-05
 - Status: steps 1 to 10 done, with step 6's follow-ups listed under it: `v0.1.0` to `v0.1.8` are
-  released, and the second app pins the published armador; its session reports its tests and a
-  tag-first release for iOS and macOS, upload included, run with it. Step 11 investigated and its
+  released, and the second app pins the published armador; its session reports its tests and
+  tag-first releases for iOS and macOS, upload included, run with it, and a third app's session reports
+  its first release. Step 11 investigated and its
   default-platform question settled (first by `APP_PLATFORMS`, now by the default scheme's platforms);
   watchOS is built as a test-and-build platform and released in `v0.1.3`; tvOS has
   its first slice written, building and testing only, with no run seen (step 11's status). What is open, and on whom it waits, is on the board
@@ -31,9 +32,9 @@ WoW.
 
 - armador lives in this repository, which is public. It starts from the most complete existing copy,
   with the additions made in a diverged copy merged back.
-- An app's configuration is the `[env]` table of its own `mise.toml`, which armador already read for
-  the simulator matrix, the Xcode pin and the bundle id. `APP_NAME` names the app, and the workspace,
-  project, scheme, artifact and folder names derive from it. The first design had a separate
+- An app's configuration is the `[env]` table of its own `mise.toml`, for the simulator matrix and the
+  Xcode pin. The app's name, and the workspace, project, scheme, artifact and folder names that derive
+  from it, come from its Tuist manifests, as the note above says. The first design had a separate
   `armador.toml`; reading the sources showed every existing setting already arrives through the
   environment, so a second file and a parser for it would duplicate that.
 - armador ships as a prebuilt binary in a GitHub release. An app pins the version in its `mise.toml`
@@ -112,9 +113,11 @@ uses for its own docs, so armador's docs commands run here with no configuration
 
 ### How an app adopts armador
 
-1. Set `APP_NAME` and the other variables armador reads in the `[env]` table of `mise.toml`.
+1. Set the Xcode and simulator pins in the `[env]` table of `mise.toml`
+   ([the variables](../reference/environment.md)). The app's name and its other facts are not set there:
+   `mise run generate` gathers them from the Tuist manifests.
 2. Pin the armador release in `mise.toml` and run `armador support-write` from the `postinstall` hook.
-3. Run `mise install` and commit `.armador/wow.md` and the shared task shims.
+3. Run `mise install`, commit `.armador/` and the shared task shims, and run `mise run generate`.
 4. Add the line `@.armador/wow.md` to `AGENTS.md` and keep only app-specific content there.
 5. Remove any vendored copy of armador.
 
@@ -518,7 +521,7 @@ tvOS and watchOS simulators and their UI tests, and add what is missing.
 
 - A tvOS build or test run (step 11): the support is written and only its logic is tested. watchOS is
   supported for building and testing.
-- An upload to App Store Connect for visionOS through the published armador. The second app's session
-  reports one for iOS and one for macOS, not seen by armador. What else has and has not run in an app is
-  on the board.
+- An upload to App Store Connect for visionOS through the published armador. The sessions of the
+  second app and of a third app each report one for iOS and one for macOS, not seen by armador. What else
+  has and has not run in an app is on the board.
 - That Gitleaks is in maintenance mode, as search results say; its own README was not read.

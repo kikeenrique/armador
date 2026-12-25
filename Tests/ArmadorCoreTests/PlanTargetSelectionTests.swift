@@ -56,13 +56,13 @@ struct PlanTargetSelectionTests {
         #expect(selection == .narrowed(
             arguments: ["-only-testing:\(selected)"],
             line: "▶ test targets: \(selected) of the UITests plan; "
-                + "left out: \(leftOut) (not built for \(platform.rawValue))"
+                + "left out: \(leftOut) (not for \(platform.rawValue))"
         ))
     }
 
-    @Test("every target built for the platform is selected, in plan order")
+    @Test("every target for the platform is selected, in plan order")
     func severalTargetsOfThePlatform() throws {
-        // Given: a plan with two iOS targets, one of them also built for the Mac, around a watch target.
+        // Given: a plan with two iOS targets, one of them also for the Mac, around a watch target.
         let platforms: [String: Set<String>] = ["A": ["ios", "macos"], "W": ["watchos"], "B": ["ios"]]
 
         // When: it is decided for iOS.
@@ -71,7 +71,7 @@ struct PlanTargetSelectionTests {
         // Then: both iOS targets get a selector.
         #expect(selection == .narrowed(
             arguments: ["-only-testing:A", "-only-testing:B"],
-            line: "▶ test targets: A, B of the UITests plan; left out: W (not built for ios)"
+            line: "▶ test targets: A, B of the UITests plan; left out: W (not for ios)"
         ))
     }
 
@@ -120,9 +120,9 @@ struct PlanTargetSelectionTests {
                                            platform: .watchOS) == .unchanged)
     }
 
-    @Test("a plan whose every target is built for the platform is unchanged; so is one with no target")
+    @Test("a plan whose every target is for the platform is unchanged; so is one with no target")
     func nothingToNarrow() throws {
-        // Given: two targets that both build for iOS, among other platforms.
+        // Given: two targets that are both for iOS, among other platforms.
         let platforms: [String: Set<String>] = ["A": ["ios", "macos"], "B": ["ios"]]
 
         // When/Then: the command line stays as it is.
@@ -143,11 +143,11 @@ struct PlanTargetSelectionTests {
         // Then: nothing is added, though the watch target is known.
         #expect(selection == .undecided(
             warning: "⚠︎ test targets: the gathered facts have no ExampleHostUITests, which the UITests plan lists, "
-                + "so the run is not narrowed to the targets built for watchos"
+                + "so the run is not narrowed to the targets for watchos"
         ))
     }
 
-    @Test("a plan with no target built for the platform stops, naming each target's platforms")
+    @Test("a plan with no target for the platform stops, naming each target's platforms")
     func noTargetOfThePlatformStops() throws {
         // Given: a target of two platforms and one armador knows no platform for.
         let platforms: [String: Set<String>] = ["A": ["macos", "ios"], "B": []]
@@ -157,7 +157,7 @@ struct PlanTargetSelectionTests {
 
         // Then: the message names the plan, the platform and both targets.
         #expect(selection == .impossible(
-            message: "no test target of the UITests plan is built for tvos: A (ios, macos), B (no platform). "
+            message: "no test target of the UITests plan is for tvos: A (ios, macos), B (no platform). "
                 + "The run could only fail to install their test runners; nothing was run"
         ))
     }

@@ -1389,7 +1389,7 @@ the run's one device. Seen with Xcode 27.3 on an iPhone, an iPad and an Apple Wa
 - the result bundle records each runner as a failure, `<Target>-Runner encountered an error`, and xcsift
   counts none: `⚠︎ xcsift counted 0 failed tests; the result bundle records 2`.
 
-**The rule:** a run without building selects the targets built for its platform. armador does it from the
+**The rule:** a run without building selects the plan's targets for its platform. armador does it from the
 plan and `build/armador.json`: it adds `-only-testing:<target>` for each and prints them on a
 `▶ test targets:` line, unless the caller typed an `-only-testing`; a plan with no target for the
 platform stops before xcodebuild

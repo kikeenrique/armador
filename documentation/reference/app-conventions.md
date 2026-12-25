@@ -756,30 +756,46 @@ Moving the pin from `0.1.7` to `0.1.8` takes these steps, in the commit that bum
 
 Moving the pin from `0.1.8` to the next release takes these steps, in the commit that bumps the pin:
 
-- **The one-line `identifier_name` exemptions on `x` and `y` are deleted.** The shared lint file allows
+The app must:
+
+- **Run `mise install`, then `mise run generate` once.** A facts file another armador version wrote is
+  refused, and the refreshed `.armador/` files and `mise/tasks/release-all` go in the same commit.
+- **Delete the one-line `identifier_name` exemptions on `x` and `y`.** The shared lint file allows
   the two coordinate names (§ 1, *The lint settings*), so SwiftLint reports a
   `// swiftlint:disable:next identifier_name` left above one of them as `superfluous_disable_command`,
   which fails a `--strict` lint. Any other one-letter name is still a finding.
-- **The full `armador docs` build needs no step.** It asks for the scheme `<app>-Workspace`, and adds the
-  suffix ` (<app> Workspace)` only when a project of the app holds a scheme of the same name
-  ([`docc-documentation.md`](../specs/docc-documentation.md) § Tasks).
-- **An app that builds for tvOS declares its simulator** in its `mise.toml` `[env]`: `SIM_DEVICE_TVOS`,
+- **With tvOS, declare its simulator** in the `mise.toml` `[env]`: `SIM_DEVICE_TVOS`,
   `SIM_DEVICE_TYPE_TVOS` and `SIM_OS_VERSION_TVOS` (§ 3.2). `machine` and `test-matrix` then require
   them, and `test-matrix` gains a tvOS column, so the page is regenerated. An app without tvOS does
   nothing.
-- **A release can be tried first, and needs no step.** `mise run release-all --trial` builds and validates
-  every platform and tags, publishes and uploads nothing
-  ([`testflight-delivery.md`](../specs/testflight-delivery.md) § The trial).
-- **`release-all` needs no step.** With no tag typed it releases the release tag at `HEAD`, whatever a lone
-  `archive` recorded; with several there it asks for one to be typed
-  ([`testflight-delivery.md`](../specs/testflight-delivery.md) § The pipeline).
-- **An `-only-testing:<target>` that only keeps other platforms' runners off the device can go**, and
-  need not. `armador test --without-building` selects the plan's targets of its platform itself
+
+The app may:
+
+- **Drop an `-only-testing:<target>` that only keeps other platforms' runners off the device.**
+  `armador test --without-building` selects the plan's targets for its platform itself, and stops with
+  exit 64 when the plan has none
   ([`build-and-commands.md`](../specs/build-and-commands.md) § Build once, test elsewhere); a typed one
   still stands.
-- **`test-parts` and `showcase` need no step.** A GitHub workflow command a run prints under `test-parts`
-  keeps the start of its line, and a showcase canvas whose flow did not run leaves its folder unchanged
+- **Try a release first** with `mise run release-all --trial`, which builds and validates every platform
+  and tags, publishes and uploads nothing
+  ([`testflight-delivery.md`](../specs/testflight-delivery.md) § The trial).
+- **Ask `armador test-preflight` whether the Mac is ready** before a macOS UI run is planned or
+  delegated, as `.armador/wow.md` § Tests now asks.
+
+These need no step:
+
+- **The full `armador docs` build** asks for the scheme name the app has and creates the folder of its
+  merged archive ([`docc-documentation.md`](../specs/docc-documentation.md) § Tasks). An app that
+  created the folder by hand need not.
+- **`release-all` with no tag typed** releases the release tag at `HEAD`, whatever a lone `archive`
+  recorded; with several there it asks for one to be typed
+  ([`testflight-delivery.md`](../specs/testflight-delivery.md) § The pipeline).
+- **The release tasks print more**: whether each of the app's own tasks ran, and the version `archive`
+  stamps ([`testflight-delivery.md`](../specs/testflight-delivery.md)).
+- **`test-parts` and `showcase`**: a GitHub workflow command a run prints under `test-parts` keeps the
+  start of its line, and a showcase canvas whose flow did not run leaves its folder unchanged
   ([`build-and-commands.md`](../specs/build-and-commands.md) § Tests; § Run, screenshot, inspect).
+- **The run summary's note on a build for testing** says that it fails on a warning, no longer on any.
 
 ## 5. Files outside the manifests
 
@@ -811,14 +827,14 @@ Moving the pin from `0.1.8` to the next release takes these steps, in the commit
 | Modules folder | `check-test-plans`, `test-matrix`, `docs`, `measures`, headers | the manifests' source folders |
 | Test folder names, suffix rule | `check-test-plans`, `test-matrix`, `snapshot-record` | — |
 | Helper call shapes and properties | `test-matrix` | — (`--manifests` moves the folder) |
-| Platform scope comments | `test-matrix` | the default scheme's platforms (the baseline) |
+| Platform scope comments | `test-matrix` | the app's platforms (the baseline) |
 | Plan names, place and contents | `check-test-plans`, `test-matrix`, `snapshot-record`, `showcase` | — |
 | `TestParts.json` | `check-test-plans` | — (`test-parts --file` names any file, and checks it) |
 | Workspace and project names | every build and test command | the manifests' names, the Tuist folder |
 | Default test scheme | `test` | — (a typed scheme) |
 | Showcase target | `check-test-plans`, `showcase` | the default scheme's app target |
 | DocC catalog place and scheme | `docs`, `docs --check` | the modules folder, the app target, a nested package's targets |
-| Simulator pins in `mise.toml` | `test-matrix` | the default scheme's platforms (which pins are required) |
+| Simulator pins in `mise.toml` | `test-matrix` | the app's platforms (which pins are required) |
 | Commands page, `mise/tasks/` | `commands-graph` | — (`--document`, `--tasks`) |
 
 ## Fixed today — nothing moves these
@@ -839,5 +855,5 @@ Moving the pin from `0.1.8` to the next release takes these steps, in the commit
 - The Showcase test class `ShowcaseUITests`, its launch arguments and its three configurations.
 - `TestParts.json` as the name `check-test-plans` checks.
 - `mise.toml` at the root and the names of the `SIM_*` keys `test-matrix` reads from it (which of them
-  are required follows the app's platforms, the default scheme's).
+  are required follows the app's platforms, as above).
 - The five headings of the test-matrix page; `__Snapshots__` as the reference-image folder.

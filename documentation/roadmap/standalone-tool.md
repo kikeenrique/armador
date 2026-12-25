@@ -46,18 +46,28 @@ Each item says whether armador saw it or a session reported it.
   failures: ReleaseCoreTests (Swift Testing)" while the other test target's run passed; the failing
   test's name was not read from that run, and the next six runs passed with no change to the code. The
   tree then held TASK-0013.66, which touches no file of that target. Not known: which test, and whether
-  the machine's load took part; another session was building on the same Mac. Next: read the failing
-  test from the output of a run that fails, starting with the tests that hold a deadline.
+  the machine's load took part; another session was building on the same Mac. Not seen again since.
+  Next: read the failing test from the output of a run that fails, starting with the tests that hold a
+  deadline.
 
-- [ ] `blocked` **TASK-0013.69, in a run — the narrowed UI run has not been seen.** The code is under
-  *Committed and not released*. Waits on a run in the second app with a build of armador that holds
-  it: `armador test watchos <scheme> --without-building --test-products <bundle> -testPlan UITests`
-  should print the `▶ test targets:` line, pass `-only-testing:` for the watch target alone and end
-  with exit 0 and no runner error. Left open by the change, each to settle then or after: a plan
-  target that the plan disables is selected like any other, since armador does not read that setting;
-  a narrowed run in which no test runs ends with the message "filter identifier wrong?", although
-  armador added the filter; and the new clause of the disagreement warning rests on the entry names
-  one app's console showed, no result bundle having been read.
+- [ ] `ready` **TASK-0013.75 — Two lone release steps can still pass a hand-made build as a release's.**
+  Read in the code by the agent that built TASK-0013.73, not seen in a run and not confirmed by a test.
+  First, a lone `archive` and a lone `export <platform> app-store`, then `upload-all` for one platform,
+  upload that hand-made build with no warning, because the check that the builds are the same one runs
+  only for more than one platform. Second, after the same two lone steps on a tag's commit,
+  `publish-release <tag>` with the tag typed would file the lone build's artifact under that tag: the
+  step takes its version from the record and the release's name from the typed tag. Next: confirm each
+  with a logic test, then decide what each command refuses.
+
+- [ ] `blocked` **TASK-0013.69, in a run — the narrowed UI run has not been seen on iOS.** The code, and
+  the watch run that passed, are under *Committed and not released*. Waits on the same kind of run on an
+  iPhone or an iPad:
+  `armador test ios <scheme> --without-building --test-products <bundle> -testPlan UITests`
+  should print the `▶ test targets:` line, pass `-only-testing:` for the iOS target alone and end with exit 0 and no runner error. Left open by the change, each to settle then or after:
+  a plan target that the plan disables is selected like any other, since armador does not read that
+  setting; a narrowed run in which no test runs ends with the message "filter identifier wrong?",
+  although the caller typed no filter; and the new clause of the disagreement warning rests on the entry
+  names one app's console showed, no result bundle having been read.
 
 ### 2. Seen in the app armador came from
 
@@ -120,12 +130,12 @@ Each with laia-LLM's recommendation.
 - [ ] `blocked` **A third app's migration**, after the second app's: it pins a published
   armador, runs `support-write`, adds the four test kinds, its test plans and `@.armador/wow.md` in its
   `AGENTS.md`. The app armador came from is out of this item by the owner's decision, recorded
-  under *Done since the last rotation*. The third app has pinned `0.1.8`, and its session reports from its own runs, which armador has not seen,
-  that `code-style-check`, `docs --check` and the three commands that close this item pass there, with
-  four test plans on iOS. Left there, by the same report: the Mac's capture, its Logic, Snapshot and
-  Accessibility tests. Its release tasks have since run for iOS and the Mac (a done item
-  below records it); what that report leaves of the Mac's stages is not known here. Its three `identifier_name` exemptions for `x` and `y` leave at the
-  pin that brings TASK-0013.63. Its remarks on the Mac, from its agents' reports: a failed UI test attaches the app's
+  under *Done since the last rotation*. The third app has pinned `0.1.8`, and its session reports from
+  its own runs, which armador has not seen, that `code-style-check`, `docs --check` and the three
+  commands that close this item pass there, with four test plans on iOS. Left there, by the same report:
+  the Mac's capture, its Logic, Snapshot and Accessibility tests. It has since released for iOS and the
+  Mac (a done item below); which of the Mac's stages remain is not known here. Its three
+  `identifier_name` exemptions for `x` and `y` leave at the pin that brings TASK-0013.63. Its remarks on the Mac, from its agents' reports: a failed UI test attaches the app's
   accessibility tree, the Apple menu's recent items included, which the configuration that stops screen
   capture does not prevent; and a window's screenshot shows what lies behind its rounded corners. Neither
   is judged by armador. Done when
@@ -160,8 +170,8 @@ Each with laia-LLM's recommendation.
 - [ ] `blocked` **tvOS, first slice, in a run.** Waits on the fourth app's migration; the code is
   TASK-0013.71. The app's UI tests must be written for focus and the remote: `tap()` does not exist on
   tvOS. Done when one tvOS UI-test run passes through `armador test` there.
-- [ ] `blocked` **tvOS run, screenshots, snapshots and release.** Done when a UI-test run passes
-  through armador on each of the five platforms; watchOS's already does.
+- [ ] `blocked` **tvOS run, screenshots, snapshots and release.** Every run, capture and release command
+  refuses `tvos` today. Waits on the first slice. Done when each does its work for a tvOS app.
 - [ ] `external` **CI's Linux tests on aarch64**, on an aarch64 Linux build of the pinned xcsift: until
   one is published, mise cannot install it on `ubuntu-26.04-arm`, so `build-test-linux` runs on x86_64
   only. xcsift 1.7.6 publishes none.
@@ -209,14 +219,21 @@ Each with laia-LLM's recommendation.
   it. A run without building that names a plan and has no typed `-only-testing:` now gains one for
   each of the plan's targets that the gathered facts mark for its platform, and prints which it
   selected and which it left out (`PlanTargetSelection.decide`). It adds nothing when the caller
-  typed a selector, when the run builds, when every target is built for the platform or when the plan
+  typed a selector, when the run builds, when every target is for the platform or when the plan
   or the facts cannot be read; it warns and adds nothing when the facts lack a plan target; and it
-  stops with exit 64 before any device work when no target of the plan is built for the platform.
+  stops with exit 64 before any device work when no target of the plan is for the platform.
   The added selectors count as typed for everything that reads them afterwards, the Mac UI
   preflight included. The disagreement warning says when the uncounted failures are test runners
   that could not be installed or launched. Seen in logic tests: every case, with the three-target
-  plan on iOS, watchOS and macOS; the tests failed against a decision that changed nothing. Not
-  seen: a run.
+  plan on iOS, watchOS and macOS; the tests failed against a decision that changed nothing. Reported
+  by the second app's session from its own run, with the owner's go there, not seen by armador: a debug
+  build of armador that held the change, at that app's unchanged pin, ran the watch UI tests on the same
+  bundle that had gone red three times on `0.1.8`, with no `-only-testing` typed. It printed the
+  `▶ test targets:` line selecting the watch UI target and leaving out the other two, passed
+  `-only-testing:` for that target to xcodebuild, and ended with 4 passed, 0 failed and 0 skipped, exit
+  0, in about 51 seconds, with no runner error, no install error and no disagreement warning. That app
+  then gathered its facts again with the pinned armador and its `machine` passed. Not seen: the same on
+  an iPhone or an iPad (section 1).
 
 - [x] **TASK-0013.72 — A trial of the whole release, under one version, tags and uploads nothing.**
   Decided by the owner, after both apps made a trial by parts before their first release and the
@@ -316,51 +333,6 @@ Each with laia-LLM's recommendation.
   from a run there: the grouped runtime warnings in a watch run and the retry-flag refusal. The item
   waited only on the app armador came from, which the owner has taken off this board (above).
 
-- [x] **TASK-0013.65 — The summary no longer says a build for testing fails on any warning.**
-  Read by laia-LLM in the build specification: one warning is let through, the asset catalog tool's
-  trait-set line, and a line outside xcsift's diagnostic shape does not count, so "any" was untrue. The
-  note under the summary's *Build errors* heading, the specification's sentence about it and a gotchas
-  entry on `armador build` now say "fails on a warning". The same words about `armador roadmap` stay:
-  that command does exit 1 on any warning. Not seen: a summary of a real build-for-testing run with the
-  new note.
-
-- [x] **TASK-0013.63 — The shared lint file allows `x` and `y` as identifier names.**
-  Decided by the owner: `identifier_name` in `.armador/swiftlint.yml` exempts the two coordinate names,
-  and its shortest name stays two characters. A third app's three one-line exemptions, as that app's
-  session reported, and those in the app armador came from, as laia-LLM read them there, were all for
-  these names; neither is a run by armador. Seen with the pinned SwiftLint, in a child config whose
-  parent is the shared file: `var x`, `let y` and `case x, y` pass, while `var z`, `case z` and `let a`
-  still fail; an entry matches the whole name, so a too long name that holds an `x` still fails; a
-  `disable:next` left above an `x` fails a strict lint as `superfluous_disable_command`; and an app's own
-  `identifier_name` block replaces the shared one, the exemption included. The step for an app is in the
-  conventions, § Upgrading from 0.1.8. Not seen: a run in an app.
-
-- [x] **TASK-0013.64 — The full docs build names the workspace scheme as the app has it.**
-  Reported by a third app's session at `0.1.8`, from a delegated agent's run, not seen by armador: the
-  full build failed there because it asked for `<app>-Workspace (<app> Workspace)`, while that app's
-  scheme is listed without the suffix; `armador docs --check` passed in the same checkout. Read by
-  laia-LLM in the three checkouts' scheme files: the app armador came from, where the suffixed name
-  works, has a scheme of that name in its project and another in its workspace; the third app, at the
-  root with no `Workspace.swift` and automatic schemes off, has it in the workspace alone; so does the
-  second app. Decided by the owner: the full build adds the suffix only when the gathered facts hold a
-  project scheme of the same name, and passes `<app>-Workspace` otherwise
-  (`DocsBuildInvocation.workspaceScheme(in:)`). Reported by the third app's session afterwards, not seen
-  by armador: its full build passed `-scheme <app>-Workspace` and the docbuild step finished. Not
-  proven: the suffixed name was not run with the change in the app that has both schemes, and the rule
-  for when Xcode adds the suffix rests on that comparison of files. Not known:
-  whether the second app's full build failed too.
-
-- [x] **TASK-0013.66 — The docs build creates the folder its merged archive goes in.**
-  Reported by another app's session, from a run of armador's code with TASK-0013.64 in it, not seen by
-  armador: `armador docs` got past `xcodebuild docbuild`, then `docc merge` stopped with "Missing
-  intermediate directory" and exit 64, because that app has no `documentation/docc/` and `docc merge`
-  does not create the parent of its output path. Before the merge, armador now deletes the old merged
-  archive and creates its folder when it is missing (`DocsLayout.prepareMergedArchive(root:fileManager:)`),
-  for the full build and for `--articles-only` alike. Seen in logic tests: a root with no
-  `documentation/docc` gets the folder, and an old archive with a file in it is deleted while its folder
-  stays. Reported by that session afterwards, not seen by armador: a full docs build with a debug build
-  of this code ended with a merged archive and exit code 0. Not seen: the same with a released armador.
-
 - [x] **TASK-0013.68 — The Mac's readiness for a UI run can be asked alone.**
   Reported by an app's session, not seen by armador: a delegated agent met the macOS UI preflight's
   refusal, understood it, and still tried four times in about 13 minutes; the session that had delegated
@@ -378,6 +350,51 @@ Each with laia-LLM's recommendation.
   since a Swift package has no app; in a throwaway app root with hand-written facts it printed
   `▶ preflight: ok — <user> on the console, screen unlocked, 1 of 1 display awake` and exited 0. Not
   seen: the command on a locked Mac, the command in a real app, and an agent following the rule in an app.
+
+- [x] **TASK-0013.66 — The docs build creates the folder its merged archive goes in.**
+  Reported by another app's session, from a run of armador's code with TASK-0013.64 in it, not seen by
+  armador: `armador docs` got past `xcodebuild docbuild`, then `docc merge` stopped with "Missing
+  intermediate directory" and exit 64, because that app has no `documentation/docc/` and `docc merge`
+  does not create the parent of its output path. Before the merge, armador now deletes the old merged
+  archive and creates its folder when it is missing (`DocsLayout.prepareMergedArchive(root:fileManager:)`),
+  for the full build and for `--articles-only` alike. Seen in logic tests: a root with no
+  `documentation/docc` gets the folder, and an old archive with a file in it is deleted while its folder
+  stays. Reported by that session afterwards, not seen by armador: a full docs build with a debug build
+  of this code ended with a merged archive and exit code 0. Not seen: the same with a released armador.
+
+- [x] **TASK-0013.65 — The summary no longer says a build for testing fails on any warning.**
+  Read by laia-LLM in the build specification: one warning is let through, the asset catalog tool's
+  trait-set line, and a line outside xcsift's diagnostic shape does not count, so "any" was untrue. The
+  note under the summary's *Build errors* heading, the specification's sentence about it and a gotchas
+  entry on `armador build` now say "fails on a warning". The same words about `armador roadmap` stay:
+  that command does exit 1 on any warning. Not seen: a summary of a real build-for-testing run with the
+  new note.
+
+- [x] **TASK-0013.64 — The full docs build names the workspace scheme as the app has it.**
+  Reported by a third app's session at `0.1.8`, from a delegated agent's run, not seen by armador: the
+  full build failed there because it asked for `<app>-Workspace (<app> Workspace)`, while that app's
+  scheme is listed without the suffix; `armador docs --check` passed in the same checkout. Read by
+  laia-LLM in the three checkouts' scheme files: the app armador came from, where the suffixed name
+  works, has a scheme of that name in its project and another in its workspace; the third app, at the
+  root with no `Workspace.swift` and automatic schemes off, has it in the workspace alone; so does the
+  second app. Decided by the owner: the full build adds the suffix only when the gathered facts hold a
+  project scheme of the same name, and passes `<app>-Workspace` otherwise
+  (`DocsBuildInvocation.workspaceScheme(in:)`). Reported by the third app's session afterwards, not seen
+  by armador: its full build passed `-scheme <app>-Workspace` and the docbuild step finished. Not
+  proven: the suffixed name was not run with the change in the app that has both schemes, and the rule
+  for when Xcode adds the suffix rests on that comparison of files. Not known:
+  whether the second app's full build failed too.
+
+- [x] **TASK-0013.63 — The shared lint file allows `x` and `y` as identifier names.**
+  Decided by the owner: `identifier_name` in `.armador/swiftlint.yml` exempts the two coordinate names,
+  and its shortest name stays two characters. A third app's three one-line exemptions, as that app's
+  session reported, and those in the app armador came from, as laia-LLM read them there, were all for
+  these names; neither is a run by armador. Seen with the pinned SwiftLint, in a child config whose
+  parent is the shared file: `var x`, `let y` and `case x, y` pass, while `var z`, `case z` and `let a`
+  still fail; an entry matches the whole name, so a too long name that holds an `x` still fails; a
+  `disable:next` left above an `x` fails a strict lint as `superfluous_disable_command`; and an app's own
+  `identifier_name` block replaces the shared one, the exemption included. The step for an app is in the
+  conventions, § Upgrading from 0.1.8. Not seen: a run in an app.
 
 ### Released in `v0.1.8`
 
