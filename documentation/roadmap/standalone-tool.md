@@ -81,9 +81,13 @@ Each item says whether armador saw it or a session reported it.
   `target(name: unitTestsTargetName,` onto two lines, after which `test-matrix` finds no call; the app
   leaves the helper folder out of its formatter until the shared settings come in. Third, it has UI
   tests run only on request, and asked where they go: armador answered with the Showcase shape, a plan
-  of their own that passes a launch argument the tests skip without. Not known: whether
-  `check-test-plans` and `test-matrix` accept a seventh plan under a name of the app's own. Next: read
-  what each check does with such a plan, and decide whether the conventions name it.
+  of their own that passes a launch argument the tests skip without. By that session's later runs, a seventh plan under a name of the app's own is accepted:
+  `check-test-plans` passes without reading it, so its tuning and its capture configuration go
+  unchecked, and `test-matrix` counts it in the UI row; the plan's launch argument reaches the runner,
+  and without it the tests skip. Fourth, `test-matrix` on a page that does not exist fails with "The
+  file “test-matrix.md” couldn’t be opened", with no word that the page and its headings are written by
+  hand first. Next: decide whether the conventions name such a plan and what `check-test-plans` asks of
+  it, and give the missing page a message that says what to write.
 - [ ] `ready` **TASK-0013.69, loose ends — three points the narrowed UI run leaves.** A plan target
   that the plan disables is selected like any other, since armador does not read that setting; a
   narrowed run in which no test runs ends with the message "filter identifier wrong?", although the
