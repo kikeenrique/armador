@@ -1,10 +1,11 @@
 # The lint rule set every app built with armador shares: the opt-in rules and the thresholds below,
 # on top of the rules SwiftLint enables by default, and the custom rules behind the way of working
 # (.armador/wow.md) that a regex can decide. An app's root `.swiftlint.yml` names this file as its
-# `parent_config` and adds its own rules beside these; `armador swiftlint-config-check` fails when the
-# app's file has an `only_rules` list, which replaces this set, switches off an opt-in or custom rule
-# below, or redefines a custom one. A single line is exempted in the code, with
-# `// swiftlint:disable:next <rule>` and the reason.
+# `parent_config`. It may differ from this set in four ways only: the folders it reads and leaves out
+# (never the app's own code), custom rules of its own, a stricter setting or a further opt-in rule, and a
+# named file out of one rule. `armador swiftlint-config-check` prints each of these and fails on any
+# other difference. A single line is exempted in the code, with `// swiftlint:disable:next <rule>` and
+# the reason.
 opt_in_rules:
   - array_init
   - attributes

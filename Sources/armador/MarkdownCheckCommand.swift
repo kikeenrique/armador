@@ -45,7 +45,7 @@ struct MarkdownCheckCommand: AsyncParsableCommand {
     }
 
     /// Runs both passes over every file that exists, printing each finding, then each pass's
-    /// summary; a finding in either pass exits 1.
+    /// summary; a finding in either pass ends the run on a line that says it failed, and exits 1.
     private func check(_ files: [String], linkable: MarkdownTrackedPaths) throws {
         let texts = try MarkdownSpanCheckFiles.texts(of: files)
         let spans = report(texts) { file, text in
@@ -62,7 +62,8 @@ struct MarkdownCheckCommand: AsyncParsableCommand {
                                                     filesWithFindings: links.files,
                                                     files: texts.count)
         ArmadorLog.output.info("\(linkSummary.joined(separator: "\n"))")
-        if spans.findings + links.findings > 0 {
+        if let failure = MarkdownLinkCheck.closingFailure(spanFindings: spans.findings, deadLinks: links.findings) {
+            ArmadorLog.output.info("\(failure)")
             throw ExitCode(1)
         }
     }

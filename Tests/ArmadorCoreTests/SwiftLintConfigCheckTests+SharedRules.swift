@@ -33,6 +33,7 @@ extension SwiftLintConfigCheckTests {
             return SwiftLintConfigCheck.sharedRuleErrors(
                 config: config,
                 shared: sharedConfig,
+                sharedEnabledRules: ["array_init", "empty_count", "line_length"],
                 namesSharedParent: SwiftLintConfigCheck.namesSharedParent(parentConfig: config.parentConfig,
                                                                           configURL: configURL,
                                                                           root: root)
@@ -42,7 +43,7 @@ extension SwiftLintConfigCheckTests {
         @Test("a config naming the shared parent, with its own rules beside the shared ones, passes")
         func compliant() {
             // Given/When: the parent named (quoted, with ./), an own custom rule, an own opt-in rule and one the
-            // shared file also lists, and a disabled rule the shared file does not name.
+            // shared file also lists, and a disabled rule the shared set does not run.
             let errors = Self.errors("""
             parent_config: './.armador/swiftlint.yml' # the shared rules
             disabled_rules:
@@ -105,10 +106,10 @@ extension SwiftLintConfigCheckTests {
             ])
         }
 
-        @Test("a rule the shared file opts into is an error under disabled_rules, even beside an own opt_in_rules entry")
-        func disabledOptIn() {
+        @Test("a rule the shared set runs is an error under disabled_rules, whether it is opted into or a default")
+        func disabledEnabled() {
             // Given/When: a default rule and a shared opt-in rule disabled, the second also listed as opt-in,
-            // which SwiftLint leaves off.
+            // which SwiftLint leaves off, and `all`.
             let errors = Self.errors("""
             parent_config: .armador/swiftlint.yml
             opt_in_rules:
@@ -116,12 +117,16 @@ extension SwiftLintConfigCheckTests {
             disabled_rules:
               - line_length
               - array_init
+              - all
             """)
 
-            // Then: only the shared opt-in rule is named, with its position and the fix.
+            // Then: each is named, with its position and the fix.
             #expect(errors == [
+                "disabled_rules[1] switches off shared rule 'line_length' — remove it; " +
+                    "exempt one line with `// swiftlint:disable:next line_length` and the reason",
                 "disabled_rules[2] switches off shared rule 'array_init' — remove it; " +
-                    "exempt one line with `// swiftlint:disable:next array_init` and the reason"
+                    "exempt one line with `// swiftlint:disable:next array_init` and the reason",
+                "disabled_rules[3] 'all' switches off every shared rule — remove it"
             ])
         }
 

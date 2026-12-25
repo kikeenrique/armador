@@ -88,19 +88,14 @@ Each item says whether armador saw it or a session reported it.
   file “test-matrix.md” couldn’t be opened", with no word that the page and its headings are written by
   hand first. Next: decide whether the conventions name such a plan and what `check-test-plans` asks of
   it, and give the missing page a message that says what to write.
-- [ ] `owner` **TASK-0013.82 — An app's files can narrow or override the shared lint and format set.**
-  Reported by a fourth app's session, whose owner asked why no check failed; each case passed
-  `swiftlint-config-check` there, and armador has not run them. The app's `included:` and `excluded:`
-  paths are not looked at, so most of its code can sit outside the rules. A rule's own configuration in
-  the app's file replaces the shared one, for any rule and not only the thresholds the conventions
-  name. A default rule under `disabled_rules` is not refused, which the conventions say. A custom rule
-  of the app's own is allowed and nothing reports what an app added. An option the app's
-  `.swift-format` repeats wins, and `--disable` there would switch a shared formatter rule off. Nothing
-  checks that the app's `code-style-check` passes the shared format file first or covers the folders
-  its fix formats. The owner decides between a check that fails on each, and a report line that shows
-  how far an app's set is from the shared one. Read by laia-LLM in the code: `markdown-check` prints
-  the span summary before the link summary, so a run that fails on spans can end on "Markdown link
-  check passed".
+- [ ] `ready` **TASK-0013.82, the task file — No command checks how an app's style tasks call the tools.**
+  `swiftlint-config-check` judges the app's two settings files, not its tasks. An app's
+  `code-style-check` can still leave the shared file out of the `--config` it passes to
+  `swiftformat --lint`, or name fewer folders than `code-style-fix` formats; and folders named on
+  SwiftLint's command line replace the `included:` list that is checked. The task is a shell script of
+  the app's own, where a path may sit in a variable, a loop or another file, so a search of its text
+  would pass broken tasks and fail sound ones. Next: decide whether armador runs the formatter's lint
+  and SwiftLint itself, over the folders it already knows, so that no app writes those lines.
 - [ ] `ready` **TASK-0013.69, loose ends — three points the narrowed UI run leaves.** A plan target
   that the plan disables is selected like any other, since armador does not read that setting; a
   narrowed run in which no test runs ends with the message "filter identifier wrong?", although the
@@ -161,6 +156,12 @@ Each with laia-LLM's recommendation.
 
 ### 7. In the apps
 
+- [ ] `blocked` **TASK-0013.82, in the apps — Each app's pin bump passes the stricter check.** Waits on
+  the next release, whose `swiftlint-config-check` refuses more. The second app and a third app pass it today, by
+  a trial of this checkout's build. The fourth app has not been tried: by its session's report it sets
+  one rule's option, which the check refuses, and names one file out of a rule and four custom rules,
+  which it allows; whether its `included:` list reaches all of its sources is not known. Done when
+  `code-style-check` passes in each app at the new pin.
 - [ ] `blocked` **The apps' UI-test tasks call `sim-reset`** where they called `sim-erase`, each at its
   new pin; a test that then turns flaky needed the full reset and gets `--full`. The light reset has
   run on a device once, as `sim-reset watchos` in the second app, which found what TASK-0013.12 fixes.
@@ -211,6 +212,24 @@ Each with laia-LLM's recommendation.
 
 ### Committed and not released
 
+- [x] **TASK-0013.82 — An app follows the shared lint and format set, with four exceptions.**
+  Reported by a fourth app's session, whose owner asked why no check failed: the app's paths, a rule's
+  options, a default rule switched off, an option repeated in `.swift-format` and any `--disable` there
+  all passed. Decided by the owner: an app's own files differ from the shared set in four ways only,
+  each one visible, and anything else fails. The four are where the code is, custom rules of its own,
+  stricter settings, and a named file out of one rule. `armador swiftlint-config-check` now prints each
+  allowed difference and fails on any other with the shared value. It compares the options SwiftLint
+  itself resolves, so a shorthand or an option a block drops counts, and it holds the paths to the
+  source folders of the gathered facts, which it therefore needs. The app's `.swift-format` is judged by
+  the same command, so no app's task changes. Chosen by laia-LLM, for the owner to confirm: a severity
+  raised to `error` counts as stricter; a block that only repeats SwiftLint's default is refused; the
+  app's format file may enable a further rule and exclude code that is not its own. The rules are in
+  [the conventions](../reference/app-conventions.md) § 1. With it, a `markdown-check` run that fails
+  ends on a line that says so. Seen: logic tests for the allowed and the refused cases; armador's own
+  tree passes, with its two custom rules and its paths listed; a scratch lint file with allowed and
+  refused settings had each listed or refused as meant; the second app and a third app pass, each with
+  its paths as the only line. Not seen: an app with a `.swift-format` of its own, and the fourth app's files. The
+  parts left are in sections 1 and 7.
 - [x] **TASK-0013.78 — The release waits its turn for the macOS image.**
   Read by laia-LLM in `mise/tasks/release/_default`: the task gave the tag's run three minutes to have a
   job `in_progress` or `completed`, and a job that waits behind the group of TASK-0013.77 is neither. With

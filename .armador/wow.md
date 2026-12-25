@@ -142,12 +142,14 @@ mise owns every task and every tool pin (`mise.toml`); armador implements the ta
 - **No warnings.** Builds and tests finish with none: compiler, linter, formatter and test runner.
 - **The app's lint file keeps the shared lint rules.** Its root `.swiftlint.yml` names
   `.armador/swiftlint.yml` as its `parent_config`. That file carries the whole rule set: SwiftLint's
-  defaults, the opt-in rules, the thresholds and the custom rules. The app's file adds rules; it never
-  narrows the set with an `only_rules` list and never switches a shared rule off. A single line is
+  defaults, the opt-in rules, the thresholds and the custom rules. The app's file differs from it in
+  four ways only: the folders it reads and leaves out, never the app's own code; custom rules of its
+  own; a stricter setting or a further opt-in rule; a named file out of one rule. A single line is
   exempted in the code, with `// swiftlint:disable:next <rule>` and the reason. The formatter runs
   with the shared settings in `.armador/swift-format`, and an app's own root `.swift-format` only
-  adds to them. The app pins SwiftLint and SwiftFormat in its `mise.toml`, at the versions armador's
-  own `mise.toml` pins or later ones.
+  adds what they do not decide. `armador swiftlint-config-check` prints each allowed difference of the
+  two files and fails on any other. The app pins SwiftLint and SwiftFormat in its `mise.toml`, at the
+  versions armador's own `mise.toml` pins or later ones.
 - **Every module is multiplatform.** Platform differences use positive conditions
   (`#if os(visionOS)`), never negated ones.
 - **A `switch` over a set that grows has no `default:`.** Adding a case then breaks the build at

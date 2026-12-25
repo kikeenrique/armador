@@ -41,7 +41,7 @@ public enum CodeStyleFixInvocation {
 
     /// SwiftFormat's `--config` value: the shared settings, then the app's root `.swift-format` when
     /// `appFileExists`. SwiftFormat merges the files in order and the later one wins on an option both
-    /// set, so an app's file adds options and can override a shared one; nothing refuses that.
+    /// set, so ``SwiftFormatConfigCheck`` refuses an app's file that repeats a shared one.
     public static func swiftFormatConfiguration(appFileExists: Bool) -> String {
         appFileExists
             ? "\(SupportFiles.swiftFormatPath),\(appSwiftFormatConfiguration)"

@@ -157,14 +157,29 @@ Moving the pin from `0.1.0` to `0.1.1` takes these steps, in the commit that bum
   rules behind `.armador/wow.md` (`positive_platform_conditions`, `logger_message_prefix`,
   `no_machine_local_paths`, `no_work_ids_in_comments`). SwiftLint adds the app's own rules beside them:
   the app's `opt_in_rules` and `custom_rules` join the shared ones, so its file lists only what it adds.
-  The app has no `only_rules` list, which makes SwiftLint run the rules it names and no other; it never
-  lists a shared opt-in or custom rule (or `custom_rules`) under `disabled_rules`, and never redefines a
-  shared custom rule under its own `custom_rules`. `armador swiftlint-config-check` fails on each of
-  these and on a missing `parent_config`. Known limit: it does not refuse a rule SwiftLint enables by
-  default under `disabled_rules`. Nor does it refuse a threshold the app sets itself, whose block replaces
-  the shared one whole: a `line_length` with only a `warning` loses the shared `ignores_comments` too,
-  and an `identifier_name` of the app's own loses the shared exemption of the coordinate names `x` and
-  `y`. A single line is exempted in the code, with
+  Its file may differ from the shared one in four ways, and `armador swiftlint-config-check` prints each
+  one it finds:
+  - **Where the code is.** `included:` and `excluded:` say which folders are read and which hold code
+    nobody in the app wrote: generated files, vendored code, build output. Every Swift file git does not
+    ignore in a target's source folder (from the gathered facts), or in `Sources` or `Tests` of a package
+    nested at the first level, stays read. Generated code inside a source folder is therefore ignored by
+    git, sits in a `Derived` folder, or moves out. An entry is a path inside the repository, with `*` or
+    `**` at most.
+  - **Custom rules of its own**, with any `included:`, `excluded:` and pattern.
+  - **Stricter settings**: a tighter threshold than the shared one, a severity raised to `error`, or a
+    further opt-in rule, configured as the app likes. The app's block replaces the shared one whole, so
+    it repeats the shared options it keeps: a `line_length` with only a `warning` loses the shared
+    `ignores_comments` and is refused, and so is a `type_body_length` that leaves out the `error` limit.
+  - **A named file out of one rule**: single Swift files under the `excluded:` of `file_name` or
+    `file_name_no_space`, the two rules that take such a list. The `excluded:` of `identifier_name` and
+    the other name rules lists names, not files, and keeps the shared value.
+
+  Everything else fails the check, one line per problem with the shared value: a missing
+  `parent_config`; an `only_rules` list, which makes SwiftLint run the rules it names and no other; any
+  rule the shared set runs under `disabled_rules`, SwiftLint's defaults among them; a shared custom rule
+  redefined; a looser threshold; another value for any other option; a block that sets nothing stricter
+  for a rule the shared file leaves to its default; and any other key (`baseline`, `child_config`). A
+  single line is exempted in the code, with
   `// swiftlint:disable:next <rule>` and the reason. The `--only-rule` pass of the app's
   `code-style-check` (the custom-rules pass over the Tuist manifests) names each of the four shared
   rules beside its own, one `--only-rule <id>` per rule: `--only-rule custom_rules` selects nothing,
@@ -176,9 +191,14 @@ Moving the pin from `0.1.0` to `0.1.1` takes these steps, in the commit that bum
   and the `swiftformat --lint` step of the app's `code-style-check` passes the same value, with the
   same `--exclude 'Tuist/.build,**/Derived,tmp'`: the glob form skips the `Derived/` folder Tuist
   writes inside each project's folder, which a bare `Derived` matches only at the top. The app's
-  file is for options it adds. SwiftFormat reads the files in order and the later one wins, so an
-  option the app's file repeats overrides the shared one; unlike the lint rules, no armador command
-  refuses that.
+  file is for what the shared one does not decide: a formatting option the shared file does not set, a
+  further rule under `--enable`, and an `--exclude` that leaves out none of the app's own code.
+  SwiftFormat reads the files in order and the later one wins, so `armador swiftlint-config-check`,
+  which reads this file too, fails on an option the shared file sets, with any value and in either
+  spelling (`--maxwidth`, `--max-width`), on any `--disable`, on an `--enable` of a rule the shared file
+  names, and on anything `swiftformat --options` does not list. Known limit: no command checks that the
+  app's `code-style-check` passes the shared format file, or reads every folder that `code-style-fix`
+  formats.
 - **The lint and formatter pins.** The app pins SwiftLint and SwiftFormat in `[tools]` of its
   `mise.toml`, at the versions armador's own `mise.toml` pins or later ones. armador's pins are a
   floor: armador does not move them to follow each release of those tools, and an app may run newer
@@ -802,7 +822,15 @@ These need no step:
 
 Moving the pin from `0.1.9` to the next release takes these steps, in the commit that bumps the pin:
 
-- **None yet.** No change since `0.1.9` asks anything of an app.
+- **The app's `.swiftlint.yml` and `.swift-format` differ from the shared files in four ways only**
+  (§ 1, *The lint settings* and *The formatter settings*). `armador swiftlint-config-check`, which the
+  app's `code-style-check` already runs, prints the allowed differences and names each refused one with
+  the shared value. The app deletes what it refuses: a shared or default rule under `disabled_rules`, a
+  rule's option of its own, a formatter option the shared file sets, any formatter `--disable`. It
+  tightens a looser threshold or deletes it, and repeats the shared options in a block it keeps. It
+  narrows an `excluded:` entry, or widens an `included:` list, that leaves out its own code.
+- **The check now reads the gathered facts**, so `mise run generate` comes before it in a fresh checkout,
+  as it already does for the header check.
 
 ## 5. Files outside the manifests
 

@@ -38,6 +38,18 @@ struct MarkdownLinkCheckTests {
                                              text: "See [gone](../specs/gone.md) and [a](../specs/a.md).")])
     }
 
+    @Test("a run in which only the span pass failed ends on a line that says it failed")
+    func closingFailure() {
+        // Given/When: a run with span findings and no dead link, one with a dead link, and a clean one.
+        let spans = MarkdownLinkCheck.closingFailure(spanFindings: 2, deadLinks: 0)
+        let links = MarkdownLinkCheck.closingFailure(spanFindings: 0, deadLinks: 1)
+
+        // Then: both failures have the closing line, with both counts; the clean run has none.
+        #expect(spans == "✗ markdown-check failed: 2 span finding(s), 0 dead link(s).")
+        #expect(links == "✗ markdown-check failed: 0 span finding(s), 1 dead link(s).")
+        #expect(MarkdownLinkCheck.closingFailure(spanFindings: 0, deadLinks: 0) == nil)
+    }
+
     @Test("every link form resolves against the file's folder",
           arguments: [
               "[a](../specs/a.md)",

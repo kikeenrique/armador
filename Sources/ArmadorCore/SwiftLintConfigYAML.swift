@@ -54,6 +54,22 @@ enum SwiftLintConfigYAML {
         return value
     }
 
+    /// Whether ``flowList(_:)`` can read `value`: a one-line `[a, "b"]` with no nested collection and no
+    /// comma inside an entry's quotes.
+    static func isFlowList(_ value: String) -> Bool {
+        value.count >= 2 && value.hasPrefix("[") && value.hasSuffix("]")
+            && !flowList(value).contains { $0.contains { "\"'[]{}".contains($0) } }
+    }
+
+    /// The entries of a one-line `[a, "b"]`, unquoted.
+    static func flowList(_ value: String) -> [String] {
+        value.dropFirst()
+            .dropLast()
+            .split(separator: ",")
+            .map { unquotedScalarValue(String($0)) }
+            .filter { !$0.isEmpty }
+    }
+
     static func isStringScalar(_ scalar: String) -> Bool {
         let value = removeInlineComment(from: scalar)
         guard !value.isEmpty else {

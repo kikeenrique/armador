@@ -1,6 +1,8 @@
 # The SwiftFormat options every app shares. armador runs the formatter with this file first and then
-# the app's own root `.swift-format`, when there is one, which adds options of its own; an option
-# that file repeats wins, by the formatter's order, and nothing refuses it.
+# the app's own root `.swift-format`, when there is one, which only adds: options this file does not
+# set, further rules under `--enable`, and an `--exclude` of code that is not the app's own. By the
+# formatter's order a repeated option would win, so `armador swiftlint-config-check` fails on one, on
+# any `--disable` and on an `--enable` of a rule this file names.
 
 # file options
 

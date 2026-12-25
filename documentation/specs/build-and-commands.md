@@ -175,7 +175,7 @@ archive; a binary copied away from its bundle fails with a message listing the f
   into `mise/tasks`, and reports only what changed. The app's root `.swiftlint.yml` names
   `.armador/swiftlint.yml` as its `parent_config`, and `swiftlint-config-check` holds it to that
   (§ Style, docs, housekeeping). SwiftFormat reads `.armador/swift-format` first and the app's own root
-  `.swift-format` after it, when there is one; nothing checks what the app's file sets. A Swift
+  `.swift-format` after it, when there is one, which the same check holds to adding only. A Swift
   package receives the three files and only the shims `generate` and `machine` (§ A repository that is a
   Swift package). A tracked `.armador/files` lists every generated file; a file an earlier armador listed and this one no longer
   ships is removed on the next write. Only listed paths are ever removed, so an app's own task never is.
@@ -1993,8 +1993,8 @@ the given paths or the default surface (the glob `**/Derived` skips a `Derived` 
 where Tuist writes each project's generated sources); a missing path stops the run with exit 1, a
 SwiftFormat failure with SwiftFormat's code. `<config>` is `.armador/swift-format`, the shared settings, or
 `.armador/swift-format,.swift-format` when the app has a root `.swift-format`: SwiftFormat merges the
-files in order and the later one wins on an option both set, so the app's file adds options and can
-override a shared one, and no command refuses that (unlike a shared lint rule switched off). The app's
+files in order and the later one wins on an option both set, so the config check below refuses an app's
+file that repeats a shared one. The app's
 `code-style-check` passes the same value to `swiftformat --lint`. The default surface, which
 `code-style-headers` shares, follows the gathered facts (`TuistManifestPaths`): the modules folder,
 the `Tuist/` folder found from the Tuist folder upward, the `Workspace.swift` when the facts gathered
@@ -2088,18 +2088,52 @@ rules: the opt-in and custom rule ids are parsed from the `swiftlint.yml` in the
 binary, the file `support-write` copies to `.armador/swiftlint.yml` and `support-check` holds that copy
 to. The check fails, one line per problem naming the fix, when the config's `parent_config` is not
 `.armador/swiftlint.yml` (resolved from the config's own folder, as SwiftLint resolves it), when it has an
-`only_rules` list, whatever the list names, when `disabled_rules` lists a shared opt-in or custom rule or
-`custom_rules`, or when the config's own `custom_rules` redefines a shared rule's key. Each of those drops
+`only_rules` list, whatever the list names, when `disabled_rules` lists a rule the shared file runs
+(SwiftLint's defaults among them), `custom_rules` or `all`, or when the config's own `custom_rules` redefines
+a shared rule's key. Each of those drops
 rules without a word from the pinned SwiftLint: with a parent, a child's `opt_in_rules` and
 `custom_rules` add to the parent's, its `disabled_rules` switch the parent's off, its `only_rules` replace
-the whole set, and its block for a rule's settings replaces the parent's block whole. A rule SwiftLint
-enables by default may still be listed under `disabled_rules`, and a threshold may still be set again:
-the check refuses neither. A per-line `swiftlint:disable` comment in the code is the intended exemption
+the whole set, and its block for a rule's settings replaces the parent's block whole.
+
+The rest of the app's file is compared with the shared one, and `.swift-format` with the shared format
+file. An allowed difference prints as one line under a heading of its own, on a failed run too; a refused
+one is an error that names the file, the key and the shared value:
+
+- **A rule's options** are compared as SwiftLint applies them, from
+  `swiftlint rules --config <file> --config-only`, once with the app's file and once with the shared
+  one, so a shorthand and an option a block drops count. ArmadorCore's `SwiftLintOptionKind` is the
+  table of what may change. A lower number is stricter for `warning` and `error` of
+  `closure_body_length`, `cyclomatic_complexity`,
+  `enum_case_associated_values_count`, `file_length`, `function_body_length`, `function_parameter_count`,
+  `large_tuple`, `line_length`, `type_body_length` and the two levels of `nesting`, for `max_length` of
+  `type_name`, `identifier_name` and `generic_type_name`, for `max_empty_lines` of `vertical_whitespace`
+  and for `minimum_length` of `number_separator`. A higher one is stricter for the `min_length` of the
+  three name rules. A `severity` may rise to `error`. The `excluded` of `file_name` and
+  `file_name_no_space` may add single `.swift` file names. Any other option keeps the shared value. A
+  block that changes nothing is refused for a rule the shared file has no block for: it would freeze
+  SwiftLint's default.
+- **Own rules**, custom or opted into, are listed, and an opted-in rule the shared set does not run is
+  configured freely. A block of a rule that neither set runs, and a top-level key that is no rule, are
+  refused.
+- **Paths** (`SourcePathCheck`): each Swift file `git ls-files` lists, tracked or new and not ignored, in
+  a source folder of the gathered facts, or in `Sources` or `Tests` of a nested package, must be covered by
+  `included:`, when there is one, and by no `excluded:` entry; `.build`, `Derived` and `tmp` are left
+  out at any depth. An entry that cannot be compared (an absolute or climbing path, a variable, a brace
+  or bracket glob) is refused.
+- **`.swift-format`** (`SwiftFormatConfigCheck`) may hold an option `swiftformat --options` lists and the
+  shared file does not set, an `--enable` of a rule the shared file does not name, and an `--exclude`
+  judged as `excluded:` is. It is judged by this command, not by one of its own, so every app's
+  `code-style-check` catches it with no new step.
+
+The folders an app's `code-style-check` passes to SwiftLint and the `--config` it passes to
+`swiftformat --lint` are not checked. A per-line `swiftlint:disable` comment in the code is the intended exemption
 and is not checked. The pass line counts the opt-in rules of both files. A
 failure prints, raw on stderr, `SwiftLint config check failed for <path>:` and one `- <error>` line
 each, and exits 1. It exists because a malformed rule list or a stale rule id silently *reduces*
 coverage. Logic: ArmadorCore `SwiftLintConfigFile`, `SwiftLintRuleTable`, `SwiftLintConfigCheck` (the
-shared rules in `SwiftLintConfigCheck+SharedRules.swift`), unit-tested.
+shared rules in `SwiftLintConfigCheck+SharedRules.swift`, the differences in
+`SwiftLintConfigCheck+Differences.swift`), unit-tested. The command reads the gathered facts, so it stops
+as every such command does when they are missing.
 
 **The manifest check** (`armador manifest-check`) holds the Tuist manifests to the zero-warnings policy
 (§ Configuration). Tuist offers no way to: it compiles them with `-suppress-warnings`, `tuist dump` and

@@ -19,7 +19,7 @@ current, the app's table of the developer's file applies; without them only `[ge
 `machine` (it reports the file as one of its checks), `support-write`, `support-check`, `xcode-locate`,
 `xcode-pin`, `roadmap`, `clean-scratch`, `markdown-check`, `deps-outdated`, `commands-graph`,
 `axquery`, `manifest-check`, `measures`, `sim-grant-microphone`, `sim-restart-core`,
-`swiftlint-config-check`, `test-report` and `test-session`. The simulator models and `XCODE_VERSION`
+`test-report` and `test-session`. The simulator models and `XCODE_VERSION`
 stay in `mise.toml` `[env]`; every variable, with its default, is in [`environment.md`](environment.md).
 
 The app's platforms are those of the scheme a command works on, the default scheme when none is given:
@@ -520,7 +520,7 @@ armador code-style-fix [paths…]          # module-aware Swift headers + SwiftF
 armador code-style-headers --check|--fix [paths…]   # the header step alone
 armador markdown-check [paths…]          # spans Xcode's Markdown preview breaks, and dead relative links
 armador manifest-check                   # type-check the Tuist manifests; any compiler warning fails
-armador swiftlint-config-check [config]  # the SwiftLint config is valid, every rule active, the shared rules kept
+armador swiftlint-config-check [config]  # the SwiftLint config is valid, every rule active; it and .swift-format keep the shared set
 armador deps-outdated                    # newer mise tools, Swift packages, GitHub Actions; never fails
 armador measures [--json] [--record] [--doc <path>]   # code measures (sitrep + a line split)
 armador roadmap show [--open] [--directory <path>]    # the roadmap board; `armador roadmap` runs it
@@ -547,14 +547,15 @@ armador clean-scratch [--build|--tmp|--all] [--dry-run] [--keep <NAME>]… [--ro
   `Sources/<Target>/` or `Tests/<Target>/` names `<Target>` as its module. A default path the checkout
   does not have, such as `scripts`, is left out silently; a path named on the command line still stops
   the run when it does not exist. SwiftFormat leaves out that `Tuist/` folder's `.build`, and reads
-  `.armador/swift-format`, then the app's root `.swift-format` when there is one, which adds options
-  and, by SwiftFormat's order, wins on one it repeats; no command refuses that.
+  `.armador/swift-format`, then the app's root `.swift-format` when there is one, which only adds
+  options: `swiftlint-config-check` fails on one it repeats.
   `markdown-check` defaults to every tracked `*.md` file, and it exits 1 on a finding. A directory
   argument reads every `*.md` file in it and its subfolders, tracked or not; no option excludes a path,
-  so a run that leaves some out names the files it reads.
-  `swiftlint-config-check` defaults to `.swiftlint.yml`, and fails when that file does not name
-  `.armador/swiftlint.yml` as its `parent_config`, has an `only_rules` list, switches off an opt-in or
-  custom rule of that file, or redefines a custom one
+  so a run that leaves some out names the files it reads. A failed run's last line says that it failed,
+  whichever of the two passes found something.
+  `swiftlint-config-check` defaults to `.swiftlint.yml`, and reads the root `.swift-format` too. It prints
+  each allowed difference from the shared files (paths, own custom rules, stricter settings, a named file
+  out of one rule) and fails on any other, with the shared value
   (`../specs/build-and-commands.md` § Style, docs, housekeeping).
 - `manifest-check` type-checks `Project.swift`, `Tuist.swift`, `Workspace.swift` when present,
   `Tuist/Package.swift` and `Tuist/ProjectDescriptionHelpers` against the `ProjectDescription` module

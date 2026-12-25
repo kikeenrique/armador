@@ -100,6 +100,11 @@ public enum SwiftLintConfigCheck {
         ["SwiftLint config check failed for \(configPath):"] + errors.map { "- \($0)" }
     }
 
+    /// The lines that list the allowed differences from the shared files, none when there is none.
+    public static func differenceLines(_ allowed: [String]) -> [String] {
+        allowed.isEmpty ? [] : ["Allowed differences from the shared lint and format set:"] + allowed.map { "- \($0)" }
+    }
+
     /// The two lines a passing check prints.
     public static func passLines(configPath: String, enabledRules: Int, configuredOptInRules: Int) -> [String] {
         [

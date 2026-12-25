@@ -27,7 +27,7 @@ enum FactsAccess {
         "generate", "config", "machine", "support-write", "support-check", "xcode-locate",
         "xcode-pin", "roadmap", "clean-scratch", "markdown-check", "deps-outdated", "commands-graph",
         "axquery", "manifest-check", "measures", "sim-grant-microphone", "sim-restart-core",
-        "swiftlint-config-check", "test-report", "test-session", "help"
+        "test-report", "test-session", "help"
     ]
 
     /// The store for this process: the project root, and the file `ARMADOR_FACTS` names when set.

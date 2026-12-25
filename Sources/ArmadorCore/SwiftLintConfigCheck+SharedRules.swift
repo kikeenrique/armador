@@ -28,6 +28,14 @@ extension SwiftLintConfigCheck {
         return resolved.standardizedFileURL.path == root.appendingPathComponent(sharedParent).standardizedFileURL.path
     }
 
+    /// The folder of the config at `configURL`, relative to `root` (empty for the root itself): SwiftLint
+    /// reads the config's paths from there.
+    public static func folder(of configURL: URL, root: URL) -> String {
+        let folder = configURL.deletingLastPathComponent().standardizedFileURL.pathComponents
+        let base = root.standardizedFileURL.pathComponents
+        return folder.starts(with: base) ? folder.dropFirst(base.count).joined(separator: "/") : ""
+    }
+
     /// The config's own custom rule ids followed by the shared ones it does not define itself: every
     /// custom rule SwiftLint runs with this config.
     public static func allCustomRuleIds(config: SwiftLintConfigFile, sharedRuleIds: [String]) -> [String] {
@@ -35,15 +43,17 @@ extension SwiftLintConfigCheck {
     }
 
     /// One error per way the config drops a rule of `shared`, the lint file armador ships: a missing or
-    /// other `parent_config`, an `only_rules` list, a shared opt-in or custom rule or `custom_rules`
-    /// under `disabled_rules`, and a shared custom rule's key redefined under `custom_rules`.
+    /// other `parent_config`, an `only_rules` list, a shared rule, `custom_rules` or `all` under
+    /// `disabled_rules`, and a shared custom rule's key redefined under `custom_rules`.
     ///
-    /// A rule SwiftLint enables by default is not in the shared file, so switching one off is not an error.
+    /// `sharedEnabledRules` are the rules SwiftLint runs with the shared file alone. They hold the rules it
+    /// enables by default, which the shared file does not list and an app may not switch off either.
     public static func sharedRuleErrors(config: SwiftLintConfigFile,
                                         shared: SwiftLintConfigFile,
+                                        sharedEnabledRules: Set<String>,
                                         namesSharedParent: Bool) -> [String] {
         let sharedCustomRules = Set(shared.customRuleIds)
-        let sharedRules = sharedCustomRules.union(configuredOptInRules(config: shared))
+        let sharedRules = sharedCustomRules.union(configuredOptInRules(config: shared)).union(sharedEnabledRules)
         var errors: [String] = []
         if !namesSharedParent {
             let found = config.parentConfig.map { "it names '\($0)'" } ?? "it has none"
@@ -58,6 +68,8 @@ extension SwiftLintConfigCheck {
             if entry.rule == "custom_rules" {
                 errors.append("disabled_rules[\(entry.position)] 'custom_rules' switches off every shared custom rule " +
                     "(\(shared.customRuleIds.joined(separator: ", "))) — remove it")
+            } else if entry.rule == "all" {
+                errors.append("disabled_rules[\(entry.position)] 'all' switches off every shared rule — remove it")
             } else if sharedRules.contains(entry.rule) {
                 errors.append("disabled_rules[\(entry.position)] switches off shared rule '\(entry.rule)' — remove it; " +
                     "exempt one line with `// swiftlint:disable:next \(entry.rule)` and the reason")

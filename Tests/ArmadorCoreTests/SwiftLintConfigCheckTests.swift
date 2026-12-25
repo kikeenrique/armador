@@ -68,6 +68,41 @@ enum SwiftLintConfigCheckTests {
             ])
         }
 
+        @Test("the paths, the top-level keys and quoted or deeper-indented ids are read")
+        func pathsAndKeys() {
+            // Given: a path list per line and one in brackets, a quoted key, and custom rules indented by four.
+            let config = SwiftLintConfigFile(contents: """
+            included: [Modules, "Other Tools"] # both
+            'excluded':
+            - Modules/Vendor
+              # a note
+            - "**/Generated"
+            custom_rules:
+                rule_a:
+                    regex: 'x'
+                'rule_b':
+                    regex: 'y'
+            """)
+
+            // When/Then: every form gives the same plain values.
+            #expect(config.errors.isEmpty)
+            #expect(config.pathLists == ["included": ["Modules", "Other Tools"], "excluded": ["Modules/Vendor", "**/Generated"]])
+            #expect(config.topLevelKeys == ["included", "excluded", "custom_rules"])
+            #expect(config.customRuleIds == ["rule_a", "rule_b"])
+        }
+
+        @Test("a path list this reader cannot follow is an error, never an empty list",
+              arguments: [
+                  "excluded: [Modules,\n  Other]\n",
+                  "excluded: *paths\n",
+                  "excluded:\n  - *path\n",
+                  "excluded:\n  key: x\n"
+              ])
+        func unreadablePaths(contents: String) {
+            // Given/When/Then: a list over two lines, an alias, an aliased entry and a mapping.
+            #expect(SwiftLintConfigFile(contents: contents).errors.first?.hasPrefix("excluded must be a list of paths") == true)
+        }
+
         @Test("a config with no top-level key is not a mapping")
         func notAMapping() {
             // Given/When/Then: only comments.

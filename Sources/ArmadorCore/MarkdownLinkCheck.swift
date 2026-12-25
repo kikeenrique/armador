@@ -79,4 +79,13 @@ public enum MarkdownLinkCheck {
         }
         return ["Markdown link check failed: \(findings) dead link(s) in \(filesWithFindings) of \(files) file(s)."]
     }
+
+    /// The last line of a `markdown-check` run in which either pass found something, nil when both
+    /// passed: the link summary comes last and may read "passed" when only the span pass failed.
+    public static func closingFailure(spanFindings: Int, deadLinks: Int) -> String? {
+        guard spanFindings + deadLinks > 0 else {
+            return nil
+        }
+        return "✗ markdown-check failed: \(spanFindings) span finding(s), \(deadLinks) dead link(s)."
+    }
 }
