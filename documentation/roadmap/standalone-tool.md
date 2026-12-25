@@ -74,6 +74,16 @@ Each item says whether armador saw it or a session reported it.
   armador 0.1.9; this is armador 0.1.8", advising `mise run generate`. The stale thing there was the
   shell's path, and `mise x -- armador` worked. Next: decide what the stop says when the running armador
   is the older of the two.
+- [ ] `ready` **TASK-0013.81 — What a fourth app met when its migration began.**
+  Reported by that app's session from its own runs at pin `0.1.9`, not seen by armador. First, a Release
+  build of a Mac app with no `LSApplicationCategoryType` stops on Xcode's "No App Category is set"
+  warning, read as an error. Second, that app's own SwiftFormat settings rewrap the manifest helper's
+  `target(name: unitTestsTargetName,` onto two lines, after which `test-matrix` finds no call; the app
+  leaves the helper folder out of its formatter until the shared settings come in. Third, it has UI
+  tests run only on request, and asked where they go: armador answered with the Showcase shape, a plan
+  of their own that passes a launch argument the tests skip without. Not known: whether
+  `check-test-plans` and `test-matrix` accept a seventh plan under a name of the app's own. Next: read
+  what each check does with such a plan, and decide whether the conventions name it.
 - [ ] `ready` **TASK-0013.69, loose ends — three points the narrowed UI run leaves.** A plan target
   that the plan disables is selected like any other, since armador does not read that setting; a
   narrowed run in which no test runs ends with the message "filter identifier wrong?", although the
@@ -173,11 +183,9 @@ Each with laia-LLM's recommendation.
 
 ### 8. Later
 
-- [ ] `blocked` **tvOS, first slice, in a run.** Waits on the fourth app's migration, at `0.1.9` or
-  later; the code is TASK-0013.71. The app's UI tests must be written for focus and the remote: `tap()`
-  does not exist on tvOS. Done when one tvOS UI-test run passes through `armador test` there.
-- [ ] `blocked` **tvOS run, screenshots, snapshots and release.** Every run, capture and release command
-  refuses `tvos` today. Waits on the first slice. Done when each does its work for a tvOS app.
+- [ ] `ready` **tvOS run, screenshots, snapshots and release.** Every run, capture and release command
+  refuses `tvos` today. The first slice has its runs in an app (a done item below). Done when each does
+  its work for a tvOS app.
 - [ ] `external` **CI's Linux tests on aarch64**, on an aarch64 Linux build of the pinned xcsift: until
   one is published, mise cannot install it on `ubuntu-26.04-arm`, so `build-test-linux` runs on x86_64
   only. xcsift 1.7.6 publishes none.
@@ -241,6 +249,11 @@ Each with laia-LLM's recommendation.
   the formula is at `0.1.9`, the three archives match `SHA256SUMS` with their layout unchanged, and
   `brew test armador` passes on the owner's Mac; the Linux archives were not executed there. The items
   below shipped in it.
+- [x] **tvOS, first slice, in a run.** Reported by a fourth app's session from its own runs at pin
+  `0.1.9`, not seen by armador: `armador build` passes for `macos`, `ios`, `visionos` and `tvos`; the
+  Logic plan passes through `armador test` on each of the four, on tvOS with 410 tests and 1 skipped;
+  and a UI class of 4 tests passes on tvOS through a plan. Its app target's name differs from its
+  product name and gave no trouble. The code is TASK-0013.71.
 - [x] **TASK-0013.69, in a run — the narrowed UI run passes on an iPhone.** Reported by the second
   app's session from its own run at pin `0.1.9`, not seen by armador: a run of `armador test ios`
   on the iPhone with `--without-building`, `--test-products` and `-testPlan UITests`, no filter typed,

@@ -402,8 +402,9 @@ refuses it and leaves it out of its default. `snapshot-record` and `showcase` of
   so does `canImport(UIKit)`. `test-matrix` then requires `SIM_OS_VERSION_TVOS` and `SIM_DEVICE_TYPE_TVOS`
   in `mise.toml`.
 
-No tvOS build or test run has gone through armador yet, so the light reset and the `ScreenCapture`
-configuration (§ 4.3) are untried on a tvOS simulator.
+One app has built for tvOS and passed a unit plan and a UI class there through armador, by its own
+session's report. Whether those runs exercised the light reset and the `ScreenCapture` configuration
+(§ 4.3) on the tvOS simulator is not known.
 
 ## 4. The test plans
 
