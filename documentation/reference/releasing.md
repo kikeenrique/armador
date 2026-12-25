@@ -300,7 +300,7 @@ archive), needs a change in the formula, so it is announced to the tap's maintai
 ## Releasing an app with armador
 
 An app's release is another flow, `release-tag`, the owner's push of the tag and `release-all`, described in
-[`../specs/testflight-delivery.md`](../specs/testflight-delivery.md) § The pipeline. Two things to know
+[`../specs/testflight-delivery.md`](../specs/testflight-delivery.md) § The pipeline. Three things to know
 before it:
 
 - **Trial first.** Before an app's first release, `mise run release-all --trial` archives, audits, exports
@@ -312,3 +312,5 @@ before it:
   `status` do not: an archive made by hand from such a tree holds the changes, though the version record
   names only the commit. Untracked files are never counted: a source file not yet added to git stops
   nothing, even when the workspace builds it.
+- **An archive by hand after the tag.** `release-all` still releases the tag at `HEAD`, and prints one line
+  when the version record holds another version.

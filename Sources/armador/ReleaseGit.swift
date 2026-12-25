@@ -31,6 +31,14 @@ enum ReleaseGit {
         try? await quiet("git", ["rev-parse", "refs/tags/\(tag)"])
     }
 
+    /// The local tags that point at `HEAD` and name a release's version; any other tag there is left out.
+    static func releaseTagsAtHead() async throws -> [String] {
+        try await quiet("git", ["tag", "--points-at", "HEAD"])
+            .split(separator: "\n")
+            .map(String.init)
+            .filter { ReleaseVersion(tag: $0) != nil }
+    }
+
     /// Tracked files with uncommitted changes.
     static func uncommitted() async throws -> [String] {
         try await quiet("git", ["status", "--porcelain", "--untracked-files=no"])

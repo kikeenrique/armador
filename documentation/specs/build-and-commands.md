@@ -2524,7 +2524,8 @@ mise run status [platform] [--build N --limit K]            # App Store Connect 
   (`armador version` prints them without tagging), tags `HEAD` `v<marketing>_<build>` with an annotated
   tag, records the version under `build/`, and prints the `git push origin <tag>` to run next. It never
   pushes: **the tag is pushed by the owner, never by an agent**.
-- **`armador release-all [tag]`** takes the tag `armador tag` recorded unless one is given; with none,
+- **`armador release-all [tag]`** takes the release tag that points at `HEAD` unless one is given, else
+  the recorded version's ([`testflight-delivery.md`](testflight-delivery.md) § The pipeline); with none,
   it says to start with `mise run release-tag`. `ReleaseGate` stops it unless `HEAD` is the tag's
   commit, nothing tracked is uncommitted and GitHub has the same tag (asked through `gh`). Per platform
   it archives with the tag's version (`--xcodebuild` forwarded, § *On `armador archive` and*

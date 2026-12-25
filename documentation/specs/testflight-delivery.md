@@ -68,6 +68,11 @@ its marketing version and build to every platform's archive, so all platforms sh
 (§ The trial) computes one version at its start for all its platforms. A lone `archive` computes its own
 each time, except what `--marketing` and `--build` give, and never reads the recorded tag.
 
+The version record, `build/release-version.json` (`VersionState`), follows the last archive: `armador tag`
+writes it first and every archive rewrites it, a lone one with its own version, because the `export` after
+it finds the archive through the record. `release-all` therefore does not depend on it when a release tag
+points at `HEAD` (§ The pipeline).
+
 The version settings in the app's manifests are never the source of a release's version. `archive` says
 so before it builds, in one line with the two values and their origin (`ReleaseVersionOrigin`):
 `▶︎ stamping version 2026.07.100, build 2607190836: both from the tag v2026.07.100_2607190836, not from the manifests' version settings`.
@@ -91,7 +96,17 @@ halfway through.
 2. **`git push origin <tag>`**, by the owner. Pushing is never a task.
 3. **`mise run release-all [tag]`** (`armador release-all`) does everything else, below.
 
-`release-all` takes the tag given, or else the one `armador tag` recorded, and then:
+`release-all` finds its tag in this order (`ReleaseTag.resolve`):
+
+- **The tag given**, whatever else there is.
+- **The release tag that points at `HEAD`**, a local tag of the form `v<marketing>_<build>`. The gate
+  demands that `HEAD` is the tag's commit anyway, and no lone step changes where a tag points, while a
+  lone `archive` does change the version record. When the record holds another version, one line says so
+  before the run, naming the recorded version and the tag released. Several release tags at `HEAD` are a
+  usage error that lists them and asks for the one to release.
+- **The recorded version's tag**, when no release tag points at `HEAD`; the gate then says what is wrong.
+
+With none of them it stops and names `mise run release-tag`. With its tag it goes on:
 
 1. **The release gate** (`ReleaseGate`) stops it (exit 1, `Can't release <tag>:` and every problem on
    stderr, no usage text) unless the local tag exists,

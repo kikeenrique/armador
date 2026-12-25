@@ -6,11 +6,13 @@
 //  SPDX-License-Identifier: MIT · see the license file
 //
 
-//  A tiny, ephemeral record (`build/release-version.json`) of the version a tag's archives were stamped
-//  with — plus the commit they were built from — so a later `retain` records exactly what shipped
-//  instead of recomputing a drifted (time-based) build number or reading a `HEAD` that has since moved
-//  past the build. It lives in the gitignored `build/` dir — not shared cross-machine — and is rewritten
-//  idempotently when the build number is pinned across the three platform archives.
+//  A tiny, ephemeral record (`build/release-version.json`) of the version the last archive was stamped
+//  with — plus the commit it was built from — so a later `export` finds that archive and a later `retain`
+//  records exactly what shipped instead of recomputing a drifted (time-based) build number or reading a
+//  `HEAD` that has since moved past the build. `armador tag` writes it first, and every archive rewrites
+//  it, a lone one with a version of its own, so it does not say which tag to release: `ReleaseTag` reads
+//  it only when no release tag points at `HEAD`. It lives in the gitignored `build/` dir, not shared
+//  cross-machine.
 //
 
 import Foundation

@@ -58,13 +58,6 @@ Each item says whether armador saw it or a session reported it.
   a narrowed run in which no test runs ends with the message "filter identifier wrong?", although
   armador added the filter; and the new clause of the disagreement warning rests on the entry names
   one app's console showed, no result bundle having been read.
-- [ ] `ready` **TASK-0013.73 — A lone `archive` after `release-tag` changes what `release-all` builds.**
-  Read in the code by the agent that built TASK-0013.72, not seen in a run: `archive` run by hand never
-  reads the recorded tag and overwrites the version record in the build folder, so run between
-  `release-tag` and `release-all` it leaves `release-all` with another version unless the tag is typed.
-  The specification says that a lone `archive` never reads the tag, and not that it overwrites the
-  record. Next: confirm it with a logic test of the record, then decide between a lone `archive` that
-  leaves a tag's record alone and a `release-all` that refuses a record that is not its tag's.
 
 ### 2. Seen in the app armador came from
 
@@ -176,6 +169,19 @@ Each with laia-LLM's recommendation.
 ## Done since the last rotation
 
 ### Committed and not released
+
+- [x] **TASK-0013.73 — `release-all` builds the tag at HEAD, whatever a lone `archive` recorded.**
+  Read in the code by the agent that built the trial release (TASK-0013.72), never met in an app: a lone
+  `archive` between `release-tag` and `release-all` replaces the version record, from which `release-all`
+  took its tag. Nothing wrong was built in that state: the gate stopped the release, as its logic test
+  shows, with one problem, "No tag v…: create it first with `mise run release-tag`", about a tag nobody
+  had made and with advice that would have made a second one. The owner gave the go. With no tag typed,
+  `release-all` now takes the release tag that points at `HEAD`, and prints one line when the record
+  holds another version; several release tags there are refused by name; with none there, the record's
+  tag is used as before. A typed tag still wins, the trial is untouched, and a lone `archive` writes what
+  it wrote. Seen in logic tests: each of those choices (`ReleaseTag.resolve`), the lone-archive case
+  failing against the former choice. Not seen: any release run, nor the read of the tags at `HEAD`, which
+  no test covers.
 
 - [x] **TASK-0013.74 — Two fixes of the app armador came from are ported.**
   Read by laia-LLM in that app's recent commits, not run by armador; the owner approved both. Under

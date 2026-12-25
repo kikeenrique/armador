@@ -41,6 +41,16 @@ struct ReleaseGateTests {
         #expect(problems.first?.contains("release-tag") == true)
     }
 
+    @Test("a lone archive's version, which nobody tagged, is refused as a missing tag")
+    func aLoneArchivesVersionIsRefused() {
+        // Given: the tag a lone archive's record names; HEAD carries release-tag's, which the gate is not asked about.
+        let untagged = "v2026.11.100_2611071542"
+        // When: the gate judges it.
+        let problems = ReleaseGate.problems(tag: untagged, state: state(tagCommit: nil, remote: nil, local: nil))
+        // Then: the release stops, and this one line is all it says.
+        #expect(problems == ["No tag v2026.11.100_2611071542: create it first with `mise run release-tag`."])
+    }
+
     @Test("every other problem is listed, in the order to fix it")
     func everyOtherProblemIsListed() {
         // Given: HEAD moved, a tracked file changed, the tag not pushed.

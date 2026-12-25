@@ -39,7 +39,7 @@ struct ReleaseAllCommand: AsyncParsableCommand {
         abstract: "Release the pushed tag: archive + export + validate per platform, GitHub Release, upload."
     )
 
-    @Argument(help: "Release tag (default: the one `armador tag` recorded).")
+    @Argument(help: "Release tag (default: the one that points at HEAD, else the recorded version's).")
     var tagOverride: String?
 
     @Option(name: .long, help: "Comma-separated platforms (default: the default scheme's).")
@@ -100,8 +100,11 @@ struct ReleaseAllCommand: AsyncParsableCommand {
 
     private func runRelease(_ targets: [Platform]) async throws {
         let layout = ReleaseLayout.fromEnvironment()
-        guard let tag = tagOverride ?? VersionState.read(layout)?.tag, let version = ReleaseVersion(tag: tag) else {
-            throw ValidationError("No release tag: start with `mise run release-tag`, push it, then run this.")
+        let release = try await releaseTag(layout)
+        let tag = release.name
+        let version = release.version
+        if let note = release.note {
+            ArmadorLog.output.info("\(note)")
         }
         let run = Run(targets: targets, version: version, origin: .tag(tag), layout: layout)
         ArmadorLog.output.info("▶︎ release-all \(version.marketing) (\(version.build)) → \(run.platformList)")
@@ -120,6 +123,16 @@ struct ReleaseAllCommand: AsyncParsableCommand {
         ✓ release-all \(tag): built, on GitHub and uploaded.
           Check processing: mise run status <platform>
         """)
+    }
+
+    /// The tag to release (`ReleaseTag`), its refusal as a `ValidationError`.
+    private func releaseTag(_ layout: ReleaseLayout) async throws -> ReleaseTag {
+        let atHead = try await ReleaseGit.releaseTagsAtHead()
+        do {
+            return try ReleaseTag.resolve(typed: tagOverride, atHead: atHead, recorded: VersionState.read(layout))
+        } catch {
+            throw ValidationError(error.description)
+        }
     }
 
     private func runTrial(_ targets: [Platform]) async throws {

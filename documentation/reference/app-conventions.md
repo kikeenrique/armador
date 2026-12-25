@@ -770,6 +770,9 @@ Moving the pin from `0.1.8` to the next release takes these steps, in the commit
 - **A release can be tried first, and needs no step.** `mise run release-all --trial` builds and validates
   every platform and tags, publishes and uploads nothing
   ([`testflight-delivery.md`](../specs/testflight-delivery.md) § The trial).
+- **`release-all` needs no step.** With no tag typed it releases the release tag at `HEAD`, whatever a lone
+  `archive` recorded; with several there it asks for one to be typed
+  ([`testflight-delivery.md`](../specs/testflight-delivery.md) § The pipeline).
 - **An `-only-testing:<target>` that only keeps other platforms' runners off the device can go**, and
   need not. `armador test --without-building` selects the plan's targets of its platform itself
   ([`build-and-commands.md`](../specs/build-and-commands.md) § Build once, test elsewhere); a typed one
