@@ -68,16 +68,17 @@ Each item says whether armador saw it or a session reported it.
   also after `mise cache clear`, while `mise install` with the pin fetched `0.1.9`; why the list was
   behind is not known, and it may not be armador's. Next: read what each line and exit code is meant to
   say, then decide the hint's wording and what `roadmap` asks of such a board.
-
-- [ ] `blocked` **TASK-0013.69, in a run — the narrowed UI run has not been seen on iOS.** The code, and
-  the watch run that passed, are under *Released in `v0.1.9`*. Waits on the second app's pin bump to
-  `0.1.9`, then on the same kind of run on an iPhone or an iPad:
-  `armador test ios <scheme> --without-building --test-products <bundle> -testPlan UITests`
-  should print the `▶ test targets:` line, pass `-only-testing:` for the iOS target alone and end with exit 0 and no runner error. Left open by the change, each to settle then or after:
-  a plan target that the plan disables is selected like any other, since armador does not read that
-  setting; a narrowed run in which no test runs ends with the message "filter identifier wrong?",
-  although the caller typed no filter; and the new clause of the disagreement warning rests on the entry
-  names one app's console showed, no result bundle having been read.
+- [ ] `ready` **TASK-0013.80 — A shell opened before a pin bump blames the facts file.**
+  Reported by the second app's session, not seen by armador: after its bump to `0.1.9`, a bare `armador`
+  in a shell opened earlier still ran `0.1.8` and stopped with "build/armador.json was gathered by
+  armador 0.1.9; this is armador 0.1.8", advising `mise run generate`. The stale thing there was the
+  shell's path, and `mise x -- armador` worked. Next: decide what the stop says when the running armador
+  is the older of the two.
+- [ ] `ready` **TASK-0013.69, loose ends — three points the narrowed UI run leaves.** A plan target
+  that the plan disables is selected like any other, since armador does not read that setting; a
+  narrowed run in which no test runs ends with the message "filter identifier wrong?", although the
+  caller typed no filter; and the new clause of the disagreement warning rests on the entry names one
+  app's console showed, no result bundle having been read.
 
 ### 2. Seen in the app armador came from
 
@@ -240,6 +241,13 @@ Each with laia-LLM's recommendation.
   the formula is at `0.1.9`, the three archives match `SHA256SUMS` with their layout unchanged, and
   `brew test armador` passes on the owner's Mac; the Linux archives were not executed there. The items
   below shipped in it.
+- [x] **TASK-0013.69, in a run — the narrowed UI run passes on an iPhone.** Reported by the second
+  app's session from its own run at pin `0.1.9`, not seen by armador: a run of `armador test ios`
+  on the iPhone with `--without-building`, `--test-products` and `-testPlan UITests`, no filter typed,
+  printed the `▶ test targets:` line naming the iOS target and leaving out the two others as "not for
+  ios", passed `-only-testing:` for that target alone, and ended with 20 passed, 0 failed and exit 0,
+  with no runner error and no disagreement warning. Not run there at that pin: the iPad, the watch and
+  the Mac.
 - [x] **The full docs build runs in an app whose workspace scheme has no twin.** Reported by a third
   app's session from its own run at pin `0.1.9`, not seen by armador: `armador docs` built for the iOS
   Simulator, merged one module into `documentation/docc/merged.doccarchive` and ended "Completed in 132
@@ -320,8 +328,8 @@ Each with laia-LLM's recommendation.
   `▶ test targets:` line selecting the watch UI target and leaving out the other two, passed
   `-only-testing:` for that target to xcodebuild, and ended with 4 passed, 0 failed and 0 skipped, exit
   0, in about 51 seconds, with no runner error, no install error and no disagreement warning. That app
-  then gathered its facts again with the pinned armador and its `machine` passed. Not seen: the same on
-  an iPhone or an iPad (section 1).
+  then gathered its facts again with the pinned armador and its `machine` passed. The same on
+  an iPhone is the item above, in a run.
 
 - [x] **TASK-0013.72 — A trial of the whole release, under one version, tags and uploads nothing.**
   Decided by the owner, after both apps made a trial by parts before their first release and the
