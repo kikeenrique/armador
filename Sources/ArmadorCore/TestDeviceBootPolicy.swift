@@ -31,8 +31,8 @@ public enum TestDeviceBootPolicy {
     /// How a run uses its device, which decides whether it is booted first and what its `▶ device:`
     /// line can promise.
     public enum DeviceUse: Equatable, Sendable {
-        /// The run tests on the device itself: `--no-parallel`, a worker cap of one, a watch, or a plan
-        /// whose every target is explicitly serial.
+        /// The run tests on the device itself: `--no-parallel`, a worker cap of one, a watch or a TV, or
+        /// a plan whose every target is explicitly serial.
         case direct
         /// A `-testPlan` run with no typed parallelism whose plan could not be read, or leaves a target's
         /// "Execute in parallel" to the editor default: it may test on clones, and xcodebuild may shut
@@ -49,7 +49,7 @@ public enum TestDeviceBootPolicy {
     /// How the run uses its device.
     ///
     /// - Parameters:
-    ///   - platform: The platform under test; a watch run is always direct (``runsDirectOnly(_:)``).
+    ///   - platform: The platform under test; a watch or TV run is always direct (``runsDirectOnly(_:)``).
     ///   - planDecides: Whether a forwarded `-testPlan` decides parallelism, with none typed
     ///     (``TestTuningOptions/planDecidesParallelism(arguments:typed:)``).
     ///   - plan: The plan the run names, as read before the run; nil when it could not be located or
@@ -112,15 +112,30 @@ public enum TestDeviceBootPolicy {
     ///     parallelism, where the plan decides.
     ///   - use: How the run uses its device (``use(platform:planDecides:plan:)``).
     /// - Returns: true for every simulator run that neither asks for clones nor names a plan that tests
-    ///   on them, and for every watch run (``runsDirectOnly(_:)``).
+    ///   on them, and for every watch or TV run (``runsDirectOnly(_:)``).
     public static func preBoots(platform: Platform, requestsClones: Bool, use: DeviceUse) -> Bool {
         platform != .macOS && (runsDirectOnly(platform) || (!requestsClones && use != .planOnClones))
     }
 
     /// Whether the platform's runs always test directly on the destination device, never on parallel
-    /// clones, as with `--no-parallel`: a clone of a watch simulator is not paired with a phone.
+    /// clones, as with `--no-parallel`.
     public static func runsDirectOnly(_ platform: Platform) -> Bool {
-        platform == .watchOS
+        directOnlyReason(platform) != nil
+    }
+
+    /// Why ``runsDirectOnly(_:)`` holds, for the `▶ machine:` line; nil for a platform that may use clones.
+    /// A clone of a watch simulator is not paired with a phone; a TV run uses the checkout's one device.
+    public static func directOnlyReason(_ platform: Platform) -> String? {
+        switch platform {
+        case .watchOS:
+            "watchOS, direct on the paired watch (a clone is not paired)"
+        case .tvOS:
+            "tvOS, direct on the checkout's device (armador uses no tvOS clones)"
+        case .iOS,
+             .macOS,
+             .visionOS:
+            nil
+        }
     }
 
     /// The devices a pre-booting run boots, in order: a watch run boots its companion phone first, so

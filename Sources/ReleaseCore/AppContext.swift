@@ -53,12 +53,12 @@ public struct AppContext: Equatable, Sendable {
         return Platform.allCases.filter(found.contains)
     }
 
-    /// The platforms the test matrix has a column for: the default scheme's, plus watchOS when the tests
-    /// scheme builds it, since the watch UI-test target sits on the tests scheme only. No other platform
-    /// is added, so an app's columns move only when it gains a watch.
+    /// The platforms the test matrix has a column for: the default scheme's, plus watchOS and tvOS when the
+    /// tests scheme builds them, since their UI-test target may sit on the tests scheme only. No other
+    /// platform is added, so an app's columns move only when it gains a watch or a TV.
     public var testMatrixPlatforms: [Platform] {
-        let watch: [Platform] = testedPlatforms.contains(.watchOS) ? [.watchOS] : []
-        let found = Set(platforms + watch)
+        let testOnly = testedPlatforms.filter { !$0.isReleasable }
+        let found = Set(platforms + testOnly)
         return Platform.allCases.filter(found.contains)
     }
 

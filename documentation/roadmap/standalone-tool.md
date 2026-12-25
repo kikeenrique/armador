@@ -172,9 +172,9 @@ Each with laia-LLM's recommendation.
 
 ### 8. Later
 
-- [ ] `blocked` **tvOS, first slice**, on the platform decision: one UI-test run through
-  `armador test`, about 15 sites. The app's UI tests must be written for focus and the remote: `tap()`
-  does not exist on tvOS.
+- [ ] `blocked` **tvOS, first slice, in a run.** Waits on the fourth app's migration; the code is
+  TASK-0013.71. The app's UI tests must be written for focus and the remote: `tap()` does not exist on
+  tvOS. Done when one tvOS UI-test run passes through `armador test` there.
 - [ ] `blocked` **tvOS run, screenshots, snapshots and release.** Done when a UI-test run passes
   through armador on each of the five platforms; watchOS's already does.
 - [ ] `external` **CI's Linux tests on aarch64**, on an aarch64 Linux build of the pinned xcsift: until
@@ -184,6 +184,17 @@ Each with laia-LLM's recommendation.
 ## Done since the last rotation
 
 ### Committed and not released
+
+- [x] **TASK-0013.71 — A tvOS test run can go through `armador test`.** The owner gave the go because a
+  fourth app, which builds for tvOS, is about to migrate. `armador test tvos`, `armador build tvos` and
+  `sim-ensure`, `sim-prep`, `sim-reset` and `sim-erase` take a named tvOS simulator of the checkout, as
+  for visionOS. The app declares `SIM_DEVICE_TVOS`, `SIM_DEVICE_TYPE_TVOS` and `SIM_OS_VERSION_TVOS`, a
+  pin with no fallback; an app without tvOS declares nothing and sees no new requirement. A run is
+  serial, on the one device. Every release, run and capture command refuses `tvos`, as it does
+  `watchos`. The choices are laia-LLM's under the owner's go, open to the owner's revision
+  ([the plan](../plans/extraction-and-shared-wow.md), step 11). Seen: the logic tests, and on this Mac
+  the names `simctl list` gives the tvOS runtime and models and the `tvOS Simulator` destination in
+  `man xcodebuild`. Not seen: any tvOS build or test run; no app with tvOS uses armador yet.
 
 - [x] **A third app's first release went through armador's tasks, for iOS and the Mac in one run.**
   Reported by that app's session from the records the releasing session left, not seen by armador: on

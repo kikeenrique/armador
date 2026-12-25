@@ -10,8 +10,8 @@ import ReleaseCore
 
 /// Tuist's destination names and the armador `Platform` each one builds for.
 public enum TuistDestination {
-    /// The platform `destination` builds for; nil for a destination armador does not build yet (the
-    /// TV, Mac Catalyst, the iPad-design variants), which the gathered facts keep by name.
+    /// The platform `destination` builds for; nil for a destination armador does not build yet (Mac
+    /// Catalyst, the iPad-design variants), which the gathered facts keep by name.
     public static func platform(of destination: String) -> Platform? {
         switch destination {
         case "iPhone",
@@ -23,6 +23,8 @@ public enum TuistDestination {
             .visionOS
         case "appleWatch":
             .watchOS
+        case "appleTv":
+            .tvOS
         default:
             nil
         }

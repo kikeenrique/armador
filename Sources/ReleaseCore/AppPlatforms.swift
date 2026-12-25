@@ -43,7 +43,7 @@ public enum AppPlatforms {
     }
 
     /// The platforms among `platforms` that run on a simulator, so need a simulator runtime and device
-    /// type: iOS, visionOS and watchOS. macOS tests run on the host Mac.
+    /// type: iOS, visionOS, watchOS and tvOS. macOS tests run on the host Mac.
     public static func simulatorPlatforms(_ platforms: [Platform] = declared) -> [Platform] {
         platforms.filter { $0 != .macOS }
     }
@@ -75,7 +75,7 @@ public enum AppPlatforms {
 
     /// The `--platforms` list of `release-all` / `upload-all`: `raw` parsed as ``Platform/parse(list:)``
     /// does and refused when it names a platform outside `declared`; the releasable platforms of
-    /// `declared` when `raw` is nil, so a scheme that also builds the watch releases without it.
+    /// `declared` when `raw` is nil, so a scheme that also builds for watchOS or tvOS releases without it.
     public static func requested(_ raw: String?,
                                  scheme: String = AppContextStore.current.name,
                                  declared: [Platform] = declared) throws -> [Platform] {

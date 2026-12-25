@@ -104,6 +104,8 @@ public struct TestKindManifest: Equatable, Sendable {
             .visionOS
         case "appleWatch":
             .watchOS
+        case "appleTv":
+            .tvOS
         default:
             nil
         }
@@ -207,9 +209,16 @@ public struct TestKindManifest: Equatable, Sendable {
             .filter { !$0.isEmpty }
     }
 
-    /// The versions in `.multiplatform(iOS: "…", macOS: "…", visionOS: "…", watchOS: "…")` or `.iOS("…")`.
+    /// The versions in `.multiplatform(iOS: "…", macOS: "…", watchOS: "…", tvOS: "…", visionOS: "…")` or
+    /// `.iOS("…")`.
     static func deploymentTargets(_ expression: String, path: String) throws(TestMatrixProblem) -> [Platform: String] {
-        let names: [String: Platform] = ["iOS": .iOS, "macOS": .macOS, "visionOS": .visionOS, "watchOS": .watchOS]
+        let names: [String: Platform] = [
+            "iOS": .iOS,
+            "macOS": .macOS,
+            "visionOS": .visionOS,
+            "watchOS": .watchOS,
+            "tvOS": .tvOS
+        ]
         if expression.hasPrefix(".multiplatform(") {
             var result: [Platform: String] = [:]
             for (label, value) in arguments(of: Substring(expression.dropFirst(".multiplatform(".count).dropLast())) {

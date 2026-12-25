@@ -166,8 +166,9 @@ struct GatheredFactsTests {
         // Given / When / Then: each known name, and the ones armador does not build for.
         #expect(TuistDestination.platforms(of: ["mac", "iPad", "iPhone", "appleVision"]) == [.iOS, .macOS, .visionOS])
         #expect(TuistDestination.platforms(of: ["appleWatch", "iPhone"]) == [.iOS, .watchOS])
-        #expect(TuistDestination.unsupported(["appleTv", "iPhone", "appleWatch", "appleTv", "macCatalyst"])
-            == ["appleTv", "macCatalyst"])
+        #expect(TuistDestination.platforms(of: ["appleTv", "iPhone"]) == [.iOS, .tvOS])
+        #expect(TuistDestination.unsupported(["macCatalyst", "iPhone", "appleWatch", "appleTv", "macCatalyst"])
+            == ["macCatalyst"])
     }
 
     @Test("The generated file holds no secret from the manifests' settings")

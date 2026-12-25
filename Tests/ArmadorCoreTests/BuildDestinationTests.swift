@@ -26,6 +26,19 @@ struct BuildDestinationTests {
         #expect(BuildDestination.environmentVariable(for: .iOS) == nil)
         #expect(BuildDestination.environmentVariable(for: .visionOS) == nil)
         #expect(BuildDestination.environmentVariable(for: .watchOS) == nil)
+        #expect(BuildDestination.environmentVariable(for: .tvOS) == nil)
+    }
+
+    @Test("a tvOS destination is the tvOS Simulator form, by UDID, and is refused without one")
+    func tvDestination() throws {
+        // Given: the TV's resolved UDID.
+        let udid = "0A0B0C0D-1111-2222-3333-444455556666"
+        // When: resolving tvOS. Then: the UDID form under the tvOS Simulator platform.
+        #expect(try BuildDestination.resolve(.tvOS, simulatorUDID: udid, environment: [:])
+            == "platform=tvOS Simulator,id=\(udid)")
+        #expect(throws: BuildDestinationError.unresolvedSimulator(platform: "tvos")) {
+            try BuildDestination.resolve(.tvOS, simulatorUDID: nil, environment: [:])
+        }
     }
 
     @Test("a watch destination is the watchOS Simulator form, by UDID")
@@ -120,6 +133,7 @@ struct BuildDestinationTests {
         #expect(try BuildDestination.genericDeviceDestination(for: .iOS) == "generic/platform=iOS")
         #expect(try BuildDestination.genericDeviceDestination(for: .watchOS) == "generic/platform=watchOS")
         #expect(try BuildDestination.genericDeviceDestination(for: .visionOS) == "generic/platform=visionOS")
+        #expect(try BuildDestination.genericDeviceDestination(for: .tvOS) == "generic/platform=tvOS")
     }
 
     @Test("--generic-device is refused for macOS, in one line that says the Mac build already is one")

@@ -91,7 +91,7 @@ short rules; this file is the full surface. Test *strategy* (what to test, the r
   flow's UI-test target (`<app module>UITests`), the module the DocC check builds through the app's
   scheme, the catalog `modules-graph` writes into and the flow folder a showcase README names.
 - **Simulator destinations are not in `[env]`**: armador composes
-  `platform=<iOS|visionOS|watchOS> Simulator,id=<udid>` from the device `SimulatorEnsure` just resolved or
+  `platform=<iOS|visionOS|watchOS|tvOS> Simulator,id=<udid>` from the device `SimulatorEnsure` just resolved or
   created, and logs it once per run. There is no `DEST_IOS`/`DEST_VISIONOS`, because a name-based
   destination fails outright (*multiple devices matched*, zero tests run) as soon as two devices share
   a name. Only `DEST_MACOS` lives in `[env]`, and only to override the default, the running Mac's
@@ -109,10 +109,13 @@ short rules; this file is the full surface. Test *strategy* (what to test, the r
   `SIM_OS_VERSION_WATCHOS`, never on `SIM_OS_VERSION`; a watch command and `machine` stop naming the
   variable when an app that tests on watchOS (the default scheme's or the `<app>-Tests` scheme's
   platforms) does not set it. The variable per platform is `SimulatorList.runtimeEnvironmentVariable`.
-- Platform is an **argument** to every task (`ios|macos|visionos`, and `watchos` for `build`, `test` and
-  the `sim-*` commands that manage its device). No privileged default platform. watchOS is a
-  test-and-build platform: every release, run and capture command refuses it first
-  ([`../reference/app-conventions.md`](../reference/app-conventions.md) § 3.1).
+- **The tvOS runtime has its own pin**, `SIM_OS_VERSION_TVOS`, by the same rule and with no fallback:
+  Xcode 13.4 shipped iOS 15.5 with tvOS 15.4. The device is `SIM_DEVICE_TVOS`, created from
+  `SIM_DEVICE_TYPE_TVOS`; an app that does not test on tvOS needs none of the three.
+- Platform is an **argument** to every task (`ios|macos|visionos`, and `watchos` and `tvos` for `build`,
+  `test` and the `sim-*` commands that manage their devices). No privileged default platform. watchOS and
+  tvOS are test-and-build platforms: every release, run and capture command refuses them first
+  ([`../reference/app-conventions.md`](../reference/app-conventions.md) § 3.1, § 3.2).
 - Don't re-wrap a `mise run` task: it already emits a structured TOON summary
   (errors/warnings/passed_tests/slow_tests, never coverage, because xcsift's coverage reader is
   SwiftPM-only; gotchas § *xcsift's `-c` produced NO coverage*). Piping it through `xcsift` or
@@ -871,7 +874,8 @@ Behaviour worth knowing before running them:
   report that as a flake; **`test-record` would write it as the reference**, which is why the record
   lane is serial too. A direct `armador test … --max-workers=2` reproduces the flake on demand;
   visionOS is serial too, native macOS has no clones, and a watch run always tests on the paired watch
-  itself, as with `--no-parallel` (a clone is not paired).
+  itself, as with `--no-parallel` (a clone is not paired). A tvOS run is direct too, on the checkout's one
+  device: clones are documented for tvOS simulators, and armador does not use them.
 - Prefer **`mise run test-record`**: it passes `--record-snapshots`, runs serial, doesn't abort on the
   expected record "failure", and reports exactly which `__Snapshots__` refs changed (empty =
   ref-neutral). Then run `mise run test-snapshot` to confirm new and existing are green.
@@ -969,8 +973,8 @@ policy is [`testing-strategy.md`](testing-strategy.md) § *Tuning flags, not env
   own, and each of its children is an `armador test` that makes the same check.
 - **Every run of the `UITests` plan gains `-only-test-configuration <name>`, chosen by platform.**
   `NoScreenCapture` (automatic screen capture off) on macOS, where the capture records the Mac's whole
-  desktop; `ScreenCapture` (the default, video kept for a failed test) on iOS, visionOS and watchOS,
-  where it shows only the simulator (`UITestCaptureConfiguration`, ArmadorCore). armador appends it
+  desktop; `ScreenCapture` (the default, video kept for a failed test) on iOS, visionOS, watchOS and
+  tvOS, where it shows only the simulator (`UITestCaptureConfiguration`, ArmadorCore). armador appends it
   after the caller's arguments in all three build modes, so the lane, a scoped
   `armador test … -testPlan UITests` loop and every `test-parts` child carry it; without it the plan's
   two configurations would run every test twice. `validate()` refuses (exit 64) a typed
@@ -1006,7 +1010,7 @@ policy is [`testing-strategy.md`](testing-strategy.md) § *Tuning flags, not env
   (`override 1 — resolved cap 1, direct on device`). A `-testPlan` run with no typed parallelism reads
   `workers=n/a (perf cores 8, RAM 32 GB — the test plan decides parallelism (no --max-workers))` and
   `▶ allowances: from the test plan (<Plan>)`. A simulator run that boots its device says what the boot
-  found (§ Tests). A direct run (`--no-parallel`, a cap of one, a watch run) prints
+  found (§ Tests). A direct run (`--no-parallel`, a cap of one, a watch or tvOS run) prints
   `▶ device: booted by this run, left running (a direct run — xcodebuild leaves a device it did not boot`
   `running)` or `▶ device: was already running (a direct run — …)`; a watch run prints the same for its
   `▶ companion phone:` first. Which of the two is decided by the device's state in `simctl list devices`
@@ -1870,7 +1874,8 @@ idempotently.
   ([`testing-strategy.md`](testing-strategy.md) § UI-test lane). On `watchos` the light reset is the
   default: the watch loses the watch app, its extensions and its UI-test runner, and the companion phone
   is booted first and given the light reset too, for what the default scheme installs on iOS, whatever
-  the watch's own kind; the phone is never erased.
+  the watch's own kind; the phone is never erased. On `tvos` the light reset is the default too, untried
+  on a tvOS simulator.
 - **`armador sim-erase <platform>`** factory-resets the platform's canonical simulator (by the pinned
   runtime's UDID) to a CI-equivalent clean state: the explicit full reset, run when a caller asks for it,
   with no warning line. On `watchos` it erases the watch, never its phone.

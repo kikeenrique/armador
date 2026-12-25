@@ -9,8 +9,8 @@
 //  The platforms armador builds and tests for. Three of them are also archives the delivery matrix
 //  produces (ADR-0002 facet b): iOS is universal (iPhone + iPad ship from one archive); macOS and
 //  visionOS are their own. The `.xcarchive` is distribution-type-agnostic — it is re-signed per
-//  `DistributionType` at export time. watchOS is tested and built only: a watch app ships inside its
-//  iOS app's archive, so it is never released on its own.
+//  `DistributionType` at export time. watchOS and tvOS are tested and built only: a watch app ships
+//  inside its iOS app's archive, so it is never released on its own, and armador has no tvOS release.
 //
 
 import Foundation
@@ -20,17 +20,26 @@ public enum Platform: String, CaseIterable, Sendable {
     case macOS = "macos"
     case visionOS = "visionos"
     case watchOS = "watchos"
+    case tvOS = "tvos"
 
-    /// The platforms that are archived, exported and uploaded on their own: every one but watchOS.
+    /// The platforms armador archives, exports and uploads: every one but watchOS and tvOS.
     public static let releasable: [Platform] = allCases.filter(\.isReleasable)
 
-    /// Whether the platform ships an archive of its own; false for watchOS.
+    /// Whether armador releases the platform; false for the test-and-build platforms, watchOS and tvOS.
     public var isReleasable: Bool {
-        self != .watchOS
+        switch self {
+        case .iOS,
+             .macOS,
+             .visionOS:
+            true
+        case .watchOS,
+             .tvOS:
+            false
+        }
     }
 
     /// The `-destination` value for a generic (device) archive; nil for watchOS, which has no archive
-    /// of its own.
+    /// of its own, and for tvOS, which armador does not archive.
     public var archiveDestination: String? {
         switch self {
         case .iOS:
@@ -39,21 +48,23 @@ public enum Platform: String, CaseIterable, Sendable {
             "generic/platform=macOS"
         case .visionOS:
             "generic/platform=visionOS"
-        case .watchOS:
+        case .watchOS,
+             .tvOS:
             nil
         }
     }
 
     /// Exported artifact extension. macOS App Store distribution is a `.pkg`; iOS/visionOS are `.ipa`.
-    /// watchOS names the `.ipa` its app travels in: no ``DistributionType`` supports it, so no command
-    /// stages one of its own.
+    /// watchOS names the `.ipa` its app travels in and tvOS the `.ipa` Xcode exports: no
+    /// ``DistributionType`` supports either, so no command stages one.
     public var artifactExtension: String {
         switch self {
         case .macOS:
             "pkg"
         case .iOS,
              .visionOS,
-             .watchOS:
+             .watchOS,
+             .tvOS:
             "ipa"
         }
     }

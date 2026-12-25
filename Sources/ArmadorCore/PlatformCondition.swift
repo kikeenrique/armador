@@ -7,7 +7,7 @@
 //
 
 //  The platforms a Swift `#if` / `#elseif` condition admits, for `armador test-matrix`. Only what
-//  the test sources use is understood: `os(…)`, `canImport(UIKit)` (iOS, visionOS and watchOS),
+//  the test sources use is understood: `os(…)`, `canImport(UIKit)` (iOS, visionOS, watchOS and tvOS),
 //  `canImport(AppKit)` (macOS), `canImport(WatchKit)` (watchOS), `DEBUG` (every test lane builds
 //  Debug, so it admits every platform), `true` / `false`, and `!`, `&&`, `||` with parentheses
 //  (``PlatformConditionParser``). Anything else is an error rather than a guess, so a new kind of
@@ -57,14 +57,15 @@ public struct PlatformCondition: Equatable, Sendable {
             [.visionOS]
         case ("os", "watchOS"):
             [.watchOS]
-        case ("os", "tvOS"),
-             ("os", "Linux"),
+        case ("os", "tvOS"):
+            [.tvOS]
+        case ("os", "Linux"),
              ("os", "Windows"):
             []
-        // Apple's framework pages: UIKit is available on iOS, visionOS and watchOS (and tvOS, which
-        // armador does not build); AppKit on macOS; WatchKit on watchOS alone.
+        // Apple's framework pages: UIKit is available on iOS, visionOS, watchOS and tvOS; AppKit on macOS;
+        // WatchKit on watchOS alone.
         case ("canImport", "UIKit"):
-            [.iOS, .visionOS, .watchOS]
+            [.iOS, .visionOS, .watchOS, .tvOS]
         case ("canImport", "AppKit"):
             [.macOS]
         case ("canImport", "WatchKit"):

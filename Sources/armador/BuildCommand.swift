@@ -20,7 +20,7 @@ struct BuildCommand: AsyncParsableCommand {
         abstract: "Build a scheme for one platform's canonical destination (tuist xcodebuild | xcsift, or --xcodebuild direct)."
     )
 
-    @Argument(help: "Platform to build for: ios | macos | visionos | watchos.")
+    @Argument(help: "Platform to build for: ios | macos | visionos | watchos | tvos.")
     var platform: Platform
 
     @Argument(help: "Scheme to build (default: \(ReleaseConfig.scheme)).")
@@ -41,7 +41,7 @@ struct BuildCommand: AsyncParsableCommand {
     @Flag(name: .customLong("generic-device"),
           help: """
           Build for any device of the platform (generic/platform=<OS>) instead of the checkout's simulator; \
-          no simulator is resolved or booted. ios, visionos and watchos; refused for macos.
+          no simulator is resolved or booted. ios, visionos, watchos and tvos; refused for macos.
           """)
     var genericDevice: Bool = false
 

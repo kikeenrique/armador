@@ -35,6 +35,9 @@ watchOS is a test-and-build platform: `build`, `test`, `sim-ensure`, `sim-erase`
 `sim-prep` and `release-all --platforms` refuse it first, with `watchos is a test-and-build platform;
 <command> does not support it (a watch app ships inside its iOS app)`
 ([`app-conventions.md`](app-conventions.md) § 3.1).
+tvOS is one too: `build`, `test`, `sim-ensure`, `sim-prep`, `sim-erase` and `sim-reset` take `tvos`, and the
+other commands of that list refuse it with `tvos is a test-and-build platform; <command> does not support
+it (armador only builds and tests a tvOS app)` ([`app-conventions.md`](app-conventions.md) § 3.2).
 `test-parts` runs on iOS only, so an app without iOS has it refused; `showcase` refuses a named canvas on
 such a platform, while `all` leaves that platform's canvases out and names them in one line, never as
 failed.
@@ -139,8 +142,8 @@ armador xcode-locate <version>     # print the developer directory of that exact
   check printing its own `✓` line (`✓ generated files: <n> current, …` for the last). It is the first
   step of every test run and every release. A pin that drifted, or a lower or missing Tuist, exits 5;
   a generated file that differs exits 1, here and in `support-check`, without the usage text. The
-  simulator runtimes it requires are those of the default scheme's platforms (every platform armador
-  knows when `build/armador.json` is missing or stale, which it reports as a warning, not a failure).
+  simulator runtimes it requires are those of the default scheme's and the tests scheme's platforms
+  (iOS and visionOS when `build/armador.json` is missing or stale, which it reports as a warning, not a failure).
   `--max-workers <n>` reports the test parallelism cap as if `armador test --max-workers <n>` had been
   passed; `--service-xcode` checks a CI service's own Xcode selection against `XCODE_VERSION`;
   `--no-pin-check` prints the shape only. On macOS it also reads the crash-dialog mode
@@ -264,7 +267,7 @@ armador build <platform> [scheme] [--xcodebuild via-tuist|direct] [--clean] [--g
 ```
 
 Compile only, for the platform's canonical destination; a warning fails it as an error does, but for one
-line of Apple's asset catalog tool (`build-and-commands.md` § Build once, test elsewhere). The platform (`ios`, `macos`, `visionos`, `watchos`) is required; the scheme defaults to the default scheme.
+line of Apple's asset catalog tool (`build-and-commands.md` § Build once, test elsewhere). The platform (`ios`, `macos`, `visionos`, `watchos`, `tvos`) is required; the scheme defaults to the default scheme.
 
 - `--xcodebuild via-tuist` (the default for `build`, `run` and `shot`) runs
   `tuist xcodebuild build --verbose`; `direct` runs `xcodebuild build` on the same workspace and
@@ -274,7 +277,7 @@ line of Apple's asset catalog tool (`build-and-commands.md` § Build once, test 
   warning is printed again.
 - `--generic-device` builds for `generic/platform=<OS>`, any device of the platform, instead of the
   checkout's simulator: the device-slice check. No simulator is resolved, created or booted. It takes
-  `ios`, `visionos` and `watchos`; `macos` is refused in one line, its build already being for the Mac.
+  `ios`, `visionos`, `watchos` and `tvos`; `macos` is refused in one line, its build already being for the Mac.
 - `--allow-provisioning-updates` passes `-allowProvisioningUpdates`, `CODE_SIGN_STYLE=Automatic` and
   `DEVELOPMENT_TEAM`, the arguments `archive` passes; the team is `DEVELOPMENT_TEAM` from the
   environment, else the developer's armador file, and the command stops before building when neither
@@ -384,7 +387,7 @@ armador snapshot-record <Module> [--suite <Suite>[/<case>]] [--visionos | --maco
   ```
 
   A run that boots its device says whether it did or found it running. A direct run (`--no-parallel`, a
-  cap of one, a watch run) reads `▶ device: booted by this run, left running (a direct run — …)` or
+  cap of one, a watch or tvOS run) reads `▶ device: booted by this run, left running (a direct run — …)` or
   `▶ device: was already running (a direct run — …)`. A `-testPlan` run with no typed parallelism is
   decided by the plan: one with a parallelizable target tests on clones and reads
   `▶ device: not booted by this run (the test plan tests in parallel, on clones, …)`, one whose every
@@ -449,9 +452,9 @@ armador shot <platform> [scheme] --output <png> [--settle <s>] [--bundle-id <id>
   [--xcodebuild <route>] [--no-build] [--terminate] [launch arguments…]
 armador showcase <canvas> [--appearance light|dark] [--native] [--date YYYY-MM-DD] [--xcodebuild <route>]
 armador sim-ensure <platform>                     # create this worktree's simulator if missing
-armador sim-reset <ios|visionos|watchos> [--full|--light] [--scheme <s>] [--device <d>]  # prepare it for UI tests
-armador sim-erase <ios|visionos|watchos> [--device <d>]   # factory-reset this worktree's simulator
-armador sim-prep <ios|visionos> [--device <d>]    # boot it headless and wait for the boot
+armador sim-reset <ios|visionos|watchos|tvos> [--full|--light] [--scheme <s>] [--device <d>]  # prepare it for UI tests
+armador sim-erase <ios|visionos|watchos|tvos> [--device <d>]   # factory-reset this worktree's simulator
+armador sim-prep <ios|visionos|tvos> [--device <d>]    # boot it headless and wait for the boot
 armador sim-grant-microphone [--apply]            # allow the simulator's microphone; dry run without --apply
 armador sim-restart-core [--settle <s>]           # shut down every simulator and stop CoreSimulator
 armador sim-logs [ios|visionos|macos] [--udid <u>] [--process <name>] [--subsystem <s>] \
@@ -478,7 +481,7 @@ armador crashes <ios|macos|visionos> [scheme] [--device <d>] [--since <d>] [--li
 - `sim-logs` passes `--info --debug`. Only `Logger` output is recoverable; `print()` never reaches the
   unified log. A simulator's debug and info lines are not persisted, so the app must still be running.
 - `sim-reset` prepares the device for a UI-test run (the UI lane runs it, then `sim-prep`) and prints one
-  line naming the reset and why. The light reset, the default on iOS, boots the device if it is off,
+  line naming the reset and why. The light reset, the default on iOS, watchOS and tvOS, boots the device if it is off,
   never shuts it down, and uninstalls what the scheme (`--scheme`, default the app's) installs on that
   device: its apps and extensions, a watch app its iOS app embeds, and each UI-test runner
   (`<UI-test bundle id>.xctrunner`). It resets their privacy grants and resets the keychain; other apps'

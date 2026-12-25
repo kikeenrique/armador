@@ -30,7 +30,7 @@ struct TestCommand: AsyncParsableCommand {
         """
     )
 
-    @Argument(help: "Platform to test on: ios | macos | visionos | watchos.")
+    @Argument(help: "Platform to test on: ios | macos | visionos | watchos | tvos.")
     var platform: Platform
 
     @Argument(help: "Scheme to test (default: the <app>-Workspace scheme, on every platform).")

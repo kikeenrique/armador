@@ -70,7 +70,8 @@ public enum ExportOptionsPlist {
              (.macOS, .developerID),
              (.iOS, _),
              (.visionOS, _),
-             (.watchOS, _):
+             (.watchOS, _),
+             (.tvOS, _):
             nil
         }
     }

@@ -231,7 +231,7 @@ system prompt answers it itself.
 `sim-reset` runs one of two resets and prints one line naming it and why (the platform's default, or a
 flag):
 
-- **The light reset, the default on iOS.** It boots the worktree's device if it is off and never shuts it
+- **The light reset, the default on iOS, watchOS and tvOS.** It boots the worktree's device if it is off and never shuts it
   down, then, on the booted device, uninstalls what the scheme installs there: its apps and extensions,
   a watch app its iOS app embeds (on a watch), and the UI-test runners (which takes their data
   containers), resets their privacy grants and resets the device's keychain
@@ -265,7 +265,7 @@ The plan owns the lane's tuning (§ *The plans carry the lane's tuning*):
   **whole desktop of the Mac running the tests**, which must never happen (`../reference/gotchas.md`
   § *On macOS, XCTest's automatic screen capture records the whole desktop*). `ScreenCapture` keeps the
   default options and
-  serves the simulators (iOS, visionOS, watchOS); `NoScreenCapture` sets
+  serves the simulators (iOS, visionOS, watchOS, tvOS); `NoScreenCapture` sets
   `uiTestingScreenshotsLifetime: keepNever` and serves macOS. xcodebuild has no per-run capture flag,
   and a plan runs every test once per configuration, so `armador test` appends
   `-only-test-configuration <name>` to every run of the plan (every build mode, the lane, a scoped loop
@@ -910,9 +910,9 @@ every machine. The hook, the locator, its ambiguity rule and armador's refusal t
 
 **The tripwire: `armador machine`**, the first step of every test run and every release (`Support/wow.md`
 § Commands). It puts `XCODE_VERSION` and `SIM_OS_VERSION` against what the host answers — `xcodebuild
--version` under `DEVELOPER_DIR`, the runtime of every simulator platform of the app (iOS, visionOS and
-watchOS, as the default scheme's and the tests scheme's platforms list them; watchOS against
-`SIM_OS_VERSION_WATCHOS`) installed for that Xcode, and a service's
+-version` under `DEVELOPER_DIR`, the runtime of every simulator platform of the app (iOS, visionOS, watchOS
+and tvOS, as the default scheme's and the tests scheme's platforms list them; watchOS against
+`SIM_OS_VERSION_WATCHOS` and tvOS against `SIM_OS_VERSION_TVOS`) installed for that Xcode, and a service's
 own selector when given — and exits **5** naming both values on any drift; a green lane prints the pinned
 Xcode and its path. It also stops a run whose generated way-of-working file or shared tasks differ from
 what the running armador writes, the pinned one under `mise run`.

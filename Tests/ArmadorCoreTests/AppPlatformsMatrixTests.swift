@@ -99,6 +99,8 @@ struct AppPlatformsMatrixTests {
                                  SIM_DEVICE_TYPE_VISIONOS = "Apple Vision Pro"
                                  SIM_OS_VERSION_WATCHOS = "12.0"
                                  SIM_DEVICE_TYPE_WATCHOS = "Apple Watch"
+                                 SIM_OS_VERSION_TVOS = "27.0"
+                                 SIM_DEVICE_TYPE_TVOS = "Apple TV 4K (3rd generation)"
                                  """)
 
         // Then: every kind's destinations and the iOS-and-macOS guard leave out visionOS without saying why
@@ -139,6 +141,7 @@ struct AppPlatformsMatrixTests {
         #expect(document.scopedTable.hasPrefix("| Kind | Module | Test | iOS | macOS | Class | Why |\n"))
         #expect(document.scopedTable.contains("| Unit | Kit | `KitTests/phone` | ✓ | — | ? |"))
         #expect(!document.targetsTable.contains("visionOS"))
+        #expect(!document.sections.contains { $0.body.contains("tvOS") })
     }
 
     @Test("an app without visionOS needs no visionOS device type; an app without a simulator needs no pin")
@@ -163,8 +166,9 @@ struct AppPlatformsMatrixTests {
         #expect(ToolchainPinCheck.runtimeHeadings(for: Platform.allCases) == ["iOS", "visionOS"])
         #expect(ToolchainPinCheck.runtimeHeadings(for: [.iOS, .macOS]) == ["iOS"])
         #expect(ToolchainPinCheck.runtimeHeadings(for: [.macOS]).isEmpty)
-        // watchOS has a pin of its own, so it is not a SIM_OS_VERSION heading.
+        // watchOS and tvOS have a pin of their own, so neither is a SIM_OS_VERSION heading.
         #expect(ToolchainPinCheck.runtimeHeadings(for: [.iOS, .watchOS]) == ["iOS"])
+        #expect(ToolchainPinCheck.runtimeHeadings(for: [.iOS, .tvOS]) == ["iOS"])
     }
 
     @Test("an app with a watch gets a watchOS column, and its kinds' .appleWatch destinations count")
@@ -200,5 +204,44 @@ struct AppPlatformsMatrixTests {
         #expect(throws: TestMatrixProblem.self) {
             try SimulatorPins(miseToml: Self.miseToml, platforms: [.iOS, .watchOS])
         }
+    }
+
+    @Test("an app with tvOS gets a tvOS column, and its kinds' .appleTv destinations count")
+    func tvColumn() {
+        // Given: an app on iOS and tvOS, every kind built for the iPhone and the TV, and the TV's pins.
+        let miseToml = Self.miseToml
+            + "\nSIM_OS_VERSION_TVOS = \"26.4\"\nSIM_DEVICE_TYPE_TVOS = \"Apple TV 4K (3rd generation)\""
+
+        // When: the matrix is measured.
+        let matrix = Self.matrix(platforms: [.iOS, .tvOS], unit: "[.iPhone, .appleTv]", miseToml: miseToml)
+        let document = TestMatrixDocument(matrix: matrix)
+
+        // Then: a tvOS column; no kind leaves a platform out, and the guards that leave out the TV must say
+        // why, as for any platform; the page names the TV's own runtime and model.
+        #expect(matrix.platforms == [.iOS, .tvOS])
+        #expect(document.runsTable.hasPrefix("| Tests (plan) | iOS | tvOS |\n"))
+        #expect(document.targetsTable.contains("Apple TV"))
+        #expect(!matrix.problems.contains {
+            if case .missingTargetScope = $0 {
+                true
+            } else {
+                false
+            }
+        })
+        #expect(matrix.problems.contains(.missingScope(path: "Projects/Kit/Tests/KitTests.swift",
+                                                       line: 4,
+                                                       condition: "os(iOS) || os(macOS)")))
+        #expect(matrix.pins?.testedOn(.tvOS) == "tvOS 26.4 simulator (Apple TV 4K (3rd generation))")
+    }
+
+    @Test("an app with tvOS must pin the tvOS runtime and model; one without it need not")
+    func tvPins() throws {
+        // Given: a mise.toml with only the iOS pins.
+        // When/Then: refused for an app with tvOS, read for an app without it.
+        #expect(throws: TestMatrixProblem.self) {
+            try SimulatorPins(miseToml: Self.miseToml, platforms: [.iOS, .tvOS])
+        }
+        let pins = try SimulatorPins(miseToml: Self.miseToml, platforms: [.iOS])
+        #expect(pins.tvOSVersion == nil && pins.tvOSDeviceType == nil)
     }
 }

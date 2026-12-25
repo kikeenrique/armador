@@ -35,6 +35,20 @@ struct AppPlatformsTests {
         #expect(AppContext(name: "Example", schemePlatforms: ["Example": [.macOS]]).testedPlatforms == [.macOS])
     }
 
+    @Test("tvOS counts when the default scheme or the tests scheme builds for it, and only then", arguments: [
+        (["Example": [Platform.iOS, .tvOS]], true),
+        (["Example": [.iOS], "Example-Tests": [.iOS, .tvOS]], true),
+        (["Example": [.iOS], "Example-Tests": [.iOS], "Other": [.tvOS]], false)
+    ])
+    func tvCounts(schemes: [String: [Platform]], counts: Bool) {
+        // Given: an app with tvOS on its default scheme, on its tests scheme only, or on another scheme only.
+        let app = AppContext(name: "Example", schemePlatforms: schemes)
+
+        // When / Then: the tested platforms and the matrix columns hold tvOS in the first two alone.
+        #expect(app.testedPlatforms == (counts ? [.iOS, .tvOS] : [.iOS]))
+        #expect(app.testMatrixPlatforms == (counts ? [.iOS, .tvOS] : [.iOS]))
+    }
+
     @Test("a scheme's platforms come from the facts; an unknown scheme is an error naming it")
     func schemePlatforms() throws {
         // Given: facts with an app scheme and a scheme armador builds for no platform of.
@@ -52,7 +66,7 @@ struct AppPlatformsTests {
         // Given/When/Then: macOS runs on the host, so it needs no simulator
         #expect(AppPlatforms.simulatorPlatforms([.iOS, .macOS]) == [.iOS])
         #expect(AppPlatforms.simulatorPlatforms([.macOS]).isEmpty)
-        #expect(AppPlatforms.simulatorPlatforms(Platform.allCases) == [.iOS, .visionOS, .watchOS])
+        #expect(AppPlatforms.simulatorPlatforms(Platform.allCases) == [.iOS, .visionOS, .watchOS, .tvOS])
     }
 
     @Test("the release default is the scheme's platforms")
@@ -79,6 +93,20 @@ struct AppPlatformsTests {
         }
     }
 
+    @Test("the release default leaves out tvOS the scheme also builds; naming it is refused")
+    func releaseLeavesOutTV() throws {
+        // Given: a scheme that builds for iOS and tvOS.
+        let declared: [Platform] = [.iOS, .tvOS]
+
+        // When: --platforms is absent. Then: iOS alone, since armador releases no tvOS app.
+        #expect(try AppPlatforms.requested(nil, scheme: "Sample", declared: declared) == [.iOS])
+
+        // When: --platforms names tvOS. Then: refused, with the test-and-build line.
+        #expect(throws: PlatformSupportError(platform: .tvOS, command: "--platforms")) {
+            try AppPlatforms.requested("ios,tvos", scheme: "Sample", declared: declared)
+        }
+    }
+
     @Test("a platform outside the scheme's is refused naming the scheme, its platforms and the way out")
     func refusesUndeclared() {
         // Given: a scheme on iOS and macOS
@@ -97,7 +125,7 @@ struct AppPlatformsTests {
         #expect(text.contains("Pass another scheme"))
         // An unknown name still fails as before, before the scheme's set is consulted.
         #expect(throws: PlatformListError.self) {
-            try AppPlatforms.requested("tvos", declared: [.iOS])
+            try AppPlatforms.requested("android", declared: [.iOS])
         }
     }
 

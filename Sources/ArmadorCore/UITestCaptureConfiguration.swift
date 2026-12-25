@@ -42,7 +42,8 @@ public enum UITestCaptureConfiguration: String, CaseIterable, Sendable {
         switch platform {
         case .iOS,
              .visionOS,
-             .watchOS:
+             .watchOS,
+             .tvOS:
             .screenCapture
         case .macOS:
             .noScreenCapture

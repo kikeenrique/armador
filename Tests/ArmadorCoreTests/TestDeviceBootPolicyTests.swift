@@ -143,13 +143,35 @@ struct TestDeviceBootPolicyTests {
         #expect(TestDeviceBootPolicy.preBoots(platform: .watchOS, requestsClones: true, use: .direct))
     }
 
-    @Test("only watchOS runs direct whatever the flags say")
-    func watchRunsDirectOnly() {
-        // Given/When: each platform. Then: only watchOS is forced off clones (a clone is not paired).
+    @Test("only watchOS and tvOS run direct whatever the flags say, each with its own reason")
+    func runsDirectOnly() {
+        // Given/When: each platform. Then: only watchOS and tvOS are forced off clones.
         #expect(TestDeviceBootPolicy.runsDirectOnly(.watchOS))
+        #expect(TestDeviceBootPolicy.runsDirectOnly(.tvOS))
         #expect(!TestDeviceBootPolicy.runsDirectOnly(.iOS))
         #expect(!TestDeviceBootPolicy.runsDirectOnly(.visionOS))
         #expect(!TestDeviceBootPolicy.runsDirectOnly(.macOS))
+        // Then: the `▶ machine:` line of each says why.
+        #expect(TestDeviceBootPolicy.directOnlyReason(.watchOS)
+            == "watchOS, direct on the paired watch (a clone is not paired)")
+        #expect(TestDeviceBootPolicy.directOnlyReason(.tvOS)
+            == "tvOS, direct on the checkout's device (armador uses no tvOS clones)")
+        #expect(TestDeviceBootPolicy.directOnlyReason(.iOS) == nil)
+    }
+
+    @Test("a tvOS run is direct on its one booted device, whatever its plan says")
+    func tvIgnoresParallelPlan() throws {
+        // Given: a tvOS run naming a plan that tests in parallel.
+        let plan = try Self.plan([true])
+
+        // When: the run's device use is decided, as if the plan decided.
+        let use = TestDeviceBootPolicy.use(platform: .tvOS, planDecides: true, plan: plan)
+
+        // Then: direct, booted first, clones asked for or not, and with no companion device.
+        #expect(use == .direct)
+        #expect(TestDeviceBootPolicy.preBoots(platform: .tvOS, requestsClones: false, use: use))
+        #expect(TestDeviceBootPolicy.preBoots(platform: .tvOS, requestsClones: true, use: use))
+        #expect(TestDeviceBootPolicy.bootOrder(platform: .tvOS) == [.destination])
     }
 
     @Test("a watch run boots the companion phone before the watch; others boot the destination alone")

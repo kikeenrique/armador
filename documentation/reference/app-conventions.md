@@ -223,11 +223,12 @@ followed (up to four hops) to a `var <name>: Destinations {` / `var <name>: Depl
 body, up to the line that starts with `}`, is the literal (`return` allowed).
 
 - **Destinations** must end as an array literal of `.iPhone`, `.iPad`, `.mac`, `.appleVision`,
-  `.appleWatch`; any other destination (or a preset such as `.iOS`) is an error.
-- **Deployment targets** must be `.multiplatform(iOS: "…", macOS: "…", visionOS: "…", watchOS: "…")`
-  (any subset of labels) or `.iOS("…")`, `.macOS("…")`, `.visionOS("…")`, `.watchOS("…")`.
+  `.appleWatch`, `.appleTv`; any other destination (or a preset such as `.iOS`) is an error.
+- **Deployment targets** must be
+  `.multiplatform(iOS: "…", macOS: "…", watchOS: "…", tvOS: "…", visionOS: "…")` (any subset of labels) or
+  `.iOS("…")`, `.macOS("…")`, `.visionOS("…")`, `.watchOS("…")`, `.tvOS("…")`.
 - **A kind that leaves out a platform says why.** A kind's destinations that do not cover every one of
-  the app's platforms (the default scheme's, plus watchOS when the tests scheme builds it) need a
+  the app's platforms (the default scheme's, plus watchOS or tvOS when the tests scheme builds it) need a
   `// Platform scope (<R1|R2|R3|Variant>): <why>` comment directly above the line that declares the
   literal; a kind that covers all of them must not carry one, and a destination on a platform outside
   them is an error. The same rule applies to every `#if` in a test file that keeps a test off one of
@@ -363,8 +364,40 @@ uploaded or run on its own, since a watch app ships inside its iOS app: `archive
   scheme builds for watchOS), under the same rules as the other platforms: `.appleWatch` in a kind's
   destinations counts as watchOS, `.watchOS("…")` and a `watchOS:` label are read as deployment
   targets, and a kind or a `#if` that leaves the watch out says why. `os(watchOS)` and
-  `canImport(WatchKit)` admit watchOS; `canImport(UIKit)` admits iOS, visionOS and watchOS. `test-matrix`
-  then requires `SIM_OS_VERSION_WATCHOS` and `SIM_DEVICE_TYPE_WATCHOS` in `mise.toml`.
+  `canImport(WatchKit)` admit watchOS; `canImport(UIKit)` admits iOS, visionOS, watchOS and tvOS.
+  `test-matrix` then requires `SIM_OS_VERSION_WATCHOS` and `SIM_DEVICE_TYPE_WATCHOS` in `mise.toml`.
+
+### 3.2 A tvOS app
+
+tvOS is a test-and-build platform too: `armador test tvos [scheme]`, `armador build tvos [scheme]` and
+`sim-ensure`, `sim-prep`, `sim-reset`, `sim-erase` drive a named tvOS simulator of the checkout, as for
+visionOS. armador does not run, capture or release a tvOS app: `archive`, `export`, `validate`, `upload`,
+`status`, `run`, `shot`, `crashes` and `sim-logs` refuse `tvos`, and `release-all`'s `--platforms`
+refuses it and leaves it out of its default. `snapshot-record` and `showcase` offer no tvOS.
+
+- **tvOS counts only when the app builds for it**: the default scheme or the tests scheme `<app>-Tests`
+  has it among its platforms. An app without tvOS sets nothing, and `machine`, `test-matrix` and
+  `check-test-plans` ask nothing new of it.
+- **The app's `mise.toml` `[env]` declares** `SIM_DEVICE_TVOS` (this checkout's device, named like the
+  other checkout devices), `SIM_DEVICE_TYPE_TVOS` (its model, as `simctl list devicetypes` names it) and
+  `SIM_OS_VERSION_TVOS` (the tvOS runtime version, a pin of its own: `SIM_OS_VERSION` never stands in for
+  it). There is no default for any of the three.
+- **There is no scheme variable for tvOS.** The scheme is the typed one, else the default test scheme, and
+  tvOS must be one of the platforms its gathered facts hold.
+- **A tvOS run is serial, on the checkout's own device**, and never on parallel clones, as with
+  `--no-parallel`.
+- **`sim-reset tvos` gives the light reset by default**; `--full` erases the device instead.
+- **The app's UI tests are written for focus and the remote.** On tvOS they move the focus and press
+  buttons through `XCUIRemote`; `tap()` and the swipes do not exist there, so helpers written for touch do
+  not carry over.
+- **The test matrix has a tvOS column when the app tests on tvOS**, under the same rules as the other
+  platforms: `.appleTv` in a kind's destinations counts as tvOS, `.tvOS("…")` and a `tvOS:` label are read
+  as deployment targets, and a kind or a `#if` that leaves tvOS out says why. `os(tvOS)` admits tvOS, and
+  so does `canImport(UIKit)`. `test-matrix` then requires `SIM_OS_VERSION_TVOS` and `SIM_DEVICE_TYPE_TVOS`
+  in `mise.toml`.
+
+No tvOS build or test run has gone through armador yet, so the light reset and the `ScreenCapture`
+configuration (§ 4.3) are untried on a tvOS simulator.
 
 ## 4. The test plans
 
@@ -422,7 +455,7 @@ platform on every run of the plan:
 
 | Configuration | `options` | Selected for |
 |---|---|---|
-| `ScreenCapture` | none of its own: XCTest's default capture, a video kept for a failed test | iOS, visionOS, watchOS |
+| `ScreenCapture` | none of its own: XCTest's default capture, a video kept for a failed test | iOS, visionOS, watchOS, tvOS |
 | `NoScreenCapture` | `"uiTestingScreenshotsLifetime" : "keepNever"` | macOS |
 
 On macOS XCTest's automatic screen capture records the whole desktop of the Mac running the tests, not
@@ -724,6 +757,10 @@ Moving the pin from `0.1.8` to the next release takes these steps, in the commit
 - **The full `armador docs` build needs no step.** It asks for the scheme `<app>-Workspace`, and adds the
   suffix ` (<app> Workspace)` only when a project of the app holds a scheme of the same name
   ([`docc-documentation.md`](../specs/docc-documentation.md) § Tasks).
+- **An app that builds for tvOS declares its simulator** in its `mise.toml` `[env]`: `SIM_DEVICE_TVOS`,
+  `SIM_DEVICE_TYPE_TVOS` and `SIM_OS_VERSION_TVOS` (§ 3.2). `machine` and `test-matrix` then require
+  them, and `test-matrix` gains a tvOS column, so the page is regenerated. An app without tvOS does
+  nothing.
 
 ## 5. Files outside the manifests
 
@@ -732,7 +769,8 @@ Moving the pin from `0.1.8` to the next release takes these steps, in the commit
   one-off override cannot reach the generated page. Each must sit on a line that starts with the key and
   a space, with a value `"…"` or a template holding `default(value='…')`. Only the pins of the app's
   platforms (the default scheme's) are required: `SIM_DEVICE_TYPE_IOS` with iOS, `SIM_DEVICE_TYPE_VISIONOS`
-  with visionOS, `SIM_OS_VERSION` with either. Every other `[env]` key is read from the environment mise
+  with visionOS, `SIM_OS_VERSION` with either; an app that tests on watchOS or tvOS needs that platform's
+  own pair too (§ 3.1, § 3.2). Every other `[env]` key is read from the environment mise
   exports ([`environment.md`](environment.md)).
 - **`documentation/reference/test-matrix.md`** (`--document`) must exist and hold the five headings whose
   sections `test-matrix` writes: `### Test targets by kind`, `### Tests per module`,
@@ -771,9 +809,10 @@ Moving the pin from `0.1.8` to the next release takes these steps, in the commit
 - The four helper properties, the `target(name: <property>,` call shape, the `func target(name: String`
   defaults and the `var <name>: Destinations {` / `DeploymentTargets {` bodies; the call for every kind
   must exist.
-- The destinations `.iPhone`, `.iPad`, `.mac`, `.appleVision`, `.appleWatch`, and the platforms armador
-  knows (iOS, macOS, visionOS, watchOS); which of them a kind must cover or explain is the app's
-  platforms (the default scheme's, plus watchOS when the tests scheme builds it, § 3.1).
+- The destinations `.iPhone`, `.iPad`, `.mac`, `.appleVision`, `.appleWatch`, `.appleTv`, and the
+  platforms armador knows (iOS, macOS, visionOS, watchOS, tvOS); which of them a kind must cover or
+  explain is the app's platforms (the default scheme's, plus watchOS or tvOS when the tests scheme builds
+  it, § 3.1, § 3.2).
 - `ProjectDescriptionHelpers/` as the helpers' folder inside the `Tuist/` folder.
 - The plan names, the container spelling, the tuning values and the `parallelizable` split; the
   `<app>-Tests` and `<app>-Workspace` scheme names. A plan's place follows the scheme that names it

@@ -13,8 +13,8 @@
   released, and the second app pins the published armador; its session reports its tests and a
   tag-first release for iOS and macOS, upload included, run with it. Step 11 investigated and its
   default-platform question settled (first by `APP_PLATFORMS`, now by the default scheme's platforms);
-  watchOS is built as a test-and-build platform and released in `v0.1.3`, and tvOS is not started (step 11's status). What
-  is open, and on whom it waits, is on the board
+  watchOS is built as a test-and-build platform and released in `v0.1.3`; tvOS has
+  its first slice written, building and testing only, with no run seen (step 11's status). What is open, and on whom it waits, is on the board
   [`../roadmap/standalone-tool.md`](../roadmap/standalone-tool.md)
 - Authors: the human owner (decisions), laia-LLM (survey and drafting)
 
@@ -497,10 +497,27 @@ tvOS and watchOS simulators and their UI tests, and add what is missing.
     ([build and commands](../specs/build-and-commands.md) § Simulator boot and preparation, and
     [the conventions](../reference/app-conventions.md) § 3.1). The owner closed the watchOS half of
     these decisions as built; the tvOS half stays open.
+  - **Status, 2026-12-25**: the tvOS test slice is written, because a fourth app that builds for tvOS is
+    about to migrate. Its choices were decided for the first slice by laia-LLM under the owner's go, open
+    to the owner's revision:
+    - tvOS joins the one platform enum as a test-and-build platform outside the release set, as watchOS
+      did; every release, run and capture command refuses it (decision 1). Its release is a later slice.
+    - The runtime has a pin of its own, `SIM_OS_VERSION_TVOS`, with no fallback to `SIM_OS_VERSION`; the
+      device is `SIM_DEVICE_TVOS`, created from `SIM_DEVICE_TYPE_TVOS` (decision 3).
+    - No scheme variable: the scheme is typed or the default test scheme, and tvOS must be a platform its
+      gathered facts hold (decision 4).
+    - No clones: a run uses the checkout's one device, serially.
+    - tvOS counts only when the default scheme or the tests scheme builds for it, so an app without tvOS
+      sees no new requirement.
+
+    Not seen: any tvOS build or test run through armador. That run is also to show whether the light
+    `sim-reset` works on a tvOS simulator and what `ScreenCapture` keeps there. The conventions hold what
+    an app declares ([§ 3.2](../reference/app-conventions.md)).
 
 ## Not yet verified
 
-- tvOS support (step 11); watchOS is supported for building and testing.
+- A tvOS build or test run (step 11): the support is written and only its logic is tested. watchOS is
+  supported for building and testing.
 - An upload to App Store Connect for visionOS through the published armador. The second app's session
   reports one for iOS and one for macOS, not seen by armador. What else has and has not run in an app is
   on the board.

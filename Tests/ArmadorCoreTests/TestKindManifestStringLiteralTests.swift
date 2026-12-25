@@ -16,7 +16,9 @@ struct TestKindManifestStringLiteralTests {
     /// a string, each with the deployment targets it comes to.
     private static let literals: [(String, [Platform: String])] = [
         (#".multiplatform(iOS: "17.0, later", macOS: "14.0")"#, [.iOS: "17.0, later", .macOS: "14.0"]),
-        (#".multiplatform(iOS: "17.0)", macOS: "14.0")"#, [.iOS: "17.0)", .macOS: "14.0"])
+        (#".multiplatform(iOS: "17.0)", macOS: "14.0")"#, [.iOS: "17.0)", .macOS: "14.0"]),
+        (#".multiplatform(iOS: "17.0", tvOS: "17.0")"#, [.iOS: "17.0", .tvOS: "17.0"]),
+        (#".tvOS("17.0")"#, [.tvOS: "17.0"])
     ]
 
     @Test("a call's arguments are split around the punctuation inside a string", arguments: literals)

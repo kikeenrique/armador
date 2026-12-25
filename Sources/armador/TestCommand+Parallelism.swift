@@ -16,7 +16,7 @@ import Foundation
 import ReleaseCore
 
 extension TestCommand {
-    /// `--no-parallel` as typed, or implied by a platform that never runs on clones (watchOS).
+    /// `--no-parallel` as typed, or implied by a platform that never runs on clones (watchOS, tvOS).
     var runsDirect: Bool {
         noParallel || TestDeviceBootPolicy.runsDirectOnly(platform)
     }
@@ -65,8 +65,8 @@ extension TestCommand {
         guard parallel else {
             let reason = if platform == .macOS {
                 "native macOS, in-process"
-            } else if TestDeviceBootPolicy.runsDirectOnly(platform) {
-                "watchOS, direct on the paired watch (a clone is not paired)"
+            } else if let directOnly = TestDeviceBootPolicy.directOnlyReason(platform) {
+                directOnly
             } else if planDecides {
                 "the test plan decides parallelism (no --max-workers)"
             } else {

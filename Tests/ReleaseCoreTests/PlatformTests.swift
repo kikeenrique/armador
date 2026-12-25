@@ -29,9 +29,9 @@ struct PlatformTests {
 
     @Test("parse rejects an unknown platform")
     func parseUnknown() {
-        // Given/When/Then: a name outside the three throws.
+        // Given/When/Then: a name armador does not know throws.
         #expect(throws: PlatformListError.self) {
-            try Platform.parse(list: "ios,tvos")
+            try Platform.parse(list: "ios,android")
         }
     }
 
@@ -45,13 +45,14 @@ struct PlatformTests {
         #expect(Platform.visionOS.artifactExtension == "ipa")
         #expect(Platform.macOS.artifactExtension == "pkg")
         #expect(Platform.watchOS.archiveDestination == nil)
+        #expect(Platform.tvOS.archiveDestination == nil)
     }
 
     @Test("error descriptions name the cause")
     func errorText() {
         // Given/When/Then: the empty error says so; the unknown one names the input and the valid names.
         #expect(PlatformListError.empty.description.contains("No platforms"))
-        #expect(PlatformListError.unknown("tvos").description.contains("tvos"))
-        #expect(PlatformListError.unknown("tvos").description.contains("ios"))
+        #expect(PlatformListError.unknown("android").description.contains("android"))
+        #expect(PlatformListError.unknown("android").description.contains("ios"))
     }
 }

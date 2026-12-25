@@ -84,7 +84,7 @@ public enum ToolchainPinCheck {
         }
     }
 
-    /// The runtimes among `platforms` pinned by a variable of their own (watchOS), each once.
+    /// The runtimes among `platforms` pinned by a variable of their own (watchOS, tvOS), each once.
     public static func ownRuntimePins(for platforms: [Platform]) -> [OwnRuntimePin] {
         AppPlatforms.simulatorPlatforms(platforms).compactMap { platform in
             guard let variable = SimulatorList.runtimeEnvironmentVariable(for: platform),

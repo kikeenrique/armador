@@ -13,8 +13,8 @@ import ReleaseCore
 ///
 /// The light reset is the default; visionOS gets the full reset by default, because RealityKit needs a
 /// factory-clean device (`reference/gotchas.md` § A "dirty" local sim degrades RealityKit orbit input to
-/// near-dead). Any simulator platform other than visionOS gets the light reset, so a platform armador
-/// models later has it with no change here.
+/// near-dead). Any simulator platform other than visionOS gets the light reset, tvOS included, so a
+/// platform armador models later has it with no change here.
 public struct SimulatorResetDecision: Sendable, Equatable {
     /// What chose the kind.
     public enum Reason: Sendable, Equatable {

@@ -95,8 +95,9 @@ struct SimLogsCommand: AsyncParsableCommand {
                                          echo: false,
                                          stream: false,
                                          mergeStandardError: false)
-        case .watchOS:
-            // `validate()` refuses watchOS first.
+        case .watchOS,
+             .tvOS:
+            // `validate()` refuses watchOS and tvOS first.
             throw ValidationError(PlatformSupportError(platform: platform, command: "sim-logs").description)
         }
 

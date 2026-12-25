@@ -17,9 +17,9 @@ public struct TuistTargetDump: Decodable, Equatable, Sendable {
     /// Tuist's product name: `app`, `framework`, `unit_tests`, `ui_tests`, `app_extension`, …
     public let product: String
     public let bundleId: String?
-    /// Tuist destination names: `iPhone`, `iPad`, `mac`, `appleVision`, `appleWatch`, …
+    /// Tuist destination names: `iPhone`, `iPad`, `mac`, `appleVision`, `appleWatch`, `appleTv`, …
     public let destinations: [String]
-    /// The minimum OS per platform, keyed as Tuist prints it (`iOS`, `macOS`, `visionOS`, `watchOS`).
+    /// The minimum OS per platform, keyed as Tuist prints it (`iOS`, `macOS`, `visionOS`, `watchOS`, `tvOS`).
     public let deploymentTargets: [String: String]
     /// The source globs, as written in the manifest.
     public let sourceGlobs: [TuistPathDump]

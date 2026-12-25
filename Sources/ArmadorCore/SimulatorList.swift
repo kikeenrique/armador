@@ -26,6 +26,8 @@ public enum SimulatorList {
             "SIM_DEVICE_VISIONOS"
         case .watchOS:
             "SIM_DEVICE_WATCHOS"
+        case .tvOS:
+            "SIM_DEVICE_TVOS"
         case .macOS:
             nil
         }
@@ -40,6 +42,8 @@ public enum SimulatorList {
             "visionOS"
         case .watchOS:
             "watchOS"
+        case .tvOS:
+            "tvOS"
         case .macOS:
             nil
         }
@@ -47,9 +51,9 @@ public enum SimulatorList {
 
     /// The mise `[env]` variable pinning a platform's simulator runtime version (nil for macOS).
     ///
-    /// iOS and visionOS share `SIM_OS_VERSION`, because Apple versions them together. watchOS has its own
-    /// numbering, so its pin is its own and never falls back to `SIM_OS_VERSION`. A platform that gains
-    /// its own pin later is one more case here.
+    /// iOS and visionOS share `SIM_OS_VERSION`, because Apple versions them together. watchOS and tvOS
+    /// runtimes can differ in version from the iOS one an Xcode ships, so each has a pin of its own that
+    /// never falls back to `SIM_OS_VERSION`. A platform that gains its own pin later is one more case here.
     public static func runtimeEnvironmentVariable(for platform: Platform) -> String? {
         switch platform {
         case .iOS,
@@ -57,6 +61,8 @@ public enum SimulatorList {
             "SIM_OS_VERSION"
         case .watchOS:
             "SIM_OS_VERSION_WATCHOS"
+        case .tvOS:
+            "SIM_OS_VERSION_TVOS"
         case .macOS:
             nil
         }
@@ -87,6 +93,8 @@ public enum SimulatorList {
             "SIM_DEVICE_TYPE_VISIONOS"
         case .watchOS:
             "SIM_DEVICE_TYPE_WATCHOS"
+        case .tvOS:
+            "SIM_DEVICE_TYPE_TVOS"
         case .macOS:
             nil
         }

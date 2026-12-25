@@ -88,6 +88,31 @@ struct TargetTests {
         #expect(expected.description.contains("SIM_OS_VERSION does not stand in"))
     }
 
+    @Test("the TV reads its own variables and its own runtime pin, which SIM_OS_VERSION never replaces")
+    func television() throws {
+        // Given: an `[env]` with the TV's device and model beside the shared pin, without its runtime pin.
+        let unpinned = environment.merging([
+            "SIM_DEVICE_TVOS": "Apple TV 4K (3rd generation) (exampleapp-4-fourth)",
+            "SIM_DEVICE_TYPE_TVOS": "Apple TV 4K (3rd generation)"
+        ]) { _, new in new }
+
+        // When/Then: the read stops, naming the variable.
+        let expected = BuildDestinationError.missingRuntimePin(variable: "SIM_OS_VERSION_TVOS", heading: "tvOS")
+        #expect(throws: expected) {
+            try SimulatorList.target(for: .tvOS, environment: unpinned)
+        }
+        #expect(expected.description.hasPrefix("SIM_OS_VERSION_TVOS is not set"))
+
+        // When: the pin is set. Then: the target lives on it, not on SIM_OS_VERSION.
+        let target = try SimulatorList.target(for: .tvOS,
+                                              environment: unpinned.merging(["SIM_OS_VERSION_TVOS": "26.4"]) { _, new in new })
+        #expect(target == SimulatorTarget(device: "Apple TV 4K (3rd generation) (exampleapp-4-fourth)",
+                                          deviceType: "Apple TV 4K (3rd generation)",
+                                          heading: "tvOS",
+                                          osVersion: "26.4",
+                                          runtimeVariable: "SIM_OS_VERSION_TVOS"))
+    }
+
     @Test("each simulator platform names its variables; macOS names none")
     func variableNames() {
         // Given/When: the variable functions per platform. Then: the watch has its own of each.
@@ -110,10 +135,13 @@ struct IdentifierTests {
     iPhone 17 Pro Max (com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro-Max)
     Apple Vision Pro (com.apple.CoreSimulator.SimDeviceType.Apple-Vision-Pro-4K)
     Apple Vision Pro (at 2732x2048) (com.apple.CoreSimulator.SimDeviceType.Apple-Vision-Pro)
+    Apple TV 4K (3rd generation) (com.apple.CoreSimulator.SimDeviceType.Apple-TV-4K-3rd-generation-4K)
+    Apple TV 4K (3rd generation) (at 1080p) (com.apple.CoreSimulator.SimDeviceType.Apple-TV-4K-3rd-generation-1080p)
     """
 
     private let runtimes = """
     == Runtimes ==
+    tvOS 26.4 (26.4 - 23L471) - com.apple.CoreSimulator.SimRuntime.tvOS-26-4
     iOS 26.5 (26.5 - 23F77) - com.apple.CoreSimulator.SimRuntime.iOS-26-5
     watchOS 26.5 (26.5 - 23T570) - com.apple.CoreSimulator.SimRuntime.watchOS-26-5
     visionOS 2.5 (2.5 - 22O473) - com.apple.CoreSimulator.SimRuntime.xrOS-2-5
@@ -140,6 +168,15 @@ struct IdentifierTests {
                 == "com.apple.CoreSimulator.SimDeviceType.Apple-Vision-Pro")
         #expect(SimulatorList.deviceTypeIdentifier(named: "iPhone 17 Pro M", inDeviceTypesOutput: deviceTypes) == nil)
         #expect(SimulatorList.deviceTypeIdentifier(named: "iPhone 42", inDeviceTypesOutput: deviceTypes) == nil)
+    }
+
+    @Test("a TV model whose name carries parentheses, and its runtime, resolve to their own identifiers")
+    func television() {
+        // Given/When/Then: the 4K model does not cross over to its 1080p variant, and the runtime is listed.
+        #expect(SimulatorList.deviceTypeIdentifier(named: "Apple TV 4K (3rd generation)", inDeviceTypesOutput: deviceTypes)
+            == "com.apple.CoreSimulator.SimDeviceType.Apple-TV-4K-3rd-generation-4K")
+        #expect(SimulatorList.runtimeIdentifier(heading: "tvOS", osVersion: "26.4", inRuntimesOutput: runtimes)
+            == "com.apple.CoreSimulator.SimRuntime.tvOS-26-4")
     }
 
     /// The runtime identifier is NOT derivable from the heading — visionOS runtimes are `xrOS-*`.

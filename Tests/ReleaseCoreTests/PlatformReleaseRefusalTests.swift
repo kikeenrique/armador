@@ -10,14 +10,31 @@ import Foundation
 import ReleaseCore
 import Testing
 
-@Suite("watchOS is a test-and-build platform")
+@Suite("watchOS and tvOS are test-and-build platforms")
 struct PlatformReleaseRefusalTests {
-    @Test("the releasable platforms are every platform but watchOS")
+    @Test("the releasable platforms are every platform but watchOS and tvOS")
     func releasable() {
-        // Given/When/Then: watchOS is known, and left out of the release set.
+        // Given/When/Then: both are known, and left out of the release set.
         #expect(Platform(rawValue: "watchos") == .watchOS)
+        #expect(Platform(rawValue: "tvos") == .tvOS)
         #expect(Platform.releasable == [.iOS, .macOS, .visionOS])
         #expect(!Platform.watchOS.isReleasable)
+        #expect(!Platform.tvOS.isReleasable)
+    }
+
+    @Test("every release, run and capture command refuses tvOS with one line naming the command", arguments: [
+        "archive", "export", "validate", "upload", "status", "run", "shot", "crashes", "sim-logs"
+    ])
+    func tvRefusalLine(command: String) {
+        // Given/When: the command, as it names itself, asked for the TV.
+        let expected = PlatformSupportError(platform: .tvOS, command: command)
+        #expect(throws: expected) {
+            try Platform.tvOS.requireReleasable(by: command)
+        }
+
+        // Then: the watch's line, with the TV's own reason and no word of a watch.
+        #expect(expected.description
+            == "tvos is a test-and-build platform; \(command) does not support it (armador only builds and tests a tvOS app)")
     }
 
     @Test("a release command refuses watchOS with one line naming the command")
@@ -33,24 +50,26 @@ struct PlatformReleaseRefusalTests {
             == "watchos is a test-and-build platform; archive does not support it (a watch app ships inside its iOS app)")
     }
 
-    @Test("--platforms refuses watchos; an unknown name lists only the releasable ones")
-    func parseRefusesWatch() {
-        // Given/When/Then: the watch named in a release list.
-        #expect(throws: PlatformSupportError(platform: .watchOS, command: "--platforms")) {
-            try Platform.parse(list: "ios,watchos")
+    @Test("--platforms refuses watchos and tvos; an unknown name lists only the releasable ones",
+          arguments: [Platform.watchOS, .tvOS])
+    func parseRefusesTestOnly(platform: Platform) {
+        // Given/When/Then: the test-and-build platform named in a release list.
+        #expect(throws: PlatformSupportError(platform: platform, command: "--platforms")) {
+            try Platform.parse(list: "ios,\(platform.rawValue)")
         }
-        #expect(!PlatformListError.unknown("tvos").description.contains("watchos"))
+        #expect(!PlatformListError.unknown("android").description.contains(platform.rawValue))
     }
 
-    @Test("no distribution type supports watchOS")
+    @Test("no distribution type supports watchOS or tvOS")
     func noDistribution() {
-        // Given/When/Then: every type refuses the watch, so no export or staging loop reaches it.
+        // Given/When/Then: every type refuses both, so no export or staging loop reaches them.
         for type in DistributionType.allCases {
             #expect(!type.supports(.watchOS))
+            #expect(!type.supports(.tvOS))
         }
     }
 
-    @Test("staged-artifact bookkeeping never visits watchOS")
+    @Test("staged-artifact bookkeeping never visits watchOS or tvOS")
     func staging() {
         // Given: a layout whose build folder does not exist, so nothing is staged.
         let layout = ReleaseLayout(root: URL(fileURLWithPath: "/nonexistent-\(UUID().uuidString)"))
@@ -58,7 +77,7 @@ struct PlatformReleaseRefusalTests {
         // When: everything is to be cleared.
         let cleared = StagedArtifact.toClear(for: Platform.allCases, build: "1", layout: layout)
 
-        // Then: no watch artifact is named.
-        #expect(!cleared.contains { $0.0 == .watchOS })
+        // Then: no watch or TV artifact is named.
+        #expect(!cleared.contains { $0.0 == .watchOS || $0.0 == .tvOS })
     }
 }

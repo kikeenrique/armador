@@ -64,6 +64,9 @@ struct SnapshotRecordCommand: AsyncParsableCommand {
         case .watchOS:
             // No slice flag selects watchOS: its snapshots are not part of the test matrix.
             "-watchOS"
+        case .tvOS:
+            // No slice flag selects tvOS: armador records no tvOS snapshots.
+            "-tvOS"
         }
     }
 

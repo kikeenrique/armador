@@ -105,7 +105,7 @@ struct MachineCommand: AsyncParsableCommand {
         }
         // Every name armador derives (workspace, schemes, artifacts) comes from the gathered facts. A
         // missing or stale file is reported, not fatal: `machine` runs before `generate` on a fresh
-        // checkout, and the runtimes below then fall back to every platform armador knows.
+        // checkout, and the runtimes below then fall back to those of the releasable platforms.
         let isPackage = ProjectKind.detect(root: ReleaseLayout.fromEnvironment().root) == .swiftPackage
         do {
             let context = try AppContextStore.require()
@@ -188,8 +188,8 @@ struct MachineCommand: AsyncParsableCommand {
                                    stream: false)
     }
 
-    /// The drifts of the runtimes pinned by a variable of their own (`SIM_OS_VERSION_WATCHOS`), for the
-    /// platforms the app tests on.
+    /// The drifts of the runtimes pinned by a variable of their own (`SIM_OS_VERSION_WATCHOS`,
+    /// `SIM_OS_VERSION_TVOS`), for the platforms the app tests on.
     private func ownRuntimeFailures(environment: [String: String],
                                     runtimes: String,
                                     xcodeVersion: String) -> [ToolchainPinCheck.Failure] {

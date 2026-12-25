@@ -38,8 +38,8 @@ extension ReleaseCore.Platform {
         }
     }
 
-    /// Throws, as a `ValidationError`, when `command` does not work on this platform: watchOS is
-    /// tested and built, never archived, exported, uploaded or run on its own. Called before
+    /// Throws, as a `ValidationError`, when `command` does not work on this platform: watchOS and tvOS
+    /// are tested and built, never archived, exported, uploaded or run on their own. Called before
     /// ``requireDeclared(scheme:)``, so the refusal names the real reason rather than the scheme.
     func requireSupported(by command: String) throws {
         do throws(PlatformSupportError) {

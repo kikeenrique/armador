@@ -30,8 +30,9 @@ Swift package (a root `Package.swift`, no Tuist manifest) gets the commands that
 from `swift package dump-package`, headers, format, measures, the support files, `docs --check`); the rest stop with one
 line saying the repository is a Swift package.
 
-The platforms are iOS, macOS and visionOS, and watchOS for building and testing only: a watch app
-ships inside its iOS app, so no release command takes `watchos`. tvOS is not supported yet.
+The platforms are iOS, macOS and visionOS, and watchOS and tvOS for building and testing only: a watch
+app ships inside its iOS app, so no release command takes `watchos`, and armador does not run, capture or
+release a tvOS app yet.
 
 What the manifests do not say stays in the `[env]` table of `mise.toml`:
 

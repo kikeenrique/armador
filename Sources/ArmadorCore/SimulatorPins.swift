@@ -23,6 +23,10 @@ public struct SimulatorPins: Equatable, Sendable {
     public let watchOSVersion: String?
     /// `SIM_DEVICE_TYPE_WATCHOS`; nil when the app has no watch.
     public let watchOSDeviceType: String?
+    /// `SIM_OS_VERSION_TVOS` — the TV's own runtime version; nil when the app has no tvOS.
+    public let tvOSVersion: String?
+    /// `SIM_DEVICE_TYPE_TVOS`; nil when the app has no tvOS.
+    public let tvOSDeviceType: String?
 
     /// Read the pins from `text`, the contents of `mise.toml`. Only the pins the app's `platforms` run
     /// on are required and read: an app without visionOS need not pin a visionOS device type.
@@ -35,6 +39,9 @@ public struct SimulatorPins: Equatable, Sendable {
         let hasWatch = platforms.contains(.watchOS)
         watchOSVersion = try hasWatch ? Self.value("SIM_OS_VERSION_WATCHOS", in: text) : nil
         watchOSDeviceType = try hasWatch ? Self.value("SIM_DEVICE_TYPE_WATCHOS", in: text) : nil
+        let hasTV = platforms.contains(.tvOS)
+        tvOSVersion = try hasTV ? Self.value("SIM_OS_VERSION_TVOS", in: text) : nil
+        tvOSDeviceType = try hasTV ? Self.value("SIM_DEVICE_TYPE_TVOS", in: text) : nil
     }
 
     /// The value `key = "…"` gives: the template's `default(value='…')`, or the quoted literal.
@@ -67,6 +74,8 @@ public struct SimulatorPins: Equatable, Sendable {
             "visionOS \(osVersion ?? "?") simulator (\(visionOSDeviceType ?? "?"))"
         case .watchOS:
             "watchOS \(watchOSVersion ?? "?") simulator (\(watchOSDeviceType ?? "?")), paired with an iPhone"
+        case .tvOS:
+            "tvOS \(tvOSVersion ?? "?") simulator (\(tvOSDeviceType ?? "?"))"
         }
     }
 }

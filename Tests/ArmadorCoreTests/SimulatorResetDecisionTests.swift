@@ -13,8 +13,9 @@ import Testing
 /// The reset `armador sim-reset` runs: each platform's default, the flags that force one, and the refusals.
 @Suite("SimulatorResetDecision")
 struct SimulatorResetDecisionTests {
-    @Test("with no flag, iOS gets the light reset and visionOS the full one", arguments: [
+    @Test("with no flag, iOS and tvOS get the light reset and visionOS the full one", arguments: [
         (Platform.iOS, SimulatorResetKind.light),
+        (Platform.tvOS, SimulatorResetKind.light),
         (Platform.visionOS, SimulatorResetKind.full)
     ])
     func platformDefault(platform: Platform, expected: SimulatorResetKind) throws {
@@ -32,7 +33,9 @@ struct SimulatorResetDecisionTests {
         (Platform.iOS, true, SimulatorResetKind.full, "--full"),
         (Platform.iOS, false, SimulatorResetKind.light, "--light"),
         (Platform.visionOS, true, SimulatorResetKind.full, "--full"),
-        (Platform.visionOS, false, SimulatorResetKind.light, "--light")
+        (Platform.visionOS, false, SimulatorResetKind.light, "--light"),
+        (Platform.tvOS, true, SimulatorResetKind.full, "--full"),
+        (Platform.tvOS, false, SimulatorResetKind.light, "--light")
     ])
     func forced(platform: Platform, full: Bool, expected: SimulatorResetKind, flag: String) throws {
         // Given/When: one of the two flags.
