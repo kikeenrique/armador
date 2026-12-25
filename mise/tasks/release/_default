@@ -88,38 +88,88 @@ git push --atomic origin main "refs/tags/$tag"
 
 # 3. The draft release from CI's release workflow; when no job of a run for the tag starts, the same
 # task runs here and builds every archive on this Mac.
+poll_seconds=10
+no_runner_polls=18 # three minutes in which nothing explains why no job starts
+turn_polls=180     # 30 minutes behind another job on the macOS image
+
+# Arguments: the repository, the release's own run. Prints "<workflow>'s <job>" for a job of another run
+# that is running on the xcode-27 image, nothing when there is none; fails when GitHub does not answer.
+# It looks at who has the image, not at the status of the job that waits: GitHub's REST pages do not say
+# which status a job behind a concurrency group reports.
+image_holder() {
+  local others other workflow job
+  others=$(gh run list --repo "$1" --status in_progress --limit 20 --json databaseId,workflowName \
+    --jq ".[] | select(.databaseId != $2) | \"\(.databaseId) \(.workflowName)\"") || return 1
+  while read -r other workflow; do
+    [ -n "$other" ] || continue
+    job=$(gh api "repos/$1/actions/runs/$other/jobs?per_page=100" \
+      --jq '[.jobs[] | select(.status == "in_progress" and (.labels | index("xcode-27"))) | .name][0] // empty') || return 1
+    [ -z "$job" ] || { echo "$workflow's $job"; return 0; }
+  done <<<"$others"
+}
+
 if ! gh release view "$tag" --repo "$repository" >/dev/null 2>&1; then
   # A run can be listed while every job waits for a hosted macOS runner that never comes; GitHub
-  # cancels such a run only after about a quarter of an hour, so the bound is on a job starting.
+  # cancels such a run only after about a quarter of an hour, so the bound is on a job starting. A poll
+  # that finds another job on the image is a wait for a turn (ci.yml, build-test, says why the jobs take
+  # turns) and has a bound of its own. Neither count goes back to zero, so jobs that follow one another
+  # on the image cannot make the wait endless. A poll GitHub does not answer proves nothing about a
+  # runner, so it counts only toward the longer bound; every gh call here is guarded from set -e.
   run=""
   started=0
-  for attempt in $(seq 1 18); do
+  idle=0
+  waited=0
+  holder=""
+  echo "Waiting for the release workflow of $tag to start…"
+  while [ "$idle" -lt "$no_runner_polls" ] && [ "$waited" -lt "$turn_polls" ]; do
+    answered=true
+    held=""
     [ -n "$run" ] || run=$(gh run list --repo "$repository" --workflow release.yml --event push --limit 20 \
-      --json databaseId,headBranch,headSha --jq ".[] | select(.headBranch == \"$tag\" and .headSha == \"$head\") | .databaseId" | head -1)
+      --json databaseId,headBranch,headSha --jq "[.[] | select(.headBranch == \"$tag\" and .headSha == \"$head\") | .databaseId][0] // empty") \
+      || { answered=false; run=""; }
     if [ -n "$run" ]; then
       started=$(gh run view "$run" --repo "$repository" --json jobs \
-        --jq '[.jobs[] | select(.status == "in_progress" or .status == "completed")] | length')
-      [ "$started" -gt 0 ] && break
+        --jq '[.jobs[] | select(.status == "in_progress" or .status == "completed")] | length') \
+        || { answered=false; started=0; }
+      [ "$started" -eq 0 ] || break
+      [ "$answered" = false ] || held=$(image_holder "$repository" "$run") || answered=false
     fi
-    [ "$attempt" -eq 1 ] && echo "Waiting for the release workflow of $tag to start…"
-    sleep 10
+    if [ -n "$held" ]; then
+      # The braces are needed: macOS's bash 3.2 takes the first byte of "…" into the variable's name.
+      [ -n "$holder" ] || echo "The release workflow waits its turn for the macOS image behind ${held}…"
+      holder="$held"
+      waited=$((waited + 1))
+    elif [ "$answered" = false ]; then
+      waited=$((waited + 1))
+    else
+      idle=$((idle + 1))
+    fi
+    sleep "$poll_seconds"
   done
   if [ "$started" -gt 0 ]; then
     echo "Following the release workflow (run $run)…"
     gh run watch "$run" --repo "$repository" --exit-status --interval 30 >/dev/null \
       || { echo "The release workflow failed (gh run view $run --log-failed). Rerun it (gh run rerun $run --failed) or build here (mise run release:ci $tag), then run this again." >&2; exit 1; }
-  elif [ -n "$run" ]; then
-    echo "The release workflow run $run for $tag is still queued after three minutes (no runner has taken it); running release:ci here."
+  else
+    ceiling="$((turn_polls * poll_seconds / 60)) minutes"
+    if [ "$idle" -ge "$no_runner_polls" ] && [ -n "$run" ]; then
+      echo "The release workflow run $run for $tag is still queued after three minutes (no runner has taken it); running release:ci here."
+    elif [ "$idle" -ge "$no_runner_polls" ]; then
+      echo "No release workflow run for $tag after three minutes; running release:ci here."
+    elif [ -n "$holder" ]; then
+      echo "The release workflow run $run for $tag has waited $ceiling for the macOS image, last seen held by $holder; running release:ci here."
+    else
+      echo "GitHub did not say in $ceiling of polls whether the release workflow of $tag has started; running release:ci here."
+    fi
     # A queued run that starts while the Mac builds would create a second draft for the tag. The cancel
     # sits in an if, so a run that started or ended meanwhile does not stop the release under set -e.
-    if gh run cancel "$run" --repo "$repository" >/dev/null 2>&1; then
+    if [ -z "$run" ]; then
+      :
+    elif gh run cancel "$run" --repo "$repository" >/dev/null 2>&1; then
       echo "Cancelled the queued run $run."
     else
       echo "Could not cancel run $run; if it starts, check for a second draft of $tag before publishing."
     fi
-    mise run release:ci "$tag"
-  else
-    echo "No release workflow run for $tag after three minutes; running release:ci here."
     mise run release:ci "$tag"
   fi
   gh release view "$tag" --repo "$repository" >/dev/null 2>&1 || { echo "No draft release for $tag." >&2; exit 1; }

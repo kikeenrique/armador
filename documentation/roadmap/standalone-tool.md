@@ -106,15 +106,12 @@ Read by laia-LLM in that app's recent commits, not run by armador. Nothing is op
 ### 5. CI
 
 - [ ] `ci` **TASK-0013.77, in a run — the shared group has not met a tag push.** The change is under
-  *Committed and not released*. Waits on the next tag push. Done when it shows the release workflow's
-  first job running while CI's `build-test` is pending, or the reverse, and both get a runner. If it
-  starves again, the fallback is to skip CI's macOS job on the version's commit, whose tests the release
-  workflow runs too. Open with it, read by laia-LLM in `mise/tasks/release/_default` and not seen in a
-  run: the release task waits three minutes for a job that is `in_progress` or `completed`, and a job
-  pending on the group is neither. When CI's job enters the group first and runs longer than that, the
-  task cancels the healthy pending run, says that no runner has taken it, and builds on the Mac. CI's
-  macOS job took between two and a half and fifteen minutes in the runs read for this item. The
-  script is unchanged; what it should do then is not decided.
+  *Committed and not released*, with TASK-0013.78, the release task's wait for its turn. Waits on the
+  next tag push. Done when a tag push shows the release workflow's first job running while CI's
+  `build-test` is pending, or the reverse, and both get a runner; and when one where CI's job goes first
+  shows `mise run release` name that job, wait past three minutes if the job lasts longer, and follow the
+  release run without cancelling it. If the jobs starve again, the fallback is to skip CI's macOS job on
+  the version's commit, whose tests the release workflow runs too.
 
 ### 6. The owner's decisions
 
@@ -186,6 +183,25 @@ Each with laia-LLM's recommendation.
 
 ### Committed and not released
 
+- [x] **TASK-0013.78 — The release waits its turn for the macOS image.**
+  Read by laia-LLM in `mise/tasks/release/_default`: the task gave the tag's run three minutes to have a
+  job `in_progress` or `completed`, and a job that waits behind the group of TASK-0013.77 is neither. With
+  CI's `build-test` first in the group, and it has taken between two and a half and fifteen minutes, the
+  task would have cancelled a healthy run, said that no runner had taken it, and built on the Mac. Decided
+  by the owner: the release waits its turn. While another run has a job in progress on the `xcode-27`
+  image, the task names that job once and its time does not count toward the three minutes; that wait ends
+  at 30 minutes, with a line that names the job, and the Mac then builds as before. The three minutes add
+  up over the polls that nothing explains. A `gh` call that fails in this wait no longer ends the release:
+  the poll counts toward the 30 minutes. GitHub's REST page on workflow jobs lists `queued`,
+  `in_progress`, `completed`, `waiting`, `requested` and `pending` as a job's statuses, defines none and
+  does not mention concurrency; its page on concurrency calls the waiting job `pending`. Whether the API
+  reports that is not known, and the task does not depend on it. Seen, with step 3 cut from the script and
+  run under macOS's bash 3.2 against a scripted `gh` and `sleep`: a job that starts on the second poll is
+  followed; three minutes with nothing on the image end in today's line and the Mac's build; 40 polls
+  behind CI's job print the waiting line once and then follow the run; an image held past 30 minutes ends
+  in its own line and the Mac's build; failed calls in four polls do not stop the release. `bash -n`
+  passes on the script. Not seen: the step itself against GitHub; the next release is its first run
+  (section 5).
 - [x] **TASK-0013.77 — The three macOS-image jobs take turns for a runner.**
   Read by laia-LLM in the runs' job lists: a release pushes `main` and the tag together, so CI's
   `build-test` and the release workflow's first job, both on the `xcode-27` image, are created within a
@@ -218,7 +234,10 @@ Each with laia-LLM's recommendation.
   owner's console and the runs' job lists. Seen by armador on GitHub: the release is published with the
   three archives and `SHA256SUMS`. The CI run of the version's commit stayed cancelled, so that commit has
   no green CI run on `main`; the release workflow's macOS job ran both test suites on it, and neither the
-  style gate nor the documentation check. The items below shipped in it.
+  style gate nor the documentation check. Reported by the Homebrew tap's session, not seen by armador:
+  the formula is at `0.1.9`, the three archives match `SHA256SUMS` with their layout unchanged, and
+  `brew test armador` passes on the owner's Mac; the Linux archives were not executed there. The items
+  below shipped in it.
 - [x] **The release workflow's two macOS jobs run on Xcode 27.3.** Read by laia-LLM in the second attempt
   of the run for `v0.1.9`: "Build Linux musl" passed in about 14 minutes, the two Linux binaries then ran
   on their x86_64 and aarch64 runners, and "Build macOS and create the draft" passed in about 13. Both

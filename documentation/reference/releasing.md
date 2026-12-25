@@ -40,17 +40,22 @@ order, stops at the first failure, and continues from where it stopped when run 
    the release instead of "the next release"; a place that cannot be set stops the task before the
    commit, with the page and the place named. A tag with a suffix (`v0.2.0-rc.1`) leaves both pages alone:
    laia-LLM's choice, open to the owner's revision.
-3. Waits up to three minutes for a job of the tag's release workflow run to start (`in_progress` or
-   `completed` in `gh run view <run> --json jobs`); a run that is listed but still fully queued does not
-   count, nor does one whose first job is pending behind a CI run
-   ([the shared group](#the-group-the-macos-jobs-share)). When a job starts, it follows the run to its end and then requires its draft release; a run that
-   fails stops the task with the commands to rerun it or to build on the Mac. When no run appears, or
-   the run is still queued at three minutes, it says which in one line and runs
-   `mise run release:ci <tag>` on the Mac instead, which builds all three archives there and creates
-   the draft; that costs about ten minutes more than a CI build. A queued run is cancelled first
+3. Waits for a job of the tag's release workflow run to start (`in_progress` or `completed` in
+   `gh run view <run> --json jobs`), asking every ten seconds. When a job starts, it follows the run to
+   its end and then requires its draft release; a run that fails stops the task with the commands to
+   rerun it or to build on the Mac. The wait has two bounds:
+   - **Three minutes with no explanation**: no run is listed, or the run is queued and no other run has a
+     job in progress on the `xcode-27` image. These minutes add up; they need not be consecutive.
+   - **30 minutes of waiting for a turn**: another run has a job in progress on that image
+     ([the shared group](#the-group-the-macos-jobs-share)). The task names that job once, and this time
+     does not count toward the three minutes. A poll that GitHub does not answer counts here too.
+
+   At either bound it says which in one line and runs `mise run release:ci <tag>` on the Mac instead,
+   which builds all three archives there and creates the draft; that costs about ten minutes more than a
+   CI build. A queued run is cancelled first
    (`gh run cancel`), so it cannot start later and create a second draft for the tag while the Mac
    builds; a cancel that fails because the run started or ended meanwhile is reported in one line and
-   does not stop the release. A run cancelled and rerun by hand within the three minutes keeps its
+   does not stop the release. A run cancelled and rerun by hand during the wait keeps its
    number, and the task follows the new attempt, as the owner's console showed once. A release that
    exists already is not waited for.
 4. `mise run release:notarize <tag>`: signs, notarizes and publishes ([below](#the-tasks)).
@@ -243,16 +248,15 @@ job that gets no runner while it is alone, which has been seen too.
 
 **What it costs.** Which workflow enters the group first on a release's push is not fixed.
 
-- CI first: the release's first job waits for the whole of `build-test`. The three minutes that
-  `mise run release` waits for a job to start (step 3 of [the flow](#the-flow)) count that wait too, since
-  a pending job is neither `in_progress` nor `completed`. By a reading of the task, a `build-test` longer
-  than that makes it cancel the healthy pending run, say that no runner has taken it, and build on the
-  Mac.
+- CI first: the release's first job waits for the whole of `build-test`, and `mise run release` waits
+  with it, up to the longer bound of step 3 of [the flow](#the-flow). The task looks for the job that has
+  the image, not at the status of the one that waits: GitHub's REST pages list `pending` among a job's
+  statuses and do not say that a job behind a group reports it.
 - The release first: `build-test` waits for `linux-musl` and, having waited longer, goes before the
   `release` job, so the release run lasts longer by one `build-test`.
 
 The Apple silicon job of `pin-check.yml` uses the same image outside the group: it is started by hand,
-after a release.
+after a release. While it runs, step 3 takes it for the job ahead, although no turn depends on it.
 
 ### The pin check and CI
 
