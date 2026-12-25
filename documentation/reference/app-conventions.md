@@ -14,7 +14,7 @@ is found as Tuist finds it, the first one from the Tuist folder up to the reposi
 that remain (defaults, where each is read) are listed once, in
 [`environment.md`](environment.md). The closing section, *Fixed today*, collects what nothing moves.
 
-armador itself reaches the app through its `mise.toml`: `"github:kikeenrique/armador" = "0.1.8"` in
+armador itself reaches the app through its `mise.toml`: `"github:kikeenrique/armador" = "0.1.9"` in
 `[tools]` (the version without the `v`), then `mise install`. The `postinstall` hook runs
 `armador xcode-pin && armador support-write`. `xcode-pin` is optional there: it rewrites only its own
 `DEVELOPER_DIR` line in the untracked `.env.local`, and an app that treats that file as hand-written runs
@@ -754,7 +754,7 @@ Moving the pin from `0.1.7` to `0.1.8` takes these steps, in the commit that bum
 
 ## Upgrading from 0.1.8
 
-Moving the pin from `0.1.8` to the next release takes these steps, in the commit that bumps the pin:
+Moving the pin from `0.1.8` to `0.1.9` takes these steps, in the commit that bumps the pin:
 
 The app must:
 
