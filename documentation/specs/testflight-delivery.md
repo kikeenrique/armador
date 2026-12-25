@@ -64,7 +64,13 @@ several builds of one marketing version each get their own tag. `armador version
 tag made now would get; `--build` pins the build number instead of computing it.
 
 The version is set when the tag is made and read back from it: `release-all` parses the tag and passes
-its marketing version and build to every platform's archive, so all platforms share one build.
+its marketing version and build to every platform's archive, so all platforms share one build. A trial
+(§ The trial) computes one version at its start for all its platforms. A lone `archive` computes its own
+each time, except what `--marketing` and `--build` give, and never reads the recorded tag.
+
+The version settings in the app's manifests are never the source of a release's version. `archive` says
+so before it builds, in one line with the two values and their origin (`ReleaseVersionOrigin`):
+`▶︎ stamping version 2026.07.100, build 2607190836: both from the tag v2026.07.100_2607190836, not from the manifests' version settings`.
 
 **The app's wiring (load-bearing).** `archive` passes `MARKETING_VERSION=` and
 `CURRENT_PROJECT_VERSION=` as `xcodebuild` build settings. They reach the bundle only when the app's
@@ -103,6 +109,36 @@ halfway through.
 5. **The upload**: `upload-all --platforms <the same list>`, unless `--no-upload`, which stops after the
    Release and prints the `mise run upload-all` to run later. `--skip-upload-check` is passed on.
 
+`ReleasePlan` lists these steps, for a release and for a trial, and the command runs what it lists.
+
+### The trial
+
+**`mise run release-all --trial`** does for the requested platforms what a release does up to the
+validation, and stops there: per platform the archive, the app's archive audit, the `app-store` export
+and `validate`. It tags, publishes and uploads nothing, writes no record under `documentation/releases/`
+and runs no upload check. `validate` does ask App Store Connect; `--skip-validate` leaves it out, and
+`--platforms` and `--xcodebuild` apply as in a release.
+
+- **It builds `HEAD` and needs no tag.** There is no release gate, and uncommitted changes are built
+  rather than refused; the opening line and the summary name the commit, with `+ uncommitted changes`
+  when tracked files have some.
+- **One version for every platform**, computed at the start as `release-tag` computes it (with the default
+  `MICRO`). A trial by hand, `archive` per platform, computes a build number per archive instead. The
+  release that follows computes its own version in its tag.
+- **Its files are apart, in `build/trial/`** (`ReleaseLayout.trial`): the version record, the archives,
+  the exports and their build records. No release step reads that folder, so `release-all`, `retain` and
+  `upload-all` cannot take a trial's file for a release's, even under the same build number, and a trial
+  leaves a tag already recorded by `release-tag` and its staged artifacts as they are. The archives are
+  not in Xcode's Organizer, from which one could be distributed by hand. The next trial empties the folder
+  first.
+- **A tag, `--no-upload` and `--skip-upload-check` are refused** with a usage error, since a trial has
+  neither a tag nor an upload.
+
+The closing summary starts `✓ TRIAL only: nothing was tagged, published or uploaded.` and gives the
+version and the commit built (`ReleaseTrial`).
+
+### The single steps
+
 Each step is also a command of its own, run to redo just that step:
 
 - **`mise run archive <platform> [--build N] [--marketing V]`** (`armador archive`) archives one
@@ -122,7 +158,8 @@ Each step is also a command of its own, run to redo just that step:
 - **`mise run upload-all [--platforms …]`** (`armador upload-all`) runs the upload check once, then the
   upload per platform.
 - **`mise run status [platform] [--build N] [--limit K]`** (`armador status`) shows App Store Connect's
-  processing state per build (`PROCESSING`, `VALID`, `INVALID`).
+  processing state per build (`PROCESSING`, `VALID`, `INVALID`). A build uploaded moments ago can take a
+  few minutes to be listed; an empty answer says so.
 
 `archive` reaches xcodebuild through `tuist xcodebuild archive` by default, or `xcodebuild archive`
 with `--xcodebuild direct`, with the same arguments either way
@@ -186,15 +223,23 @@ and the local tag and stops before `gh`; `--skip-git-hub` is an alias.
 ## App hooks
 
 Two release steps exist only in some apps. armador knows when they run, not what they check: each is a
-mise task of a fixed name, run when the task list in `build/armador.json` has it and skipped silently
-when not (`ReleaseHook`). A task that needs fixed arguments passes them to the script it runs itself.
+mise task of a fixed name, run when the task list in `build/armador.json` has it (`ReleaseHook`). A task
+that needs fixed arguments passes them to the script it runs itself.
+
+Wherever a hook can run, one line says what became of it (`ReleaseHook.outcomeLine`):
+
+- `✓ release-archive-audit ios: the app's task ran and passed`
+- `↷ release-upload-check: the app defines no such task, so nothing was checked`
+- `⚠︎ release-upload-check: the app's task was SKIPPED (--skip-upload-check), so nothing was checked`
+
+The two hooks:
 
 - **`release-archive-audit`** runs as `mise run release-archive-audit <platform>` straight after each
-  platform's archive in `release-all`: for example an audit of the archive's intermediates, which the
-  next platform's archive replaces. A lone `archive` does not run it: when the app defines the task,
+  platform's archive in `release-all`, a trial included: for example an audit of the archive's
+  intermediates, which the next platform's archive replaces. A lone `archive` does not run it: when the app defines the task,
   `archive` ends with one line saying the audit has not run, the command that runs it
   (`mise run release-archive-audit <platform>`), and that `release-all` runs it by itself
-  (`ReleaseHook.pendingAuditLine`). `release-all` prints no such line.
+  (`ReleaseHook.pendingAuditLine`); when the app defines none, it ends with the line that says so.
 - **`release-upload-check`** runs as `mise run release-upload-check` once before anything is uploaded, in
   `upload`, in `upload-all` and so in `release-all`: for example a check that something the build
   needs on a server is in place.
@@ -307,7 +352,8 @@ there is one implementation of each step.
 
 The pure, testable logic lives in the `ReleaseCore` library: version computation and parsing
 (`ReleaseVersion`), the version record (`VersionState`) and the build-commit resolution, the release
-gate (`ReleaseGate`), staged-artifact records (`StagedArtifact`), app hooks (`ReleaseHook`),
+gate (`ReleaseGate`), the steps of a release and of a trial (`ReleasePlan`), staged-artifact records
+(`StagedArtifact`), app hooks (`ReleaseHook`),
 `ExportOptions` templating, the manifest and checksums, credential resolution (`ASCCredentials`), the
 app-id route (`ASCAppResolution`), platform parsing, the `status` table and the on-disk layout
 (`ReleaseLayout`). It is covered by Swift Testing. The executable holds the argument-parsing commands

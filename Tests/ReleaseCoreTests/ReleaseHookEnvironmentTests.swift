@@ -87,13 +87,15 @@ struct ReleaseHookEnvironmentTests {
             + "(release-all runs it by itself)")
     }
 
-    @Test("release-all's archive, and an app without the audit, print no such line")
-    func pendingAuditSilent() throws {
+    @Test("a lone archive of an app without the audit says there is none; release-all's archive says nothing")
+    func pendingAuditWithoutOne() throws {
         // Given: an app with the audit, and one without.
         let audit = try #require(ReleaseHook(task: ReleaseHook.archiveAuditTask, tasks: ["release-archive-audit"]))
 
-        // When / Then: release-all runs the audit itself; without the task there is nothing to run.
+        // When / Then: release-all says itself what became of the audit; alone, archive says there is none.
         #expect(ReleaseHook.pendingAuditLine(platform: .macOS, audit: audit, fromReleaseAll: true) == nil)
-        #expect(ReleaseHook.pendingAuditLine(platform: .macOS, audit: nil, fromReleaseAll: false) == nil)
+        #expect(ReleaseHook.pendingAuditLine(platform: .macOS, audit: nil, fromReleaseAll: true) == nil)
+        #expect(ReleaseHook.pendingAuditLine(platform: .macOS, audit: nil, fromReleaseAll: false)
+            == "↷ release-archive-audit macos: the app defines no such task, so nothing was checked")
     }
 }

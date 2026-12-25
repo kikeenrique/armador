@@ -296,3 +296,19 @@ formula that installs only the listed entries would leave the runtime behind.
 
 A file added to or removed from the top level, or a new architecture (for example an x86_64 macOS
 archive), needs a change in the formula, so it is announced to the tap's maintainer with the release.
+
+## Releasing an app with armador
+
+An app's release is another flow, `release-tag`, the owner's push of the tag and `release-all`, described in
+[`../specs/testflight-delivery.md`](../specs/testflight-delivery.md) § The pipeline. Two things to know
+before it:
+
+- **Trial first.** Before an app's first release, `mise run release-all --trial` archives, audits, exports
+  and validates every platform under one version, and tags, publishes and uploads nothing. It shows
+  signing, entitlement and icon problems while there is no tag to abandon. With no App Store Connect
+  record for the app yet, add `--skip-validate`.
+- **A tree with changes.** `release-tag` and `release-all` refuse uncommitted changes to tracked files.
+  `release-all --trial`, `archive`, `export`, `validate`, `publish-release`, `testflight`, `upload-all` and
+  `status` do not: an archive made by hand from such a tree holds the changes, though the version record
+  names only the commit. Untracked files are never counted: a source file not yet added to git stops
+  nothing, even when the workspace builds it.

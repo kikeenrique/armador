@@ -2472,6 +2472,7 @@ shared support files (§ *The support files*):
 ```bash
 mise run release-tag [--micro N --build N]                  # tag HEAD v<marketing>_<build>, record the version, stop
 mise run release-all [tag] [--platforms <platforms>] [--no-upload] [--skip-validate] [--skip-upload-check]
+mise run release-all --trial [--platforms <platforms>] [--skip-validate]   # HEAD, no tag, nothing published or uploaded
 mise run archive <platform> [--build N --marketing V]       # archive one platform (type-agnostic .xcarchive)
 mise run export <platform> <type>                           # app-store|ad-hoc|development|developer-id
 mise run validate <platform>                                # altool --validate-app on the app-store artifact
@@ -2493,7 +2494,9 @@ mise run status [platform] [--build N --limit K]            # App Store Connect 
   *`armador release-all`*), exports the App Store artifact and validates it (`--skip-validate` skips
   that, for an app whose App Store Connect record does not exist yet). Then `retain` creates the GitHub
   Release, **before** the upload, so the bytes are kept even if the upload fails, and `upload-all`
-  uploads. `--no-upload` stops after the Release and prints the `upload-all` to run later.
+  uploads. `--no-upload` stops after the Release and prints the `upload-all` to run later. `--trial` runs
+  the per-platform steps alone, on `HEAD` and in `build/trial/`
+  ([`testflight-delivery.md`](testflight-delivery.md) § The trial).
 - **One build per release.** Each exported artifact records its build beside it (`<artifact>.build`,
   `StagedArtifact`). A run for one platform keeps another platform's artifact of the same build and
   clears anything staged under another build, `retain` leaves out an artifact of another build, and
@@ -2502,9 +2505,9 @@ mise run status [platform] [--build N --limit K]            # App Store Connect 
   draft only with `--draft`); it checks that the tag is on GitHub and is the local tag, and keeps a
   record's creation time when the same build is retained again.
 - **Two steps only some apps have** are mise tasks of fixed names, run when the app defines them (the
-  task list in `build/armador.json`, `ReleaseHook`); absent, they do not run. `release-archive-audit`
-  runs after each archive in `release-all`, with the platform appended, before the next archive can
-  replace what it reads; a lone `archive` does not run it and ends with a line saying so.
+  task list in `build/armador.json`, `ReleaseHook`); absent, they do not run, and a line says so.
+  `release-archive-audit` runs after each archive in `release-all`, with the platform appended, before
+  the next archive can replace what it reads; a lone `archive` does not run it and ends with a line saying so.
   `release-upload-check` runs once before any upload (`UploadCheck`); `--skip-upload-check` skips it.
   Both get the `ARMADOR_` variables that describe what they check (`ReleaseHookEnvironment`;
   [`testflight-delivery.md`](testflight-delivery.md) § App hooks).

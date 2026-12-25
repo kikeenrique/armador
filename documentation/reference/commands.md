@@ -609,6 +609,7 @@ that runs its subcommand.
 ```bash
 mise run release-tag [--build N] [--micro N]           # shared task: armador tag
 mise run release-all [tag] [--platforms ios,macos] [--no-upload]   # shared task: armador release-all
+mise run release-all --trial [--platforms ios,macos]   # a trial: tags, publishes and uploads nothing
 mise run archive <platform> [--build N] [--marketing V]   # shared task: armador archive
 mise run export <platform> <type>                      # shared task: armador export
 mise run validate <platform>                           # shared task: armador validate
@@ -625,6 +626,7 @@ armador version [--micro <n>] [--build-only | --marketing-only]   # the CalVer v
 armador tag [--micro <n>] [--build <N>]       # tag HEAD v<marketing>_<build>, record it, stop for the push
 armador release-all [tag] [--platforms <list>] [--xcodebuild via-tuist|direct] [--skip-validate] \
   [--no-upload] [--skip-upload-check]          # the whole release of the pushed tag
+armador release-all --trial [--platforms <list>] [--xcodebuild via-tuist|direct] [--skip-validate]
 armador archive <platform> [--micro <n>] [--build <N>] [--marketing <V>] [--xcodebuild via-tuist|direct]
 armador export <platform> app-store|ad-hoc|development|developer-id   # re-sign the archive for a type
 armador validate <platform> [--artifact <path>]   # altool --validate-app on the app-store artifact
@@ -640,9 +642,20 @@ armador status [platform] [--build <N>] [--limit <K>]   # App Store Connect proc
 - `release-all` runs the app's `release-archive-audit` task after each archive, and `upload` and
   `upload-all` run its `release-upload-check` task, each with `ARMADOR_ARCHIVE_PATH`, `ARMADOR_PLATFORM`,
   `ARMADOR_SCHEME`, `ARMADOR_MARKETING_VERSION` and `ARMADOR_BUILD_NUMBER` set where they apply (the
-  upload check gets no archive path). `archive` run by itself does not run the audit: when the app
-  defines it, `archive` ends with one line saying so, with the `mise run release-archive-audit <platform>`
-  that runs it.
+  upload check gets no archive path). One line at each place says what became of the task: it ran and
+  passed, the app defines none, or `--skip-upload-check` skipped it. `archive` run by itself does not run
+  the audit, and ends with one line: the `mise run release-archive-audit <platform>` that runs it, or that
+  the app defines none.
+- `release-all --trial` archives, audits, exports and validates every platform under one version and stops.
+  It needs no tag, builds `HEAD` with any uncommitted changes, and keeps its files in `build/trial/`,
+  which no release step reads. A tag, `--no-upload` and `--skip-upload-check` are refused with it.
+- `archive`, alone or in `release-all`, prints the version and build it stamps and where they come from
+  (the tag, the trial, the command line, or computed now); the manifests' own version settings are never
+  the source.
+- Uncommitted changes to tracked files stop `release-tag` and `release-all`. Every other release task, and
+  `release-all --trial`, runs with them: `archive`, `export`, `validate`, `publish-release`, `testflight`,
+  `upload-all` and `status` do not look at the working tree. Untracked files are never counted.
+- `status` lists a build only some minutes after its upload, and an empty answer says so.
 - `--platforms` defaults to the default scheme's platforms, and a platform outside them is refused.
   `--no-upload` stops after the GitHub Release; `--skip-validate` skips altool validation;
   `--skip-upload-check` skips the app's `release-upload-check` task.

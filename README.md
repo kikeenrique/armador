@@ -109,7 +109,11 @@ then builds exactly that pushed tag and does everything else.
 (`ios`/`macos`/`visionos`) as an argument; `release-all` and `upload-all` default to the default
 scheme's platforms and refuse a platform outside them.
 
-Two steps only some apps have are mise tasks of a fixed name; an app without the task skips the step:
+`release-all --trial` rehearses a release: the same archive, export and validation of every platform, from
+`HEAD` and with no tag. It tags, publishes and uploads nothing.
+
+Two steps only some apps have are mise tasks of a fixed name; an app without the task skips the step,
+and a line says so:
 
 - `release-archive-audit` — after each archive, with the platform appended.
 - `release-upload-check` — once before any upload (`--skip-upload-check` skips it).

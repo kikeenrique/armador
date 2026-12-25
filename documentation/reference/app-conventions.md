@@ -192,6 +192,12 @@ resolved from `DEVELOPMENT_TEAM` or the developer's armador file
 ([`environment.md`](environment.md) § The developer's armador file). The app does not derive it, in
 `mise.toml` or anywhere else; a `tuist generate` run by hand outside armador gets no team.
 
+**The app's Info.plist reads the two version settings**: `CFBundleShortVersionString` is
+`$(MARKETING_VERSION)` and `CFBundleVersion` is `$(CURRENT_PROJECT_VERSION)`. A release computes both
+values and stamps them as build settings; the values the manifests set serve development builds only.
+Without the references the stamp silently does nothing, and no armador command notices
+([`../specs/testflight-delivery.md`](../specs/testflight-delivery.md) § Versioning).
+
 `test-matrix` does not evaluate the manifests: it reads the text of every Swift file under
 `Tuist/ProjectDescriptionHelpers/` (subfolders included; `--manifests` names another folder) and looks for
 fixed call shapes. A helper reshaped away from them fails the measurement; it is never guessed.
@@ -761,6 +767,9 @@ Moving the pin from `0.1.8` to the next release takes these steps, in the commit
   `SIM_DEVICE_TYPE_TVOS` and `SIM_OS_VERSION_TVOS` (§ 3.2). `machine` and `test-matrix` then require
   them, and `test-matrix` gains a tvOS column, so the page is regenerated. An app without tvOS does
   nothing.
+- **A release can be tried first, and needs no step.** `mise run release-all --trial` builds and validates
+  every platform and tags, publishes and uploads nothing
+  ([`testflight-delivery.md`](../specs/testflight-delivery.md) § The trial).
 
 ## 5. Files outside the manifests
 

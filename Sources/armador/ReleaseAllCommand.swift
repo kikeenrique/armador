@@ -18,7 +18,22 @@ import ReleaseCore
 /// audit, if it has one), `export`, `validate`; then `retain` (the GitHub Release, before the upload so
 /// the bytes are kept even if the upload fails) and `upload-all`. Each can also be run by itself to
 /// redo one step. The version comes from the tag, so every platform shares one build number.
+///
+/// `--trial` runs the same per-platform steps on `HEAD`, with one version of its own and in a folder of
+/// its own, and tags, publishes and uploads nothing. `ReleasePlan` decides the steps of both.
 struct ReleaseAllCommand: AsyncParsableCommand {
+    /// What one run builds, and where it stages it.
+    private struct Run {
+        let targets: [Platform]
+        let version: ReleaseVersion
+        let origin: ReleaseVersionOrigin
+        let layout: ReleaseLayout
+
+        var platformList: String {
+            targets.map(\.rawValue).joined(separator: ",")
+        }
+    }
+
     static let configuration = CommandConfiguration(
         commandName: "release-all",
         abstract: "Release the pushed tag: archive + export + validate per platform, GitHub Release, upload."
@@ -43,6 +58,12 @@ struct ReleaseAllCommand: AsyncParsableCommand {
     @Flag(name: .long, help: UploadCheck.skipHelp)
     var skipUploadCheck = false
 
+    @Flag(name: .long, help: """
+    Try the release on HEAD, with no tag: archive, export and validate every platform under one version, \
+    then stop. Tags, publishes and uploads nothing.
+    """)
+    var trial = false
+
     /// Parses the comma-separated `--platforms` list (the app's platforms when absent), refusing one the
     /// app does not ship on, its error as a `ValidationError`. Shared with `upload-all`.
     static func parsePlatforms(_ raw: String?) throws -> [Platform] {
@@ -56,6 +77,12 @@ struct ReleaseAllCommand: AsyncParsableCommand {
         }
     }
 
+    func validate() throws {
+        if trial, let refusal = ReleaseTrial.refusal(tag: tagOverride, noUpload: noUpload, skipUploadCheck: skipUploadCheck) {
+            throw ValidationError(refusal)
+        }
+    }
+
     func run() async throws {
         let targets = try Self.parsePlatforms(platforms)
         // Each archive and export checks the pinned Xcode too; checked here first so a mismatch stops
@@ -64,64 +91,111 @@ struct ReleaseAllCommand: AsyncParsableCommand {
         // Each archive and export checks the team too; checked here as well so a missing one stops the
         // release before the gate asks GitHub anything and before staged artifacts are cleared.
         _ = try ReleaseConfig.teamID()
+        if trial {
+            try await runTrial(targets)
+        } else {
+            try await runRelease(targets)
+        }
+    }
+
+    private func runRelease(_ targets: [Platform]) async throws {
         let layout = ReleaseLayout.fromEnvironment()
         guard let tag = tagOverride ?? VersionState.read(layout)?.tag, let version = ReleaseVersion(tag: tag) else {
             throw ValidationError("No release tag: start with `mise run release-tag`, push it, then run this.")
         }
-        let platformList = targets.map(\.rawValue).joined(separator: ",")
-        ArmadorLog.output.info("▶︎ release-all \(version.marketing) (\(version.build)) → \(platformList)")
-        try await ReleaseGit.requireReleasable(tag: tag)
-
-        // Another platform's artifact from this same build survives (per-platform runs); anything
-        // staged under another build is cleared so retain and upload-all cannot pick it up.
-        for (platform, type) in StagedArtifact.toClear(for: targets, build: version.build, layout: layout) {
-            StagedArtifact.remove(platform, type, layout: layout)
-        }
-
-        let audit = try ReleaseHook(task: ReleaseHook.archiveAuditTask, tasks: FactsAccess.require().tasks)
-        for platform in targets {
-            ArmadorLog.output.info("\n── \(platform.rawValue) ──")
-            let archiveArguments = [
-                platform.rawValue,
-                "--build", version.build,
-                "--marketing", version.marketing,
-                "--xcodebuild=\(route.rawValue)"
-            ]
-            try await ArchiveCommand.parse(archiveArguments).archive(fromReleaseAll: true)
-            // Straight after the archive: an audit may read intermediates the next archive replaces.
-            if let audit {
-                let environment = ReleaseHookEnvironment.archiveAudit(archive: layout.archiveURL(platform, version: version),
-                                                                      platform: platform,
-                                                                      scheme: ReleaseConfig.scheme,
-                                                                      version: version)
-                try await Shell.run("mise", audit.miseArguments(appending: [platform.rawValue]), environment: environment)
-                ArmadorLog.output.info("✓ audited \(platform.rawValue) (\(audit.task))")
-            }
-            // App Store only: ad-hoc and development are single-platform exports, not a release.
-            try await ExportCommand.parse([platform.rawValue, DistributionType.appStore.rawValue]).run()
-            if !skipValidate {
-                try await ValidateCommand.parse([platform.rawValue]).run()
-            }
-        }
-
-        ArmadorLog.output.info("\n── GitHub Release ──")
-        try await RetainCommand.parse([tag]).run()
+        let run = Run(targets: targets, version: version, origin: .tag(tag), layout: layout)
+        ArmadorLog.output.info("▶︎ release-all \(version.marketing) (\(version.build)) → \(run.platformList)")
+        try await perform(run)
 
         if noUpload {
             ArmadorLog.output.info("""
 
             ✓ release-all \(tag): built and on GitHub, NOT uploaded.
-              Next: mise run upload-all --platforms \(platformList)
+              Next: mise run upload-all --platforms \(run.platformList)
             """)
             return
         }
-        ArmadorLog.output.info("\n── upload ──")
-        let uploadArguments = ["--platforms", platformList] + (skipUploadCheck ? ["--skip-upload-check"] : [])
-        try await UploadAllCommand.parse(uploadArguments).run()
         ArmadorLog.output.info("""
 
         ✓ release-all \(tag): built, on GitHub and uploaded.
           Check processing: mise run status <platform>
         """)
+    }
+
+    private func runTrial(_ targets: [Platform]) async throws {
+        let version = ReleaseVersion.resolve()
+        let subject = try await ReleaseTrial(version: version,
+                                             commit: ReleaseGit.head(),
+                                             hasUncommittedChanges: !ReleaseGit.uncommitted().isEmpty)
+        let layout = ReleaseLayout.fromEnvironment().trial
+        let run = Run(targets: targets, version: version, origin: .trial, layout: layout)
+        ArmadorLog.output.info("▶︎ release-all --trial \(version.marketing) (\(version.build)) → \(run.platformList)")
+        ArmadorLog.output.info("\(subject.openingLine)")
+        try await perform(run)
+        ArmadorLog.output.info("\n\(subject.summary(platforms: targets, skipValidate: skipValidate))")
+    }
+
+    /// Runs the plan's steps in order, through the same code for a real release and a trial.
+    private func perform(_ run: Run) async throws {
+        let steps = ReleasePlan.steps(trial: trial, platforms: run.targets, skipValidate: skipValidate, noUpload: noUpload)
+        for step in steps {
+            try await perform(step, of: run)
+        }
+    }
+
+    private func perform(_ step: ReleasePlan.Step, of run: Run) async throws {
+        switch step {
+        case .requirePushedTag:
+            try await ReleaseGit.requireReleasable(tag: run.version.tag)
+        case .clearStagedArtifacts:
+            // Another platform's artifact from this same build survives (per-platform runs); anything
+            // staged under another build is cleared so retain and upload-all cannot pick it up.
+            for (platform, type) in StagedArtifact.toClear(for: run.targets, build: run.version.build, layout: run.layout) {
+                StagedArtifact.remove(platform, type, layout: run.layout)
+            }
+        case .clearTrial:
+            if FileManager.default.fileExists(atPath: run.layout.buildDir.path) {
+                try FileManager.default.removeItem(at: run.layout.buildDir)
+            }
+        case let .archive(platform):
+            ArmadorLog.output.info("\n── \(platform.rawValue) ──")
+            let archiveArguments = [
+                platform.rawValue,
+                "--build", run.version.build,
+                "--marketing", run.version.marketing,
+                "--xcodebuild=\(route.rawValue)"
+            ]
+            try await ArchiveCommand.parse(archiveArguments).archive(stamping: run.origin, layout: run.layout)
+        case let .auditArchive(platform):
+            try await auditArchive(of: platform, in: run)
+        case let .exportAppStore(platform):
+            // App Store only: ad-hoc and development are single-platform exports, not a release.
+            try await ExportCommand.parse([platform.rawValue, DistributionType.appStore.rawValue]).export(layout: run.layout)
+        case let .validate(platform):
+            let artifact = run.layout.artifactURL(platform, .appStore).path
+            try await ValidateCommand.parse([platform.rawValue, "--artifact", artifact]).run()
+        case .gitHubRelease:
+            ArmadorLog.output.info("\n── GitHub Release ──")
+            try await RetainCommand.parse([run.version.tag]).run()
+        case .upload:
+            ArmadorLog.output.info("\n── upload ──")
+            let uploadArguments = ["--platforms", run.platformList] + (skipUploadCheck ? ["--skip-upload-check"] : [])
+            try await UploadAllCommand.parse(uploadArguments).run()
+        }
+    }
+
+    /// Runs the app's archive audit on the archive just written, or says that the app defines none.
+    private func auditArchive(of platform: Platform, in run: Run) async throws {
+        let task = ReleaseHook.archiveAuditTask
+        guard let audit = try ReleaseHook(task: task, tasks: FactsAccess.require().tasks) else {
+            ArmadorLog.output.info("\(ReleaseHook.outcomeLine(task: task, outcome: .undefined, platform: platform))")
+            return
+        }
+        let environment = ReleaseHookEnvironment.archiveAudit(archive: run.layout.archiveURL(platform, version: run.version),
+                                                              platform: platform,
+                                                              scheme: ReleaseConfig.scheme,
+                                                              version: run.version)
+        try await Shell.run("mise", audit.miseArguments(appending: [platform.rawValue]), environment: environment)
+        ArmadorLog.output.info("\(ReleaseHook.outcomeLine(task: task, outcome: .passed, platform: platform))")
     }
 }

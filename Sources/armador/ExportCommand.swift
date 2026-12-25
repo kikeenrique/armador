@@ -33,6 +33,11 @@ struct ExportCommand: AsyncParsableCommand {
     }
 
     func run() async throws {
+        try await export(layout: .fromEnvironment())
+    }
+
+    /// The export itself, of the archive recorded in `layout` and into it.
+    func export(layout: ReleaseLayout) async throws {
         guard type.supports(platform) else {
             throw ValidationError(
                 "\(type.rawValue) is not available for \(platform.rawValue) (see ADR-0002 platform × type matrix)."
@@ -41,7 +46,6 @@ struct ExportCommand: AsyncParsableCommand {
         try await XcodePinGate.require()
         let teamID = try ReleaseConfig.teamID()
 
-        let layout = ReleaseLayout.fromEnvironment()
         let fileManager = FileManager.default
 
         // The archive's path derives from the recorded version, so no directory search is needed.

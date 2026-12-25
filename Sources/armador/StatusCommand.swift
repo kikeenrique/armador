@@ -115,7 +115,7 @@ struct StatusCommand: AsyncParsableCommand {
         ))
 
         guard !response.data.isEmpty else {
-            ArmadorLog.output.info("No builds found for app \(appID)\(filterSuffix).")
+            ArmadorLog.output.info("\(BuildStatusTable.noBuildsMessage(appID: appID, filters: filterSuffix))")
             return
         }
 

@@ -17,9 +17,21 @@ public struct ReleaseLayout: Sendable {
     /// Repo root (defaults to `MISE_PROJECT_ROOT`, falling back to the current directory).
     public let root: URL
 
-    /// Ephemeral, gitignored working directory for archives, exports, and staged retain assets.
+    /// Whether this is a trial's layout (``trial``).
+    public let isTrial: Bool
+
+    /// Ephemeral, gitignored working directory for archives, exports, and staged retain assets:
+    /// `build/`, or `build/trial/` for a trial.
     public var buildDir: URL {
-        root.appendingPathComponent("build")
+        let build = root.appendingPathComponent("build")
+        return isTrial ? build.appendingPathComponent("trial") : build
+    }
+
+    /// The same repository's layout for a trial release. Everything a trial writes, its version record
+    /// and archives included, sits in a folder no release step reads, so none of it can be taken for a
+    /// release's, even under the same build number.
+    public var trial: ReleaseLayout {
+        ReleaseLayout(root: root, isTrial: true)
     }
 
     public var exportOptionsDir: URL {
@@ -41,7 +53,12 @@ public struct ReleaseLayout: Sendable {
     }
 
     public init(root: URL) {
+        self.init(root: root, isTrial: false)
+    }
+
+    private init(root: URL, isTrial: Bool) {
         self.root = root
+        self.isTrial = isTrial
     }
 
     public static func fromEnvironment() -> ReleaseLayout {
@@ -54,11 +71,11 @@ public struct ReleaseLayout: Sendable {
     /// per-build name (`<app name>-<platform> <build>.xcarchive`). The path derives entirely from the
     /// recorded ``ReleaseVersion``, so `archive`, `export`, and `retain` each recompute the identical
     /// path — no directory search — while the dated folder + per-build name keep each build a distinct,
-    /// browsable Organizer entry.
+    /// browsable Organizer entry. A trial's archive stays in its own ``buildDir``: in the Organizer it
+    /// could be distributed by hand as if it were a release.
     public func archiveURL(_ platform: Platform, version: ReleaseVersion) -> URL {
-        organizerArchivesDir
-            .appendingPathComponent(version.organizerDateFolder)
-            .appendingPathComponent("\(AppIdentity.name)-\(platform.rawValue) \(version.build).xcarchive")
+        let folder = isTrial ? buildDir : organizerArchivesDir.appendingPathComponent(version.organizerDateFolder)
+        return folder.appendingPathComponent("\(AppIdentity.name)-\(platform.rawValue) \(version.build).xcarchive")
     }
 
     /// The export **directory** for one platform × type (`-exportArchive -exportPath`).

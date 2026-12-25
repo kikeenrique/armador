@@ -17,6 +17,15 @@ public enum BuildStatusTable {
     /// Width per column; the final column (EXPIRED) is left unpadded, so it has no entry here.
     public static let columnWidths = [10, 14, 14, 13, 21]
 
+    /// The answer when App Store Connect lists no build for `appID` under the command's `filters`. An
+    /// upload is listed only some minutes after it ends, so an empty answer is not yet a failed upload.
+    public static func noBuildsMessage(appID: String, filters: String) -> String {
+        """
+        No builds found for app \(appID)\(filters).
+          A build uploaded moments ago can take a few minutes to be listed: run `status` again before concluding.
+        """
+    }
+
     /// The header row.
     public static func header() -> String {
         row(columnHeaders)

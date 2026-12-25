@@ -60,19 +60,13 @@ Each item says whether armador saw it or a session reported it.
   runners. Next: reproduce it from that app's plan, then decide between armador selecting the
   platform's targets and a documented flag; the disagreement line could name a runner that was not
   installed.
-- [ ] `ready` **TASK-0013.70 — The release tasks leave four things unsaid.** Reported by the two apps'
-  sessions from their releases on `0.1.8`, not checked in armador's code: `status` answers only "No
-  builds found" just after an upload, where the build appeared one and a half to two minutes later;
-  `release-all` reached the upload in an app that defines no `release-upload-check` task and no audit
-  task, and that app's session does not know whether a line said so; `archive` stamps a computed
-  version and build number without saying that the manifest's own are not used; and no page read there
-  says whether the release tasks refuse a working tree with changes. Next: read what each command
-  prints and what the releasing page says, and close each point with a line of output or of docs.
-- [ ] `owner` **A trial release for several platforms with one build number.** A third app's trial by
-  parts (`archive`, `export`, `validate` per platform) computed a build number per archive, while the
-  real run gave the tag's one number to both platforms, as its session reports. Whether armador gains
-  a trial of the whole release that tags and uploads nothing is the owner's decision. Recommended: yes,
-  after TASK-0013.70, since both apps made a trial by hand before their first release.
+- [ ] `ready` **TASK-0013.73 — A lone `archive` after `release-tag` changes what `release-all` builds.**
+  Read in the code by the agent that built TASK-0013.72, not seen in a run: `archive` run by hand never
+  reads the recorded tag and overwrites the version record in the build folder, so run between
+  `release-tag` and `release-all` it leaves `release-all` with another version unless the tag is typed.
+  The specification says that a lone `archive` never reads the tag, and not that it overwrites the
+  record. Next: confirm it with a logic test of the record, then decide between a lone `archive` that
+  leaves a tag's record alone and a `release-all` that refuses a record that is not its tag's.
 
 ### 2. Seen in the app armador came from
 
@@ -185,6 +179,34 @@ Each with laia-LLM's recommendation.
 
 ### Committed and not released
 
+- [x] **TASK-0013.72 — A trial of the whole release, under one version, tags and uploads nothing.**
+  Decided by the owner, after both apps made a trial by parts before their first release and the
+  third app's gave each platform its own build number. `release-all --trial` computes one version and
+  build number, then archives, runs the app's audit task, exports and validates each platform, and
+  stops: no tag is needed, the tree's state is not checked and the opening line says so with the
+  commit built, and nothing is tagged, published or uploaded. Everything it writes sits in
+  `build/trial/`, which no release step reads and the next trial empties; its archives stay out of
+  Xcode's Organizer. A tag, `--no-upload` and `--skip-upload-check` are refused with it. One pure
+  function decides the steps of a real run and of a trial (`ReleasePlan.steps`), and `release-all`
+  runs that list for both. Seen in logic tests: the step lists, the wordings, the refusals and the
+  trial's separate paths. Not seen: any run. The real `release-all` now goes through the same list,
+  in the same order as before by a reading of the change, so an app's next release is its first run;
+  the refusals at the command line and App Store Connect's answer to a trial's validation are unseen
+  too.
+
+- [x] **TASK-0013.70 — The release tasks say four things they left unsaid.** Asked by the two apps'
+  sessions after their releases on `0.1.8`. `status` with no build adds that a build uploaded moments
+  ago can take a few minutes to be listed. Each place an app's own task can run prints one line: it
+  ran and passed, the app defines no such task so nothing was checked, or it was skipped and by which
+  flag; before, an app without the task got no line. `archive` prints the version and build number it
+  stamps and where they come from, the manifests' version settings never being the source; the
+  conventions now carry the rule that the app's Info.plist references those settings, which the
+  specification and the gotchas page already had. The releasing page and the commands page say that
+  only `release-tag` and `release-all` refuse uncommitted changes to tracked files, that untracked
+  files are not counted, and that the other release tasks do not look at the tree. Seen in logic
+  tests: every wording. Not seen: any of the lines in a run of an app. What the work found besides is
+  TASK-0013.73.
+
 - [x] **TASK-0013.71 — A tvOS test run can go through `armador test`.** The owner gave the go because a
   fourth app, which builds for tvOS, is about to migrate. `armador test tvos`, `armador build tvos` and
   `sim-ensure`, `sim-prep`, `sim-reset` and `sim-erase` take a named tvOS simulator of the checkout, as
@@ -210,7 +232,7 @@ Each with laia-LLM's recommendation.
   runs `support-write` without `xcode-pin`, because that command writes to its hand-written
   `.env.local`. The manifest armador wrote holds no team id, key id or secret, as that session read it
   now; what the console showed is not recorded. What the report asks of armador is in TASK-0013.70 and
-  the trial item of section 1.
+  TASK-0013.72, above.
 
 - [x] **The second app released again through armador's tasks, on `0.1.8`.** Reported by its session
   from its own run and logs, not seen by armador: iOS with the watch app inside and macOS, `machine`,

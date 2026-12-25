@@ -49,25 +49,26 @@ struct ArchiveCommand: AsyncParsableCommand {
     }
 
     func run() async throws {
-        try await archive(fromReleaseAll: false)
+        try await archive(stamping: .command(marketingGiven: marketing != nil, buildGiven: build != nil),
+                          layout: .fromEnvironment())
     }
 
-    /// The archive itself. Run alone, it ends by saying that the app's archive audit has not run;
-    /// `release-all` passes `fromReleaseAll` because it runs the audit straight after
+    /// The archive itself, into `layout`. `origin` says where the version comes from, and so whether
+    /// `release-all` runs this: alone, it ends with what is to be said of the app's archive audit
     /// (`ReleaseHook.pendingAuditLine(platform:audit:fromReleaseAll:)`).
-    func archive(fromReleaseAll: Bool) async throws {
+    func archive(stamping origin: ReleaseVersionOrigin, layout: ReleaseLayout) async throws {
         guard let destination = platform.archiveDestination else {
             throw ValidationError(PlatformSupportError(platform: platform, command: "archive").description)
         }
         try await XcodePinGate.require()
         let teamID = try ReleaseConfig.teamID()
-        let layout = ReleaseLayout.fromEnvironment()
         let resolved = ReleaseVersion.resolve(micro: micro, buildOverride: build)
         let version = ReleaseVersion(marketing: marketing ?? resolved.marketing, build: resolved.build)
         let archiveURL = layout.archiveURL(platform, version: version)
+        ArmadorLog.output.info("\(origin.stampLine(version))")
 
-        // The Organizer's dated folder, so the build appears in Xcode's Organizer; build/ holds the
-        // VersionState record the later phases read.
+        // The Organizer's dated folder, so the build appears in Xcode's Organizer (a trial's stays in its
+        // own folder); the build folder holds the VersionState record the later phases read.
         try FileManager.default.createDirectory(at: archiveURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: layout.buildDir, withIntermediateDirectories: true)
         // Re-archiving the same build number overwrites its own prior archive rather than erroring.
@@ -93,7 +94,7 @@ struct ArchiveCommand: AsyncParsableCommand {
 
         ArmadorLog.output.info("✓ archived \(platform.rawValue): \(version.marketing) (\(version.build)) → \(archiveURL.path)")
         let audit = try ReleaseHook(task: ReleaseHook.archiveAuditTask, tasks: FactsAccess.require().tasks)
-        if let line = ReleaseHook.pendingAuditLine(platform: platform, audit: audit, fromReleaseAll: fromReleaseAll) {
+        if let line = ReleaseHook.pendingAuditLine(platform: platform, audit: audit, fromReleaseAll: origin.isReleaseAll) {
             ArmadorLog.output.info("\(line)")
         }
     }

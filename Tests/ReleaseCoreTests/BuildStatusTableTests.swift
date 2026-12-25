@@ -22,6 +22,17 @@ struct BuildStatusTableTests {
         #expect(header.contains("EXPIRED"))
     }
 
+    @Test("no build listed says that a fresh upload takes minutes to be listed")
+    func noBuilds() {
+        // Given / When: an empty answer for one build of one app.
+        let message = BuildStatusTable.noBuildsMessage(appID: "42", filters: " (build 2607190836)")
+        // Then: what was asked, and to ask again before concluding.
+        #expect(message == """
+        No builds found for app 42 (build 2607190836).
+          A build uploaded moments ago can take a few minutes to be listed: run `status` again before concluding.
+        """)
+    }
+
     @Test("row pads columns to fixed widths; last column unpadded")
     func rowPadding() {
         // Given/When: one row of six cells.

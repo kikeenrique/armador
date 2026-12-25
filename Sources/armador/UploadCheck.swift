@@ -6,9 +6,9 @@
 //  SPDX-License-Identifier: MIT · see the license file
 //
 
-//  The app's own check before anything is uploaded (`ReleaseHook.uploadCheckVariable`) — for example
-//  that a server-side schema the build needs is deployed. An app without one leaves the variable unset
-//  and nothing runs. It runs on every upload: it is stateless, and an upload cannot be taken back.
+//  The app's own check before anything is uploaded (`ReleaseHook.uploadCheckTask`) — for example
+//  that a server-side schema the build needs is deployed. For an app without the task nothing runs, and a
+//  line says so. It runs on every upload: it is stateless, and an upload cannot be taken back.
 //
 
 import ArgumentParser
@@ -27,11 +27,12 @@ enum UploadCheck {
     /// the staged app-store artifacts are what is uploaded, so their recorded build applies.
     static func run(skip: Bool, platforms: [Platform], staged: Bool = true) async throws {
         guard let hook = try ReleaseHook(task: ReleaseHook.uploadCheckTask, tasks: FactsAccess.require().tasks) else {
+            report(.undefined)
             return
         }
         let name = hook.task
         if skip {
-            ArmadorLog.output.info("⚠︎ upload check SKIPPED (--skip-upload-check): \(name)")
+            report(.skipped(flag: "--skip-upload-check"))
             return
         }
         ArmadorLog.output.info("── upload check: \(name) ──")
@@ -50,5 +51,10 @@ enum UploadCheck {
                     + "--skip-upload-check only when what it checks is known to hold."
             ])
         }
+        report(.passed)
+    }
+
+    private static func report(_ outcome: ReleaseHook.Outcome) {
+        ArmadorLog.output.info("\(ReleaseHook.outcomeLine(task: ReleaseHook.uploadCheckTask, outcome: outcome))")
     }
 }
