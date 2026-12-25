@@ -38,14 +38,44 @@ mise run check:secrets --since "$since"
 mise run check:identifiers --since "$since"
 
 # 2. The version, committed once; the tag, made once and never moved; main and the tag pushed
-# together, so neither reaches GitHub without the other.
+# together, so neither reaches GitHub without the other. The version's commit also carries the two
+# pages that tell an app which version to pin, so the tagged tree names its own version.
 file=Sources/ArmadorCore/ArmadorVersion.swift
+readme=README.md
+conventions=documentation/reference/app-conventions.md
+
+# Arguments: the page, the place's name, the sed substitution, the text the page must then hold. The
+# check is on the result, so a page that already names the version passes unchanged.
+set_example() {
+  /usr/bin/sed -i '' -E "$3" "$1"
+  grep -qF -- "$4" "$1" || { echo "Could not set the pin example in $1: $2 does not name $version. Nothing was committed: git restore the changed files, correct that place, commit it and run this again." >&2; exit 1; }
+}
+
+set_pin_examples() {
+  # The upgrading section to close is the one from the version the page still pins, not from the
+  # declared one: after v1.2.3-rc1 the declared version is the suffixed one, which has no section.
+  local pinned
+  pinned=$(sed -n -E 's|.*"github:[^"]+/armador" = "([0-9.]+)".*|\1|p' "$conventions")
+  local pin="s|(\"github:[^\"]+/armador\" = )\"[0-9.]+\"|\\1\"$version\"|"
+  set_example "$readme" "the tag in the sentence above the pin line" \
+    "s/resolves the \`v[0-9.]+\` tag/resolves the \`v$version\` tag/" "resolves the \`v$version\` tag"
+  set_example "$readme" "the pin line" "$pin" "/armador\" = \"$version\""
+  set_example "$conventions" "the pin line in the opening" "$pin" "/armador\" = \"$version\""
+  set_example "$conventions" "the first line of the newest \"Upgrading from\" section" \
+    "s/^(Moving the pin from \`$pinned\` to) the next release takes/\\1 \`$version\` takes/" "to \`$version\` takes these steps"
+}
+
 declared=$(sed -n 's/^public let armadorVersion = "\(.*\)"$/\1/p' "$file")
 if [ "$declared" != "$version" ]; then
   git show-ref --verify --quiet "refs/tags/$tag" && { echo "Tag $tag exists but $file says $declared." >&2; exit 1; }
   /usr/bin/sed -i '' "s/^public let armadorVersion = \".*\"$/public let armadorVersion = \"$version\"/" "$file"
   [ "$(sed -n 's/^public let armadorVersion = "\(.*\)"$/\1/p' "$file")" = "$version" ] || { echo "Could not set the version in $file." >&2; exit 1; }
-  git add "$file"
+  if [[ "$version" == *-* ]]; then
+    echo "$tag has a suffix: the pin examples in $readme and $conventions stay as they are."
+  else
+    set_pin_examples
+  fi
+  git add "$file" "$readme" "$conventions"
   git commit --quiet -m "chore: the version is $version"
 fi
 head=$(git rev-parse HEAD)

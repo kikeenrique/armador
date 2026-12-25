@@ -35,7 +35,11 @@ order, stops at the first failure, and continues from where it stopped when run 
    Mac, not with the commits scanned.
 2. Sets `armadorVersion` to the version and commits it ("chore: the version is <version>") unless it is
    set already; creates the tag, or reuses it when it points at HEAD (a tag is never moved); pushes `main`
-   and the tag in one atomic push.
+   and the tag in one atomic push. The same commit sets the pin examples to the version, in `README.md`
+   and in [the conventions page](app-conventions.md), whose newest *Upgrading from* section then names
+   the release instead of "the next release"; a place that cannot be set stops the task before the
+   commit, with the page and the place named. A tag with a suffix (`v0.2.0-rc.1`) leaves both pages alone:
+   laia-LLM's choice, open to the owner's revision.
 3. Waits up to three minutes for a job of the tag's release workflow run to start (`in_progress` or
    `completed` in `gh run view <run> --json jobs`); a run that is listed but still fully queued does not
    count. When a job starts, it follows the run to its end and then requires its draft release; a run that
@@ -259,10 +263,11 @@ to run it again (`gh run rerun <run>`). The signature is in
 [the gotchas](gotchas.md) § *A job cancelled after about 15 minutes with no runner*.
 
 A push or pull request that changes only `documentation/`, `README.md`, `license`, `.gitignore` or
-`ThirdParty/` starts no CI run: neither the build nor the tests read them. Two Markdown files still run
+`ThirdParty/` starts no CI run. Two Markdown files still run
 it: `documentation/reference/environment.md`, which `EnvironmentReferenceTests` checks against the
 sources, and `Support/wow.md`, which ships in the support bundle; every other path runs it too, so a new
-folder is never skipped. A skipped run leaves the commit with no check (the branch has no required
+folder is never skipped. `PinExampleTests` reads `README.md` and the conventions page, which stay skipped:
+a change to them alone is judged by the next run that another path starts. A skipped run leaves the commit with no check (the branch has no required
 check), and nothing checks the Markdown on GitHub: `armador markdown-check` needs the built binary.
 
 ## Homebrew formula

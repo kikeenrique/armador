@@ -180,6 +180,21 @@ Each with laia-LLM's recommendation.
 
 ### Committed and not released
 
+- [x] **TASK-0013.76 — The release sets the pin examples to the version it releases.**
+  Read by laia-LLM in the tagged trees: `v0.1.7` and `v0.1.8` both told an app to pin `0.1.6`, because no
+  step owned the examples and each was corrected by hand in a later commit. The owner decided that the
+  release task sets them, in the commit that sets the version. `mise run release` now writes the version
+  into the `README.md` pin line and the tag in the sentence above it, into the conventions page's pin
+  line, and into the *Upgrading from* section of the version that page pinned, where "the next release"
+  stood. It stops before the commit when a place does not name the version afterwards, and names the page
+  and the place. A tag with a suffix leaves both pages alone: laia-LLM's choice, open to the owner's
+  revision. Seen: the script's edit functions run on copies of the two pages for `0.1.9`, where those
+  four lines changed and no other; a second run on the same copies, which changed nothing; the stop, with
+  the README's pin line removed and with the upgrading line removed; the script's syntax check; and the
+  guard, `PinExampleTests`, which fails when it expects another version. Not seen: the task itself, which
+  was not run, so the next release is the first run of these lines. A change to those two pages alone
+  still starts no CI run ([`releasing.md`](../reference/releasing.md) § The workflows).
+
 - [x] **TASK-0013.73 — `release-all` builds the tag at HEAD, whatever a lone `archive` recorded.**
   Read in the code by the agent that built the trial release (TASK-0013.72), never met in an app: a lone
   `archive` between `release-tag` and `release-all` replaces the version record, from which `release-all`
