@@ -58,6 +58,16 @@ Each item says whether armador saw it or a session reported it.
   `publish-release <tag>` with the tag typed would file the lone build's artifact under that tag: the
   step takes its version from the record and the release's name from the typed tag. Next: confirm each
   with a logic test, then decide what each command refuses.
+- [ ] `ready` **TASK-0013.79 — Three things a third app met at its pin bump to `0.1.9`.**
+  Reported by that app's session from its own runs, not seen by armador. First, the full docs build ends
+  with "Run: mise run docs-serve", a task that app does not have: `docs-serve` is not among the shared
+  tasks `support-write` writes, so the line names something only some apps define. Second,
+  `armador roadmap` exits 1 on a board with no open item that is not rotated; that app's board reached
+  that state while tasks of the same work are open on another board, and it now holds one item only to
+  keep the command passing. Third, `mise ls-remote` for armador still ended at `0.1.8` after the release,
+  also after `mise cache clear`, while `mise install` with the pin fetched `0.1.9`; why the list was
+  behind is not known, and it may not be armador's. Next: read what each line and exit code is meant to
+  say, then decide the hint's wording and what `roadmap` asks of such a board.
 
 - [ ] `blocked` **TASK-0013.69, in a run — the narrowed UI run has not been seen on iOS.** The code, and
   the watch run that passed, are under *Released in `v0.1.9`*. Waits on the second app's pin bump to
@@ -136,9 +146,11 @@ Each with laia-LLM's recommendation.
   its own runs, which armador has not seen, that `code-style-check`, `docs --check` and the three
   commands that close this item pass there, with four test plans on iOS. Left there, by the same report:
   the Mac's capture, its Logic, Snapshot and Accessibility tests. It has since released for iOS and the
-  Mac (a done item below); which of the Mac's stages remain is not known here. Its three
-  `identifier_name` exemptions for `x` and `y` leave at its pin bump to `0.1.9`, which brings
-  TASK-0013.63. Its remarks on the Mac, from its agents' reports: a failed UI test attaches the app's
+  Mac (a done item below); which of the Mac's stages remain is not known here. It has pinned
+  `0.1.9` in a commit of its own, and by its session's report its three `identifier_name` exemptions
+  for `x` and `y` are deleted with `code-style-check` passing, `generate`, `machine` and
+  `test-preflight` pass, and its Logic plan passes on iOS and on the Mac; its other plans were not run
+  again. Its remarks on the Mac, from its agents' reports: a failed UI test attaches the app's
   accessibility tree, the Apple menu's recent items included, which the configuration that stops screen
   capture does not prevent; and a window's screenshot shows what lies behind its rounded corners. Neither
   is judged by armador. Done when
@@ -155,16 +167,6 @@ Each with laia-LLM's recommendation.
   closing xcsift block counts the failure and armador prints no line saying that xcsift and the result
   bundle disagree. A third app's session reports failing Mac UI runs by its agents whose logs it did
   not read and whose result bundles are gone, so they settle nothing.
-- [ ] `blocked` **The full docs build runs in an app whose workspace scheme has no twin.** Waits on a third
-  app's pin bump to `0.1.9`, which carries TASK-0013.64 and TASK-0013.66. At `0.1.8` that app's session
-  ran the full build again and it fails on the scheme name, with no workaround in place. With a debug
-  build of armador's code that held TASK-0013.64, as that session reports from its own run and armador
-  has not seen: `xcodebuild docbuild` was given `-scheme <app>-Workspace` and finished, and `docc merge`
-  then failed on the missing `documentation/docc/` folder, which TASK-0013.66 answers. With a debug
-  build that held both, by the same session's run and at the same pin: the run ended with "Merged 1
-  modules → documentation/docc/merged.doccarchive" and exit code 0, the archive exists, and no tracked
-  file changed, since that app ignores the folder in git. What is left is the same run with a released
-  armador. Done when its `armador docs` ends with a merged archive at such a pin.
 - [ ] `blocked` **Two apps of one repository releasing separately** (a tag prefix): untried, until a
   repository needs it.
 
@@ -238,6 +240,11 @@ Each with laia-LLM's recommendation.
   the formula is at `0.1.9`, the three archives match `SHA256SUMS` with their layout unchanged, and
   `brew test armador` passes on the owner's Mac; the Linux archives were not executed there. The items
   below shipped in it.
+- [x] **The full docs build runs in an app whose workspace scheme has no twin.** Reported by a third
+  app's session from its own run at pin `0.1.9`, not seen by armador: `armador docs` built for the iOS
+  Simulator, merged one module into `documentation/docc/merged.doccarchive` and ended "Completed in 132
+  seconds", and `armador docs --check` passes. At `0.1.8` the same build failed on the scheme name, and
+  then on the missing `documentation/docc/` folder; TASK-0013.64 and TASK-0013.66 answer the two.
 - [x] **The release workflow's two macOS jobs run on Xcode 27.3.** Read by laia-LLM in the second attempt
   of the run for `v0.1.9`: "Build Linux musl" passed in about 14 minutes, the two Linux binaries then ran
   on their x86_64 and aarch64 runners, and "Build macOS and create the draft" passed in about 13. Both
