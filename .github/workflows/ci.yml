@@ -48,6 +48,14 @@ jobs:
     # Xcode 27.3 (Swift 6.4) is installed only on the `xcode-27` image, which GitHub still labels a
     # preview. Its default Xcode is 27.1, so select 27.3.
     runs-on: xcode-27
+    # One group for the three macOS jobs of this workflow and release.yml, so they take turns: two jobs
+    # that ask for this image in the same second, as a push of main and a tag makes them, can both be
+    # left without a runner. `queue: max` keeps every waiting job; the default keeps one and cancels an
+    # older one. documentation/reference/releasing.md (The workflows) says what the turn costs.
+    concurrency:
+      group: xcode-27-runner
+      cancel-in-progress: false
+      queue: max
     steps:
       - uses: actions/checkout@v7
       - name: Select Xcode

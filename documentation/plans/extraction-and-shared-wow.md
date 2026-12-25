@@ -9,7 +9,7 @@
 > armador's own file). Where this plan and those records differ, the records and the specs hold.
 
 - Date: 2026-12-05
-- Status: steps 1 to 10 done, with step 6's follow-ups listed under it: `v0.1.0` to `v0.1.8` are
+- Status: steps 1 to 10 done, with step 6's follow-ups listed under it: `v0.1.0` to `v0.1.9` are
   released, and the second app pins the published armador; its session reports its tests and
   tag-first releases for iOS and macOS, upload included, run with it, and a third app's session reports
   its first release. Step 11 investigated and its

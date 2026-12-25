@@ -25,8 +25,8 @@ Homebrew install. What an app changes when it moves its pin is in the sections
 [Upgrading from 0.1.0](#upgrading-from-010), [Upgrading from 0.1.1](#upgrading-from-011),
 [Upgrading from 0.1.2](#upgrading-from-012), [Upgrading from 0.1.3](#upgrading-from-013),
 [Upgrading from 0.1.4](#upgrading-from-014), [Upgrading from 0.1.5](#upgrading-from-015),
-[Upgrading from 0.1.6](#upgrading-from-016), [Upgrading from 0.1.7](#upgrading-from-017) and
-[Upgrading from 0.1.8](#upgrading-from-018).
+[Upgrading from 0.1.6](#upgrading-from-016), [Upgrading from 0.1.7](#upgrading-from-017),
+[Upgrading from 0.1.8](#upgrading-from-018) and [Upgrading from 0.1.9](#upgrading-from-019).
 
 ## Upgrading from 0.1.0
 
@@ -796,6 +796,12 @@ These need no step:
   start of its line, and a showcase canvas whose flow did not run leaves its folder unchanged
   ([`build-and-commands.md`](../specs/build-and-commands.md) § Tests; § Run, screenshot, inspect).
 - **The run summary's note on a build for testing** says that it fails on a warning, no longer on any.
+
+## Upgrading from 0.1.9
+
+Moving the pin from `0.1.9` to the next release takes these steps, in the commit that bumps the pin:
+
+- **None yet.** No change since `0.1.9` asks anything of an app.
 
 ## 5. Files outside the manifests
 

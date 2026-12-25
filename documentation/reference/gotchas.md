@@ -585,7 +585,17 @@ The run as a whole can be marked failed, so it reads as a red build until the jo
 of that image took the job; nothing of the code ran. **Rule:** before triaging a failed run, check that
 a step ran; when none did and the annotation is this one, rerun it (`gh run rerun <run>`), later if the
 image is still short of runners. A release workflow cancelled this way after `mise run release` built
-the release on the Mac needs no rerun ([releasing](releasing.md) § The flow).
+the release on the Mac needs no rerun ([releasing](releasing.md) § The flow). It has been seen both for
+two jobs created in the same second and for a job alone; armador's own macOS jobs take turns
+([releasing](releasing.md) § The group the macOS jobs share).
+
+### `codesign` fails once with "timestamps differ by N seconds"
+Signature: signing with `--timestamp` stops with *"timestamps differ by 223 seconds - check your system
+clock"*, and the same command passes on the next try. Seen at two releases of armador, this wording in the
+owner's console, where the task's own retry passed; why the times differed there is not known.
+One known way to it is a keychain password dialog answered minutes late. **Rule:** sign again before
+touching the clock; `mise run release:notarize` does so by itself, three tries in all. If every try
+fails, then check the Mac's clock.
 
 ### `cmagic build logs` can SILENTLY TRUNCATE a failing step — triage from the artefact's own raw log
 The served step log can stop mid-step with no truncation marker — no `Test case '` lines, no

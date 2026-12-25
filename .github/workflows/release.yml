@@ -29,6 +29,11 @@ jobs:
     # toolchain under ~/Library/Developer/Toolchains, as on the owner's Mac, so the archives are made the
     # same way wherever a release is built. One SDK bundle holds both architectures.
     runs-on: xcode-27
+    # The macOS jobs of both workflows take turns: ci.yml, build-test, says why.
+    concurrency:
+      group: xcode-27-runner
+      cancel-in-progress: false
+      queue: max
     steps:
       - uses: actions/checkout@v7
       - name: Select Xcode
@@ -104,6 +109,11 @@ jobs:
       contents: write
     # Xcode 27.3 exists only on the preview `xcode-27` image, whose default Xcode is 27.1.
     runs-on: xcode-27
+    # The macOS jobs of both workflows take turns: ci.yml, build-test, says why.
+    concurrency:
+      group: xcode-27-runner
+      cancel-in-progress: false
+      queue: max
     steps:
       - uses: actions/checkout@v7
       - name: Select Xcode

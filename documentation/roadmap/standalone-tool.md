@@ -60,8 +60,8 @@ Each item says whether armador saw it or a session reported it.
   with a logic test, then decide what each command refuses.
 
 - [ ] `blocked` **TASK-0013.69, in a run — the narrowed UI run has not been seen on iOS.** The code, and
-  the watch run that passed, are under *Committed and not released*. Waits on the same kind of run on an
-  iPhone or an iPad:
+  the watch run that passed, are under *Released in `v0.1.9`*. Waits on the second app's pin bump to
+  `0.1.9`, then on the same kind of run on an iPhone or an iPad:
   `armador test ios <scheme> --without-building --test-products <bundle> -testPlan UITests`
   should print the `▶ test targets:` line, pass `-only-testing:` for the iOS target alone and end with exit 0 and no runner error. Left open by the change, each to settle then or after:
   a plan target that the plan disables is selected like any other, since armador does not read that
@@ -105,11 +105,16 @@ Read by laia-LLM in that app's recent commits, not run by armador. Nothing is op
 
 ### 5. CI
 
-- [ ] `ci` **The release workflow's two macOS jobs have not run on Xcode 27.3.** They select it since
-  TASK-0013.52, and the workflow's runs for `v0.1.6`, `v0.1.7` and `v0.1.8` were each cancelled while
-  queued, with no job started.
-  Waits on a run of that workflow that a hosted runner takes, for a tag or started by hand, which
-  creates no release ([releasing](../reference/releasing.md) § The flow). Done when both jobs pass.
+- [ ] `ci` **TASK-0013.77, in a run — the shared group has not met a tag push.** The change is under
+  *Committed and not released*. Waits on the next tag push. Done when it shows the release workflow's
+  first job running while CI's `build-test` is pending, or the reverse, and both get a runner. If it
+  starves again, the fallback is to skip CI's macOS job on the version's commit, whose tests the release
+  workflow runs too. Open with it, read by laia-LLM in `mise/tasks/release/_default` and not seen in a
+  run: the release task waits three minutes for a job that is `in_progress` or `completed`, and a job
+  pending on the group is neither. When CI's job enters the group first and runs longer than that, the
+  task cancels the healthy pending run, says that no runner has taken it, and builds on the Mac. CI's
+  macOS job took between two and a half and fifteen minutes in the runs read for this item. The
+  script is unchanged; what it should do then is not decided.
 
 ### 6. The owner's decisions
 
@@ -135,7 +140,8 @@ Each with laia-LLM's recommendation.
   commands that close this item pass there, with four test plans on iOS. Left there, by the same report:
   the Mac's capture, its Logic, Snapshot and Accessibility tests. It has since released for iOS and the
   Mac (a done item below); which of the Mac's stages remain is not known here. Its three
-  `identifier_name` exemptions for `x` and `y` leave at the pin that brings TASK-0013.63. Its remarks on the Mac, from its agents' reports: a failed UI test attaches the app's
+  `identifier_name` exemptions for `x` and `y` leave at its pin bump to `0.1.9`, which brings
+  TASK-0013.63. Its remarks on the Mac, from its agents' reports: a failed UI test attaches the app's
   accessibility tree, the Apple menu's recent items included, which the configuration that stops screen
   capture does not prevent; and a window's screenshot shows what lies behind its rounded corners. Neither
   is judged by armador. Done when
@@ -153,7 +159,7 @@ Each with laia-LLM's recommendation.
   bundle disagree. A third app's session reports failing Mac UI runs by its agents whose logs it did
   not read and whose result bundles are gone, so they settle nothing.
 - [ ] `blocked` **The full docs build runs in an app whose workspace scheme has no twin.** Waits on a third
-  app's pin bump to a release that carries TASK-0013.64 and TASK-0013.66. At `0.1.8` that app's session
+  app's pin bump to `0.1.9`, which carries TASK-0013.64 and TASK-0013.66. At `0.1.8` that app's session
   ran the full build again and it fails on the scheme name, with no workaround in place. With a debug
   build of armador's code that held TASK-0013.64, as that session reports from its own run and armador
   has not seen: `xcodebuild docbuild` was given `-scheme <app>-Workspace` and finished, and `docc merge`
@@ -167,9 +173,9 @@ Each with laia-LLM's recommendation.
 
 ### 8. Later
 
-- [ ] `blocked` **tvOS, first slice, in a run.** Waits on the fourth app's migration; the code is
-  TASK-0013.71. The app's UI tests must be written for focus and the remote: `tap()` does not exist on
-  tvOS. Done when one tvOS UI-test run passes through `armador test` there.
+- [ ] `blocked` **tvOS, first slice, in a run.** Waits on the fourth app's migration, at `0.1.9` or
+  later; the code is TASK-0013.71. The app's UI tests must be written for focus and the remote: `tap()`
+  does not exist on tvOS. Done when one tvOS UI-test run passes through `armador test` there.
 - [ ] `blocked` **tvOS run, screenshots, snapshots and release.** Every run, capture and release command
   refuses `tvos` today. Waits on the first slice. Done when each does its work for a tvOS app.
 - [ ] `external` **CI's Linux tests on aarch64**, on an aarch64 Linux build of the pinned xcsift: until
@@ -180,6 +186,44 @@ Each with laia-LLM's recommendation.
 
 ### Committed and not released
 
+- [x] **TASK-0013.77 — The three macOS-image jobs take turns for a runner.**
+  Read by laia-LLM in the runs' job lists: a release pushes `main` and the tag together, so CI's
+  `build-test` and the release workflow's first job, both on the `xcode-27` image, are created within a
+  second of each other. At `v0.1.0`, `v0.1.1`, `v0.1.2` and `v0.1.5` both got a runner. At `v0.1.3`,
+  `v0.1.6`, `v0.1.7`, `v0.1.8` and `v0.1.9` neither did before it was cancelled. At `v0.1.4` neither
+  did while both waited, and CI's got one under two minutes after the release's was cancelled. Sent alone
+  afterwards, CI's job of `v0.1.6` and the release's of `v0.1.9` got a runner within seconds. A job
+  alone is not always served: CI's rerun for `v0.1.3`, and one push of `main` with no tag, waited
+  fifteen minutes for nothing. Why is not known, so the pair is a pattern and not a proven cause.
+  Decided by the owner: the jobs never ask at the same time. `build-test`, `linux-musl` and `release`
+  now carry one job-level concurrency group, `xcode-27-runner`, with `cancel-in-progress: false` and
+  `queue: max`; the groups at the top of both workflows are unchanged. GitHub's page on concurrency says
+  that a job waits as pending while the group is taken, that up to a hundred can wait with
+  `queue: max`, first in, first out, and that `queue: max` is not allowed with
+  `cancel-in-progress: true`, which the job's own block does not set. It does not say whether a pending
+  job has already asked for a runner; the change rests on its not having done so. What a turn costs is
+  in [`releasing.md`](../reference/releasing.md) § The group the macOS jobs share. Seen: both files
+  parse as YAML. Not seen: a tag push with the group; the next release settles whether the first job
+  starts while CI's waits (section 5).
+
+### Released in `v0.1.9`
+
+- [x] **`v0.1.9` is released.** `main` and the tag were pushed together by `mise run release v0.1.9` on
+  2026-12-25. On the first attempt of the tag's workflow run no runner took its first job, nor CI's macOS
+  job of the same push; the owner cancelled the CI run after about two minutes and reran the release run,
+  whose second attempt got a runner within four seconds and passed whole, and the task followed it.
+  `release:notarize` then signed the macOS archive with the Developer ID, notarized it, smoke-tested it
+  through `bin/armador` and published. The first `codesign` failed with "timestamps differ by 223
+  seconds", and the task's own retry passed; why the times differed is not known. That much is from the
+  owner's console and the runs' job lists. Seen by armador on GitHub: the release is published with the
+  three archives and `SHA256SUMS`. The CI run of the version's commit stayed cancelled, so that commit has
+  no green CI run on `main`; the release workflow's macOS job ran both test suites on it, and neither the
+  style gate nor the documentation check. The items below shipped in it.
+- [x] **The release workflow's two macOS jobs run on Xcode 27.3.** Read by laia-LLM in the second attempt
+  of the run for `v0.1.9`: "Build Linux musl" passed in about 14 minutes, the two Linux binaries then ran
+  on their x86_64 and aarch64 runners, and "Build macOS and create the draft" passed in about 13. Both
+  macOS jobs select Xcode 27.3 in the workflow (TASK-0013.52). The first attempt starved with no step run,
+  as the runs for `v0.1.6`, `v0.1.7` and `v0.1.8` had; TASK-0013.77, above, is about that.
 - [x] **TASK-0013.76 — The release sets the pin examples to the version it releases.**
   Read by laia-LLM in the tagged trees: `v0.1.7` and `v0.1.8` both told an app to pin `0.1.6`, because no
   step owned the examples and each was corrected by hand in a later commit. The owner decided that the
@@ -191,8 +235,11 @@ Each with laia-LLM's recommendation.
   revision. Seen: the script's edit functions run on copies of the two pages for `0.1.9`, where those
   four lines changed and no other; a second run on the same copies, which changed nothing; the stop, with
   the README's pin line removed and with the upgrading line removed; the script's syntax check; and the
-  guard, `PinExampleTests`, which fails when it expects another version. Not seen: the task itself, which
-  was not run, so the next release is the first run of these lines. A change to those two pages alone
+  guard, `PinExampleTests`, which fails when it expects another version. The lines ran for the first time
+  in the release of `v0.1.9`: the version's commit carries both pages beside the version file, and in the
+  tagged tree the README names the `v0.1.9` tag and pins `0.1.9`, the conventions' opening pins `0.1.9`,
+  and the upgrading section reads "Moving the pin from `0.1.8` to `0.1.9` takes these steps". Not seen: a
+  tag with a suffix, and the stop in a release. A change to those two pages alone
   still starts no CI run ([`releasing.md`](../reference/releasing.md) § The workflows).
 
 - [x] **TASK-0013.73 — `release-all` builds the tag at HEAD, whatever a lone `archive` recorded.**
@@ -416,7 +463,7 @@ Each with laia-LLM's recommendation.
 - [x] **`v0.1.8` is released.** `main` and the tag were pushed together by `mise run release v0.1.8` on
   2026-12-23. No runner took the release workflow's run within three minutes, so the task cancelled it
   and built the archives on the releasing Mac; the macOS archive is Developer ID signed and notarized.
-  The release workflow's two macOS jobs have still not run on Xcode 27.3 (§ 5).
+  The release workflow's two macOS jobs did not run; they first ran on Xcode 27.3 for `v0.1.9`, above.
 - [x] **The second app lints with the shared rule set.** Reported by that app's session, not seen by
   armador: at `0.1.8` it deleted its `only_rules` list, counted 3545 findings in 256 files, fixed them
   by hand as the owner decided, and its `code-style-check` passes with no shared rule switched off. It
@@ -462,7 +509,7 @@ Each with laia-LLM's recommendation.
   archives were built, and the macOS one was signed with the Developer ID, notarized and smoke-tested
   through `bin/armador`; the two Linux archives were checked by contents and file type and not executed.
   Seen by armador on GitHub: the release is published with the three archives and `SHA256SUMS`. The
-  release workflow's two macOS jobs therefore still have not run on Xcode 27.3 (§ 5).
+  release workflow's two macOS jobs did not run; they first ran on Xcode 27.3 for `v0.1.9`, above.
 - [x] **The trait-set exemption is seen in a run of the second app.** Reported by the second app's
   session from local runs on `0.1.7`, not seen by armador: a watch build for testing of its UI test plan
   exits 0 with no error and no warning counted, prints the line as let through, and no longer says "No
@@ -637,7 +684,7 @@ Each with laia-LLM's recommendation.
   its toolchain record reading Xcode 27.3, build 27C47, Swift 6.4.4, with build, code style check and
   tests green. The second app's session reports, not seen by armador, that its package workflow ran on
   Xcode 27.3 on the hosted image too. A UI suite that must run on CI can now move to Swift Testing,
-  which needs 27.3. The release workflow's macOS jobs have not run on it (section 5).
+  which needs 27.3. The release workflow's macOS jobs first ran on it for `v0.1.9`, above.
 - [x] **TASK-0013.51 — `armador roadmap` no longer flags a board's length or its done items.** The
   notice asked for a rotation as soon as a live board passed a line count or held a done item, while
   the shared rules set no size for a board and rotate it only when its work is ready to merge. It was

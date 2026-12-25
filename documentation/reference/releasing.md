@@ -42,18 +42,21 @@ order, stops at the first failure, and continues from where it stopped when run 
    laia-LLM's choice, open to the owner's revision.
 3. Waits up to three minutes for a job of the tag's release workflow run to start (`in_progress` or
    `completed` in `gh run view <run> --json jobs`); a run that is listed but still fully queued does not
-   count. When a job starts, it follows the run to its end and then requires its draft release; a run that
+   count, nor does one whose first job is pending behind a CI run
+   ([the shared group](#the-group-the-macos-jobs-share)). When a job starts, it follows the run to its end and then requires its draft release; a run that
    fails stops the task with the commands to rerun it or to build on the Mac. When no run appears, or
    the run is still queued at three minutes, it says which in one line and runs
    `mise run release:ci <tag>` on the Mac instead, which builds all three archives there and creates
    the draft; that costs about ten minutes more than a CI build. A queued run is cancelled first
    (`gh run cancel`), so it cannot start later and create a second draft for the tag while the Mac
    builds; a cancel that fails because the run started or ended meanwhile is reported in one line and
-   does not stop the release. A release that exists already is not waited for.
+   does not stop the release. A run cancelled and rerun by hand within the three minutes keeps its
+   number, and the task follows the new attempt, as the owner's console showed once. A release that
+   exists already is not waited for.
 4. `mise run release:notarize <tag>`: signs, notarizes and publishes ([below](#the-tasks)).
 
 **A workflow run that GitHub cancels later needs nothing.** When no hosted macOS runner takes the tag's
-workflow (the preview `xcode-27` image runs short of them), the Mac builds the release as in step 3 and
+workflow (seen with the preview `xcode-27` image; why is not known), the Mac builds the release as in step 3 and
 cancels the queued run when it takes over, so it cannot start later and create a second draft; a run
 whose cancel failed may instead be cancelled by GitHub afterwards with "The job was not acquired by
 Runner of type hosted even after multiple attempts". The release is already published by then. That
@@ -109,7 +112,8 @@ On the owner's Mac only; no signing or notary credential ever goes to CI.
    in `lib/` and then the executable, the executable with the hardened runtime (notarization requires
    both). The support bundle holds only text, no code, and is not signed. Just before the first
    signature a sound plays: the keychain may ask for the password, and answered minutes late,
-   `codesign` fails with "timestamps differ by N seconds" and is tried again.
+   `codesign` fails with "timestamps differ by N seconds" and is tried again
+   ([the gotchas](gotchas.md) § *`codesign` fails once with "timestamps differ by N seconds"*).
 3. Submits a zip of the same files to the notary service, keeps the submission id, waits without a time
    limit, requires `Accepted`, and keeps the service's log as `tmp/dist/<version>/notarization-log.json`.
 4. Waits, at most 60 minutes, until Gatekeeper (`spctl --assess --type install`) reports the executable
@@ -222,6 +226,35 @@ again by hand for the versions the new SDK's `sbom.spdx.json` names (`mise run t
 that folder; its `README.md` lists the sources).
 
 Only the `release` job has `contents: write`. Release runs for one ref are serialized, never cancelled.
+
+### The group the macOS jobs share
+
+`build-test` in `ci.yml` and `linux-musl` and `release` in `release.yml` carry one job-level concurrency
+group, `xcode-27-runner`, so only one of them runs at a time in the repository. A release pushes `main`
+and the tag together, which starts both workflows in the same second, and two jobs asking for the
+`xcode-27` image at once can both be left without a runner. A job that finds the group taken waits as
+`pending`. `queue: max` keeps up to a hundred of them, first in, first out by when each began to wait;
+the default keeps one and cancels an older one. The groups at the top of each workflow are apart from
+this one: they decide between runs of the same ref.
+
+**What it rests on.** GitHub's page on concurrency does not say whether a pending job has already asked
+for a runner. The group helps only if it has not, and no tag push has shown it. It also cannot help a
+job that gets no runner while it is alone, which has been seen too.
+
+**What it costs.** Which workflow enters the group first on a release's push is not fixed.
+
+- CI first: the release's first job waits for the whole of `build-test`. The three minutes that
+  `mise run release` waits for a job to start (step 3 of [the flow](#the-flow)) count that wait too, since
+  a pending job is neither `in_progress` nor `completed`. By a reading of the task, a `build-test` longer
+  than that makes it cancel the healthy pending run, say that no runner has taken it, and build on the
+  Mac.
+- The release first: `build-test` waits for `linux-musl` and, having waited longer, goes before the
+  `release` job, so the release run lasts longer by one `build-test`.
+
+The Apple silicon job of `pin-check.yml` uses the same image outside the group: it is started by hand,
+after a release.
+
+### The pin check and CI
 
 `.github/workflows/pin-check.yml` runs only when started by hand, after a release is published:
 
