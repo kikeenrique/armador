@@ -49,17 +49,15 @@ Each item says whether armador saw it or a session reported it.
   the machine's load took part; another session was building on the same Mac. Next: read the failing
   test from the output of a run that fails, starting with the tests that hold a deadline.
 
-- [ ] `ready` **TASK-0013.69 — A UI run without building tries to install other platforms' runners.**
-  Reported by the second app's session from its test gate on `0.1.8`, not seen by armador:
-  `armador test --without-building` with a UI plan that lists several platforms' UI targets also tried
-  to install the runners of the other platforms. On the watch: "Unable to Install
-  “<app>UITests-Runner”. This app is not made for this device." Every real test passed and the run
-  exited 65, three times; xcsift counted 0 failed tests and the result bundle 2, and armador's line on
-  that disagreement showed it. Adding `-only-testing:<the platform's UI target>` avoided it. Not known:
-  whether a run that builds does the same, and whether the plan or the products file names those
-  runners. Next: reproduce it from that app's plan, then decide between armador selecting the
-  platform's targets and a documented flag; the disagreement line could name a runner that was not
-  installed.
+- [ ] `blocked` **TASK-0013.69, in a run — the narrowed UI run has not been seen.** The code is under
+  *Committed and not released*. Waits on a run in the second app with a build of armador that holds
+  it: `armador test watchos <scheme> --without-building --test-products <bundle> -testPlan UITests`
+  should print the `▶ test targets:` line, pass `-only-testing:` for the watch target alone and end
+  with exit 0 and no runner error. Left open by the change, each to settle then or after: a plan
+  target that the plan disables is selected like any other, since armador does not read that setting;
+  a narrowed run in which no test runs ends with the message "filter identifier wrong?", although
+  armador added the filter; and the new clause of the disagreement warning rests on the entry names
+  one app's console showed, no result bundle having been read.
 - [ ] `ready` **TASK-0013.73 — A lone `archive` after `release-tag` changes what `release-all` builds.**
   Read in the code by the agent that built TASK-0013.72, not seen in a run: `archive` run by hand never
   reads the recorded tag and overwrites the version record in the build folder, so run between
@@ -178,6 +176,26 @@ Each with laia-LLM's recommendation.
 ## Done since the last rotation
 
 ### Committed and not released
+
+- [x] **TASK-0013.69 — A UI run without building tests only the plan's targets of its platform.**
+  Reported by the second app's session from its test gate on `0.1.8` and from its files, not seen by
+  armador: a products bundle holds every platform's UI-test runner, and a run without building made
+  xcodebuild try to install them all on the one device; the other platforms' runners failed to
+  install under three different wordings, every real test passed and the run exited 65, three times,
+  with xcsift counting 0 failed tests and the result bundle 2. `-only-testing:` with the platform's
+  target made the same bundles pass. A run that builds showed no install error on iPhone, iPad and
+  Mac; why the two differ is not known, nor what the watch does. Decided by the owner: armador fixes
+  it. A run without building that names a plan and has no typed `-only-testing:` now gains one for
+  each of the plan's targets that the gathered facts mark for its platform, and prints which it
+  selected and which it left out (`PlanTargetSelection.decide`). It adds nothing when the caller
+  typed a selector, when the run builds, when every target is built for the platform or when the plan
+  or the facts cannot be read; it warns and adds nothing when the facts lack a plan target; and it
+  stops with exit 64 before any device work when no target of the plan is built for the platform.
+  The added selectors count as typed for everything that reads them afterwards, the Mac UI
+  preflight included. The disagreement warning says when the uncounted failures are test runners
+  that could not be installed or launched. Seen in logic tests: every case, with the three-target
+  plan on iOS, watchOS and macOS; the tests failed against a decision that changed nothing. Not
+  seen: a run.
 
 - [x] **TASK-0013.72 — A trial of the whole release, under one version, tags and uploads nothing.**
   Decided by the owner, after both apps made a trial by parts before their first release and the

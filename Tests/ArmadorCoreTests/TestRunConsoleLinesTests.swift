@@ -155,6 +155,50 @@ struct TestRunConsoleLinesTests {
             == "⚠︎ xcsift counted 0 failed tests; the result bundle records 3")
     }
 
+    @Test("Test runners that failed to install are named as runners, not tests, by their name or their message")
+    func runnerErrorsAreNamed() {
+        // Given: a passing test, a runner known by its entry's name, one known by its message only, and
+        // xcsift counting no failure.
+        let install = XcresultFailureMessage(message: "Failed to install or launch the test runner. (Underlying Error: …)")
+        let byName = XcresultTestCase(identifierURL: "",
+                                      identifier: "ExampleUITests-Runner encountered an error",
+                                      name: "ExampleUITests-Runner encountered an error",
+                                      result: XcresultTestCase.failedResult)
+        let byMessage = XcresultTestCase(identifierURL: "",
+                                         identifier: "ExampleHostUITests",
+                                         name: "ExampleHostUITests",
+                                         result: XcresultTestCase.failedResult,
+                                         failureMessages: [install])
+        let results = TestRunResults(bundle: XcresultTestCases(bundle(failed: 0, passed: 1).all + [byName, byMessage]),
+                                     report: XcsiftTestReport(passedCount: 1, failedCount: 0),
+                                     repositoryRoot: "/repo")
+
+        // When/Then: the warning says what the two are and where to look.
+        #expect(TestRunConsoleLines(results: results).disagreementWarning
+            == "⚠︎ xcsift counted 0 failed tests; the result bundle records 2 — 2 of them are test runners that could "
+            + "not be installed or launched, not tests: look at which targets the test plan lists for this platform, "
+            + "or select them with -only-testing:<target>")
+    }
+
+    @Test("A runner error beside a failed test is counted apart from it")
+    func runnerErrorBesideAFailedTest() {
+        // Given: one failed test and one runner error, with xcsift counting neither.
+        let runner = XcresultTestCase(identifierURL: "",
+                                      identifier: "ExampleUITests-Runner encountered an error",
+                                      name: "ExampleUITests-Runner encountered an error",
+                                      result: XcresultTestCase.failedResult)
+        let results = TestRunResults(bundle: XcresultTestCases(bundle(failed: 1).all + [runner]),
+                                     report: XcsiftTestReport(failedCount: 0),
+                                     repositoryRoot: "/repo")
+
+        // When: the warning is built.
+        let warning = TestRunConsoleLines(results: results).disagreementWarning
+
+        // Then: one of the two is a runner.
+        #expect(warning?.hasPrefix("⚠︎ xcsift counted 0 failed tests; the result bundle records 2 — 1 of them is a test "
+                + "runner that could not be installed or launched, not a test: ") == true)
+    }
+
     @Test("Equal failed counts print no warning, even when the passed counts differ")
     func agreementIsSilent() {
         // Given: both sources counting 2 failed, but xcsift's passed count off.

@@ -47,8 +47,9 @@ struct WrapperHasNoProjectKnowledgeTests {
 
     @Test("no armador source builds a -skip-testing: argument")
     func noSkipTestingArgument() throws {
-        // Given: every Swift file under the package's `Sources`. `-only-testing:` is built in one place — `SnapshotRecordPlan`, from
-        // the target and suite a caller typed — which is forwarding, not knowledge. A caller's own
+        // Given: every Swift file under the package's `Sources`. An `-only-testing:` armador builds comes
+        // from what a caller typed (`SnapshotRecordPlan`), from the app's parts file (`TestPartRun`) or from
+        // the app's own plan and facts (`PlanTargetSelection`): forwarding, not knowledge. A caller's own
         // `-skip-testing:` is forwarded verbatim; armador building one would be armador deciding what
         // to hold back.
         let sources = try Self.swiftFiles(under: Self.sourcesDirectory)

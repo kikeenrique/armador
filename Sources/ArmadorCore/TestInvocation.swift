@@ -57,9 +57,9 @@ public struct TestInvocation: Sendable {
     /// Build and test in one action (every lane), or one half of the split across two machines.
     public let mode: TestBuildMode
 
-    /// Whether the caller scoped with `-only-testing`, which arms the 0-test tripwire: a filter that
-    /// matches nothing exits 0 having run nothing. A build-for-testing run executes no test, so it is
-    /// never armed there.
+    /// Whether the run is scoped with `-only-testing`, typed or added by ``PlanTargetSelection``, which
+    /// arms the 0-test tripwire: a filter that matches nothing exits 0 having run nothing. A
+    /// build-for-testing run executes no test, so it is never armed there.
     public var scopesWithOnlyTesting: Bool {
         mode.runsTests && extraArguments.contains { $0.hasPrefix("-only-testing") }
     }

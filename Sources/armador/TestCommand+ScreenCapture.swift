@@ -30,21 +30,11 @@ extension TestCommand {
     }
 
     /// The plan the run's forwarded `-testPlan` names, read once before the run for both the capture
-    /// configuration check and the device boot (``deviceUse(typedOptions:planFile:)``). The plan is found
-    /// as `check-test-plans` finds it: where a generated scheme places it, else in the Tuist folder.
-    /// Nil when no plan is forwarded, when the facts or the plan cannot be read, or when the run reads
-    /// built test products instead of the workspace; xcodebuild then stays the judge.
+    /// configuration check and the device boot (``deviceUse(typedOptions:planFile:)``), as
+    /// ``namedPlanFile(root:)`` finds it. Nil when that finds none, or when the run reads built test
+    /// products instead of the workspace; xcodebuild then stays the judge.
     func forwardedPlanFile(root: URL) -> TestPlanFile? {
-        guard !withoutBuilding, let name = TestInvocation.testPlan(in: xcodebuildArguments),
-              let facts = try? FactsAccess.store().load() else {
-            return nil
-        }
-        let paths = TuistManifestPaths(facts: facts,
-                                       tuistFolder: TuistFolder.helpersFolder(root: root,
-                                                                              tuistDirectory: facts.tuistDirectory))
-        let path = TestPlanLocation.path(of: name, located: TestPlanLocation.paths(facts: facts), paths: paths)
-        return (try? String(contentsOf: root.appendingPathComponent(path), encoding: .utf8))
-            .flatMap { try? TestPlanFile(name: name, json: $0) }
+        withoutBuilding ? nil : namedPlanFile(root: root)?.plan
     }
 
     /// Stops a run of the `UITests` plan whose plan file (``forwardedPlanFile(root:)``) lacks the

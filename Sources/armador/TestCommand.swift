@@ -189,6 +189,11 @@ struct TestCommand: AsyncParsableCommand {
     }
 
     func run() async throws {
+        try await narrowedToPlanTargets(root: ReleaseLayout.fromEnvironment().root).runTests()
+    }
+
+    /// The run itself, on the arguments ``narrowedToPlanTargets(root:)`` settled.
+    private func runTests() async throws {
         // The wall time covers the whole invocation, on a monotonic clock so a clock adjustment
         // cannot move it.
         let clock = ContinuousClock()
@@ -348,7 +353,7 @@ struct TestCommand: AsyncParsableCommand {
                              echo: false)
     }
 
-    /// The exit code this run ends with, decided here and thrown by ``run()`` only after the run summary
+    /// The exit code this run ends with, decided here and thrown by ``runTests()`` only after the run summary
     /// is written, so a red run publishes its summary too.
     private func verdict(xcodebuildFailure: CommandError?,
                          pipelineError: (any Error)?,
@@ -359,7 +364,7 @@ struct TestCommand: AsyncParsableCommand {
         if let xcodebuildFailure {
             return xcodebuildFailure.exitCode
         }
-        // A pipeline that could not even be spawned: `run()` rethrows the error itself; the `1` is only
+        // A pipeline that could not even be spawned: `runTests()` rethrows the error itself; the `1` is only
         // what the summary's status is computed from.
         if pipelineError != nil {
             return 1

@@ -81,9 +81,11 @@ extension TestCommand {
             defaultAllowance: defaultAllowance ?? TestInvocation.defaultAllowanceSeconds,
             maximumAllowance: maxAllowance ?? TestInvocation.maximumAllowanceSeconds,
             slowThreshold: slowThreshold,
-            // Verbatim and in order: armador adds no selector of its own, knowing no suite. The one
-            // addition is the UITests plan's configuration, which keeps a macOS run from capturing the
-            // Mac's desktop (`UITestCaptureConfiguration`).
+            // Verbatim and in order, then armador's two additions, neither of which names a suite: the
+            // selectors of the plan's own targets on a run without building
+            // (``narrowedToPlanTargets(root:)``), already in `xcodebuildArguments`, and the UITests plan's
+            // configuration, which keeps a macOS run from capturing the Mac's desktop
+            // (`UITestCaptureConfiguration`).
             extraArguments: UITestCaptureConfiguration.arguments(platform: platform, forwarded: xcodebuildArguments),
             explicitOptions: explicitOptions,
             mode: resolvedBuildMode(root: layout.root)

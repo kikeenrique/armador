@@ -76,6 +76,16 @@ public struct XcresultTestCase: Sendable, Equatable {
             && attemptResults.contains { $0 != Self.failedResult }
     }
 
+    /// Whether this failed entry is a test runner that could not be installed or launched, not a test: the
+    /// bundle names it `<Target>-Runner encountered an error`, or gives the failure as its message.
+    public var isRunnerError: Bool {
+        guard result == Self.failedResult else {
+            return false
+        }
+        return displayName.hasSuffix("-Runner encountered an error")
+            || failureMessages.contains { $0.message.contains("Failed to install or launch the test runner") }
+    }
+
     /// `Target.Class method` — xcsift's spelling of an XCTest name, built from the identifier URL.
     /// Falls back to ``identifier`` when the URL has fewer than three path components.
     public var displayName: String {

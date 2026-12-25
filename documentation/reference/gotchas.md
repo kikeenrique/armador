@@ -1377,6 +1377,29 @@ the CI cost. armador's 0-tests tripwire fires only when that suite is the whole 
 timeout. The tell in a raw log: a trailing `Test suite '…' started` with no `passed` line and an
 `IDETestOperationsObserverDebug … elapsed` about 600 s past the last test.
 
+### A run without building installs every platform's test runner — and exits 65 with every test passing
+**The trap:** a test plan lists one UI-test target per platform (iPhone and iPad, Apple Watch, Mac). The
+`.xctestproducts` bundle built from it holds every platform's runner, with or without `-testPlan` at
+build time, and `xcodebuild test-without-building … -testPlan UITests` tries to install all of them on
+the run's one device. Seen with Xcode 27.3 on an iPhone, an iPad and an Apple Watch simulator. The signs:
+- the other platforms' runners fail to install, in words that differ by runner and device: "This app is
+  not made for this device", "Needs to Be Updated", "WatchKit app being installed is missing …". The
+  result bundle's common text is "Failed to install or launch the test runner";
+- every real test passes and the run still exits 65;
+- the result bundle records each runner as a failure, `<Target>-Runner encountered an error`, and xcsift
+  counts none: `⚠︎ xcsift counted 0 failed tests; the result bundle records 2`.
+
+**The rule:** a run without building selects the targets built for its platform. armador does it from the
+plan and `build/armador.json`: it adds `-only-testing:<target>` for each and prints them on a
+`▶ test targets:` line, unless the caller typed an `-only-testing`; a plan with no target for the
+platform stops before xcodebuild
+([`../specs/build-and-commands.md`](../specs/build-and-commands.md) § Build once, test elsewhere). When
+runners still fail, the `⚠︎ xcsift counted` line says how many of the failures are runners, not tests.
+The same selectors typed by hand made the iPhone, iPad and watch runs pass.
+
+**Not known:** why a run that builds (`xcodebuild test` with the same plan) showed no install error on
+the iPhone, the iPad and the Mac, and whether one does on the watch.
+
 ### UI tests written with Swift Testing run from Xcode 27.3 — and differ from XCTest in four ways
 Xcode 27.3's release notes: "Xcode now supports writing UI tests with Swift Testing and
 `XCUIAutomation`." Xcode 27.2 does not. A probe in an app, on the iPhone and watch simulators (macOS

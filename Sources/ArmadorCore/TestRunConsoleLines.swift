@@ -64,6 +64,10 @@ public struct TestRunConsoleLines: Sendable, Equatable {
     ///
     /// After a relaunch of the test runner the log holds the old process's failures beside the reruns', so
     /// the line names the relaunch as the likely cause.
+    ///
+    /// The bundle also records a test runner that could not be installed or launched as a failed entry
+    /// (``XcresultTestCase/isRunnerError``), which xcsift does not count: the line says how many of the
+    /// failures are runners, not tests.
     public var disagreementWarning: String? {
         guard !buildOnly, let bundle = results.bundle, let report = results.report else {
             return nil
@@ -74,6 +78,7 @@ public struct TestRunConsoleLines: Sendable, Equatable {
         }
         let counted = report.failedCount == 1 ? "1 failed test" : "\(report.failedCount) failed tests"
         let line = "⚠︎ xcsift counted \(counted); the result bundle records \(recorded)"
+            + (recorded > report.failedCount ? Self.runnerErrorClause(count: bundle.all.count { $0.isRunnerError }) : "")
         guard runnerRelaunches > 0 else {
             return line
         }
@@ -128,6 +133,19 @@ public struct TestRunConsoleLines: Sendable, Equatable {
         self.results = results
         self.buildOnly = buildOnly
         self.runnerRelaunches = runnerRelaunches
+    }
+
+    /// What the disagreement warning adds when `count` of the bundle's failures are runner errors; empty
+    /// for none.
+    static func runnerErrorClause(count: Int) -> String {
+        guard count > 0 else {
+            return ""
+        }
+        let what = count == 1
+            ? "1 of them is a test runner that could not be installed or launched, not a test"
+            : "\(count) of them are test runners that could not be installed or launched, not tests"
+        return " — \(what): look at which targets the test plan lists for this platform, "
+            + "or select them with -only-testing:<target>"
     }
 
     /// `once`, `2 times`.

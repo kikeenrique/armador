@@ -374,8 +374,9 @@ armador snapshot-record <Module> [--suite <Suite>[/<case>]] [--visionos | --maco
   ```
 
   The names stop at 30, then `… and N more`; a green run prints the counts line alone; the `⚠︎ xcsift`
-  line appears only when xcsift's failed count differs from the bundle's, and names the test runner's
-  relaunch when the raw log records one. An unreadable bundle reads
+  line appears only when xcsift's failed count differs from the bundle's, names the test runner's
+  relaunch when the raw log records one, and says how many of the failures are test runners that could
+  not be installed or launched. An unreadable bundle reads
   `▶ results (xcsift's reading of the log — result bundle unreadable): …`. Other `⚠︎` lines can follow,
   none of which changes the exit code:
 
@@ -422,7 +423,9 @@ armador snapshot-record <Module> [--suite <Suite>[/<case>]] [--visionos | --maco
 - `--build-for-testing --test-products <p>.xctestproducts`: build the tests into one bundle and run
   none; a build warning fails it, with the same one exemption as `armador build`.
 - `--without-building --test-products <p>.xctestproducts`: run the tests in that bundle without
-  compiling; needs no workspace.
+  compiling; needs no workspace. With a `-testPlan` and no typed `-only-testing`, it tests only the
+  plan's targets built for the platform and prints them on a `▶ test targets:` line; a plan with none
+  stops with exit `64`.
 - `--clean` (off): clean the workspace's targets for the destination first, so every warning prints
   again; refused with `--without-building`.
 

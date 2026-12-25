@@ -1348,6 +1348,26 @@ lane's log, and the run goes on; CI's build step is where it fails. Typing the l
   compiling and without the workspace (`-workspace` and `-scheme` are not written, because
   `-testProductsPath` excludes them). Everything else is a normal run: the plan forwarded, the tuning,
   the `.xcresult`, the tee'd log, xcsift, the summary. A missing bundle fails before xcodebuild starts.
+- **A run without building tests only the plan's targets of its platform.** The bundle holds the test
+  runner of every platform the plan's targets build for, and xcodebuild tries to install each one on the
+  run's device ([`../reference/gotchas.md`](../reference/gotchas.md) § *A run without building installs*
+  *every platform's test runner*). So a `--without-building` run with a `-testPlan` gains one
+  `-only-testing:<target>` per target of the plan whose `platforms` in `build/armador.json` include the
+  run's (`PlanTargetSelection`, ArmadorCore), and says so before the run:
+  `▶ test targets: <App>WatchUITests of the UITests plan; left out: <App>UITests, <App>UITestHostUITests (not built for watchos)`.
+  - **It adds nothing** when the caller typed any `-only-testing` (that selection stands), when the run
+    builds, when there is no `-testPlan`, when the plan file or the facts cannot be read, and when every
+    target of the plan is built for the platform.
+  - **A plan target the facts do not have** cannot be judged, so nothing at all is added and one line
+    warns: `⚠︎ test targets: the gathered facts have no <target>, which the UITests plan lists, so the`
+    `run is not narrowed to the targets built for watchos`.
+  - **A plan with no target built for the platform stops the run**, exit 64, before any device is
+    created or booted: `✗ no test target of the UITests plan is built for tvos: <App>UITests (ios),`
+    `<App>WatchUITests (watchos). The run could only fail to install their test runners; nothing was run`.
+  - **The added selectors count as typed ones** for everything that reads them after that: the 0-test
+    tripwire (exit 3), the line for a selector that matched no test, the macOS UI preflight. The checks
+    of the typed command line, made earlier, do not see them. Each `test-parts` run is such a run, and is
+    narrowed the same way unless its `onlyTesting` list names tests.
 - The two exclude each other, each needs `--test-products`, and `--test-products` alone is refused
   (`TestBuildMode.resolve`, ArmadorCore). A relative path resolves against the repository root. The
   bundle is Xcode's unified test-product format, chosen over `-xctestrun` plus a copied
@@ -1495,8 +1515,13 @@ and failed tests (sample in [`../reference/commands.md`](../reference/commands.m
   retried test's failed attempts stay in the log, so a retry-rescued run can also warn; the bundle's
   figure is the run's. When the raw log holds xcodebuild's `Restarting after unexpected exit, crash, or`
   `test timeout` line, the warning goes on: `— the test runner was relaunched once and the tests after`
-  `the failing one ran again; the result bundle's figure is the one to trust`. A warning only: it never
-  changes the exit code.
+  `the failing one ran again; the result bundle's figure is the one to trust`. When the bundle records
+  more failures than xcsift and some are test runners, not tests (an entry named
+  `<Target>-Runner encountered an error`, or a message with "Failed to install or launch the test
+  runner": `XcresultTestCase.isRunnerError`), the warning says how many:
+  `— 2 of them are test runners that could not be installed or launched, not tests: look at which`
+  `targets the test plan lists for this platform, or select them with -only-testing:<target>`. A warning
+  only: it never changes the exit code.
 - **A relaunched runner is stated.** Whenever the raw log holds that line, mismatch or not:
   `⚠︎ the test runner was relaunched N times after an unexpected exit, crash or test timeout; the tests`
   `after the one it stopped in ran again in a new runner` (`XcodebuildRunnerRelaunch`).
