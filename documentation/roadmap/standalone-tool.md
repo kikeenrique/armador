@@ -49,6 +49,31 @@ Each item says whether armador saw it or a session reported it.
   the machine's load took part; another session was building on the same Mac. Next: read the failing
   test from the output of a run that fails, starting with the tests that hold a deadline.
 
+- [ ] `ready` **TASK-0013.69 — A UI run without building tries to install other platforms' runners.**
+  Reported by the second app's session from its test gate on `0.1.8`, not seen by armador:
+  `armador test --without-building` with a UI plan that lists several platforms' UI targets also tried
+  to install the runners of the other platforms. On the watch: "Unable to Install
+  “<app>UITests-Runner”. This app is not made for this device." Every real test passed and the run
+  exited 65, three times; xcsift counted 0 failed tests and the result bundle 2, and armador's line on
+  that disagreement showed it. Adding `-only-testing:<the platform's UI target>` avoided it. Not known:
+  whether a run that builds does the same, and whether the plan or the products file names those
+  runners. Next: reproduce it from that app's plan, then decide between armador selecting the
+  platform's targets and a documented flag; the disagreement line could name a runner that was not
+  installed.
+- [ ] `ready` **TASK-0013.70 — The release tasks leave four things unsaid.** Reported by the two apps'
+  sessions from their releases on `0.1.8`, not checked in armador's code: `status` answers only "No
+  builds found" just after an upload, where the build appeared one and a half to two minutes later;
+  `release-all` reached the upload in an app that defines no `release-upload-check` task and no audit
+  task, and that app's session does not know whether a line said so; `archive` stamps a computed
+  version and build number without saying that the manifest's own are not used; and no page read there
+  says whether the release tasks refuse a working tree with changes. Next: read what each command
+  prints and what the releasing page says, and close each point with a line of output or of docs.
+- [ ] `owner` **A trial release for several platforms with one build number.** A third app's trial by
+  parts (`archive`, `export`, `validate` per platform) computed a build number per archive, while the
+  real run gave the tag's one number to both platforms, as its session reports. Whether armador gains
+  a trial of the whole release that tags and uploads nothing is the owner's decision. Recommended: yes,
+  after TASK-0013.70, since both apps made a trial by hand before their first release.
+
 ### 2. Seen in the app armador came from
 
 Read by laia-LLM in that app's recent commits, not run by armador. Nothing is open here now.
@@ -113,9 +138,8 @@ Each with laia-LLM's recommendation.
   under *Done since the last rotation*. The third app has pinned `0.1.8`, and its session reports from its own runs, which armador has not seen,
   that `code-style-check`, `docs --check` and the three commands that close this item pass there, with
   four test plans on iOS. Left there, by the same report: the Mac's capture, its Logic, Snapshot and
-  Accessibility tests and its release lane, and the release tasks, which wait on a remote for that
-  repository and a pushed tag; the Mac's release lane also waits on an App Store Connect record for the
-  Mac. No release task has run there. Its three `identifier_name` exemptions for `x` and `y` leave at the
+  Accessibility tests. Its release tasks have since run for iOS and the Mac (a done item
+  below records it); what that report leaves of the Mac's stages is not known here. Its three `identifier_name` exemptions for `x` and `y` leave at the
   pin that brings TASK-0013.63. Its remarks on the Mac, from its agents' reports: a failed UI test attaches the app's
   accessibility tree, the Apple menu's recent items included, which the configuration that stops screen
   capture does not prevent; and a window's screenshot shows what lies behind its rounded corners. Neither
@@ -160,6 +184,32 @@ Each with laia-LLM's recommendation.
 ## Done since the last rotation
 
 ### Committed and not released
+
+- [x] **A third app's first release went through armador's tasks, for iOS and the Mac in one run.**
+  Reported by that app's session from the records the releasing session left, not seen by armador: on
+  `0.1.8` and Xcode 27.3, `machine`, `release-tag`, the owner's push of the tag, then
+  `release-all --platforms ios,macos` ended with exit status 0 the first time, with one version and one
+  build number for both platforms, the GitHub Release with the `.ipa`, the `.pkg`, the dSYMs and the
+  manifest, and both uploads answering "UPLOAD SUCCEEDED with no errors". `status` listed both builds
+  as valid, the Mac's about a minute and a half after its upload. The owner installed both builds from
+  TestFlight, as the owner said in that session. Nothing of the release was done outside armador's
+  tasks. Before it: a trial by parts for each platform, all six steps passing; one
+  `armador build macos --allow-provisioning-updates` with the owner's go, so that automatic signing
+  made a profile with the iCloud capability; a private git remote added. That app's `postinstall` hook
+  runs `support-write` without `xcode-pin`, because that command writes to its hand-written
+  `.env.local`. The manifest armador wrote holds no team id, key id or secret, as that session read it
+  now; what the console showed is not recorded. What the report asks of armador is in TASK-0013.70 and
+  the trial item of section 1.
+
+- [x] **The second app released again through armador's tasks, on `0.1.8`.** Reported by its session
+  from its own run and logs, not seen by armador: iOS with the watch app inside and macOS, `machine`,
+  `release-tag`, the owner's push of the tag and one `release-all` of 13 minutes 25 seconds, every step
+  passing the first time: archive, the app's audit task, export and validate per platform, the GitHub
+  Release, the app's upload check and both uploads. `status` showed both builds valid about two
+  minutes after the last upload, after one "No builds found". The `.ipa` holds the watch app and its
+  widget. In the console log the key id, the issuer id and the team are masked and no private key text
+  shows; home-directory paths are printed in full in the summary. The closing summary was true.
+  Nothing was done by hand outside armador's tasks. Its test gate before the tag is TASK-0013.69.
 
 - [x] **The app armador came from is off this board until the owner says its work starts.**
   Decided by the owner: its migration and its upgrade steps are closed here, and armador's session
