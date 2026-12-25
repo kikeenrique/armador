@@ -88,6 +88,19 @@ Each item says whether armador saw it or a session reported it.
   file “test-matrix.md” couldn’t be opened", with no word that the page and its headings are written by
   hand first. Next: decide whether the conventions name such a plan and what `check-test-plans` asks of
   it, and give the missing page a message that says what to write.
+- [ ] `owner` **TASK-0013.82 — An app's files can narrow or override the shared lint and format set.**
+  Reported by a fourth app's session, whose owner asked why no check failed; each case passed
+  `swiftlint-config-check` there, and armador has not run them. The app's `included:` and `excluded:`
+  paths are not looked at, so most of its code can sit outside the rules. A rule's own configuration in
+  the app's file replaces the shared one, for any rule and not only the thresholds the conventions
+  name. A default rule under `disabled_rules` is not refused, which the conventions say. A custom rule
+  of the app's own is allowed and nothing reports what an app added. An option the app's
+  `.swift-format` repeats wins, and `--disable` there would switch a shared formatter rule off. Nothing
+  checks that the app's `code-style-check` passes the shared format file first or covers the folders
+  its fix formats. The owner decides between a check that fails on each, and a report line that shows
+  how far an app's set is from the shared one. Read by laia-LLM in the code: `markdown-check` prints
+  the span summary before the link summary, so a run that fails on spans can end on "Markdown link
+  check passed".
 - [ ] `ready` **TASK-0013.69, loose ends — three points the narrowed UI run leaves.** A plan target
   that the plan disables is selected like any other, since armador does not read that setting; a
   narrowed run in which no test runs ends with the message "filter identifier wrong?", although the
