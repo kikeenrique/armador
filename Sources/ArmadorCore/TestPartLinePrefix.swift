@@ -12,6 +12,9 @@ import ReleaseCore
 /// several runs at once says which run each line is from. Every line is admitted; a blank line gets
 /// the prefix too, and a line that is not valid UTF-8 passes unprefixed (`ShellLineFilter`). The
 /// run's own `build/xcodebuild-<label>.log` is written by the child and stays unprefixed.
+///
+/// A line that starts with `::` stays as it is: it is a GitHub workflow command (`::warning`, `::error`),
+/// which GitHub reads only at the start of its line.
 public struct TestPartLinePrefix: ShellLineFilter {
     /// `[<label>] `.
     public let prefix: String
@@ -26,8 +29,8 @@ public struct TestPartLinePrefix: ShellLineFilter {
         true
     }
 
-    /// The line with the part's prefix.
+    /// The line with the part's prefix, or unchanged when it is a workflow command.
     public func replacement(for line: String) -> String? {
-        prefix + line
+        line.hasPrefix("::") ? line : prefix + line
     }
 }

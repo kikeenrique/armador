@@ -8,7 +8,8 @@
 
 import Foundation
 
-/// Reads every run record (``TestRunRecord``) in `build/` for the test report.
+/// Reads the run records (``TestRunRecord``) in `build/`: every one for the test report, one label's for
+/// `armador showcase`.
 ///
 /// A file that does not decode, or carries another `schemaVersion`, is returned by name so the caller
 /// can say so, never guessed at. Plain `FileManager` and `Data`, so it builds on Linux.
@@ -32,21 +33,32 @@ public struct TestRunRecordStore: Sendable {
         name == "TestRun.json" || (name.hasPrefix("TestRun-") && name.hasSuffix(".json"))
     }
 
+    private static func record(at url: URL) -> TestRunRecord? {
+        guard let data = try? Data(contentsOf: url),
+              let record = try? ArmadorJSON.decoder().decode(TestRunRecord.self, from: data),
+              record.schemaVersion == TestRunRecord.currentSchemaVersion else {
+            return nil
+        }
+        return record
+    }
+
     /// Every record in `build/`; an absent directory reads as none.
     public func read() -> Contents {
         let names = (try? FileManager.default.contentsOfDirectory(atPath: buildDir.path)) ?? []
         var records: [TestRunRecord] = []
         var unreadable: [String] = []
         for name in names.filter(Self.isRecordFileName).sorted() {
-            let url = buildDir.appendingPathComponent(name)
-            guard let data = try? Data(contentsOf: url),
-                  let record = try? ArmadorJSON.decoder().decode(TestRunRecord.self, from: data),
-                  record.schemaVersion == TestRunRecord.currentSchemaVersion else {
+            guard let record = Self.record(at: buildDir.appendingPathComponent(name)) else {
                 unreadable.append(name)
                 continue
             }
             records.append(record)
         }
         return Contents(records: records, unreadable: unreadable)
+    }
+
+    /// The record of the last run under `label`; `nil` when there is none or it cannot be read.
+    public func record(label: String) -> TestRunRecord? {
+        Self.record(at: TestRunRecord.fileURL(label: label, buildDir: buildDir))
     }
 }

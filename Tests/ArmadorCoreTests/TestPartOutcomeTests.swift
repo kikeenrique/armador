@@ -42,6 +42,32 @@ struct TestPartOutcomeTests {
         #expect(String(bytes: output, encoding: .utf8) == "[P] one\n[P] two\n[P] three")
     }
 
+    @Test("a GitHub workflow command goes on unprefixed, since GitHub reads it only at the start of its line",
+          arguments: [
+              LogStallAlert(label: "UITests-iOS", logPath: "build/x.log", silence: .seconds(600), lastLine: nil).annotation,
+              "::error file=/repo/Suite.swift,line=12,title=Mod.Suite testX::failed",
+              "::notice ::Build failed, 1 failed test"
+          ])
+    func workflowCommandKeepsItsLineStart(command: String) {
+        // Given: the line filter of one run.
+        var forwarding = ShellLineForwarding(filter: TestPartLinePrefix(label: "P"))
+
+        // When: the child prints the command between two ordinary lines.
+        let output = forwarding.admitted(from: Data("before\n\(command)\nafter\n".utf8))
+
+        // Then: the command starts its line, and the lines around it still carry the label.
+        #expect(String(bytes: output, encoding: .utf8) == "[P] before\n\(command)\n[P] after\n")
+    }
+
+    @Test("a line that holds `::` further in is prefixed like any other")
+    func colonsInsideALineArePrefixed() {
+        // Given: the prefix of one run.
+        let filter = TestPartLinePrefix(label: "P")
+
+        // When/Then: only a line that starts with `::` is left alone.
+        #expect(filter.replacement(for: "Suite.testX::failed") == "[P] Suite.testX::failed")
+    }
+
     @Test("a closing line says the label, the device, green or the exit code, and the wall time")
     func closingLine() {
         // Given/When/Then: a green and a red run.

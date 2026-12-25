@@ -328,7 +328,8 @@ armador snapshot-record <Module> [--suite <Suite>[/<case>]] [--visionos | --maco
   `armador test ios <scheme> --label <label> --device <device> --without-building --test-products <path> -testPlan <plan>`,
   so it never compiles; build the bundle first with `--build-for-testing`. A
   run's optional `onlyTesting` selectors follow the plan as `-only-testing:<selector>`, narrowing it.
-  Each line of a run is prefixed with `[<label>]`; the exit is the first red run's code, in file order.
+  Each line of a run is prefixed with `[<label>]`, except a GitHub workflow command (a line that starts
+  with `::`), which passes unchanged; the exit is the first red run's code, in file order.
   Before any simulator or build starts it checks the `--file` it is given with `check-test-plans`' rules
   for a parts file, whatever the file's name, and on a broken file prints one `✗` line per problem and
   exits 1. A run's `erase` cleans its device first without shutting it down: `true` boots the device,
@@ -477,6 +478,8 @@ armador crashes <ios|macos|visionos> [scheme] [--device <d>] [--since <d>] [--li
   `ipad-portrait`, `ipad-landscape`, `duo-cover-portrait`, `duo-cover-landscape`, `duo-inner-landscape`,
   `duo-inner-portrait`, `macos`, or `all`) and writes its screenshots to `documentation/design/current/`.
   `all` runs the canvases of the default scheme's platforms and names the ones it leaves out.
+  A canvas whose flow did not run, such as a macOS one the preflight refused, exports nothing, leaves its
+  folder unchanged, says so in one `⚠︎` line and fails.
   A Duo canvas passes its display as `--device`; the flow sets the hinge with `XCUIDevice.hinge` and
   turns every device with `XCUIDevice.orientation` itself, so armador drives no simulator from outside.
 - `axquery` runs `manzanero tree` on the simulator and prints each labelled element's centre and

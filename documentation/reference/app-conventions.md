@@ -774,6 +774,9 @@ Moving the pin from `0.1.8` to the next release takes these steps, in the commit
   need not. `armador test --without-building` selects the plan's targets of its platform itself
   ([`build-and-commands.md`](../specs/build-and-commands.md) § Build once, test elsewhere); a typed one
   still stands.
+- **`test-parts` and `showcase` need no step.** A GitHub workflow command a run prints under `test-parts`
+  keeps the start of its line, and a showcase canvas whose flow did not run leaves its folder unchanged
+  ([`build-and-commands.md`](../specs/build-and-commands.md) § Tests; § Run, screenshot, inspect).
 
 ## 5. Files outside the manifests
 

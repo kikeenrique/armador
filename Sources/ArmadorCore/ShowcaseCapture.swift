@@ -10,8 +10,8 @@ import Foundation
 
 /// Where one `armador showcase <canvas>` run writes: the canvas's one folder under
 /// `documentation/design/current/` — `<platform>/showcase-<canvas>/README.md` plus
-/// `screenshots/NN-state.png` — which every run overwrites, so the folder always shows the app as it
-/// is now and git history keeps the earlier runs.
+/// `screenshots/NN-state.png` — which every run that exports (``ShowcaseExportDecision``) overwrites, so
+/// the folder shows the app as the last such run saw it and git history keeps the earlier runs.
 public struct ShowcaseCapture: Equatable, Sendable {
     /// The design-captures folder, relative to the repository root.
     public static let capturesDirectory = "documentation/design/current"

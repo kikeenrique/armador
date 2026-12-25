@@ -220,10 +220,16 @@ struct TestReportTests {
         try Data("# summary".utf8).write(to: dir.appendingPathComponent("TestSummary-Logic.md"))
 
         // When: the store reads it.
-        let contents = TestRunRecordStore(buildDir: dir).read()
+        let store = TestRunRecordStore(buildDir: dir)
+        let contents = store.read()
 
-        // Then: one record, two unreadable names, and the summary is not considered.
+        // Then: one record, two unreadable names, and the summary is not considered; a label reads its
+        // own record, and none when that one is unreadable or absent.
         #expect(contents.records == [record])
+        #expect(store.record(label: "Logic") == record)
+        for label in ["Broken", "Future", "Absent"] {
+            #expect(store.record(label: label) == nil, "\(label) has no readable record")
+        }
         #expect(contents.unreadable == ["TestRun-Broken.json", "TestRun-Future.json"])
         #expect(TestRunRecordStore.isRecordFileName("TestRun.json") && !TestRunRecordStore.isRecordFileName("TestReport.md"))
     }

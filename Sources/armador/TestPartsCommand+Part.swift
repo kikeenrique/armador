@@ -53,8 +53,8 @@ extension TestPartsCommand {
         return outcomes
     }
 
-    /// Runs one child `armador test` to its end. Its output reaches the console line by line, each line
-    /// prefixed with the run's label.
+    /// Runs one child `armador test` to its end. Its output reaches the console line by line, through
+    /// `TestPartLinePrefix`.
     private static func runOne(_ run: TestPartRun, context: TestPartsContext) async -> TestPartOutcome {
         let clock = ContinuousClock()
         let start = clock.now

@@ -75,8 +75,12 @@ struct ShowcaseRun {
                                 environment: toolchain)
         }
 
-        // A red flow still leaves the states it reached in the bundle, so the export runs either way
-        // and the failure is rethrown after the run folder is written.
+        // A red flow still leaves the states it reached in the bundle, so its failure is rethrown only
+        // after the run folder is written. A flow that never started leaves an earlier run's bundle on
+        // disk; the run record, read on both sides of the flow, tells the two apart.
+        let layout = ReleaseLayout.fromEnvironment()
+        let records = TestRunRecordStore(buildDir: layout.buildDir)
+        let recordBefore = records.record(label: label)
         var flowFailure: (any Error)?
         do {
             try await TestCommand.parse(ShowcaseFlowInvocation.testArguments(for: canvas, route: route)).run()
@@ -87,8 +91,15 @@ struct ShowcaseRun {
             _ = try? await Shell.run("xcrun", ["simctl", "status_bar", udid, "clear"], environment: toolchain)
         }
 
-        let layout = ReleaseLayout.fromEnvironment()
-        let screenshots = try await exportScreenshots(layout: layout, toolchain: toolchain)
+        let bundle = TestInvocation.resultBundleURL(label: label, buildDir: layout.buildDir)
+        let decision = ShowcaseExportDecision.decide(recordBefore: recordBefore,
+                                                     recordAfter: records.record(label: label),
+                                                     bundleExists: FileManager.default.fileExists(atPath: bundle.path))
+        if let skipLine = decision.skipLine(for: canvas) {
+            ArmadorLog.diagnostics.warning("⚠︎ \(skipLine)")
+            throw flowFailure ?? ValidationError(skipLine)
+        }
+        let screenshots = try await exportScreenshots(from: bundle, layout: layout, toolchain: toolchain)
         let capture = ShowcaseCapture(canvas: canvas, date: date)
         // The committed pictures are @1x unless `--native` asks otherwise; the export keeps the native.
         var scale = 1
@@ -142,11 +153,11 @@ struct ShowcaseRun {
         }
     }
 
-    /// Exports the run's attachments and returns the state screenshots among them. Throws when there
+    /// Exports the bundle's attachments and returns the state screenshots among them. Throws when there
     /// are none: a run folder with no picture would only hide that the flow never reached a state.
-    private func exportScreenshots(layout: ReleaseLayout,
+    private func exportScreenshots(from bundle: URL,
+                                   layout: ReleaseLayout,
                                    toolchain: [String: String]) async throws -> [ShowcaseScreenshot] {
-        let bundle = TestInvocation.resultBundleURL(label: label, buildDir: layout.buildDir)
         let exportDirectory = exportDirectory(layout: layout)
         try? FileManager.default.removeItem(at: exportDirectory)
         try FileManager.default.createDirectory(at: exportDirectory, withIntermediateDirectories: true)

@@ -177,6 +177,21 @@ Each with laia-LLM's recommendation.
 
 ### Committed and not released
 
+- [x] **TASK-0013.74 — Two fixes of the app armador came from are ported.**
+  Read by laia-LLM in that app's recent commits, not run by armador; the owner approved both. Under
+  `test-parts` every line of a run got the run's label in front, and GitHub reads a workflow command
+  only at the start of a line, so the stall alert's `::warning` and xcsift's `::error` and `::notice`
+  made no annotation; a line that starts with `::` now passes unchanged. A showcase canvas whose flow
+  the macOS UI preflight refused exported the bundle an earlier run had left, printed a green tick and
+  rewrote the canvas's folder; it now exports only when the canvas's run record changed across the
+  flow and the bundle exists, and otherwise prints one warning, leaves the folder alone and fails with
+  the flow's own error. A red flow that did start still exports what it reached. That app's commits
+  report its tests green, and as not verified an annotation on a real GitHub run and the locked-Mac
+  case live. Seen here in logic tests: the lines that pass, which failed before the fix; the decision
+  and its two warnings, which failed against a decision that always exports; and the read of one
+  label's record. Not seen: a GitHub run with an annotation, and a showcase refused by the preflight;
+  no test covers the call in the showcase run.
+
 - [x] **TASK-0013.69 — A UI run without building tests only the plan's targets of its platform.**
   Reported by the second app's session from its test gate on `0.1.8` and from its files, not seen by
   armador: a products bundle holds every platform's UI-test runner, and a run without building made

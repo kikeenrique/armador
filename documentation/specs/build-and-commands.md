@@ -732,12 +732,15 @@ Behaviour worth knowing before running them:
     host without its model's runtime, a boot that does not finish) reds every run of its own part
     without starting one, logged `❌ part <name>: device not prepared …`, and the other parts still run;
     a later run that says `erase` gets its device prepared the same way inside its part;
-  - starts every part together; each run is a child `armador test` (this same binary) whose every
-    console line is prefixed `[<label>]` (`TestPartLinePrefix`) and which writes its own
-    `build/TestResults-<label>.xcresult`, `xcodebuild-<label>.log`, `TestSummary-<label>.md` and
-    `TestRun-<label>.json` in the task's test session, under the labels `test-uitests --device` gives
-    (`UITests-iOS`, `UITests-iOS-iPad`, `UITests-iOS-DuoCover`, `UITests-iOS-DuoInner`), so
-    `test-report` and the PR comment list every run; a red run does not stop its part's next run;
+  - starts every part together; each run is a child `armador test` (this same binary) whose console
+    lines are prefixed `[<label>]` (`TestPartLinePrefix`), except a line that starts with `::`. That is
+    a GitHub workflow command, which GitHub reads only at the start of its line, so the stall alert's
+    `::warning` and xcsift's `::error` and `::notice` pass unchanged, with no label. A `::group::` would
+    pass too, and its fold would swallow the other runs' lines, so no run may print one (armador prints
+    none). Each run writes its own `build/TestResults-<label>.xcresult`, `xcodebuild-<label>.log`,
+    `TestSummary-<label>.md` and `TestRun-<label>.json` in the task's test session, under the labels
+    `test-uitests --device` gives (`UITests-iOS`, `UITests-iOS-iPad`, `UITests-iOS-DuoCover`,
+    `UITests-iOS-DuoInner`), so `test-report` and the PR comment list every run; a red run does not stop its part's next run;
   - prints `▶ part <name>: … wall` as each part ends, one closing line per run in file order
     (`✓ UITests-iOS-DuoCover — duo-cover, green, wall 7:41`, `❌ … exit 65 …`) and the group's wall,
     and exits with the first red run's code (`TestPartOutcome`), 0 when all are green.
@@ -1705,10 +1708,19 @@ shared one, `mise run crashes`, which every app receives and a Swift package doe
     `documentation/design/current/<ios|macos>/showcase-<canvas>/`, beside a README naming the canvas,
     its orientation and 1x size, device, runtime, the Duo display the flow set and how the turn was
     made, and a row in that folder's Capture Index. **The folder is fixed per canvas, overwritten by**
-    **every run**: the screenshots are replaced, not merged, and the canvas keeps one index row, refreshed
-    in place; git history keeps the earlier runs. The run's day appears only in the README title and
-    the row's Date column: it is the machine's own, and `--date` sets it. A red flow still writes the
-    states it reached, then fails; a run that reached none writes nothing and fails.
+    **every run that exports**: the screenshots are replaced, not merged, and the canvas keeps one index
+    row, refreshed in place; git history keeps the earlier runs. The run's day appears only in the README
+    title and the row's Date column: it is the machine's own, and `--date` sets it. A red flow still
+    writes the states it reached, then fails; a run that reached none writes nothing and fails.
+  - **Only a result bundle this run of the flow wrote is exported.** `armador test` deletes the old
+    bundle before xcodebuild starts and writes the canvas's run record
+    (`build/TestRun-Showcase-<canvas>[-<device suffix>].json`) after it ends, so the bundle is this
+    run's when the record changed across the flow (`ShowcaseExportDecision`, ArmadorCore). A flow that
+    never started, such as one the macOS UI preflight refused, leaves the canvas's folder and index row
+    as they were: armador prints
+    `⚠︎ showcase <canvas>: nothing exported, the flow did not run; the canvas's folder is unchanged`
+    and the canvas fails with the flow's own error. A flow that ran and left no bundle, as a failed
+    build can, does the same with `the flow wrote no result bundle`.
   - **Committed at @1x.** The run folder's PNGs are the native captures with width and height divided
     by the device's screen scale (3 on the iPhone and both Duo displays, 2 on the iPad, the host
     display's backing scale on the Mac) and rounded to the nearest whole point, not truncated: on the
