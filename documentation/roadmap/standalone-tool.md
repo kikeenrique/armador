@@ -40,6 +40,21 @@ Each with laia-LLM's recommendation.
 - [ ] `owner` **This board is rotated under `TASK-0013`** when its work has no task pending and is
   ready to merge, as the shared rules set. Recommended: rotate then, continuing the existing chunk,
   after its facts have reached the specs.
+- [ ] `owner` **TASK-0013.95 — The trait-set warning with no catalog path still fails a test build.**
+  The build is a build for testing. Reported by the session of an app with tvOS and visionOS, at the first release in the
+  calendar shape and at 0.1.9; not seen by armador. Its tvOS and its visionOS build for testing exit 1 under
+  `** TEST BUILD SUCCEEDED **`, with usable products: under `/* com.apple.actool.notices */` Xcode prints
+  `warning: Could not get trait set for device <model> with version <version>` with no path before it,
+  for a TV and for a headset model, and `AssetCatalogTraitSetWarning.matches` lets through only the form
+  that starts with an absolute `.xcassets` path. The actool call compiles two catalogs of the app for the
+  phone simulator, with the TV as the thinning device; the line is absent when the catalog is already
+  compiled. Not known: whether the two catalogs are why the path is missing. So the exemption is no
+  longer a watch's alone, which the [gotchas](../reference/gotchas.md) entry and the type's comment say
+  it is. A test holds today that the form without a path is not the warning, so letting it through
+  reverses a choice. Recommended: let the whole line without a path through too, since the model and
+  version are still xcodebuild's arguments and any other actool warning keeps failing the build; the
+  cost is that the line no longer has to name a catalog. Done when both forms pass a build for testing
+  in a test, the pages say so, and the app's tvOS build for testing exits 0 on a cold catalog.
 
 ### 4. In the apps
 
