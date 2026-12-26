@@ -39,7 +39,9 @@ struct EnvironmentReferenceTests {
     private static let notEnvironmentVariables: [String: String] = [
         "BUILD_DIR": "a build setting `armador build` refuses after `--` (BuildSettingArguments)",
         "BUILD_ROOT": "a build setting `armador build` refuses after `--` (BuildSettingArguments)",
-        "CONFIGURATION_BUILD_DIR": "a build setting `armador build` refuses after `--` (BuildSettingArguments)"
+        "BUILT_PRODUCTS_DIR": "a build setting read from `-showBuildSettings` output (AppLocator)",
+        "CONFIGURATION_BUILD_DIR": "a build setting `armador build` refuses after `--` (BuildSettingArguments)",
+        "FULL_PRODUCT_NAME": "a build setting read from `-showBuildSettings` output (AppLocator)"
     ]
 
     /// The heading after which the page lists variables no Swift source names.

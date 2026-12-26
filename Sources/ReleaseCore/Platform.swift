@@ -10,8 +10,8 @@
 //  matrix produces (ADR-0002 facet b): iOS is universal (iPhone + iPad ship from one archive); macOS,
 //  visionOS and tvOS are their own. The `.xcarchive` is distribution-type-agnostic — it is re-signed per
 //  `DistributionType` at export time. watchOS is tested and built only: a watch app ships inside its iOS
-//  app's archive, so it is never released on its own. Running an app and capturing its screen, crashes
-//  and logs is a set of its own, which tvOS is not in.
+//  app's archive, so it is never released on its own. Running an app and reading its screen, crashes and
+//  logs is decided command by command, apart from the release set.
 //
 
 import Foundation
@@ -35,21 +35,6 @@ public enum Platform: String, CaseIterable, Sendable {
              .tvOS:
             true
         case .watchOS:
-            false
-        }
-    }
-
-    /// Whether armador runs an app of the platform and reads its screen, crashes and logs (`run`, `shot`,
-    /// `crashes`, `sim-logs`); false for watchOS and tvOS. Apart from ``isReleasable``: tvOS is released
-    /// and not run.
-    public var supportsRunAndCapture: Bool {
-        switch self {
-        case .iOS,
-             .macOS,
-             .visionOS:
-            true
-        case .watchOS,
-             .tvOS:
             false
         }
     }
@@ -114,11 +99,33 @@ public enum Platform: String, CaseIterable, Sendable {
         }
     }
 
-    /// Throws ``PlatformSupportError`` when `command`, one that runs the app or reads its screen, crashes
-    /// or logs, cannot work on this platform (``supportsRunAndCapture``).
-    public func requireRunAndCapture(by command: String) throws(PlatformSupportError) {
-        guard supportsRunAndCapture else {
-            throw PlatformSupportError(platform: self, command: command)
+    /// Whether `command` works on the platform. watchOS is in none: a watch app runs beside its phone's,
+    /// which no such command starts. On tvOS each command is lifted by a decision of its own.
+    public func supports(_ command: AppRunCommand) -> Bool {
+        switch self {
+        case .iOS,
+             .macOS,
+             .visionOS:
+            true
+        case .tvOS:
+            switch command {
+            case .run,
+                 .shot,
+                 .simPrep:
+                true
+            case .crashes,
+                 .simLogs:
+                false
+            }
+        case .watchOS:
+            false
+        }
+    }
+
+    /// Throws ``PlatformSupportError`` when `command` does not work on this platform (``supports(_:)``).
+    public func requireSupport(of command: AppRunCommand) throws(PlatformSupportError) {
+        guard supports(command) else {
+            throw PlatformSupportError(platform: self, command: command.rawValue)
         }
     }
 }

@@ -33,7 +33,7 @@ struct AppRunFlow {
     let simulatorUDID: String?
 
     /// What this flow builds — scheme, destination and container — read by both ``build(route:)`` and
-    /// ``appURL()`` so they address the same DerivedData folder.
+    /// ``appURL(bundleID:)`` so they address the same DerivedData folder.
     var buildInvocation: BuildInvocation {
         BuildInvocation(
             scheme: scheme,
@@ -92,16 +92,22 @@ struct AppRunFlow {
     }
 
     /// Builds through `route`, the same launch `armador build` composes. Both routes build into the
-    /// workspace's one DerivedData folder, so ``appURL()`` finds the product either way.
+    /// workspace's one DerivedData folder, so ``appURL(bundleID:)`` finds the product either way.
     func build(route: XcodebuildRoute) async throws {
         try await route.buildLaunch(for: buildInvocation).run()
     }
 
-    /// The freshly built `.app`, from the container ``build(route:)`` used. Throws if missing.
-    func appURL() async throws -> URL {
-        let dir = try await AppLocator.builtProductsDirectory(for: buildInvocation,
-                                                              developerDirectory: developerDirectory)
-        let app = URL(fileURLWithPath: dir).appendingPathComponent("\(scheme).app")
+    /// The freshly built `.app`, from the container ``build(route:)`` used: that of the app `bundleID`
+    /// names, else the scheme's (`AppLocator.appTarget(ofScheme:platform:bundleIdentifier:in:)`). Throws
+    /// if missing.
+    func appURL(bundleID: String? = nil) async throws -> URL {
+        let target = try AppLocator.appTarget(ofScheme: scheme,
+                                              platform: platform,
+                                              bundleIdentifier: bundleID,
+                                              in: FactsAccess.facts())
+        let settings = try await AppLocator.buildSettings(for: buildInvocation, developerDirectory: developerDirectory)
+        let path = try AppLocator.builtAppPath(fromBuildSettings: settings, scheme: scheme, target: target)
+        let app = URL(fileURLWithPath: path)
         guard FileManager.default.fileExists(atPath: app.path) else {
             throw ValidationError("built app not found at \(app.path) (scheme=\(scheme))")
         }
@@ -134,8 +140,12 @@ struct AppRunFlow {
                             environment: toolchain)
     }
 
-    /// The launch bundle id: explicit wins, else that of the app the scheme builds (the gathered facts).
+    /// The launch bundle id: explicit wins, else that of the one app the scheme builds for the platform
+    /// (the gathered facts).
     func bundleID(explicit: String?) throws -> String {
-        try AppLocator.bundleIdentifier(forScheme: scheme, explicit: explicit)
+        try AppLocator.bundleIdentifier(forScheme: scheme,
+                                        platform: platform,
+                                        explicit: explicit,
+                                        in: FactsAccess.facts())
     }
 }

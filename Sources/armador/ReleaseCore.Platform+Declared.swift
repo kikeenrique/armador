@@ -49,12 +49,12 @@ extension ReleaseCore.Platform {
         }
     }
 
-    /// Throws, as a `ValidationError`, when `command`, one that runs the app or reads its screen, crashes
-    /// or logs, does not work on this platform: watchOS and tvOS. Called where
+    /// Throws, as a `ValidationError`, when `command`, one that runs the app, reads what it leaves or boots
+    /// its device, does not work on this platform (`Platform.supports(_:)`). Called where
     /// ``requireReleaseSupport(by:)`` is, for the same reason.
-    func requireRunAndCaptureSupport(by command: String) throws {
+    func requireRunSupport(by command: AppRunCommand) throws {
         do throws(PlatformSupportError) {
-            try requireRunAndCapture(by: command)
+            try requireSupport(of: command)
         } catch {
             throw ValidationError(error.description)
         }

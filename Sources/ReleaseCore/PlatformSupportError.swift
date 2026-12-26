@@ -7,7 +7,7 @@
 //
 
 /// A command asked to work on a platform it does not support: watchOS, which armador only tests and
-/// builds, or tvOS, which it also releases but does not run or capture.
+/// builds, or tvOS, whose crashes and logs it does not read.
 public struct PlatformSupportError: Error, Equatable, CustomStringConvertible {
     /// The platform refused.
     public let platform: Platform
@@ -19,7 +19,18 @@ public struct PlatformSupportError: Error, Equatable, CustomStringConvertible {
         case .watchOS:
             "watchos is a test-and-build platform; \(command) does not support it (a watch app ships inside its iOS app)"
         case .tvOS:
-            "\(command) does not support tvos (armador builds, tests and releases a tvOS app, and does not run or capture it)"
+            switch AppRunCommand(rawValue: command) {
+            case .crashes:
+                "crashes does not support tvos (it needs a crash reader known to find a tvOS simulator's reports)"
+            case .simLogs:
+                "sim-logs does not support tvos (it needs to know the process name a tvOS app logs under)"
+            case .run,
+                 .shot,
+                 .simPrep,
+                 nil:
+                // These support tvOS, as every release command does, so none refuses it.
+                "\(command) does not support tvos"
+            }
         case .iOS,
              .macOS,
              .visionOS:

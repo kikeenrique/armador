@@ -13,12 +13,6 @@ import Testing
 
 @Suite("AppLocator")
 struct AppLocatorTests {
-    private let context = AppContext(name: "Sample",
-                                     schemeBundleIdentifiers: [
-                                         "Sample": "com.example.sample",
-                                         "FeatureSample3DExample": "com.example.3d"
-                                     ])
-
     @Test("the settings query addresses the SAME container the build used (workspace, scheme, destination)")
     func buildSettingsArguments() throws {
         // Given: the invocation `armador run` builds with — the workspace is pinned on every platform.
@@ -103,31 +97,6 @@ struct AppLocatorTests {
         #expect(AppLocator.builtProductsDir(fromBuildSettings: output)
             == "/DerivedData/ExampleApp/Build/Products/Debug-xrsimulator")
         #expect(AppLocator.builtProductsDir(fromBuildSettings: "no settings here") == nil)
-    }
-
-    @Test("bundle ids resolve from the app each scheme builds, as the gathered facts record it")
-    func bundleResolution() throws {
-        // Given: facts with the app's scheme and an example app's scheme.
-        // When/Then: each scheme resolves to its own app's id.
-        #expect(try AppLocator.bundleIdentifier(forScheme: "Sample",
-                                                explicit: nil,
-                                                context: context) == "com.example.sample")
-        #expect(try AppLocator.bundleIdentifier(forScheme: "FeatureSample3DExample",
-                                                explicit: nil,
-                                                context: context) == "com.example.3d")
-    }
-
-    @Test("an explicit bundle id wins; a scheme that builds no app without one throws")
-    func explicitAndUnknown() throws {
-        // Given: the facts.
-        // When/Then: an explicit id is returned as is; a scheme with no app id and no explicit one throws.
-        #expect(try AppLocator.bundleIdentifier(forScheme: "Whatever",
-                                                explicit: "com.explicit",
-                                                context: context) == "com.explicit")
-        #expect(throws: AppLocatorError.noBundleIdentifier(scheme: "Whatever")) {
-            try AppLocator.bundleIdentifier(forScheme: "Whatever", explicit: nil, context: context)
-        }
-        #expect(AppLocatorError.noBundleIdentifier(scheme: "Whatever").description.contains("--bundle-id"))
     }
 
     /// The argument following `flag`, or nil when the flag is absent or trailing.

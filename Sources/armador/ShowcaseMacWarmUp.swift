@@ -36,7 +36,9 @@ enum ShowcaseMacWarmUp {
                                              developerDirectory: developerDirectory)
         try await flow.build(route: route)
         let app = try await flow.appURL()
-        let bundleID = try flow.bundleID(explicit: nil)
+        let bundleIDs = try FactsAccess.facts()
+            .apps(ofScheme: ReleaseConfig.scheme, platform: .macOS)
+            .compactMap(\.bundleId)
         do {
             try await Shell.run("open", [app.path])
         } catch {
@@ -44,17 +46,17 @@ enum ShowcaseMacWarmUp {
             return
         }
         try await Task.sleep(for: .seconds(settleSeconds))
-        let quit = await MainActor.run { quitRunningInstances(of: bundleID) }
+        let quit = await MainActor.run { quitRunningInstances(of: bundleIDs) }
         ArmadorLog.output.info("✓ warm-up: \(ReleaseConfig.scheme) launched and quit (\(quit) instance(s))")
         // The quit is asynchronous; the flow's launch must not meet the instance still closing.
         try await Task.sleep(for: .seconds(2))
     }
 
-    /// Asks every running instance of `bundleID` to quit and returns how many were asked.
+    /// Asks every running instance of the apps `bundleIDs` names to quit and returns how many were asked.
     @MainActor
-    private static func quitRunningInstances(of bundleID: String) -> Int {
+    private static func quitRunningInstances(of bundleIDs: [String]) -> Int {
         #if canImport(AppKit)
-            let running = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
+            let running = bundleIDs.flatMap { NSRunningApplication.runningApplications(withBundleIdentifier: $0) }
             for instance in running {
                 instance.terminate()
             }

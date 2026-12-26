@@ -22,13 +22,13 @@ struct RunCommand: AsyncParsableCommand {
         abstract: "Build a scheme and launch it fresh (headless simulator by pinned-runtime UDID; macOS opens the .app)."
     )
 
-    @Argument(help: "Platform to run on: ios | macos | visionos.")
+    @Argument(help: "Platform to run on: ios | macos | visionos | tvos.")
     var platform: Platform
 
     @Argument(help: "Scheme to build + launch (default: \(ReleaseConfig.scheme)).")
     var scheme: String = ReleaseConfig.scheme
 
-    @Option(name: .long, help: "Bundle id to launch (default: the scheme's app's, as gathered into build/armador.json).")
+    @Option(name: .long, help: "Bundle id to launch (default: the scheme's app's for the platform, from build/armador.json).")
     var bundleId: String?
 
     /// How the build reaches xcodebuild (`XcodebuildRoute`) — `via-tuist` unless typed.
@@ -39,7 +39,7 @@ struct RunCommand: AsyncParsableCommand {
     var launchArguments: [String] = []
 
     func validate() throws {
-        try platform.requireRunAndCaptureSupport(by: "run")
+        try platform.requireRunSupport(by: .run)
         try platform.requireDeclared(scheme: scheme)
     }
 
@@ -52,17 +52,21 @@ struct RunCommand: AsyncParsableCommand {
                                              environment: environment,
                                              developerDirectory: developerDirectory)
 
-        ArmadorLog.output.info("▶ building \(scheme) for \(platform.rawValue)…")
-        try await flow.build(route: route)
-        let app = try await flow.appURL()
-
         if platform == .macOS {
+            // `open` takes the app itself, so a Mac scheme needs no bundle id.
+            ArmadorLog.output.info("▶ building \(scheme) for \(platform.rawValue)…")
+            try await flow.build(route: route)
+            let app = try await flow.appURL(bundleID: bundleId)
             try await Shell.run("open", [app.path])
             ArmadorLog.output.info("✓ launched \(app.path)")
             return
         }
 
+        // Before the build, so a scheme with no app to launch, or several, stops at once.
         let bundleID = try flow.bundleID(explicit: bundleId)
+        ArmadorLog.output.info("▶ building \(scheme) for \(platform.rawValue)…")
+        try await flow.build(route: route)
+        let app = try await flow.appURL(bundleID: bundleID)
         let udid = try await flow.bootSimulator()
         ArmadorLog.output.info("▶ installing \(app.path) → \(udid)")
         try await flow.installAndLaunch(udid: udid, app: app, bundleID: bundleID, launchArguments: launchArguments)

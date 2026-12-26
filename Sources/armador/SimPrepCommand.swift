@@ -32,10 +32,10 @@ struct SimPrepCommand: AsyncParsableCommand {
     /// A watch boots with its phone, which this command does not boot, so watchOS is refused; a TV boots
     /// alone, and like `sim-reset` it may be a platform of the tests scheme only.
     func validate() throws {
+        try platform.requireRunSupport(by: .simPrep)
         if platform == .tvOS {
             try platform.requireTested()
         } else {
-            try platform.requireRunAndCaptureSupport(by: "sim-prep")
             try platform.requireDeclared()
         }
         if let refusal = device?.refusal(platform: platform) {

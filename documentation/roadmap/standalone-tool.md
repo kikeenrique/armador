@@ -70,6 +70,11 @@ Each item says whether armador saw it or a session reported it.
   without those platforms, while tvOS shows only in an app that tests on it. Fixing the second changes the
   generated page of such an app, whose `test-matrix --check` then fails until it regenerates. Next: decide
   both, together with a release that already asks the apps to regenerate the page.
+- [ ] `ready` **TASK-0013.91, the crash reader's bundle ids — `crashes` passes them unfiltered by platform.**
+  Read in the code by laia-LLM; no app has reported it. `CrashesCommand.swift` asks for what the scheme
+  installs without naming the platform, so for a scheme with an app target per platform it gives manzanero
+  the bundle ids of every platform's app, where `sim-reset` gives its own platform's only. What that changes
+  in a receipt is not known. Next: pass the platform, with a test.
 
 ### 2. Seen in the app armador came from
 
@@ -163,6 +168,13 @@ Each with laia-LLM's recommendation.
   references, and whether the `tvos` slug is free; whether a render without a host app is the same each
   time on a tvOS simulator; whether the record mode reaches a tvOS test process; and whether its
   accessibility snapshot library supports tvOS.
+- [ ] `blocked` **TASK-0013.91, in a run — No tvOS app has been run or captured through armador.** Waits on
+  the fourth app, at a pin that carries the change. Done when `armador run tvos` launches its app and
+  `armador shot tvos` writes a picture there. Only a run settles: whether `simctl install`, `launch` and
+  `terminate` work by UDID on an Apple TV simulator; whether `simctl io screenshot` writes the composited
+  screen; whether the product is found for an app whose target and product names differ; whether the
+  gathered bundle id is the tvOS app's; and whether the light reset works on tvOS, since by that app's
+  session's report its tvOS UI runs had no reset before them.
 - [ ] `blocked` **The apps' UI-test tasks call `sim-reset`** where they called `sim-erase`, each at its
   new pin; a test that then turns flaky needed the full reset and gets `--full`. The light reset has
   run on a device once, as `sim-reset watchos` in the second app, which found what TASK-0013.12 fixes.
@@ -202,13 +214,11 @@ Each with laia-LLM's recommendation.
 
 ### 8. Later
 
-- [ ] `ready` **tvOS run and screenshots.** Every run and capture command refuses `tvos` today, and
-  `showcase` offers no tvOS. The first slice has its runs in an app (a done item below), the release
-  commands take tvOS since TASK-0013.86 and the snapshot lane since TASK-0013.90. That app's session gives
-  its order of need for the rest, its own reading and not the owner's decision: `run`, and screenshots
-  last. By the same report its tvOS UI runs were direct, with no
-  reset before them, and armador selected the `ScreenCapture` configuration; so the light reset is
-  still untried on a tvOS simulator. Done when each does its work for a tvOS app.
+- [ ] `ready` **`sim-logs` and `crashes` on tvOS.** The two slices left after TASK-0013.91; each command
+  refuses `tvos` and says what it lacks. `sim-logs` needs the process name a tvOS app logs under, and
+  `crashes` needs to know whether the crash reader finds a tvOS simulator's reports. No app has asked for
+  either. A tvOS canvas of `showcase` is a possible later slice. Done when each does its work for a tvOS
+  app.
 - [ ] `external` **CI's Linux tests on aarch64**, on an aarch64 Linux build of the pinned xcsift: until
   one is published, mise cannot install it on `ubuntu-26.04-arm`, so `build-test-linux` runs on x86_64
   only. xcsift 1.7.6 publishes none.
@@ -217,6 +227,25 @@ Each with laia-LLM's recommendation.
 
 ### Committed and not released
 
+- [x] **TASK-0013.91 — `run` and `shot` take tvOS.**
+  Asked for by a fourth app's session: the app has four platforms and no task that launches its tvOS app on
+  a simulator; it wants `run` first and screenshots after. The owner gave the go. Read by laia-LLM: one rule
+  refused tvOS in `run`, `shot`, `crashes` and `sim-logs` together, while every step of `run` and `shot`
+  after it already works by the simulator's UDID and the build's own settings. Each command has its own
+  answer now, so `run` and `shot` take `tvos`, and `crashes` and `sim-logs` refuse it, each saying what it
+  would need. watchOS is refused where it was. Two defects read in the same path are fixed for every
+  platform. The built app was looked for as `<scheme>.app`; it is found now by the product's name and folder
+  in its target's build settings, and the scheme's name is only the fallback. And the bundle id was that of
+  the scheme's first app target whatever the platform; it is now that of the app the scheme builds for the
+  platform. Chosen by laia-LLM, open to the owner's revision: on a simulator, a scheme that builds no app
+  for the platform, or several, stops before the build and asks for `--bundle-id`, where the first app was
+  taken in silence. `showcase` follows the same lookup when it ends a running instance. How it works is in
+  [`build-and-commands.md`](../specs/build-and-commands.md) § Run, screenshot, inspect. Seen: logic tests
+  for the rule on every platform and command, the refusals' texts, the product's name and its fallback, the
+  bundle id of a scheme with an iOS and a tvOS app target, the build line on tvOS, and an app named as its
+  scheme with one app target, whose path and bundle id are what they were on iOS, macOS and visionOS. Not
+  seen: a tvOS app run or captured, and either fix in an app on any platform. No test covers the `simctl`
+  lines. What is left is in sections 1, 7 and 8.
 - [x] **TASK-0013.90 — The snapshot lane takes tvOS.**
   Asked for by a fourth app's session: the app has four platforms, and its Snapshot plan leaves tvOS out by
   its own helper's choice. The owner gave the go. Read by laia-LLM: `armador test tvos` already ran a

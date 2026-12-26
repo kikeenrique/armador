@@ -24,7 +24,7 @@ struct ShotCommand: AsyncParsableCommand {
         abstract: "Build, launch, settle, and screenshot the headless simulator's composited scene to a PNG (no GUI needed)."
     )
 
-    @Argument(help: "Platform to shoot on: ios | visionos (macOS has no simulator).")
+    @Argument(help: "Platform to shoot on: ios | visionos | tvos (macOS has no simulator).")
     var platform: Platform
 
     @Argument(help: "Scheme to build + launch (default: \(ReleaseConfig.scheme)).")
@@ -36,7 +36,7 @@ struct ShotCommand: AsyncParsableCommand {
     @Option(name: .long, help: "Seconds to wait after launch before capturing (renders need to settle).")
     var settle: UInt32 = 12
 
-    @Option(name: .long, help: "Bundle id to launch (default: the scheme's app's, as gathered into build/armador.json).")
+    @Option(name: .long, help: "Bundle id to launch (default: the scheme's app's for the platform, from build/armador.json).")
     var bundleId: String?
 
     /// How the build reaches xcodebuild (`XcodebuildRoute`) — `via-tuist` unless typed.
@@ -53,7 +53,7 @@ struct ShotCommand: AsyncParsableCommand {
     var launchArguments: [String] = []
 
     func validate() throws {
-        try platform.requireRunAndCaptureSupport(by: "shot")
+        try platform.requireRunSupport(by: .shot)
         try platform.requireDeclared(scheme: scheme)
     }
 
@@ -71,7 +71,7 @@ struct ShotCommand: AsyncParsableCommand {
             ArmadorLog.output.info("▶ building \(scheme) for \(platform.rawValue)…")
             try await flow.build(route: route)
         }
-        let app = try await flow.appURL()
+        let app = try await flow.appURL(bundleID: bundleID)
         let udid = try await flow.bootSimulator()
 
         ArmadorLog.output.info("▶ installing + launching on \(platform.rawValue) (\(udid))…")

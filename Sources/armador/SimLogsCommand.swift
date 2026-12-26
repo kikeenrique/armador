@@ -57,7 +57,7 @@ struct SimLogsCommand: AsyncParsableCommand {
 
     /// The default `ios` is checked as well: an app without iOS has no iOS simulator log to read.
     func validate() throws {
-        try platform.requireRunAndCaptureSupport(by: "sim-logs")
+        try platform.requireRunSupport(by: .simLogs)
         try platform.requireDeclared()
     }
 

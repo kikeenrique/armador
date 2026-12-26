@@ -36,10 +36,12 @@ watchOS is a test-and-build platform: `build`, `test`, `sim-ensure`, `sim-erase`
 `sim-prep` and `release-all --platforms` refuse it first, with `watchos is a test-and-build platform;
 <command> does not support it (a watch app ships inside its iOS app)`
 ([`app-conventions.md`](app-conventions.md) § 3.1).
-tvOS is built, tested and released: `build`, `test`, `sim-ensure`, `sim-prep`, `sim-erase`, `sim-reset`,
-`archive`, `export`, `validate`, `upload`, `status` and `release-all --platforms` take `tvos`. `run`, `shot`,
-`crashes` and `sim-logs` refuse it first, with `<command> does not support tvos (armador builds, tests and
-releases a tvOS app, and does not run or capture it)` ([`app-conventions.md`](app-conventions.md) § 3.2).
+tvOS is built, tested, run and released: `build`, `test`, `run`, `shot`, `sim-ensure`, `sim-prep`,
+`sim-erase`, `sim-reset`, `archive`, `export`, `validate`, `upload`, `status` and `release-all --platforms`
+take `tvos`. Two commands refuse it first, each with its reason: `crashes does not support tvos (it needs a
+crash reader known to find a tvOS simulator's reports)` and `sim-logs does not support tvos (it needs to know
+the process name a tvOS app logs under)`. No tvOS app has been run or captured through armador yet
+([`app-conventions.md`](app-conventions.md) § 3.2).
 `test-parts` runs on iOS only, so an app without iOS has it refused; `showcase` refuses a named canvas on
 such a platform, while `all` leaves that platform's canvases out and names them in one line, never as
 failed.
@@ -477,9 +479,11 @@ armador crashes <ios|macos|visionos> [scheme] [--device <d>] [--since <d>] [--li
 
 - `run` builds the scheme and launches it fresh: on a headless simulator found by the pinned runtime's
   UDID, or by opening the `.app` on macOS. The bundle id defaults to that of the app the scheme
-  builds, from `build/armador.json`; a scheme that builds no app needs `--bundle-id`.
+  builds for the platform, from `build/armador.json`; on a simulator, a scheme that builds no app for it,
+  or several, needs `--bundle-id`. The `.app` is found by the product's name in the build settings, so the
+  target, the product and the scheme may be named apart.
 - `shot` builds, launches, waits `--settle` seconds (default 12) and saves the simulator's composited
-  scene as a PNG, with no GUI. iOS and visionOS only.
+  scene as a PNG, with no GUI. iOS, visionOS and tvOS only; it finds the app as `run` does.
 - `showcase` runs the app's Showcase UI flow on one canvas (`iphone-portrait`, `iphone-landscape`,
   `ipad-portrait`, `ipad-landscape`, `duo-cover-portrait`, `duo-cover-landscape`, `duo-inner-landscape`,
   `duo-inner-portrait`, `macos`, or `all`) and writes its screenshots to `documentation/design/current/`.

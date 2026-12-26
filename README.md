@@ -30,9 +30,9 @@ Swift package (a root `Package.swift`, no Tuist manifest) gets the commands that
 from `swift package dump-package`, headers, format, measures, the support files, `docs --check`); the rest stop with one
 line saying the repository is a Swift package.
 
-The platforms are iOS, macOS and visionOS; tvOS, which armador builds, tests and releases but does not run
-or capture; and watchOS for building and testing only, since a watch app ships inside its iOS app and no
-release command takes `watchos`. No tvOS archive, export, validation or upload has gone through armador yet.
+The platforms are iOS, macOS and visionOS; tvOS, whose crashes and logs armador does not read; and watchOS
+for building and testing only, since a watch app ships inside its iOS app and no release command takes
+`watchos`. No tvOS app has been run, captured, archived, exported, validated or uploaded through armador yet.
 
 What the manifests do not say stays in the `[env]` table of `mise.toml`:
 

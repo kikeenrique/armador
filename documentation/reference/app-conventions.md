@@ -411,9 +411,10 @@ uploaded or run on its own, since a watch app ships inside its iOS app: `archive
 
 armador builds, tests and releases a tvOS app: `armador test tvos [scheme]`, `armador build tvos [scheme]`
 and `sim-ensure`, `sim-prep`, `sim-reset`, `sim-erase` drive a named tvOS simulator of the checkout, as for
-visionOS, and the release commands take `tvos` (*Releasing it*, below). It does not run or capture one:
-`run`, `shot`, `crashes` and `sim-logs` refuse `tvos`, and `showcase` offers no tvOS. Its snapshots are
-recorded with `snapshot-record --tvos` (*Its snapshots*, below).
+visionOS, and the release commands take `tvos` (*Releasing it*, below). `armador run tvos` and
+`armador shot tvos` launch and picture the app on that simulator (*Running it*, below); `crashes` and
+`sim-logs` refuse `tvos`, and `showcase` offers no tvOS. Its snapshots are recorded with
+`snapshot-record --tvos` (*Its snapshots*, below).
 
 - **tvOS counts only when the app builds for it**: the default scheme or the tests scheme `<app>-Tests`
   has it among its platforms. An app without tvOS sets nothing, and `machine`, `test-matrix` and
@@ -439,6 +440,11 @@ recorded with `snapshot-record --tvos` (*Its snapshots*, below).
 One app has built for tvOS and passed a unit plan and a UI class there through armador, by its own
 session's report; the UI run selected the `ScreenCapture` configuration (§ 4.3). The light reset is
 untried on a tvOS simulator.
+
+**Running it.** No tvOS app has been run or captured through armador yet. The app provides nothing more for
+it than the simulator variables above. A tvOS app target may be the app's one multiplatform target or a
+target of its own, under a name, a product name and a bundle id of its own: armador takes the app the scheme
+builds for tvOS. A scheme that builds two apps for tvOS needs `--bundle-id`.
 
 **Its snapshots.** `armador snapshot-record <Module> --tvos` records the module's missing tvOS references and
 verifies them, and `armador test tvos <app>-Tests -testPlan Snapshot --record-snapshots=never` verifies the
@@ -930,6 +936,9 @@ Moving the pin from `0.1.9` to the next release takes these steps, in the commit
   reference table gains a tvOS column. The snapshot lane now takes tvOS (§ 3.2, *Its snapshots*), and the app
   records such references when it wants them. An app without tvOS does nothing, and that table does not
   change.
+- **A scheme that builds several apps for one simulator platform needs `--bundle-id`** in the tasks that
+  call `armador run` or `armador shot` with it, where `0.1.9` launched the first in silence. A scheme with one
+  app for each platform does nothing.
 
 This needs no step:
 

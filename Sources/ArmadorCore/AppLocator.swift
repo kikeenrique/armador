@@ -42,17 +42,60 @@ public enum AppLocator {
         return nil
     }
 
-    /// Resolve the bundle id to launch: an explicit value wins, else the bundle id of the app `scheme`
-    /// builds, from the gathered facts. A scheme that builds no app needs an explicit bundle id.
+    /// The path of the `.app` a build of `scheme` made, from its `-showBuildSettings` output: the products
+    /// folder and the `FULL_PRODUCT_NAME` of one target's block, since a target, its product and its scheme
+    /// may each have a name of their own. `FULL_PRODUCT_NAME` is the file's name, extension included, for
+    /// every kind of product; `WRAPPER_NAME` exists only for a bundle.
+    ///
+    /// The block is that of the app target named `target`; without one, that of the app named
+    /// `<scheme>.app`, else that of the only app. Settings that settle on no app give `<scheme>.app`.
+    public static func builtAppPath(fromBuildSettings output: String,
+                                    scheme: String,
+                                    target: String?) throws(AppLocatorError) -> String {
+        let schemeApp = "\(scheme).app"
+        let apps = TargetBuildSettings.parse(output).filter { $0["FULL_PRODUCT_NAME"]?.hasSuffix(".app") == true }
+        let app = apps.first { $0.target == target }
+            ?? apps.first { $0["FULL_PRODUCT_NAME"] == schemeApp }
+            ?? (apps.count == 1 ? apps.first : nil)
+        guard let directory = app?["BUILT_PRODUCTS_DIR"] ?? builtProductsDir(fromBuildSettings: output) else {
+            throw .noBuiltProductsDir
+        }
+        return "\(directory)/\(app?["FULL_PRODUCT_NAME"] ?? schemeApp)"
+    }
+
+    /// The name of the app target to launch from `scheme` on `platform`: the one whose bundle id is
+    /// `bundleIdentifier`, else the only one there is. Nil when the scheme builds none for the platform, or
+    /// several with nothing to tell them apart.
+    public static func appTarget(ofScheme scheme: String,
+                                 platform: Platform,
+                                 bundleIdentifier: String?,
+                                 in facts: GatheredFacts) -> String? {
+        let apps = facts.apps(ofScheme: scheme, platform: platform)
+        if let bundleIdentifier, let named = apps.first(where: { $0.bundleId == bundleIdentifier }) {
+            return named.name
+        }
+        return apps.count == 1 ? apps.first?.name : nil
+    }
+
+    /// The bundle id to launch: an explicit value wins, else that of the one app `scheme` builds for
+    /// `platform`, from the gathered facts. A scheme that builds no such app, or several under different
+    /// bundle ids, needs an explicit one: a launch takes one app, and picking it by order would launch the
+    /// wrong one in silence.
     public static func bundleIdentifier(forScheme scheme: String,
+                                        platform: Platform,
                                         explicit: String?,
-                                        context: AppContext = AppContextStore.current) throws -> String {
+                                        in facts: GatheredFacts) throws(AppLocatorError) -> String {
         if let explicit, !explicit.isEmpty {
             return explicit
         }
-        if let value = context.schemeBundleIdentifiers[scheme], !value.isEmpty {
-            return value
+        let apps = facts.apps(ofScheme: scheme, platform: platform)
+        let identifiers = GatheredFacts.unique(apps.compactMap(\.bundleId).filter { !$0.isEmpty })
+        guard let identifier = identifiers.first else {
+            throw .noBundleIdentifier(scheme: scheme, platform: platform)
         }
-        throw AppLocatorError.noBundleIdentifier(scheme: scheme)
+        guard identifiers.count == 1 else {
+            throw .severalBundleIdentifiers(scheme: scheme, platform: platform, identifiers: identifiers)
+        }
+        return identifier
     }
 }

@@ -116,11 +116,12 @@ short rules; this file is the full surface. Test *strategy* (what to test, the r
 - **The tvOS runtime has its own pin**, `SIM_OS_VERSION_TVOS`, by the same rule and with no fallback:
   Xcode 13.4 shipped iOS 15.5 with tvOS 15.4. The device is `SIM_DEVICE_TVOS`, created from
   `SIM_DEVICE_TYPE_TVOS`; an app that does not test on tvOS needs none of the three.
-- Platform is an **argument** to every task (`ios|macos|visionos`, `tvos` for all but the run and capture
-  commands, and `watchos` for `build`, `test` and the `sim-*` commands that manage its devices). No
+- Platform is an **argument** to every task (`ios|macos|visionos`, `tvos` for all but `crashes`,
+  `sim-logs` and `showcase`, and `watchos` for `build`, `test` and the `sim-*` commands that manage its devices). No
   privileged default platform. Two rules decide the refusals, which come before any other:
   `Platform.isReleasable` for the release commands, false for watchOS alone, and
-  `Platform.supportsRunAndCapture` for `run`, `shot`, `crashes` and `sim-logs`, false for watchOS and tvOS
+  `Platform.supports(_:)` for each `AppRunCommand` apart (`run`, `shot`, `crashes`, `sim-logs`,
+  `sim-prep`), false for watchOS in all of them and for tvOS in `crashes` and `sim-logs`
   ([`../reference/app-conventions.md`](../reference/app-conventions.md) § 3.1, § 3.2).
 - Don't re-wrap a `mise run` task: it already emits a structured TOON summary
   (errors/warnings/passed_tests/slow_tests, never coverage, because xcsift's coverage reader is
@@ -1636,7 +1637,7 @@ writes its record, and `mise run test-report` (`armador test-report`) renders th
 
 ```bash
 armador run <platform> [Scheme] [launch args…]   # build + install + launch fresh (simulator by UDID; macOS opens the .app)
-armador shot <ios|visionos> [Scheme] --output <png> [launch args…]   # build, launch, settle, screenshot the composited scene
+armador shot <ios|visionos|tvos> [Scheme] --output <png> [launch args…]   # build, launch, settle, screenshot the composited scene
 armador showcase <canvas|all> [--appearance light|dark] [--native] [--date D]  # the app's states on one canvas
 armador axquery <udid> [label]           # manzanero tree → "centreX  centreY  label  frame" (points)
 armador sim-logs [ios|macos|visionos] <options>   # the app's unified log → tmp/{sim,host}-logs/
@@ -1655,10 +1656,19 @@ shared one, `mise run crashes`, which every app receives and a Swift package doe
   create and boot this worktree's device of that type instead. It resolves the exact product from the
   same container its own build used (the workspace, which `BuildInvocation` pins on every platform) and
   installs **by UDID** on the pinned runtime, so the binary that launches is always the one just built
-  and never lands on a co-booted simulator of another platform. `armador run` / `armador shot` take
-  `--bundle-id` (default: the bundle id gathered for the scheme, the app target it builds);
-  `shot` reads the framebuffer through `simctl io <udid> screenshot`, so a spatial composite needs no
-  window on screen.
+  and never lands on a co-booted simulator of another platform. `shot` reads the framebuffer through
+  `simctl io <udid> screenshot`, so a spatial composite needs no window on screen. No tvOS app has been
+  run or captured through armador yet.
+- **Which app `run` and `shot` take.** The app target is the one the scheme builds for the platform
+  (`GatheredFacts.apps(ofScheme:platform:)`), so a scheme with an app target per platform launches each
+  platform's own. Its bundle id is the default of `--bundle-id`. On a simulator, a scheme that builds no
+  app for the platform, or several with different bundle ids, stops before the build and asks for
+  `--bundle-id`; a typed id also picks the target it belongs to. The product is that target's
+  `FULL_PRODUCT_NAME` in its `BUILT_PRODUCTS_DIR`, both from its own block of the `-showBuildSettings`
+  output (`AppLocator.builtAppPath(fromBuildSettings:scheme:target:)`), since the product's name may be
+  neither the target's nor the scheme's. With no such target or block it is the app named
+  `<scheme>.app`, else the only app in the settings, and settings that settle on none give
+  `<scheme>.app`. On macOS `open` takes the product, so no bundle id is needed there.
 - **`armador shot`** uses `simctl io <udid> screenshot` because it is the only capture of the
   **visionOS spatial composite**: XCUITest's `XCUIScreen` screenshot is a 1×1 pixel there, and its app
   and element screenshots are an app-layer render without the compositor (no glass, no room, layers

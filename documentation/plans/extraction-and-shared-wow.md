@@ -506,7 +506,8 @@ tvOS and watchOS simulators and their UI tests, and add what is missing.
     to the owner's revision:
     - tvOS joins the one platform enum as a test-and-build platform outside the release set, as watchOS
       did; every release, run and capture command refuses it (decision 1). TASK-0013.86 has since put it in
-      the release set, and the run and capture commands go on refusing it.
+      the release set, and TASK-0013.91 lets `run` and `shot` take it; `crashes` and `sim-logs` go on
+      refusing it.
     - The runtime has a pin of its own, `SIM_OS_VERSION_TVOS`, with no fallback to `SIM_OS_VERSION`; the
       device is `SIM_DEVICE_TVOS`, created from `SIM_DEVICE_TYPE_TVOS` (decision 3).
     - No scheme variable: the scheme is typed or the default test scheme, and tvOS must be a platform its

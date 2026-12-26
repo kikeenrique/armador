@@ -33,6 +33,16 @@ extension GatheredFacts {
         return values.filter { seen.insert($0).inserted }
     }
 
+    /// The app targets the scheme named `scheme` builds that run on `platform`, in the scheme's order: what
+    /// `run` and `shot` can launch there. A target whose platforms the facts do not give is kept, as in
+    /// ``installedBundleIdentifiers(ofScheme:platform:)``. Empty for an unknown scheme or one that builds no
+    /// such app.
+    public func apps(ofScheme scheme: String, platform: Platform) -> [GatheredTarget] {
+        (self.scheme(named: scheme)?.targets ?? [])
+            .compactMap(target(named:))
+            .filter { $0.isApp && Self.runs($0, on: platform) }
+    }
+
     /// The bundle identifiers of what the scheme named `scheme` installs on a device of `platform` (any
     /// platform when nil), apps first, then extensions, then UI-test runners.
     ///
