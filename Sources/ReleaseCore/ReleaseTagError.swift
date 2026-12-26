@@ -6,7 +6,8 @@
 //  SPDX-License-Identifier: MIT · see the license file
 //
 
-/// Why `release-all` has no tag to release (``ReleaseTag/resolve(typed:atHead:recorded:)``).
+/// Why `release-all` has no tag to release (``ReleaseTag/resolve(typed:atHead:recorded:)``), or
+/// `publish-release` none to file the build under (``ReleaseTag/toPublish(typed:recorded:)``).
 ///
 /// `CustomStringConvertible` so the CLI prints a clean message.
 public enum ReleaseTagError: Error, Equatable, CustomStringConvertible {
@@ -14,6 +15,8 @@ public enum ReleaseTagError: Error, Equatable, CustomStringConvertible {
     case none
     /// Several release tags point at `HEAD`, so which one is meant is the person's to say.
     case severalAtHead([String])
+    /// The tag typed for `publish-release` is not the recorded build's, as after a lone `archive`.
+    case notTheRecordedBuild(typed: String, recorded: ReleaseVersion)
 
     /// The message the command line prints.
     public var description: String {
@@ -23,6 +26,9 @@ public enum ReleaseTagError: Error, Equatable, CustomStringConvertible {
         case let .severalAtHead(tags):
             "\(tags.count) release tags point at HEAD (\(tags.joined(separator: ", "))): type the one to release, "
                 + "`mise run release-all <tag>`."
+        case let .notTheRecordedBuild(typed, recorded):
+            "The last archive is \(recorded.marketing) (\(recorded.build)), not the build of \(typed), as after a lone "
+                + "`archive`: nothing is filed under that tag. Build the tag with `mise run release-all \(typed)`."
         }
     }
 }

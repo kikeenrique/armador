@@ -86,6 +86,25 @@ struct ReleaseTagTests {
             + "type the one to release, `mise run release-all <tag>`.")
     }
 
+    @Test("a lone archive's build is not published under a tag typed for another build")
+    func aLoneBuildIsNotFiledUnderATypedTag() {
+        // Given / When / Then: the record as a lone archive on the tag's commit leaves it, and the tag typed.
+        let error = #expect(throws: ReleaseTagError.self) {
+            try ReleaseTag.toPublish(typed: tagged.tag, recorded: lone)
+        }
+        #expect(error?.description
+            == "The last archive is 2026.11.100 (2611071542), not the build of v2026.11.100_2611071307, as after a lone "
+            + "`archive`: nothing is filed under that tag. Build the tag with "
+            + "`mise run release-all v2026.11.100_2611071307`.")
+    }
+
+    @Test("the recorded build is published under its own tag, typed or not")
+    func theRecordedBuildIsPublished() throws {
+        // Given / When / Then: `release-all` types its tag; a rerun of the step may leave it out.
+        #expect(try ReleaseTag.toPublish(typed: tagged.tag, recorded: tagged) == tagged.tag)
+        #expect(try ReleaseTag.toPublish(typed: nil, recorded: tagged) == tagged.tag)
+    }
+
     @Test("with no tag anywhere, or a typed name that is no release tag, the message names the first step")
     func noTagIsRefused() {
         // Given / When / Then: nothing at all, then a typed name of another shape, which no other tag replaces.

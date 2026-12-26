@@ -166,12 +166,13 @@ Each step is also a command of its own, run to redo just that step:
   `adhoc`, `development`, `developerid`) and records its build beside it.
 - **`mise run validate <platform>`** (`armador validate`) runs `altool --validate-app` on the app-store
   artifact (missing icons, bad entitlements, a duplicate build number) and uploads nothing.
-- **`mise run publish-release [tag]`** (`armador retain`) creates the GitHub Release
-  (§ Permanent storage).
+- **`mise run publish-release [tag]`** (`armador retain`) creates the GitHub Release of the recorded build
+  (§ Permanent storage); a tag that is not that build's is refused.
 - **`mise run testflight <platform>`** (`armador upload`) runs the app's upload check, then
   `altool --upload-package` on the app-store artifact; altool detects the platform.
-- **`mise run upload-all [--platforms …]`** (`armador upload-all`) runs the upload check once, then the
-  upload per platform.
+- **`mise run upload-all [--platforms …]`** (`armador upload-all`) refuses staged artifacts that are not
+  one release's (§ Staged artifacts and their builds), then runs the upload check once and the upload per
+  platform. `testflight` makes no such check: it is the way to send a build made by hand.
 - **`mise run status [platform] [--build N] [--limit K]`** (`armador status`) shows App Store Connect's
   processing state per build (`PROCESSING`, `VALID`, `INVALID`). A build uploaded moments ago can take a
   few minutes to be listed; an empty answer says so.
@@ -206,8 +207,20 @@ leftovers:
   staged under a different or unknown build. Another platform's artifact of the same build survives,
   so one tag can be released one platform per run.
 - `retain` files only artifacts staged under the recorded build and logs each one it skips.
-- `upload-all` with more than one platform refuses artifacts that are missing their record or come
-  from different builds: one release is one build.
+- `upload-all` sends one release (`StagedRelease.check`) and refuses anything else with a usage error,
+  before the app's upload check, for one platform as for several:
+  - artifacts from different builds, or one with no record of its build;
+  - a build that no local release tag names, which is what a lone `archive` and `export` leave, since a
+    lone `archive` computes a build number of its own. The message names `mise run release-all`, and
+    `mise run testflight <platform>` for sending that build on its own;
+  - a build with a tag's version that the version record says was archived from another commit than the
+    tag's.
+
+The tag decides, not the command that made the archive. A release left with `--no-upload`, one platform per
+run or all together, is therefore sent by a later `upload-all`, also after `HEAD` has moved on or a lone
+`archive` has rewritten the version record. A step redone by hand with the tag's own `--build` and
+`--marketing` at the tag's commit counts as the release's. What that check cannot see is uncommitted
+changes in such an archive: no lone step looks at the working tree.
 
 `build/` is the app's ephemeral, gitignored working directory: the version record, the export
 options, the export directories, the artifacts and their records, the dSYM zips and the manifest.
@@ -225,7 +238,10 @@ TestFlight expires builds after about 90 days, so App Store Connect is not an ar
   are pruned. Retaining the same build again keeps the record's original creation time.
 
 The version comes from `build/release-version.json`; without it `retain` stops and names
-`mise run release-tag`. The tag defaults to that version's tag. The commit recorded for it is the one
+`mise run release-tag`. The tag is that version's; a typed tag that is another's is refused with a usage
+error (`ReleaseTag.toPublish`), because the files would be the recorded build's under another build's name.
+That is the state a lone `archive` leaves after `release-tag`, and the message names
+`mise run release-all <tag>`, which builds the tag. The commit recorded for it is the one
 the archive was built from, not wherever `HEAD` is now: the commit in the version record, else the
 existing tag's target, else `HEAD`.
 

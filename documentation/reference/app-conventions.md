@@ -423,8 +423,8 @@ refuses it and leaves it out of its default. `snapshot-record` and `showcase` of
   in `mise.toml`.
 
 One app has built for tvOS and passed a unit plan and a UI class there through armador, by its own
-session's report. Whether those runs exercised the light reset and the `ScreenCapture` configuration
-(§ 4.3) on the tvOS simulator is not known.
+session's report; the UI run selected the `ScreenCapture` configuration (§ 4.3). The light reset is
+untried on a tvOS simulator.
 
 ## 4. The test plans
 
@@ -831,6 +831,11 @@ Moving the pin from `0.1.9` to the next release takes these steps, in the commit
   narrows an `excluded:` entry, or widens an `included:` list, that leaves out its own code.
 - **The check now reads the gathered facts**, so `mise run generate` comes before it in a fresh checkout,
   as it already does for the header check.
+- **A build made by hand goes up with `mise run testflight <platform>`.** `upload-all` now refuses a staged
+  build that no release tag names, for one platform too, and `publish-release <tag>` refuses a tag that is
+  not the last archive's. A release through `release-tag` and `release-all` changes nothing, a later
+  `upload-all` after `--no-upload` included
+  ([`testflight-delivery.md`](../specs/testflight-delivery.md) § Staged artifacts and their builds).
 
 ## 5. Files outside the manifests
 

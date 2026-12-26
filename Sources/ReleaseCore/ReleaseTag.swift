@@ -67,4 +67,15 @@ public struct ReleaseTag: Equatable, Sendable {
         }
         return try ReleaseTag(recorded.tag, origin: .record)
     }
+
+    /// The tag `publish-release` files the `recorded` build under: that build's own.
+    ///
+    /// The build filed is always the record's, so a tag `typed` for another one is refused: the GitHub
+    /// Release would carry a name its files do not have.
+    public static func toPublish(typed: String?, recorded: ReleaseVersion) throws(ReleaseTagError) -> String {
+        if let typed, typed != recorded.tag {
+            throw .notTheRecordedBuild(typed: typed, recorded: recorded)
+        }
+        return recorded.tag
+    }
 }

@@ -39,6 +39,19 @@ enum ReleaseGit {
             .filter { ReleaseVersion(tag: $0) != nil }
     }
 
+    /// The commit of each local release tag that names one of `builds`, by the tag's name.
+    static func releaseTags(ofBuilds builds: Set<String>) async throws -> [String: String] {
+        let names = try await quiet("git", ["tag", "--list"])
+            .split(separator: "\n")
+            .map(String.init)
+            .filter { name in ReleaseVersion(tag: name).map { builds.contains($0.build) } ?? false }
+        var commits: [String: String] = [:]
+        for name in names {
+            commits[name] = await tagCommit(name)
+        }
+        return commits
+    }
+
     /// Tracked files with uncommitted changes.
     static func uncommitted() async throws -> [String] {
         try await quiet("git", ["status", "--porcelain", "--untracked-files=no"])

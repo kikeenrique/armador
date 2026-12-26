@@ -648,6 +648,10 @@ armador status [platform] [--build <N>] [--limit <K>]   # App Store Connect proc
   `retain` and uploads through `upload-all`. Each step also runs by itself to redo it.
 - With no tag typed, `release-all` releases the release tag that points at `HEAD`, whatever version a lone
   `archive` recorded since; with several there, it lists them and asks for one to be typed.
+- `upload-all` sends one release: it refuses artifacts of different builds, a build no release tag names (a
+  lone `archive`'s) and one archived from another commit than its tag's. `upload` (`testflight`) checks none
+  of that and sends one platform's artifact, made by hand or not.
+- `retain` files the recorded build under its own tag, and refuses a typed tag that is another build's.
 - `release-all` runs the app's `release-archive-audit` task after each archive, and `upload` and
   `upload-all` run its `release-upload-check` task, each with `ARMADOR_ARCHIVE_PATH`, `ARMADOR_PLATFORM`,
   `ARMADOR_SCHEME`, `ARMADOR_MARKETING_VERSION` and `ARMADOR_BUILD_NUMBER` set where they apply (the

@@ -299,13 +299,14 @@ nothing of the code was judged. Unlike a release run, a CI run has no fallback o
 to run it again (`gh run rerun <run>`). The signature is in
 [the gotchas](gotchas.md) § *A job cancelled after about 15 minutes with no runner*.
 
-A push or pull request that changes only `documentation/`, `README.md`, `license`, `.gitignore` or
-`ThirdParty/` starts no CI run. Two Markdown files still run
-it: `documentation/reference/environment.md`, which `EnvironmentReferenceTests` checks against the
-sources, and `Support/wow.md`, which ships in the support bundle; every other path runs it too, so a new
-folder is never skipped. `PinExampleTests` reads `README.md` and the conventions page, which stay skipped:
-a change to them alone is judged by the next run that another path starts. A skipped run leaves the commit with no check (the branch has no required
-check), and nothing checks the Markdown on GitHub: `armador markdown-check` needs the built binary.
+A push or pull request that changes only `documentation/`, `license`, `.gitignore` or `ThirdParty/` starts
+no CI run. Two pages under `documentation/` still run it, because a test reads them:
+`documentation/reference/environment.md`, which `EnvironmentReferenceTests` checks against the sources,
+and `documentation/reference/app-conventions.md`, whose pin examples `PinExampleTests` holds to the
+declared version, as it does those of `README.md`. Every path outside that list runs it too, `README.md`
+and `Support/wow.md`, which ships in the support bundle, among them, so a new folder is never skipped. A
+skipped run leaves the commit with no check (the branch has no required check), and a change to the other
+pages alone gets no Markdown check on GitHub: `armador markdown-check` runs only inside a CI run.
 
 ## Homebrew formula
 
@@ -355,4 +356,5 @@ before it:
   names only the commit. Untracked files are never counted: a source file not yet added to git stops
   nothing, even when the workspace builds it.
 - **An archive by hand after the tag.** `release-all` still releases the tag at `HEAD`, and prints one line
-  when the version record holds another version.
+  when the version record holds another version. `upload-all` refuses a staged build that no release tag
+  names, and `publish-release <tag>` refuses the tag when the last archive is another build.

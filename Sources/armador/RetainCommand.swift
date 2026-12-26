@@ -24,7 +24,7 @@ struct RetainCommand: AsyncParsableCommand {
         abstract: "Retain artifacts + dSYMs + manifest to a per-tag GitHub Release (published), before upload."
     )
 
-    @Argument(help: "Release tag (default: derived from the recorded version, e.g. v2026.07.100_2607181747).")
+    @Argument(help: "Release tag, the recorded version's (default: derived from it, e.g. v2026.07.100_2607181747).")
     var tagOverride: String?
 
     /// Published unless asked otherwise: drafts pile up unpublished.
@@ -42,8 +42,7 @@ struct RetainCommand: AsyncParsableCommand {
         let fileManager = FileManager.default
 
         let version = try resolveVersion(layout)
-        // Tag = marketing + build (unique per build), unless the caller overrides it.
-        let tag = tagOverride ?? version.tag
+        let tag = try releaseTag(for: version)
         let commit = try await buildCommit(for: tag, layout: layout)
 
         // 1. Collect every type-tagged artifact staged under this build.
@@ -184,6 +183,15 @@ struct RetainCommand: AsyncParsableCommand {
         let head = try await Shell.run("git", ["rev-parse", "HEAD"], echo: false, stream: false)
             .trimmingCharacters(in: .whitespacesAndNewlines)
         return VersionState.resolveBuildCommit(recorded: VersionState.readCommit(layout), taggedTarget: tagged, head: head)
+    }
+
+    /// The tag to file the recorded build under (`ReleaseTag.toPublish`), its refusal as a `ValidationError`.
+    private func releaseTag(for version: ReleaseVersion) throws -> String {
+        do {
+            return try ReleaseTag.toPublish(typed: tagOverride, recorded: version)
+        } catch {
+            throw ValidationError(error.description)
+        }
     }
 
     private func resolveVersion(_ layout: ReleaseLayout) throws -> ReleaseVersion {

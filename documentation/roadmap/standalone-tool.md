@@ -50,14 +50,6 @@ Each item says whether armador saw it or a session reported it.
   Next: read the failing test from the output of a run that fails, starting with the tests that hold a
   deadline.
 
-- [ ] `ready` **TASK-0013.75 — Two lone release steps can still pass a hand-made build as a release's.**
-  Read in the code by the agent that built TASK-0013.73, not seen in a run and not confirmed by a test.
-  First, a lone `archive` and a lone `export <platform> app-store`, then `upload-all` for one platform,
-  upload that hand-made build with no warning, because the check that the builds are the same one runs
-  only for more than one platform. Second, after the same two lone steps on a tag's commit,
-  `publish-release <tag>` with the tag typed would file the lone build's artifact under that tag: the
-  step takes its version from the record and the release's name from the typed tag. Next: confirm each
-  with a logic test, then decide what each command refuses.
 - [ ] `ready` **TASK-0013.79 — Three things a third app met at its pin bump to `0.1.9`.**
   Reported by that app's session from its own runs, not seen by armador. First, the full docs build ends
   with "Run: mise run docs-serve", a task that app does not have: `docs-serve` is not among the shared
@@ -202,8 +194,12 @@ Each with laia-LLM's recommendation.
 ### 8. Later
 
 - [ ] `ready` **tvOS run, screenshots, snapshots and release.** Every run, capture and release command
-  refuses `tvos` today. The first slice has its runs in an app (a done item below). Done when each does
-  its work for a tvOS app.
+  refuses `tvos` today. The first slice has its runs in an app (a done item below). That app's session
+  gives its order of need, its own reading and not the owner's decision: the release commands first,
+  since nothing stands in their place and a release would ship three of its four platforms; then the
+  snapshot lane, `run`, and screenshots last. By the same report its tvOS UI runs were direct, with no
+  reset before them, and armador selected the `ScreenCapture` configuration; so the light reset is
+  still untried on a tvOS simulator. Done when each does its work for a tvOS app.
 - [ ] `external` **CI's Linux tests on aarch64**, on an aarch64 Linux build of the pinned xcsift: until
   one is published, mise cannot install it on `ubuntu-26.04-arm`, so `build-test-linux` runs on x86_64
   only. xcsift 1.7.6 publishes none.
@@ -212,6 +208,26 @@ Each with laia-LLM's recommendation.
 
 ### Committed and not released
 
+- [x] **TASK-0013.75 — A lone release step does not pass a hand-made build as a release's.**
+  Read in the code by the agent that built TASK-0013.73, and confirmed by logic tests that failed against
+  the former rules: after a lone `archive` and `export`, `upload-all` for one platform sent that build,
+  and `publish-release <tag>` with the tag typed filed it under that tag. `upload-all` now sends only a
+  build that a local release tag names, for one platform as for several, and refuses one that the version
+  record says was archived from another commit than the tag's; the message names `mise run release-all`,
+  and `mise run testflight <platform>` for a build made by hand. `publish-release` refuses a typed tag
+  that is not the recorded build's and names `mise run release-all <tag>`. Chosen by laia-LLM, open to the
+  owner's revision: the tag decides and not a mark of which command made the archive, so no flag is
+  needed, and `testflight` checks nothing. Still allowed: an `upload-all` after `--no-upload`, one
+  platform per run or together, also when `HEAD` or the version record has moved on; and a step redone by
+  hand with the tag's own version at its commit, whose uncommitted changes no check sees. `release-all`
+  and its trial keep their steps and their tests. Seen in logic tests: each refusal and each of those
+  uploads (`StagedRelease.check`, `ReleaseTag.toPublish`). Not seen: either refusal in an app, nor the
+  read of the tags from git, which no test covers.
+- [x] **TASK-0013.83 — CI judges the two pages a test reads.** `PinExampleTests` reads `README.md` and
+  the conventions page, and a push that changed only those started no run. Both `paths:` lists of
+  `ci.yml` now let the two through; `license`, `.gitignore`, `ThirdParty/` and the rest of
+  `documentation/` stay skipped ([`releasing.md`](../reference/releasing.md) § The workflows). Seen: the
+  file parses as YAML. Not seen: a run that such a push starts.
 - [x] **TASK-0013.82 — An app follows the shared lint and format set, with four exceptions.**
   Reported by a fourth app's session, whose owner asked why no check failed: the app's paths, a rule's
   options, a default rule switched off, an option repeated in `.swift-format` and any `--disable` there
@@ -322,8 +338,8 @@ Each with laia-LLM's recommendation.
   in the release of `v0.1.9`: the version's commit carries both pages beside the version file, and in the
   tagged tree the README names the `v0.1.9` tag and pins `0.1.9`, the conventions' opening pins `0.1.9`,
   and the upgrading section reads "Moving the pin from `0.1.8` to `0.1.9` takes these steps". Not seen: a
-  tag with a suffix, and the stop in a release. A change to those two pages alone
-  still starts no CI run ([`releasing.md`](../reference/releasing.md) § The workflows).
+  tag with a suffix, and the stop in a release. That a change to those two pages alone started no CI run
+  is TASK-0013.83, above.
 
 - [x] **TASK-0013.73 — `release-all` builds the tag at HEAD, whatever a lone `archive` recorded.**
   Read in the code by the agent that built the trial release (TASK-0013.72), never met in an app: a lone

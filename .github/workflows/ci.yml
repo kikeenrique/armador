@@ -4,10 +4,13 @@ name: CI
 # what is skipped, so any other path, a new source folder included, runs CI. The order is the logic:
 # GitHub applies the patterns top to bottom and a later one overrides an earlier one, so '**' runs
 # everything, each '!' line then skips a path, and a plain line after them puts a path back.
-#   - documentation/** is skipped, except documentation/reference/environment.md, which
-#     EnvironmentReferenceTests reads and checks against the sources.
-#   - README.md, license, .gitignore and ThirdParty/** are read by neither the build nor the tests
-#     (only `mise run package`, the smoke test and the release workflow read license and ThirdParty/).
+#   - documentation/** is skipped, except the two pages a test reads:
+#     documentation/reference/environment.md, which EnvironmentReferenceTests checks against the
+#     sources, and documentation/reference/app-conventions.md, whose pin examples PinExampleTests holds
+#     to the declared version.
+#   - README.md is never skipped: PinExampleTests reads its pin examples too.
+#   - license, .gitignore and ThirdParty/** are read by neither the build nor the tests (only
+#     `mise run package`, the smoke test and the release workflow read license and ThirdParty/).
 #   - Support/ is never skipped: its files, Support/wow.md included, ship in the binary's support bundle.
 #   - .github/** is never skipped, so a change to any workflow, pin-check.yml included, runs CI, though
 #     pin-check.yml is started by hand and CI does not read it.
@@ -20,21 +23,21 @@ on:
     paths:
       - '**'
       - '!documentation/**'
-      - '!README.md'
       - '!license'
       - '!.gitignore'
       - '!ThirdParty/**'
       - 'documentation/reference/environment.md'
+      - 'documentation/reference/app-conventions.md'
   pull_request:
     branches: [main]
     paths:
       - '**'
       - '!documentation/**'
-      - '!README.md'
       - '!license'
       - '!.gitignore'
       - '!ThirdParty/**'
       - 'documentation/reference/environment.md'
+      - 'documentation/reference/app-conventions.md'
 
 permissions:
   contents: read
