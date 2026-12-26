@@ -75,7 +75,8 @@ public enum AppPlatforms {
 
     /// The `--platforms` list of `release-all` / `upload-all`: `raw` parsed as ``Platform/parse(list:)``
     /// does and refused when it names a platform outside `declared`; the releasable platforms of
-    /// `declared` when `raw` is nil, so a scheme that also builds for watchOS or tvOS releases without it.
+    /// `declared` when `raw` is nil, so a scheme that also builds for watchOS releases without it, and one
+    /// that builds for tvOS releases it too.
     public static func requested(_ raw: String?,
                                  scheme: String = AppContextStore.current.name,
                                  declared: [Platform] = declared) throws -> [Platform] {

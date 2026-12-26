@@ -36,9 +36,10 @@ watchOS is a test-and-build platform: `build`, `test`, `sim-ensure`, `sim-erase`
 `sim-prep` and `release-all --platforms` refuse it first, with `watchos is a test-and-build platform;
 <command> does not support it (a watch app ships inside its iOS app)`
 ([`app-conventions.md`](app-conventions.md) § 3.1).
-tvOS is one too: `build`, `test`, `sim-ensure`, `sim-prep`, `sim-erase` and `sim-reset` take `tvos`, and the
-other commands of that list refuse it with `tvos is a test-and-build platform; <command> does not support
-it (armador only builds and tests a tvOS app)` ([`app-conventions.md`](app-conventions.md) § 3.2).
+tvOS is built, tested and released: `build`, `test`, `sim-ensure`, `sim-prep`, `sim-erase`, `sim-reset`,
+`archive`, `export`, `validate`, `upload`, `status` and `release-all --platforms` take `tvos`. `run`, `shot`,
+`crashes` and `sim-logs` refuse it first, with `<command> does not support tvos (armador builds, tests and
+releases a tvOS app, and does not run or capture it)` ([`app-conventions.md`](app-conventions.md) § 3.2).
 `test-parts` runs on iOS only, so an app without iOS has it refused; `showcase` refuses a named canvas on
 such a platform, while `all` leaves that platform's canvases out and names them in one line, never as
 failed.
@@ -619,9 +620,10 @@ armador test-matrix [--check] [--document <page>] [--projects <dir>] [--manifest
 ## Release — TestFlight delivery
 
 The tag comes first. A release needs the app's facts gathered and its workspace generated
-(`mise run generate`); every task takes the platform (`ios`, `macos`, `visionos`) as an argument, with
-no default platform where one is required. Nine of the shared tasks are the mise side; each is one line
-that runs its subcommand.
+(`mise run generate`); every task takes the platform (`ios`, `macos`, `visionos`, `tvos`) as an argument,
+with no default platform where one is required. No tvOS archive, export, validation or upload has gone
+through armador yet. Nine of the shared tasks are the mise side; each is one line that runs its
+subcommand.
 
 ```bash
 mise run release-tag [--build N] [--micro N]           # shared task: armador tag
@@ -679,7 +681,8 @@ armador status [platform] [--build <N>] [--limit <K>]   # App Store Connect proc
   `release-all --trial`, runs with them: `archive`, `export`, `validate`, `publish-release`, `testflight`,
   `upload-all` and `status` do not look at the working tree. Untracked files are never counted.
 - `status` lists a build only some minutes after its upload, and an empty answer says so.
-- `--platforms` defaults to the default scheme's platforms, and a platform outside them is refused.
+- `--platforms` defaults to the default scheme's platforms, tvOS among them and watchOS never, and a
+  platform outside them is refused.
   `--no-upload` stops after the GitHub Release; `--skip-validate` skips altool validation;
   `--skip-upload-check` skips the app's `release-upload-check` task.
 - `archive` and `release-all` take `--xcodebuild`: `via-tuist` (the default) runs

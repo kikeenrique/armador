@@ -17,7 +17,7 @@ import Foundation
 public enum ReleaseHookEnvironment {
     /// The `.xcarchive` armador has just written (``ReleaseLayout/archiveURL(_:version:)``).
     public static let archivePathVariable = "ARMADOR_ARCHIVE_PATH"
-    /// The platform, as armador's commands spell it (`ios`, `macos`, `visionos`).
+    /// The platform, as armador's commands spell it (`ios`, `macos`, `visionos`, `tvos`).
     public static let platformVariable = "ARMADOR_PLATFORM"
     /// The scheme archived or uploaded.
     public static let schemeVariable = "ARMADOR_SCHEME"

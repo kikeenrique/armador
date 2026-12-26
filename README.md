@@ -30,9 +30,9 @@ Swift package (a root `Package.swift`, no Tuist manifest) gets the commands that
 from `swift package dump-package`, headers, format, measures, the support files, `docs --check`); the rest stop with one
 line saying the repository is a Swift package.
 
-The platforms are iOS, macOS and visionOS, and watchOS and tvOS for building and testing only: a watch
-app ships inside its iOS app, so no release command takes `watchos`, and armador does not run, capture or
-release a tvOS app yet.
+The platforms are iOS, macOS and visionOS; tvOS, which armador builds, tests and releases but does not run
+or capture; and watchOS for building and testing only, since a watch app ships inside its iOS app and no
+release command takes `watchos`. No tvOS archive, export, validation or upload has gone through armador yet.
 
 What the manifests do not say stays in the `[env]` table of `mise.toml`:
 
@@ -106,7 +106,7 @@ then builds exactly that pushed tag and does everything else.
 `release-all` chains the single steps — per platform `archive`, `export`, `validate`; then `retain`
 (the GitHub Release, before the upload, so the bytes are kept even if the upload fails) and
 `upload-all` — and each can be run by itself to redo one step. Every task takes the platform
-(`ios`/`macos`/`visionos`) as an argument; `release-all` and `upload-all` default to the default
+(`ios`/`macos`/`visionos`/`tvos`) as an argument; `release-all` and `upload-all` default to the default
 scheme's platforms and refuse a platform outside them.
 
 `release-all --trial` rehearses a release: the same archive, export and validation of every platform, from

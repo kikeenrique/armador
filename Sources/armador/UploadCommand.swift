@@ -22,7 +22,7 @@ struct UploadCommand: AsyncParsableCommand {
         abstract: "Upload an app-store artifact to App Store Connect (altool --upload-package)."
     )
 
-    @Argument(help: "Platform: ios | macos | visionos.")
+    @Argument(help: "Platform: ios | macos | visionos | tvos.")
     var platform: Platform
 
     @Option(name: .long, help: "Artifact path (default: the platform's app-store export).")
@@ -32,7 +32,7 @@ struct UploadCommand: AsyncParsableCommand {
     var skipUploadCheck = false
 
     func validate() throws {
-        try platform.requireSupported(by: "upload")
+        try platform.requireReleaseSupport(by: "upload")
         try platform.requireDeclared()
     }
 

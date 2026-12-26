@@ -77,6 +77,21 @@ struct StagedArtifactTests {
         #expect(StagedArtifact.platforms(stagedUnder: "2609251533", .appStore, layout: layout).isEmpty)
     }
 
+    @Test("a staged tvOS artifact is kept, listed and cleared by its build, as the others are")
+    func tvArtifact() throws {
+        // Given: tvOS and iOS staged under one build.
+        let layout = try makeLayout()
+        try stage(.iOS, build: "2609261200", layout: layout)
+        try stage(.tvOS, build: "2609261200", layout: layout)
+
+        // When / Then: both are listed, and a run for iOS from that build leaves tvOS alone.
+        #expect(StagedArtifact.platforms(stagedUnder: "2609261200", .appStore, layout: layout) == [.iOS, .tvOS])
+        #expect(cleared(StagedArtifact.toClear(for: [.iOS], build: "2609261200", layout: layout)) == ["ios"])
+
+        // When / Then: a run for iOS from another build clears the TV's stale one too.
+        #expect(cleared(StagedArtifact.toClear(for: [.iOS], build: "2609271200", layout: layout)) == ["ios", "tvos"])
+    }
+
     @Test("targets are always cleared, even without a staged artifact")
     func clearsTargets() throws {
         let layout = try makeLayout()

@@ -1,7 +1,7 @@
 # TestFlight delivery — local-first, multi-platform, tag-first
 
 How armador archives, signs, retains and ships an app to App Store Connect and TestFlight for iOS and
-iPadOS, macOS and visionOS. The reasons (local-first ownership, the platform × type matrix, the
+iPadOS, macOS, visionOS and tvOS. The reasons (local-first ownership, the platform × type matrix, the
 versioning scheme, retain before upload, a Swift command-line tool) are
 [ADR-0002](../decisions/0002-testflight-delivery-architecture.md); armador as the single entry point for
 an app's tooling is [ADR-0003](../decisions/0003-mise-swift-tooling-migration.md). Every command and
@@ -37,13 +37,21 @@ exported). A platform is **archived once**, type-agnostic; each type is then an 
 | iOS and iPadOS | `generic/platform=iOS` | `.ipa` (one universal archive covers both) |
 | macOS | `generic/platform=macOS` | `.pkg` |
 | visionOS | `generic/platform=visionOS` | `.ipa` |
+| tvOS | `generic/platform=tvOS` | `.ipa` |
 
 | Type | Xcode `method` | Platforms |
 |---|---|---|
 | `app-store` | `app-store-connect` | all |
-| `ad-hoc` | `release-testing` | iOS, visionOS |
+| `ad-hoc` | `release-testing` | iOS, visionOS, tvOS |
 | `development` | `debugging` | all |
 | `developer-id` | `developer-id` | macOS |
+
+**tvOS is untried.** No tvOS archive, export, validation or upload has gone through armador. Its steps are
+iOS's with tvOS's destination and names, the types it takes are iOS's, and its ad-hoc and development
+exports are untried like the rest. What the app provides is in
+[the conventions](../reference/app-conventions.md) § 3.2.
+
+watchOS is not in the matrix: a watch app ships inside its iOS app's archive (`Platform.isReleasable`).
 
 A release exports **`app-store` only**; the other types are single-platform exports run by hand with
 `mise run export <platform> <type>`. Only `app-store` artifacts are validated and uploaded.
@@ -114,8 +122,9 @@ With none of them it stops and names `mise run release-tag`. With its tag it goe
    same tag object as the local one. GitHub is asked through `gh api repos/{owner}/{repo}/git/ref/tags/<tag>`
    (HTTPS, `gh`'s own login), never over SSH, so no terminal is needed for a key's passphrase.
 2. **Stale artifacts are cleared** (§ Staged artifacts and their builds).
-3. **Per platform**, in the order of `--platforms` (default the default scheme's platforms; a
-   platform outside them is refused, naming the scheme and its platforms): `archive` with the
+3. **Per platform**, in the order of `--platforms` (default the default scheme's platforms, tvOS among
+   them when that scheme builds it and watchOS never; a platform outside them is refused, naming the
+   scheme and its platforms): `archive` with the
    tag's build and marketing version; the app's archive audit, if it has one (§ App hooks); `export`
    to `app-store`; `validate`, unless `--skip-validate` (for example before the App Store Connect app
    record exists).
@@ -283,7 +292,7 @@ for the platform), which goes wrong when steps are run by hand:
 | Variable | `release-archive-audit` | `release-upload-check` |
 |---|---|---|
 | `ARMADOR_ARCHIVE_PATH` | the `.xcarchive` just written | not set: an upload sends an export |
-| `ARMADOR_PLATFORM` | the platform archived (`ios`, `macos`, `visionos`) | the platform, when one is uploaded |
+| `ARMADOR_PLATFORM` | the platform archived (`ios`, `macos`, `visionos`, `tvos`) | the platform, when one is uploaded |
 | `ARMADOR_SCHEME` | the scheme archived | the scheme |
 | `ARMADOR_MARKETING_VERSION` | the archive's marketing version | the recorded version's, when its build is the one staged |
 | `ARMADOR_BUILD_NUMBER` | the archive's build number | the build every staged artifact records, when they agree |

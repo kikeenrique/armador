@@ -14,7 +14,7 @@ struct PlatformTests {
     @Test("parse trims whitespace and maps every platform")
     func parseValid() throws {
         // Given/When/Then: comma-separated names, spaced or repeated, parse in order.
-        #expect(try Platform.parse(list: "ios, macos ,visionos") == [.iOS, .macOS, .visionOS])
+        #expect(try Platform.parse(list: "ios, macos ,visionos, tvos") == [.iOS, .macOS, .visionOS, .tvOS])
         #expect(try Platform.parse(list: "visionos") == [.visionOS])
         #expect(try Platform.parse(list: "ios,ios") == [.iOS, .iOS])
     }
@@ -44,8 +44,9 @@ struct PlatformTests {
         #expect(Platform.iOS.artifactExtension == "ipa")
         #expect(Platform.visionOS.artifactExtension == "ipa")
         #expect(Platform.macOS.artifactExtension == "pkg")
+        #expect(Platform.tvOS.archiveDestination == "generic/platform=tvOS")
+        #expect(Platform.tvOS.artifactExtension == "ipa")
         #expect(Platform.watchOS.archiveDestination == nil)
-        #expect(Platform.tvOS.archiveDestination == nil)
     }
 
     @Test("error descriptions name the cause")

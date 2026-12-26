@@ -38,6 +38,23 @@ struct ReleasePlanTests {
         #expect(trial == [.clearTrial] + builds)
     }
 
+    @Test("an app on four platforms releases tvOS with the same steps as the others, and tries it with them too")
+    func fourPlatforms() {
+        // Given: the platforms of a default scheme that builds tvOS.
+        let platforms: [Platform] = [.iOS, .macOS, .visionOS, .tvOS]
+        let builds = platforms.flatMap { platform -> [ReleasePlan.Step] in
+            [.archive(platform), .auditArchive(platform), .exportAppStore(platform), .validate(platform)]
+        }
+
+        // When: they are released, and tried.
+        let release = ReleasePlan.steps(trial: false, platforms: platforms, skipValidate: false, noUpload: false)
+        let trial = ReleasePlan.steps(trial: true, platforms: platforms, skipValidate: false, noUpload: false)
+
+        // Then: tvOS has its archive, audit, export and validation in both, and one upload ends the release.
+        #expect(release == [.requirePushedTag, .clearStagedArtifacts] + builds + [.gitHubRelease, .upload])
+        #expect(trial == [.clearTrial] + builds)
+    }
+
     @Test("--skip-validate drops the validation from both, --no-upload the upload from the real one")
     func flags() {
         // Given / When: each flag.

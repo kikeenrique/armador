@@ -33,6 +33,18 @@ struct ReleaseLayoutTests {
         #expect(layout.exportOptionsURL(.macOS, .appStore).lastPathComponent == "ExportOptions-macos-appstore.plist")
     }
 
+    @Test("tvOS has paths of its own beside iOS's, in a release and in a trial")
+    func tvPaths() {
+        // Given/When/Then: the names a GitHub Release carries, and the archive named by the platform.
+        #expect(layout.artifactURL(.tvOS, .appStore).path == "/repo/build/ExampleApp-tvos-appstore.ipa")
+        #expect(layout.dSYMsZipURL(.tvOS).lastPathComponent == "dSYMs-tvos.zip")
+        #expect(layout.exportDir(.tvOS, .appStore).lastPathComponent == "export-tvos-appstore")
+        #expect(layout.exportOptionsURL(.tvOS, .appStore).lastPathComponent == "ExportOptions-tvos-appstore.plist")
+        #expect(layout.archiveURL(.tvOS, version: version).lastPathComponent == "ExampleApp-tvos 2607190836.xcarchive")
+        #expect(layout.trial.archiveURL(.tvOS, version: version).path
+            == "/repo/build/trial/ExampleApp-tvos 2607190836.xcarchive")
+    }
+
     @Test("archiveURL lives under the build-dated Organizer folder with a per-build name")
     func archive() {
         // Given/When: the iOS archive path for a recorded version.

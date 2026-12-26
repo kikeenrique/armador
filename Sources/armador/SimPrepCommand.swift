@@ -35,7 +35,7 @@ struct SimPrepCommand: AsyncParsableCommand {
         if platform == .tvOS {
             try platform.requireTested()
         } else {
-            try platform.requireSupported(by: "sim-prep")
+            try platform.requireRunAndCaptureSupport(by: "sim-prep")
             try platform.requireDeclared()
         }
         if let refusal = device?.refusal(platform: platform) {

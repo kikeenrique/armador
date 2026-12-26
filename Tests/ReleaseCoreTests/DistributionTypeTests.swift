@@ -49,4 +49,12 @@ struct DistributionTypeTests {
         #expect(DistributionType.appStore.supports(.macOS))
         #expect(DistributionType.development.supports(.visionOS))
     }
+
+    @Test("tvOS has the types iOS has", arguments: DistributionType.allCases)
+    func tvSupport(type: DistributionType) {
+        // Given/When/Then: each type answers for the TV as for the iPhone, and neither needs an installer
+        // certificate.
+        #expect(type.supports(.tvOS) == type.supports(.iOS))
+        #expect(ExportOptionsPlist.installerCertificate(for: .tvOS, distributionType: type) == nil)
+    }
 }

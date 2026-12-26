@@ -6,11 +6,12 @@
 //  SPDX-License-Identifier: MIT · see the license file
 //
 
-//  The platforms armador builds and tests for. Three of them are also archives the delivery matrix
-//  produces (ADR-0002 facet b): iOS is universal (iPhone + iPad ship from one archive); macOS and
-//  visionOS are their own. The `.xcarchive` is distribution-type-agnostic — it is re-signed per
-//  `DistributionType` at export time. watchOS and tvOS are tested and built only: a watch app ships
-//  inside its iOS app's archive, so it is never released on its own, and armador has no tvOS release.
+//  The platforms armador builds and tests for. Every one but watchOS is also an archive the delivery
+//  matrix produces (ADR-0002 facet b): iOS is universal (iPhone + iPad ship from one archive); macOS,
+//  visionOS and tvOS are their own. The `.xcarchive` is distribution-type-agnostic — it is re-signed per
+//  `DistributionType` at export time. watchOS is tested and built only: a watch app ships inside its iOS
+//  app's archive, so it is never released on its own. Running an app and capturing its screen, crashes
+//  and logs is a set of its own, which tvOS is not in.
 //
 
 import Foundation
@@ -22,11 +23,26 @@ public enum Platform: String, CaseIterable, Sendable {
     case watchOS = "watchos"
     case tvOS = "tvos"
 
-    /// The platforms armador archives, exports and uploads: every one but watchOS and tvOS.
+    /// The platforms armador archives, exports and uploads: every one but watchOS.
     public static let releasable: [Platform] = allCases.filter(\.isReleasable)
 
-    /// Whether armador releases the platform; false for the test-and-build platforms, watchOS and tvOS.
+    /// Whether armador releases the platform; false for watchOS alone, whose app ships inside its iOS app.
     public var isReleasable: Bool {
+        switch self {
+        case .iOS,
+             .macOS,
+             .visionOS,
+             .tvOS:
+            true
+        case .watchOS:
+            false
+        }
+    }
+
+    /// Whether armador runs an app of the platform and reads its screen, crashes and logs (`run`, `shot`,
+    /// `crashes`, `sim-logs`); false for watchOS and tvOS. Apart from ``isReleasable``: tvOS is released
+    /// and not run.
+    public var supportsRunAndCapture: Bool {
         switch self {
         case .iOS,
              .macOS,
@@ -39,7 +55,7 @@ public enum Platform: String, CaseIterable, Sendable {
     }
 
     /// The `-destination` value for a generic (device) archive; nil for watchOS, which has no archive
-    /// of its own, and for tvOS, which armador does not archive.
+    /// of its own.
     public var archiveDestination: String? {
         switch self {
         case .iOS:
@@ -48,15 +64,16 @@ public enum Platform: String, CaseIterable, Sendable {
             "generic/platform=macOS"
         case .visionOS:
             "generic/platform=visionOS"
-        case .watchOS,
-             .tvOS:
+        case .tvOS:
+            "generic/platform=tvOS"
+        case .watchOS:
             nil
         }
     }
 
-    /// Exported artifact extension. macOS App Store distribution is a `.pkg`; iOS/visionOS are `.ipa`.
-    /// watchOS names the `.ipa` its app travels in and tvOS the `.ipa` Xcode exports: no
-    /// ``DistributionType`` supports either, so no command stages one.
+    /// Exported artifact extension. macOS App Store distribution is a `.pkg`; iOS, visionOS and tvOS are
+    /// `.ipa`. watchOS names the `.ipa` its app travels in: no ``DistributionType`` supports it, so no
+    /// command stages one.
     public var artifactExtension: String {
         switch self {
         case .macOS:
@@ -89,10 +106,18 @@ public enum Platform: String, CaseIterable, Sendable {
         }
     }
 
-    /// Throws ``PlatformSupportError`` when `command` cannot work on this platform, a test-and-build
-    /// one; `command` is named in the message as the user typed it.
+    /// Throws ``PlatformSupportError`` when `command`, a release command, cannot work on this platform
+    /// (``isReleasable``); `command` is named in the message as the user typed it.
     public func requireReleasable(by command: String) throws(PlatformSupportError) {
         guard isReleasable else {
+            throw PlatformSupportError(platform: self, command: command)
+        }
+    }
+
+    /// Throws ``PlatformSupportError`` when `command`, one that runs the app or reads its screen, crashes
+    /// or logs, cannot work on this platform (``supportsRunAndCapture``).
+    public func requireRunAndCapture(by command: String) throws(PlatformSupportError) {
+        guard supportsRunAndCapture else {
             throw PlatformSupportError(platform: self, command: command)
         }
     }

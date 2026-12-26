@@ -105,7 +105,7 @@ struct MachineCommand: AsyncParsableCommand {
         }
         // Every name armador derives (workspace, schemes, artifacts) comes from the gathered facts. A
         // missing or stale file is reported, not fatal: `machine` runs before `generate` on a fresh
-        // checkout, and the runtimes below then fall back to those of the releasable platforms.
+        // checkout, and the runtimes below then fall back to those of the placeholder's platforms.
         let isPackage = ProjectKind.detect(root: ReleaseLayout.fromEnvironment().root) == .swiftPackage
         do {
             let context = try AppContextStore.require()

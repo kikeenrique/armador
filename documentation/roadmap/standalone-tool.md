@@ -70,6 +70,18 @@ Each item says whether armador saw it or a session reported it.
   the code by laia-LLM: the membership rule counts an entry whatever its `enabled` says, so such a
   target's tests run in no lane and no line says so. No app has reported one. Next: decide whether the
   check refuses it.
+- [ ] `ready` **TASK-0013.87 — Four small things in the release steps, read and not fixed.** Found by the
+  design read for TASK-0013.86 and confirmed in the code by laia-LLM; no app has reported one.
+  `ValidateCommand.swift` passes `--validate-app --file <path>`, while `altool --help` gives
+  `--validate-app <file>`; the form in use has validated the releases made. `ReleaseTrial.swift`: the
+  summary says that nothing was tagged, published or uploaded, and no line of a trial says that its
+  `validate` contacts App Store Connect; the spec does. `ArchiveCommand.swift`: each lone `archive`
+  rewrites the one version record, which the spec states, so after lone archives of two platforms the
+  `export` of the first looks for its archive under the second's build and stops with "No archive at",
+  unless both had the same `--build`; TASK-0013.75 left that as it was, its checks being in `upload-all`
+  and `publish-release`. `ExportCommand.swift`, `ValidateCommand.swift` and `UploadCommand.swift`: their
+  messages say to run `release archive` or `release export`, which are no commands; they are
+  `mise run archive` and `mise run export`. Next: fix the messages, and decide the other three.
 
 ### 2. Seen in the app armador came from
 
@@ -144,6 +156,13 @@ Each with laia-LLM's recommendation.
   [the conventions](../reference/app-conventions.md) § Upgrading from 0.1.9. Waits on that release and
   the app's pin bump. Done when `check-test-plans` and `test-matrix --check` pass there, and a run of the
   plan prints the `▶ screen capture:` line, which no run has shown yet.
+- [ ] `blocked` **TASK-0013.86, in a run — No tvOS release step has run in an app.** Waits on the fourth
+  app, at a pin that carries the change. Done when `mise run release-all --trial --platforms tvos` passes
+  there, first with `--skip-validate` and then with validation, and then a real upload by the owner. Only a
+  run settles: whether the archive for `generic/platform=tvOS` works through `tuist xcodebuild`; whether
+  automatic provisioning needs a registered Apple TV; whether altool takes a tvOS `.ipa` with no platform
+  flag; which export types a tvOS archive accepts; whether a Top Shelf extension exports under automatic
+  signing; and whether that app's tvOS target sits on its default scheme.
 - [ ] `blocked` **The apps' UI-test tasks call `sim-reset`** where they called `sim-erase`, each at its
   new pin; a test that then turns flaky needed the full reset and gets `--full`. The light reset has
   run on a device once, as `sim-reset watchos` in the second app, which found what TASK-0013.12 fixes.
@@ -183,11 +202,11 @@ Each with laia-LLM's recommendation.
 
 ### 8. Later
 
-- [ ] `ready` **tvOS run, screenshots, snapshots and release.** Every run, capture and release command
-  refuses `tvos` today. The first slice has its runs in an app (a done item below). That app's session
-  gives its order of need, its own reading and not the owner's decision: the release commands first,
-  since nothing stands in their place and a release would ship three of its four platforms; then the
-  snapshot lane, `run`, and screenshots last. By the same report its tvOS UI runs were direct, with no
+- [ ] `ready` **tvOS run, screenshots and snapshots.** Every run and capture command refuses `tvos` today,
+  and `snapshot-record` and `showcase` offer no tvOS. The first slice has its runs in an app (a done item
+  below), and the release commands take tvOS since TASK-0013.86. That app's session gives its order of
+  need for the rest, its own reading and not the owner's decision: the snapshot lane, then `run`, and
+  screenshots last. By the same report its tvOS UI runs were direct, with no
   reset before them, and armador selected the `ScreenCapture` configuration; so the light reset is
   still untried on a tvOS simulator. Done when each does its work for a tvOS app.
 - [ ] `external` **CI's Linux tests on aarch64**, on an aarch64 Linux build of the pinned xcsift: until
@@ -198,6 +217,21 @@ Each with laia-LLM's recommendation.
 
 ### Committed and not released
 
+- [x] **TASK-0013.86 — tvOS joins the release set.**
+  Asked for by a fourth app's session: the app has four platforms, and nothing released its tvOS app. The
+  owner gave the go. The default chosen: tvOS is released whenever the default scheme builds it, as
+  visionOS is, with no flag to opt in, and `--platforms` narrows a run. `archive`, `export`, `validate`,
+  `testflight`, `upload-all`, `publish-release`, `status` and `release-all`, its trial included, now take
+  `tvos`, with iOS's steps and export types and tvOS's destination and names. One rule used to decide the
+  release and the run commands together. They are two now, so `run`, `shot`, `crashes` and `sim-logs` still
+  refuse tvOS, in a line that no longer calls it a test-and-build platform; `snapshot-record` and
+  `showcase` offer no tvOS, and watchOS is refused where it was. An app with tvOS on its tests scheme only
+  does not release it and keeps its test-matrix column, and a checkout with no facts is still asked for no
+  tvOS runtime. What an app provides is in [the conventions](../reference/app-conventions.md) § 3.2. Seen:
+  logic tests for the platform list, the destination, the export types, the default, the paths, the staged
+  artifacts, the steps of a release and of a trial on four platforms, and the refusals. `altool --help`
+  names `appletvos` among its platforms, and the App Store Connect library has a tvOS case, which `status`
+  now filters by. Not seen: any tvOS release step in an app (section 7).
 - [x] **TASK-0013.84 — armador runs the style check itself, and no app writes those lines.**
   TASK-0013.82 left open that each app's `code-style-check` is a script of its own, so nothing held it to
   the shared format file or to the folders its fixer formats. Decided by the owner: armador runs both

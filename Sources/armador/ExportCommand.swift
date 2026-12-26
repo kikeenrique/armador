@@ -21,14 +21,14 @@ struct ExportCommand: AsyncParsableCommand {
         abstract: "Export a platform's archive for a distribution type (app-store | ad-hoc | development | developer-id)."
     )
 
-    @Argument(help: "Platform: ios | macos | visionos.")
+    @Argument(help: "Platform: ios | macos | visionos | tvos.")
     var platform: Platform
 
     @Argument(help: "Distribution type: app-store | ad-hoc | development | developer-id.")
     var type: DistributionType
 
     func validate() throws {
-        try platform.requireSupported(by: "export")
+        try platform.requireReleaseSupport(by: "export")
         try platform.requireDeclared()
     }
 

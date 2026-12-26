@@ -116,9 +116,11 @@ short rules; this file is the full surface. Test *strategy* (what to test, the r
 - **The tvOS runtime has its own pin**, `SIM_OS_VERSION_TVOS`, by the same rule and with no fallback:
   Xcode 13.4 shipped iOS 15.5 with tvOS 15.4. The device is `SIM_DEVICE_TVOS`, created from
   `SIM_DEVICE_TYPE_TVOS`; an app that does not test on tvOS needs none of the three.
-- Platform is an **argument** to every task (`ios|macos|visionos`, and `watchos` and `tvos` for `build`,
-  `test` and the `sim-*` commands that manage their devices). No privileged default platform. watchOS and
-  tvOS are test-and-build platforms: every release, run and capture command refuses them first
+- Platform is an **argument** to every task (`ios|macos|visionos`, `tvos` for all but the run and capture
+  commands, and `watchos` for `build`, `test` and the `sim-*` commands that manage its devices). No
+  privileged default platform. Two rules decide the refusals, which come before any other:
+  `Platform.isReleasable` for the release commands, false for watchOS alone, and
+  `Platform.supportsRunAndCapture` for `run`, `shot`, `crashes` and `sim-logs`, false for watchOS and tvOS
   ([`../reference/app-conventions.md`](../reference/app-conventions.md) § 3.1, § 3.2).
 - Don't re-wrap a `mise run` task: it already emits a structured TOON summary
   (errors/warnings/passed_tests/slow_tests, never coverage, because xcsift's coverage reader is
@@ -2637,7 +2639,8 @@ mise run status [platform] [--build N --limit K]            # App Store Connect 
   need `gh`, logged in. Full flow and auth: [`testflight-delivery.md`](testflight-delivery.md)
   § Authentication.
 - Platform is an argument everywhere. iOS is universal (iPhone+iPad); macOS exports a `.pkg`; visionOS
-  is the native slice. `status` reads App Store Connect through Bagbutik.
+  is the native slice; tvOS exports an `.ipa`, and no tvOS archive, export, validation or upload has gone
+  through armador yet. `status` reads App Store Connect through Bagbutik.
 - A platform outside the scheme's platforms (the default scheme's, or the scheme the command is given)
   is refused in the command's `validate()`, before it
   generates, builds, touches a simulator or the network, with the same usage error (exit 64) as

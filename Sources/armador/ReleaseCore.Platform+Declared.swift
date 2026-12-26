@@ -38,12 +38,23 @@ extension ReleaseCore.Platform {
         }
     }
 
-    /// Throws, as a `ValidationError`, when `command` does not work on this platform: watchOS and tvOS
-    /// are tested and built, never archived, exported, uploaded or run on their own. Called before
+    /// Throws, as a `ValidationError`, when `command`, a release command, does not work on this platform:
+    /// watchOS is never archived, exported or uploaded on its own. Called before
     /// ``requireDeclared(scheme:)``, so the refusal names the real reason rather than the scheme.
-    func requireSupported(by command: String) throws {
+    func requireReleaseSupport(by command: String) throws {
         do throws(PlatformSupportError) {
             try requireReleasable(by: command)
+        } catch {
+            throw ValidationError(error.description)
+        }
+    }
+
+    /// Throws, as a `ValidationError`, when `command`, one that runs the app or reads its screen, crashes
+    /// or logs, does not work on this platform: watchOS and tvOS. Called where
+    /// ``requireReleaseSupport(by:)`` is, for the same reason.
+    func requireRunAndCaptureSupport(by command: String) throws {
+        do throws(PlatformSupportError) {
+            try requireRunAndCapture(by: command)
         } catch {
             throw ValidationError(error.description)
         }

@@ -22,14 +22,14 @@ struct ValidateCommand: AsyncParsableCommand {
         abstract: "Validate an app-store artifact against App Store Connect (altool --validate-app)."
     )
 
-    @Argument(help: "Platform: ios | macos | visionos.")
+    @Argument(help: "Platform: ios | macos | visionos | tvos.")
     var platform: Platform
 
     @Option(name: .long, help: "Artifact path (default: the platform's app-store export).")
     var artifact: String?
 
     func validate() throws {
-        try platform.requireSupported(by: "validate")
+        try platform.requireReleaseSupport(by: "validate")
         try platform.requireDeclared()
     }
 

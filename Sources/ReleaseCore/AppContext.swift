@@ -14,10 +14,11 @@ import Foundation
 /// this value and ``AppContextStore`` holds it for the process. The ``placeholder`` stands in when no file
 /// was loaded, so a command that needs no app (and the package's own tests) still runs.
 public struct AppContext: Equatable, Sendable {
-    /// The values used when no gathered file is loaded: the `ExampleApp` placeholder on every platform
-    /// an app ships on.
+    /// The values used when no gathered file is loaded: the `ExampleApp` placeholder on iOS, macOS and
+    /// visionOS. A platform whose simulator runtime has a pin of its own (watchOS, tvOS) is left out, or
+    /// `machine` would ask a checkout with no facts for a pin its app may not need.
     public static let placeholder = AppContext(name: "ExampleApp",
-                                               schemePlatforms: ["ExampleApp": Platform.releasable])
+                                               schemePlatforms: ["ExampleApp": [.iOS, .macOS, .visionOS]])
 
     /// The app's name: the default scheme, the workspace's (else the project's) name.
     public let name: String
@@ -57,8 +58,7 @@ public struct AppContext: Equatable, Sendable {
     /// tests scheme builds them, since their UI-test target may sit on the tests scheme only. No other
     /// platform is added, so an app's columns move only when it gains a watch or a TV.
     public var testMatrixPlatforms: [Platform] {
-        let testOnly = testedPlatforms.filter { !$0.isReleasable }
-        let found = Set(platforms + testOnly)
+        let found = Set(platforms + testedPlatforms.filter(Self.joinsMatrixFromTestsScheme))
         return Platform.allCases.filter(found.contains)
     }
 
@@ -80,6 +80,20 @@ public struct AppContext: Equatable, Sendable {
         self.projectSchemes = projectSchemes
         self.tasks = tasks
         self.organizationName = organizationName
+    }
+
+    /// Whether the tests scheme alone gives `platform` a column in the test matrix
+    /// (``testMatrixPlatforms``). A rule of its own: whether armador releases the platform has no part in it.
+    private static func joinsMatrixFromTestsScheme(_ platform: Platform) -> Bool {
+        switch platform {
+        case .watchOS,
+             .tvOS:
+            true
+        case .iOS,
+             .macOS,
+             .visionOS:
+            false
+        }
     }
 
     /// The platforms of `scheme`; nil for a scheme the facts do not know.

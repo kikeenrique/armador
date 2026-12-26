@@ -23,7 +23,7 @@ struct ArchiveCommand: AsyncParsableCommand {
         abstract: "Archive one platform (type-agnostic .xcarchive)."
     )
 
-    @Argument(help: "Platform to archive: ios | macos | visionos.")
+    @Argument(help: "Platform to archive: ios | macos | visionos | tvos.")
     var platform: Platform
 
     @Option(name: .long, help: "Marketing MICRO counter (default 100).")
@@ -44,7 +44,7 @@ struct ArchiveCommand: AsyncParsableCommand {
     var route: XcodebuildRoute = .archiveDefault
 
     func validate() throws {
-        try platform.requireSupported(by: "archive")
+        try platform.requireReleaseSupport(by: "archive")
         try platform.requireDeclared()
     }
 

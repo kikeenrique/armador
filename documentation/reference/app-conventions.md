@@ -402,11 +402,10 @@ uploaded or run on its own, since a watch app ships inside its iOS app: `archive
 
 ### 3.2 A tvOS app
 
-tvOS is a test-and-build platform too: `armador test tvos [scheme]`, `armador build tvos [scheme]` and
-`sim-ensure`, `sim-prep`, `sim-reset`, `sim-erase` drive a named tvOS simulator of the checkout, as for
-visionOS. armador does not run, capture or release a tvOS app: `archive`, `export`, `validate`, `upload`,
-`status`, `run`, `shot`, `crashes` and `sim-logs` refuse `tvos`, and `release-all`'s `--platforms`
-refuses it and leaves it out of its default. `snapshot-record` and `showcase` offer no tvOS.
+armador builds, tests and releases a tvOS app: `armador test tvos [scheme]`, `armador build tvos [scheme]`
+and `sim-ensure`, `sim-prep`, `sim-reset`, `sim-erase` drive a named tvOS simulator of the checkout, as for
+visionOS, and the release commands take `tvos` (*Releasing it*, below). It does not run or capture one:
+`run`, `shot`, `crashes` and `sim-logs` refuse `tvos`, and `snapshot-record` and `showcase` offer no tvOS.
 
 - **tvOS counts only when the app builds for it**: the default scheme or the tests scheme `<app>-Tests`
   has it among its platforms. An app without tvOS sets nothing, and `machine`, `test-matrix` and
@@ -432,6 +431,19 @@ refuses it and leaves it out of its default. `snapshot-record` and `showcase` of
 One app has built for tvOS and passed a unit plan and a UI class there through armador, by its own
 session's report; the UI run selected the `ScreenCapture` configuration (§ 4.3). The light reset is
 untried on a tvOS simulator.
+
+**Releasing it.** No tvOS archive, export, validation or upload has gone through armador yet, so an app
+starts with `mise run release-all --trial --platforms tvos --skip-validate`. What the app provides:
+
+- **tvOS on the default scheme.** `release-all` and `upload-all` then release it by default, with no flag to
+  opt in; `--platforms` narrows a run. An app with tvOS on its tests scheme only does not release it.
+- **One bundle id for the scheme's app.** The facts hold one per scheme, and `status` finds the app in App
+  Store Connect by the default scheme's, so a tvOS app target of its own carries the same bundle id.
+- **Release tasks that accept `tvos`.** `release-archive-audit` gets it as its argument and in
+  `ARMADOR_PLATFORM`; `release-upload-check` gets it in the variable when tvOS alone is uploaded.
+- **tvOS in the app's App Store Connect record**, before the first validation.
+- **The tvOS app icon and Top Shelf images**, and a Top Shelf extension if there is one: armador checks none
+  of them.
 
 ## 4. The test plans
 
@@ -841,6 +853,11 @@ These need no step:
 
 Moving the pin from `0.1.9` to the next release takes these steps, in the commit that bumps the pin:
 
+- **An app whose default scheme builds tvOS now releases it by default.** `release-all` and `upload-all`
+  without `--platforms` include `tvos`, which `0.1.9` left out. To go on without it, the app names the others:
+  `mise run release-all --platforms ios,macos,visionos`, and the same list for `upload-all`. To release it,
+  § 3.2, *Releasing it*, says what the app provides and which trial comes first: no tvOS archive, export,
+  validation or upload has gone through armador yet. An app without tvOS on that scheme does nothing.
 - **`mise/tasks/code-style-check` and `mise/tasks/code-style-fix` become shared tasks** (§ 1,
   *The style tasks*). `mise install` at the new pin replaces the app's two files with one call each,
   without a question; the diff shows what they held. A step armador's check does not run (`commands-graph --check`,

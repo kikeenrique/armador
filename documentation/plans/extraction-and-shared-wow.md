@@ -14,8 +14,9 @@
   tag-first releases for iOS and macOS, upload included, run with it, and a third app's session reports
   its first release. Step 11 investigated and its
   default-platform question settled (first by `APP_PLATFORMS`, now by the default scheme's platforms);
-  watchOS is built as a test-and-build platform and released in `v0.1.3`; tvOS has
-  its first slice written, building and testing only, with no run seen (step 11's status). What is open, and on whom it waits, is on the board
+  watchOS is built as a test-and-build platform and released in `v0.1.3`; tvOS is
+  built and tested, by a fourth app's report of its own runs, and its release is written with no run seen
+  (TASK-0013.86 on the board). What is open, and on whom it waits, is on the board
   [`../roadmap/standalone-tool.md`](../roadmap/standalone-tool.md)
 - Authors: the human owner (decisions), laia-LLM (survey and drafting)
 
@@ -504,7 +505,8 @@ tvOS and watchOS simulators and their UI tests, and add what is missing.
     about to migrate. Its choices were decided for the first slice by laia-LLM under the owner's go, open
     to the owner's revision:
     - tvOS joins the one platform enum as a test-and-build platform outside the release set, as watchOS
-      did; every release, run and capture command refuses it (decision 1). Its release is a later slice.
+      did; every release, run and capture command refuses it (decision 1). TASK-0013.86 has since put it in
+      the release set, and the run and capture commands go on refusing it.
     - The runtime has a pin of its own, `SIM_OS_VERSION_TVOS`, with no fallback to `SIM_OS_VERSION`; the
       device is `SIM_DEVICE_TVOS`, created from `SIM_DEVICE_TYPE_TVOS` (decision 3).
     - No scheme variable: the scheme is typed or the default test scheme, and tvOS must be a platform its
