@@ -114,9 +114,12 @@ Moving the pin from `0.1.0` to `0.1.1` takes these steps, in the commit that bum
 - **Reference images** are `.png` files under `<Module>/SnapshotTests/__Snapshots__/` and
   `<Module>/AccessibilityTests/__Snapshots__/` (the folder directly under the kind folder). `test-matrix`
   files each snapshot reference by the last slug of its name: `-ios`, `-macos`, `-visionos` (component
-  canvases), `-visionOS` or `-visionOS-main` (visionOS window), `-tvos` (tvOS, in an app that tests on it:
-  § 3.2), none (iOS device canvas); the slug may also follow a `.`. The case counts, and a slug that is none
-  of these is counted as an iOS device canvas. Every accessibility reference counts as iOS.
+  canvases), `-visionOS` or `-visionOS-main` (visionOS window), `-tvos` (tvOS: § 3.2), none (iOS device
+  canvas); the slug may also follow a `.`. The case counts. macOS, visionOS and tvOS have a column and a
+  count only in an app that tests on them. A name that ends in a platform the page has no column for, or in
+  a platform's name in another case or with one letter wrong, is counted as an iOS device canvas, and a
+  line under the table names that slug, its module and how many there are. Every accessibility reference
+  counts as iOS.
 - **The DocC catalog** of a module is a `<Module>.docc` folder at most three levels below the modules
   folder, normally `<Module>/Sources/<Module>.docc`. The DocC commands document exactly the modules that
   have one; the catalog's name is the module's name, and so is the scheme that doc-builds it, except the
@@ -916,8 +919,11 @@ The app must:
 - **Enable or remove each target a plan disables**, or `check-test-plans` fails (§ 4.2). For each entry with
   `"enabled" : false` the app enables the target, or removes the entry if the target is gone; a test held
   back for a reason is skipped in its source, with the reason.
-- **With tvOS, regenerate its test-matrix page** with `armador test-matrix`, since the reference table gains
-  a tvOS column. An app without tvOS does nothing, and that table does not change.
+- **Regenerate its test-matrix page** with `armador test-matrix`, unless it tests on macOS and visionOS and
+  not on tvOS. The reference table gains a tvOS column in an app that tests on tvOS, and loses the macOS and
+  visionOS columns in an app that does not test on them; until then `test-matrix --check` and the style check
+  fail. In any app, a new line under that table names each reference slug it does not know: the app renames
+  those references, with what writes their names, or leaves them and commits the line.
 - **With tvOS on its default scheme, choose whether it is released.** `release-all` and `upload-all` without
   `--platforms` now include `tvos`, which `0.1.9` left out. To go on without it, the app names the others:
   `mise run release-all --platforms ios,macos,visionos`, and the same list for `upload-all`. To release it,
@@ -952,6 +958,8 @@ These need no step:
 - **A run without building** leaves out a target its plan disables and says so
   ([`build-and-commands.md`](../specs/build-and-commands.md) § Build once, test elsewhere).
 - **The docs build** ends by naming `armador docs-serve`, a command every app has.
+- **`armador roadmap` without a roadmap folder** fails and names the folder, where it printed an empty
+  report. The style check still leaves its roadmap part out there.
 
 ## 5. Files outside the manifests
 

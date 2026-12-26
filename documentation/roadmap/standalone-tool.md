@@ -19,30 +19,10 @@ since the last rotation stand at the end until the next close-out rotates them. 
 
 Read in the code by laia-LLM; no app has reported one.
 
-- [ ] `ready` **TASK-0013.92 — Three small things the commands' help and `roadmap show` get wrong.**
-  Seen by laia-LLM while comparing each command's help with its page. `armador roadmap show --directory`
-  with a folder that does not exist prints an empty report and exits 0, and so does an absolute path to
-  the real folder. `armador sim-logs --help`, run where `build/armador.json` does not exist, prints an
-  error about that file before the help. Every command's help lists all five platforms as values, also
-  where the command refuses some of them. Done when each says what is true.
-- [ ] `ready` **TASK-0013.91, the crash reader's bundle ids — `crashes` passes them unfiltered by platform.**
-  `CrashesCommand.swift` asks for what the scheme
-  installs without naming the platform, so for a scheme with an app target per platform it gives manzanero
-  the bundle ids of every platform's app, where `sim-reset` gives its own platform's only. What that changes
-  in a receipt is not known. Done when the command passes its platform, with a test.
-- [ ] `ready` **TASK-0013.87 — Two small things in the release steps.**
-  `ValidateCommand.swift` passes `--validate-app --file <path>`, while `altool --help` gives
-  `--validate-app <file>`; the form in use has validated the releases made. And each lone `archive`
-  rewrites the one version record, which the spec states, so after lone archives of two platforms the
-  `export` of the first looks for its archive under the second's build and stops with "No archive at",
-  unless both had the same `--build`. Done when each is changed or kept by decision.
-- [ ] `ready` **TASK-0013.90, the reference table — Two things it says wrongly.**
-  `ReferenceImageCorpus.swift` counts a reference whose slug it does
-  not know as an iOS device canvas and says nothing, so a misspelled slug, or `-tvos` in an app without
-  tvOS, hides there. And the table prints its macOS and visionOS columns, and their counts, for an app
-  without those platforms, while tvOS shows only in an app that tests on it. Fixing the second changes the
-  generated page of such an app, whose `test-matrix --check` then fails until it regenerates. Done when
-  each is changed, with the upgrading step an app needs, or kept by decision.
+- [ ] `ready` **TASK-0013.92, the rotation — `roadmap rotate --directory` with an absolute path.** Read in
+  the code by laia-LLM: `roadmap rotate` joins an absolute folder to the repository root, as `roadmap show`
+  did, so it finds no board there. It stops and writes nothing. Done when it takes the folder as
+  `roadmap show` does.
 - [ ] `ready` **`sim-logs` and `crashes` on tvOS.** Each refuses `tvos` and says what it lacks: `sim-logs`
   the process name a tvOS app logs under, and `crashes` whether the crash reader finds a tvOS simulator's
   reports. No app has asked for either. Done when each does its work for a tvOS app.
@@ -66,6 +46,19 @@ Each with laia-LLM's recommendation.
 - [ ] `owner` **This board is rotated under `TASK-0013`** when its work has no task pending and is
   ready to merge, as the shared rules set. Recommended: rotate then, continuing the existing chunk,
   after its facts have reached the specs.
+- [ ] `owner` **TASK-0013.87, the export's message — What it says after two lone archives.**
+  Each lone `archive` rewrites the one version record, so after archives of two platforms the
+  `export` of the first looks for its archive under the second's build and stops with "No archive at". Decided by the owner: the
+  one record stays, and the error names the archive that exists and the command that exports it. No such
+  command exists: `export` takes a platform and a type, and reads the build from the record. The choices:
+  - *The error names the archive found, and `mise run archive <platform> --build <the record's build>`.* No
+    new option, and both platforms then share a build; but it archives again, from the code as it is now.
+  - *`export` gains `--build <N>`.* The archive found is exported as it is; but it is a new option, and the
+    version record still describes the other build.
+  - *The error only names the archive found.* The smallest change; but it gives no command, only a file to
+    export by hand in Xcode's Organizer.
+
+  Recommended: the first. Done when `export` says it, with a test and the spec updated.
 
 ### 4. In the apps
 
@@ -214,6 +207,40 @@ What an app's session reports was not seen by armador.
 
 ### Committed and not released
 
+- [x] **TASK-0013.90, the reference table — It names the slugs it does not know and the app's platforms only.**
+  Read in the code by laia-LLM: a reference whose slug was not known was counted as an iOS device canvas in
+  silence, so a misspelled slug, or `-tvos` in an app without tvOS, hid there; and the macOS and visionOS
+  columns were printed for an app without those platforms. Each platform but iOS has its column and count only
+  in an app that tests on it now. A reference that ends in what reads as a platform's slug and has no column is
+  still counted as a device canvas, so the columns add up, and a line under the table names the slug, its
+  module and the count. Chosen by laia-LLM, open to the owner's revision: a line on the page and no failure,
+  since a name with no slug is legitimate and a case may end in such a word; and a slug two letters or more
+  from every platform's name is not found. An app without macOS or visionOS regenerates its page
+  ([the conventions](../reference/app-conventions.md) § Upgrading from 0.1.9). Seen: logic tests for the table
+  on five sets of platforms, the line, and the words that are no slug. Not seen: the page of an app.
+- [x] **TASK-0013.87, the validation's arguments — The `altool` form stays, by the owner's decision.**
+  `ValidateCommand.swift` passes `--validate-app --file <path>`, while `altool --help` gives
+  `--validate-app <file>`. Decided by the owner: the form in use is kept, since it has validated the releases
+  made. No code changes. What is left of the task is in section 3.
+- [x] **TASK-0013.91, the crash reader's bundle ids — `crashes` passes its platform's only.**
+  Read in the code by laia-LLM: the command asked for what the scheme installs without naming the platform, so
+  for a scheme with an app target per platform it gave manzanero the bundle ids of every platform's app, where
+  `sim-reset` gives its own platform's only. It names the platform now, and a scheme that installs nothing on it
+  stops with a line that says so. Seen: a logic test over a scheme with an iOS app, its widget and a Mac app.
+  Not seen: the command run in an app, nor what the extra ids changed in a receipt.
+- [x] **TASK-0013.92 — The commands' help and `roadmap show` say what is true.**
+  Seen by laia-LLM while comparing each command's help with its page. `armador roadmap show --directory`
+  printed an empty report and exited 0 for a folder that does not exist, and for an absolute path to the real
+  one; it now fails and names the folder, and the absolute path shows the board. `armador sim-logs --help`
+  printed an error about a missing `build/armador.json` above the help, and so did every command that takes a
+  platform, once the platform was typed, and `snapshot-record`; the help prints alone now. Every command's help
+  listed all five platforms; each lists its own, from one definition that a test holds
+  [the table](../reference/commands.md#the-platforms-each-command-takes) to. Read in that comparison: the
+  platform check let `shot macos` and `sim-prep macos` through, the first as far as its build, though the page
+  calls both refused; both refuse at once now. How
+  it works is in [`build-and-commands.md`](../specs/build-and-commands.md) § Hard rules and § Style,
+  docs, housekeeping. Seen: tests that run the built `armador` for the help of each of these commands and for the
+  missing folder, and logic tests for the rest. Not seen: the shell completions. What is left is in section 1.
 - [x] **TASK-0013.91 — `run` and `shot` take tvOS.**
   Asked for by a fourth app's session: the app has four platforms and no task that launches its tvOS app on
   a simulator; it wants `run` first and screenshots after. The owner gave the go. Read by laia-LLM: one rule

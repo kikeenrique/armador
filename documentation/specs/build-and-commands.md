@@ -121,8 +121,15 @@ short rules; this file is the full surface. Test *strategy* (what to test, the r
   privileged default platform. Two rules decide the refusals, which come before any other:
   `Platform.isReleasable` for the release commands, false for watchOS alone, and
   `Platform.supports(_:)` for each `AppRunCommand` apart (`run`, `shot`, `crashes`, `sim-logs`,
-  `sim-prep`), false for watchOS in all of them and for tvOS in `crashes` and `sim-logs`
+  `sim-prep`), false for watchOS in all of them, for tvOS in `crashes` and `sim-logs`, and for macOS in
+  `shot` and `sim-prep`
   ([`../reference/app-conventions.md`](../reference/app-conventions.md) § 3.1, § 3.2).
+  `PlatformCommand` joins them into the platforms of each command, from which its help and its shell
+  completion are made. A command refuses a platform it does not take with the reason, not as an unknown word.
+- **`--help` prints the help and nothing else.** ArgumentParser runs a command's `validate()` before it
+  looks for the flag, when every argument is typed or has a default, so what a validation prints would stand
+  above the help. `HelpRequest` reads the flag from the command line first, and a missing
+  `build/armador.json` is then not reported.
 - Don't re-wrap a `mise run` task: it already emits a structured TOON summary
   (errors/warnings/passed_tests/slow_tests, never coverage, because xcsift's coverage reader is
   SwiftPM-only; gotchas § *xcsift's `-c` produced NO coverage*). Piping it through `xcsift` or
@@ -1781,10 +1788,11 @@ shared one, `mise run crashes`, which every app receives and a Swift package doe
   Screen up, the tree can time out and the command fails with manzanero's "no snapshot data" message
   (observed on the Duo); launch the app first.
 - **`crashes`** keeps to what armador alone knows: reading and grouping crash reports is manzanero's
-  (`manzanero crashes`, from manzanero `0.5.0`). armador resolves the bundle identifiers of the scheme's
-  app and extensions (`GatheredFacts.installedBundleIdentifiers(ofScheme:platform:)`, the lookup
-  `sim-reset` and `test-parts` use) and the target: `--mac` for macOS, `--simulator <udid>` for iOS
-  and visionOS, the worktree's device found by name on the pinned runtime (`SimulatorEnsure.existingUDID`, never
+  (`manzanero crashes`, from manzanero `0.5.0`). armador resolves the bundle identifiers of the app and
+  extensions the scheme installs on the platform asked for
+  (`GatheredFacts.installedBundleIdentifiers(ofScheme:platform:)`, the lookup `sim-reset` and
+  `test-parts` use) and the target: `--mac` for macOS, `--simulator <udid>` for iOS and visionOS,
+  the worktree's device found by name on the pinned runtime (`SimulatorEnsure.existingUDID`, never
   creating, booting or touching it; `--device` picks another iOS model, as for `test`). It builds the
   arguments in `CrashesInvocation` (ArmadorCore) and runs manzanero through the shell runner with the
   `→` echo on stderr; `--since`, `--limit`, `--symbols` and `--fail-on-crash` pass through verbatim, so
@@ -2438,9 +2446,14 @@ in those files are gathered for an adopter in
   property; a missing or malformed one, or one above a guard that scopes no test, fails both runs naming
   file:line before anything is written ([`testing-strategy.md`](testing-strategy.md) § *Platform scope*
   *comments*). A destination on a platform the default scheme leaves out fails the same way, naming
-  the default scheme. The page's per-platform columns list the app's platforms only, except in the table of
-  reference images: there tvOS alone depends on the app's platforms, and the iOS, macOS and visionOS columns
-  are always printed.
+  the default scheme. The page's per-platform columns list the app's platforms only; the table of reference
+  images always prints its iOS columns too, where a name with no slug is counted.
+- **Reference images** (`ReferenceImageCorpus`) are filed by the slug that ends their name. One that reads as
+  a platform's slug and files nowhere (a platform without a column, another case, one letter wrong, such as
+  `-visonos`) is counted as an iOS device canvas, so the columns add up to the total, and a line under the
+  table names the slug, its module and the count. It is no failure: a case may end in such a word. Being on
+  the page, a new one makes `--check` fail until the page is regenerated and the line is read in the diff.
+  A slug further from every platform's name is not told from a case's own word.
 - **Sections are owned by their heading** (`MarkdownGeneratedSections`, reusable for any generated
   page). Xcode's preview prints HTML comments as text (gotchas § *Xcode's Markdown preview draws*
   *images but not Mermaid, and prints HTML comments as text*), so a section is the content under a
@@ -2522,7 +2535,9 @@ named by the folder and described by the frontmatter its last chunk kept, so a `
 finished feature resolves either way; while the live board exists, its folder's archived done items
 count toward its row. The logic is pure ArmadorCore (`RoadmapReport` and the `Roadmap*` types,
 unit-tested); the command (`armador roadmap show`, the default, so `armador roadmap` alone runs it)
-reads the folders and prints.
+reads the folders and prints. `--directory` names another folder, relative to the repository root or
+absolute; one that does not exist, or is a file, stops the command with exit 1 and one line naming it
+(`RoadmapFolder`), never an empty report.
 
 **`roadmap-rotate`** (`armador roadmap rotate <board> <id>`) runs at a branch's close-out. It moves
 every done item of `<board>.md` (with its continuation lines; one still holding an open item, or
