@@ -67,8 +67,10 @@ extension SwiftLintConfigCheckTests {
             let other = Self.errors("parent_config: lint/base.yml\n")
 
             // Then: each says what it found and what to set.
-            #expect(missing == ["parent_config is not .armador/swiftlint.yml (it has none), so the shared rule set " +
-                    "does not run — set `parent_config: .armador/swiftlint.yml`"])
+            #expect(missing == [
+                "parent_config is not .armador/swiftlint.yml (it has none), so the shared rule set " +
+                    "does not run — set `parent_config: .armador/swiftlint.yml`"
+            ])
             #expect(other.first?.contains("(it names 'lint/base.yml')") == true)
         }
 

@@ -26,4 +26,4 @@ DOCC_SKIP_TARGETS = "Subprocess, BagbutikAppStore"
 "github:ldomaradzki/xcsift" = "1.7.6"
 # The style tools `code-style-check` and `code-style-fix` run, at the versions the apps pin.
 swiftlint = "0.65.1"
-swiftformat = "0.64.3"
+swiftformat = "0.64.8"

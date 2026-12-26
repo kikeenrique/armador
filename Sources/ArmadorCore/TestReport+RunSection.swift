@@ -63,8 +63,10 @@ extension TestReport {
         }
         let source = record.resultsSource == .bundle ? "" : " \(TestRunResults.logFallbackNote)"
         let items = record.failures.prefix(detail.failureLimit).map { failure in
-            var parts = ["- \(code(failure.test)) — \(prose(failure.message, limit: detail.messageLimit))"
-                + (failure.moreMessages > 0 ? " (+\(failure.moreMessages) more)" : "")]
+            var parts = [
+                "- \(code(failure.test)) — \(prose(failure.message, limit: detail.messageLimit))"
+                    + (failure.moreMessages > 0 ? " (+\(failure.moreMessages) more)" : "")
+            ]
             if let place = location(file: failure.file, line: failure.line) {
                 parts.append(code(place))
             }

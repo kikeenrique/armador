@@ -144,7 +144,7 @@ struct CICommentPosterTests {
     }
 
     @Test("A comment that changes under every try is given up after three, with growing waits")
-    func concurrentGiveUp() async throws {
+    func concurrentGiveUp() async {
         // Given: a comment someone edits before every read.
         let client = FakeGitHubClient()
         client.pullRequests["feature/x"] = [12]

@@ -61,13 +61,14 @@ Each item says whether armador saw it or a session reported it.
   the disagreement warning that says how many failures are runners reads the entry names one app's console
   showed, no result bundle having been read. Waits on a run in an app whose test runners fail, with its
   result bundle kept; done when the names in that bundle match.
-- [ ] `ready` **TASK-0013.85 — The SwiftFormat version is each tree's own, and they differ.**
-  Read by laia-LLM in the `mise.toml` files: armador pins SwiftFormat `0.64.3` under a comment that says
-  "at the versions the apps pin", while the second and a third app pin `0.64.8`. By the report of the
-  agent that built TASK-0013.84, the shared settings run with `0.64.3` over those two apps ask to
+- [ ] `owner` **TASK-0013.85 — Nothing holds an app to one SwiftFormat version.**
+  Read by laia-LLM in the `mise.toml` files: armador pinned SwiftFormat `0.64.3` under a comment that
+  says "at the versions the apps pin", while the second and a third app pin `0.64.8`. By the report of
+  the agent that built TASK-0013.84, the shared settings run with `0.64.3` over those two apps ask to
   reformat 121 and 51 files, and with `0.64.8` none. So the shared format file means different things
-  under different versions, and nothing holds an app to one. Next: decide whether armador names the
-  SwiftFormat and SwiftLint versions an app pins and `machine` checks them, and move armador's own pin.
+  under different versions. armador's own pin is now `0.64.8`, by the owner's word; four of its files
+  were reformatted, and its build, tests and style check pass. Left for the owner: whether armador
+  names the SwiftFormat and SwiftLint versions an app pins and `machine` checks them.
 - [ ] `ready` **A target disabled in one of the four structural plans passes `check-test-plans`.** Read in
   the code by laia-LLM: the membership rule counts an entry whatever its `enabled` says, so such a
   target's tests run in no lane and no line says so. No app has reported one. Next: decide whether the

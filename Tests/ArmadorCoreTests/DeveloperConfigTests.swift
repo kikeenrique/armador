@@ -66,7 +66,7 @@ struct DeveloperConfigTests {
     }
 
     @Test("Without a team anywhere the error names the file and the variable", arguments: [nil, "", "  "])
-    func teamUnset(variable: String?) throws {
+    func teamUnset(variable: String?) {
         // Given: no file, and DEVELOPMENT_TEAM absent or blank.
         var environment: [String: String] = [:]
         environment["DEVELOPMENT_TEAM"] = variable
