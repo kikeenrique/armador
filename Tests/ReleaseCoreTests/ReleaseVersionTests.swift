@@ -48,6 +48,66 @@ struct ReleaseVersionTests {
         #expect(VersionComputer.marketing(year: 2026, month: 12, micro: 101) == "2026.12.101")
     }
 
+    @Test("the next version is one past the month's highest tag, or the month's first", arguments: [
+        ([], "2026.12.100"),
+        (["v2026.12.100"], "2026.12.101"),
+        // The counter is a number, so 100 is past 99.
+        (["v2026.12.100", "v2026.12.99"], "2026.12.101"),
+        (["v0.1.9", "v2026.11.104", "v2025.12.107"], "2026.12.100"),
+        (["v2026.12.100", "v2026.12.105-rc.1", "v2026.12.106_2612010900", "2026.12.107", "v2026.12.0108"], "2026.12.101")
+    ])
+    func nextFromTags(tags: [String], expected: String) {
+        // Given: the repository's tags, and a declared version of an earlier month.
+        // When: the version of December 2026 is computed.
+        let next = VersionComputer.nextMarketing(year: 2026, month: 12, tags: tags, tagsAtHead: [], declared: "0.1.9")
+
+        // Then: only tags of exactly that month's shape count.
+        #expect(next == expected)
+    }
+
+    @Test("a declared version of this month is released again until its tag is behind HEAD", arguments: [
+        // No tag of it: the run stopped between the version's commit and the tag.
+        (["v2026.12.100"], [], "2026.12.101"),
+        // Its tag at HEAD: the run stopped after the tag.
+        (["v2026.12.100", "v2026.12.101"], ["v2026.12.101"], "2026.12.101"),
+        // Its tag at another commit: that release is past.
+        (["v2026.12.100", "v2026.12.101"], [], "2026.12.102")
+    ])
+    func nextFromDeclared(tags: [String], tagsAtHead: [String], expected: String) {
+        // Given: sources that declare 2026.12.101, and where its tag is.
+        // When: the version of December 2026 is computed.
+        let next = VersionComputer.nextMarketing(year: 2026,
+                                                 month: 12,
+                                                 tags: tags,
+                                                 tagsAtHead: tagsAtHead,
+                                                 declared: "2026.12.101")
+
+        // Then: an unfinished release keeps its version, a past one does not.
+        #expect(next == expected)
+    }
+
+    @Test("a declared version of another month or with a suffix is not released again", arguments: [
+        "2026.11.100", "2026.12.100-rc.1", ""
+    ])
+    func nextIgnoresOtherDeclared(declared: String) {
+        // Given: a declared version with no tag, of another shape than this month's.
+        // When/Then: the month starts its own count.
+        #expect(VersionComputer.nextMarketing(year: 2026, month: 12, tags: [], tagsAtHead: [], declared: declared)
+            == "2026.12.100")
+    }
+
+    @Test("the next version of a January keeps the month's zero")
+    func nextInJanuary() {
+        // Given: a tag of the month, and one whose month has no zero.
+        let tags = ["v2027.01.100", "v2027.1.105"]
+
+        // When: the version of January 2027 is computed.
+        let next = VersionComputer.nextMarketing(year: 2027, month: 1, tags: tags, tagsAtHead: [], declared: nil)
+
+        // Then: the padded tag alone counts, and the answer is padded.
+        #expect(next == "2027.01.101")
+    }
+
     @Test("valid version fields are 1–3 numeric components", arguments: [
         "2026.07.100", "2607161430", "1", "1.2", "1.2.3"
     ])

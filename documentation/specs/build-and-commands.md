@@ -218,7 +218,15 @@ month with two digits, and a counter of the releases of that month that starts a
 `2026.07.100`. Decided by the owner, so that armador and the apps are numbered alike. The tag carries
 no build number: a tool is pinned by its version alone. The releases up to `0.1.9` keep their numbers.
 A test and the release tasks hold the shape only as three numbers separated by dots, with an optional
-suffix after a hyphen for a prerelease; the year, the month and the counter are the owner's to type.
+suffix after a hyphen for a prerelease.
+
+`mise run release` with no version computes the year, the month and the counter; a version the owner types
+wins. `armador version --next --declared <version>` gives the answer: `VersionComputer.nextMarketing`
+decides it from the month in UTC (the clock of an app's version), the local tags, the tags at `HEAD` and the
+version the task reads from `ArmadorVersion.swift`. The command serves any repository whose releases are
+tagged `v<version>`, a Swift package among them, needs no gathered facts, and prints the version alone. An
+app's release tags carry a build number, so they never count. The rule and a rerun are in
+[releasing](../reference/releasing.md) § *The flow*.
 
 The packaging tasks write to `tmp/dist/<version>/`, one archive per target triple plus `SHA256SUMS`
 over every archive there:
@@ -539,7 +547,8 @@ app (`.armador/swift-format`, then a root `.swift-format` when there is one) and
   `support-write`, `support-check`, `markdown-check`, `roadmap`, `config`, `docs --check` (any other
   `docs` stops with its own line, exit 1: the merged archive is built only for an app; see
   [`docc-documentation.md`](docc-documentation.md) § A Swift package); and `clean-scratch`,
-  `commands-graph`, `deps-outdated`, `xcode-locate`, `xcode-pin` and `help`, which read no project.
+  `commands-graph`, `deps-outdated`, `xcode-locate`, `xcode-pin`, `version` and `help`, which read no
+  project.
 - **Stops on a package:** every other command: `build`, `test`, `run`, `shot`, `archive`, `export`,
   `validate`, `upload`, `release-all`, `manifest-check`, `check-test-plans`, the `sim-*` commands,
   `docs-export`, `docs-serve`, `docs-setup`, and the rest.

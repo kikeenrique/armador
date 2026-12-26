@@ -31,19 +31,28 @@ enum ReleaseGit {
         try? await quiet("git", ["rev-parse", "refs/tags/\(tag)"])
     }
 
-    /// The local tags that point at `HEAD` and name a release's version; any other tag there is left out.
-    static func releaseTagsAtHead() async throws -> [String] {
+    /// Every local tag's name.
+    static func tags() async throws -> [String] {
+        try await quiet("git", ["tag", "--list"])
+            .split(separator: "\n")
+            .map(String.init)
+    }
+
+    /// The names of the local tags that point at `HEAD`.
+    static func tagsAtHead() async throws -> [String] {
         try await quiet("git", ["tag", "--points-at", "HEAD"])
             .split(separator: "\n")
             .map(String.init)
-            .filter { ReleaseVersion(tag: $0) != nil }
+    }
+
+    /// The local tags that point at `HEAD` and name a release's version; any other tag there is left out.
+    static func releaseTagsAtHead() async throws -> [String] {
+        try await tagsAtHead().filter { ReleaseVersion(tag: $0) != nil }
     }
 
     /// The commit of each local release tag that names one of `builds`, by the tag's name.
     static func releaseTags(ofBuilds builds: Set<String>) async throws -> [String: String] {
-        let names = try await quiet("git", ["tag", "--list"])
-            .split(separator: "\n")
-            .map(String.init)
+        let names = try await tags()
             .filter { name in ReleaseVersion(tag: name).map { builds.contains($0.build) } ?? false }
         var commits: [String: String] = [:]
         for name in names {

@@ -13,7 +13,7 @@ import Testing
 /// What the built `armador` prints for a command line, which no function of the libraries shows: when
 /// ArgumentParser validates, and what it adds to a help. `swift test` builds the executable beside the
 /// test bundle.
-@Suite("The built armador's help and roadmap")
+@Suite("The built armador's help, roadmap and version")
 struct BuiltCommandLineTests {
     /// Locates the test bundle.
     private final class Marker {
@@ -27,9 +27,11 @@ struct BuiltCommandLineTests {
 
     /// Runs the built `armador` in a repository that holds only `files` (each text by its path), where
     /// `build/armador.json` does not exist, and returns its two output streams as one text and its exit
-    /// code. `<root>` stands for the repository's absolute path, in an argument and in the output.
+    /// code. `<root>` stands for the repository's absolute path, in an argument and in the output. With
+    /// `tags` the repository has one commit, which carries them, and is the one armador's git reads.
     private static func armador(_ arguments: [String],
-                                files: [String: String] = [:]) async throws -> (output: String, exitCode: Int32) {
+                                files: [String: String] = [:],
+                                tags: [String] = []) async throws -> (output: String, exitCode: Int32) {
         let products = Bundle(for: Marker.self).bundleURL
         let candidates = [products, products.deletingLastPathComponent()].map { $0.appendingPathComponent("armador").path }
         let executable = try #require(candidates.first { FileManager.default.isExecutableFile(atPath: $0) },
@@ -46,10 +48,22 @@ struct BuiltCommandLineTests {
             // `roadmap rotate` lists the tracked files, which only a git repository can answer.
             try await Shell.run("git", ["-C", root.path, "init", "--quiet"], echo: false, stream: false)
         }
+        var environment = ["MISE_PROJECT_ROOT": root.path, "ARMADOR_FACTS": ""]
+        if !tags.isEmpty {
+            // armador runs git in the working directory, which is the test process's own.
+            environment["GIT_DIR"] = root.appendingPathComponent(".git").path
+            // The developer's git configuration may sign commits and tags, or name no author.
+            let settings = ["user.name=Test", "user.email=test@example.com", "commit.gpgSign=false", "tag.gpgSign=false"]
+            let git = ["-C", root.path] + settings.flatMap { ["-c", $0] }
+            let commit = ["commit", "--quiet", "--allow-empty", "--message", "One"]
+            for arguments in [commit] + tags.map({ ["tag", $0] }) {
+                try await Shell.run("git", git + arguments, echo: false, stream: false)
+            }
+        }
         do {
             let output = try await Shell.run(executable,
                                              arguments.map { $0.replacingOccurrences(of: "<root>", with: root.path) },
-                                             environment: ["MISE_PROJECT_ROOT": root.path, "ARMADOR_FACTS": ""],
+                                             environment: environment,
                                              echo: false,
                                              stream: false)
             return (output.replacingOccurrences(of: root.path, with: "<root>"), 0)
@@ -121,6 +135,38 @@ struct BuiltCommandLineTests {
         }
         #expect(plans[1] == plans[0])
         #expect(absolute.exitCode == 0)
+    }
+
+    @Test("version --next prints the version alone, in a Swift package with no gathered facts")
+    func nextVersion() async throws {
+        // Given: a package with one release of the old numbering.
+        let package = ["Package.swift": "// swift-tools-version: 6.2\n"]
+        let command = ["version", "--next"]
+
+        // When: its next version is asked for, then again with that version tagged at HEAD, declared or not.
+        let first = try await Self.armador(command, files: package, tags: ["v0.1.9"])
+        let version = first.output.trimmingCharacters(in: .newlines)
+        let tags = ["v0.1.9", "v\(version)"]
+        let past = try await Self.armador(command, files: package, tags: tags)
+        let rerun = try await Self.armador(command + ["--declared", version], files: package, tags: tags)
+
+        // Then: the month's first release, the one after it, and the unfinished one again.
+        #expect(first.output.wholeMatch(of: /[0-9]{4}\.[0-9]{2}\.100\n/) != nil, "\(first.output)")
+        #expect(past.output == "\(version.dropLast(3))101\n")
+        #expect(rerun.output == first.output)
+        #expect([first, past, rerun].allSatisfy { $0.exitCode == 0 })
+    }
+
+    @Test("version refuses the options it would not read", arguments: [
+        ["--next", "--micro", "101"], ["--next", "--build-only"], ["--next", "--marketing-only"], ["--declared", "2026.12.100"]
+    ])
+    func nextVersionRefusals(options: [String]) async throws {
+        // Given/When: an option that would be ignored.
+        let result = try await Self.armador(["version"] + options)
+
+        // Then: a usage error, not a version.
+        #expect(result.output.hasPrefix("Error: --"), "\(result.output)")
+        #expect(result.exitCode == 64)
     }
 
     @Test("roadmap rotate fails on a folder that does not exist and names it")

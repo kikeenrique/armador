@@ -195,6 +195,15 @@ What an app's session reports was not seen by armador.
 
 ### Committed and not released
 
+- [x] **TASK-0013.94 — `mise run release` computes its version when none is typed.**
+  Decided by the owner: with no version the task computes it, and a typed one still wins. The year and the
+  month are UTC's, as in an app's version; the counter is one past the month's highest tag, or 100; and a
+  release that stopped after its version's commit or its tag keeps its version when run again. The answer
+  comes from a new option, `armador version --next`, so `armador version` now runs in a Swift package and
+  without the gathered facts. A month that ends between a stopped run and its rerun starts another release;
+  what that does is in [releasing](../reference/releasing.md) § The flow. Seen: logic tests for the rule, tests
+  that run the built `armador` in a Swift package with tags, and the task's syntax checked. Not seen: no
+  release has run with a computed version.
 - [x] **The apps' UI-test tasks call `sim-reset`, or neither command.** Closed by the owner's decision, on a
   search by laia-LLM of the tracked files, pages left out, of the three apps that pin a published armador:
   no task or workflow calls `sim-erase`. One app calls `armador sim-reset` in its iOS UI-test task and in

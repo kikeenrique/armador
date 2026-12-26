@@ -13,11 +13,12 @@ public enum SwiftPackageGuard {
     /// The commands that work on a Swift package: those the package's facts serve (`generate`, the
     /// code-style commands, `measures`, `machine`, the support files, the documents, `config`,
     /// `docs`, whose check alone serves a package), and the ones that read no project at all (the
-    /// toolchain, scratch, the command graph, the outdated report, the SwiftLint configuration).
+    /// toolchain, scratch, the command graph, the outdated report, the SwiftLint configuration, the
+    /// version to release).
     public static let commands: Set<String> = [
         "generate", "code-style-check", "code-style-headers", "code-style-fix", "measures", "machine", "docs",
         "support-write", "support-check", "markdown-check", "roadmap", "config", "clean-scratch", "commands-graph",
-        "deps-outdated", "swiftlint-config-check", "xcode-locate", "xcode-pin", "help"
+        "deps-outdated", "swiftlint-config-check", "xcode-locate", "xcode-pin", "version", "help"
     ]
 
     /// The line `machine` prints in place of the checks that need an app: the Xcode and simulator

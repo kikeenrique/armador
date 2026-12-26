@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #MISE dir = "{{ config_root }}"
 #MISE description = "Sign the macOS release archive with the Developer ID, notarize it and publish its draft release, on this Mac; a rerun continues where a run stopped"
-#USAGE arg "<version>" help="Version tag matching armadorVersion, e.g. v0.1.0"
+#USAGE arg "<version>" help="Version tag matching armadorVersion, e.g. v2026.07.100"
 #USAGE flag "--local" help="Sign the archive mise run package left under tmp/dist instead of the draft release's"
 #USAGE flag "--no-publish" help="Stop after signing and notarizing: change no release"
 #USAGE flag "--restart" help="Discard what an earlier run kept and start again from signing"
@@ -25,7 +25,7 @@
 set -euo pipefail
 
 tag="$usage_version"
-[[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z][0-9A-Za-z.-]*)?$ ]] || { echo "Provide a version tag such as v0.1.0" >&2; exit 1; }
+[[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z][0-9A-Za-z.-]*)?$ ]] || { echo "Provide a version tag such as v2026.07.100" >&2; exit 1; }
 version=$(sed -n 's/^public let armadorVersion = "\(.*\)"$/\1/p' Sources/ArmadorCore/ArmadorVersion.swift)
 [[ "$tag" = "v$version" ]] || { echo "Version mismatch: $tag does not match ArmadorVersion.swift ($version)." >&2; exit 1; }
 local_archive="${usage_local:-false}"

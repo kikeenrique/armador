@@ -21,12 +21,33 @@ refuse to push or publish from an agent session.
 ## The flow
 
 ```sh
-mise run release v<version>
+mise run release              # the version is computed
+mise run release v<version>   # a typed version wins: a prerelease with a suffix, a correction
 ```
 
 The version is `YYYY.MM.MICRO`, as an app's marketing version: the year, the month with two digits, and
 a counter of that month's releases that starts at 100 (`v2026.07.100`, then `v2026.07.101`). Its shape is
 in [build and commands](../specs/build-and-commands.md) § *The version and the release archives*.
+
+With no version typed, the task asks `armador version --next` and prints the version it releases before
+the scans:
+
+- The year and the month are today's in UTC, so near midnight at a month's end they may not be the Mac's.
+- Only this checkout's tags of exactly `v<YYYY>.<MM>.<N>` for that month count: no suffix, no other month.
+- The version `ArmadorVersion.swift` declares is kept when it is of that month and has no tag yet, or its
+  tag is at HEAD.
+- Otherwise the counter is one past the month's highest, or 100 when the month has no tag.
+
+The third line is what makes a rerun safe: a run that stopped after committing the version, or after the
+tag, goes on with the same version when `mise run release` is run again. Commits made after the tag end
+that: the next run is a new release.
+
+**A month that ends between a stopped run and its rerun changes the version.** The declared version is then
+of another month, so `mise run release` starts a new release, the new month's, and leaves the stopped one
+as it was: its commit, its tag and its draft, if they were made, stay. If the stopped run had committed its
+version, the new release also stops before its commit, because the newest *Upgrading from* section of
+[the conventions page](app-conventions.md) already names the stopped version. To finish the stopped
+release instead, type its version: `mise run release v<version>`.
 
 From `main` with a clean tree (`tmp/` aside). Before anything is scanned or written it requires the two
 signing values ([One-time setup](#one-time-setup)) and a signed-in GitHub CLI. It runs these steps in

@@ -38,7 +38,7 @@ enum ReleaseConfig {
     }
 
     /// Marketing MICRO counter default (ADR-0002).
-    static let defaultMicro = 100
+    static let defaultMicro = VersionComputer.firstMicro
 
     /// Signing team, with no default: a team identifier is account-specific and never lives in the repo
     /// (the shared way of working, § Working agreements). It is `DEVELOPMENT_TEAM`, else the app's table

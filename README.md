@@ -194,7 +194,7 @@ before `xcode-pin`, which an app runs from its `postinstall` hook. SwiftFormat
 reads the generated `.armador/swift-format`, with no root `.swift-format` since armador adds no option
 of its own, and SwiftLint reads `.swiftlint.yml` at the root.
 
-armador's own release (not an app's) is one task the owner runs, `mise run release <tag>`; see
+armador's own release (not an app's) is one task the owner runs, `mise run release`; see
 [`documentation/reference/releasing.md`](documentation/reference/releasing.md).
 
 Both library targets are unit-tested with Swift Testing (`Tests/ReleaseCoreTests`,

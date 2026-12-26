@@ -20,7 +20,7 @@ current, the app's table of the developer's file applies; without them only `[ge
 `machine` (it reports the file as one of its checks), `support-write`, `support-check`, `xcode-locate`,
 `xcode-pin`, `roadmap`, `clean-scratch`, `markdown-check`, `deps-outdated`, `commands-graph`,
 `axquery`, `manifest-check`, `measures`, `sim-grant-microphone`, `sim-restart-core`,
-`test-report` and `test-session`. The simulator models and `XCODE_VERSION`
+`test-report`, `test-session` and `version`. The simulator models and `XCODE_VERSION`
 stay in `mise.toml` `[env]`; every variable, with its default, is in [`environment.md`](environment.md).
 
 Which platforms each command takes is in the table that closes this introduction
@@ -115,7 +115,7 @@ mise run package                     # macOS arm64 release archive in tmp/dist/<
 mise run package-linux-musl          # static Linux archives (aarch64, x86_64) in tmp/dist/<version>
 mise run smoke-test [archive]...     # checksums, contents, and the binary run through a bin/ symlink
 mise run third-party                 # refresh ThirdParty/ from the resolved checkouts
-mise run release <tag>               # owner only: scans, version, tag and push, draft, notarize, publish
+mise run release [tag]               # owner only: scans, version (computed when no tag is typed), tag and push, draft, notarize, publish
 mise run release:ci <tag> [--no-release] [--linux-prebuilt]   # test, package all, smoke-test, draft
 mise run release:notarize <tag> [--local] [--no-publish] [--restart]   # Developer ID sign, notarize, publish
 ```
@@ -683,6 +683,7 @@ Every shared task passes its arguments through, so each takes every flag of its 
 
 ```bash
 armador version [--micro <n>] [--build-only | --marketing-only]   # the CalVer version a tag would get
+armador version --next [--declared <V>]       # the version to release next where tags are v<version>
 armador tag [--micro <n>] [--build <N>]       # tag HEAD v<marketing>_<build>, record it, stop for the push
 armador release-all [tag] [--platforms <list>] [--xcodebuild via-tuist|direct] [--skip-validate] \
   [--no-upload] [--skip-upload-check]          # the whole release of the pushed tag
@@ -723,6 +724,10 @@ armador status [platform] [--build <N>] [--limit <K>]   # App Store Connect proc
 - Uncommitted changes to tracked files stop `release-tag` and `release-all`. Every other release task, and
   `release-all --trial`, runs with them: `archive`, `export`, `validate`, `publish-release`, `testflight`,
   `upload-all` and `status` do not look at the working tree. Untracked files are never counted.
+- `version --next` is for a repository tagged `v<version>`, with no build number, such as a Swift package;
+  an app's tags never count. It prints one past the highest counter among this month's tags, or 100.
+  `--declared`, the version the sources state, is printed instead while its release is unfinished: of this
+  month, and with no tag or its tag at `HEAD`. The other options are refused with `--next`.
 - `status` lists a build only some minutes after its upload, and an empty answer says so.
 - `--platforms` defaults to the default scheme's platforms, tvOS among them and watchOS never, and a
   platform outside them is refused.
