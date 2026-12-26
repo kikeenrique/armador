@@ -172,7 +172,12 @@ Each step is also a command of its own, run to redo just that step:
 - **`mise run export <platform> <type>`** (`armador export`) runs `xcodebuild -exportArchive` on the
   recorded version's archive with a generated `ExportOptions.plist`, into a fresh export directory;
   moves the product to `build/<app>-<platform>-<type tag>.{ipa,pkg}` (type tags `appstore`,
-  `adhoc`, `development`, `developerid`) and records its build beside it.
+  `adhoc`, `development`, `developerid`) and records its build beside it. With no archive of the platform
+  under the recorded build it stops. That is the state lone archives of two platforms leave, since the
+  second rewrites the record: when the platform has archives of other builds where this one would be, the
+  error names the one with the highest build and `mise run archive <platform> --build <the record's build>`,
+  which archives again, from the code as it is now
+  (`ReleaseLayout.missingArchiveError(_:version:archives:)`).
 - **`mise run validate <platform>`** (`armador validate`) runs `altool --validate-app` on the app-store
   artifact (missing icons, bad entitlements, a duplicate build number) and uploads nothing.
 - **`mise run publish-release [tag]`** (`armador retain`) creates the GitHub Release of the recorded build

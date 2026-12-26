@@ -22,4 +22,17 @@ struct MissingBuildFileErrorTests {
         #expect(MissingBuildFileError.appStoreArtifact(.tvOS, path: "a.ipa").description
             == "No artifact at a.ipa. Run `mise run export tvos app-store` first.")
     }
+
+    @Test("an archive of another build is named, with the command that archives under the recorded build")
+    func archiveOfAnotherBuildMessage() {
+        // Given: no archive under the recorded build, and one under another.
+        let error = MissingBuildFileError.archiveOfAnotherBuild(
+            .iOS, path: "b.xcarchive", found: "a.xcarchive", recordedBuild: "2607190840"
+        )
+
+        // When / Then: the message names both, the command, and that it archives the code as it is now.
+        #expect(error.description == "No archive at b.xcarchive, the build in the version record. "
+            + "There is one of another build: a.xcarchive. "
+            + "Run `mise run archive ios --build 2607190840` first; it archives again, from the code as it is now.")
+    }
 }

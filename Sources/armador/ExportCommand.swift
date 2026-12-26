@@ -55,7 +55,8 @@ struct ExportCommand: AsyncParsableCommand {
         let archiveURL = layout.archiveURL(platform, version: version)
 
         guard fileManager.fileExists(atPath: archiveURL.path) else {
-            throw ValidationError(MissingBuildFileError.archive(platform, path: archiveURL.path).description)
+            let missing = layout.missingArchiveError(platform, version: version, archives: layout.archivesOnDisk())
+            throw ValidationError(missing.description)
         }
 
         let plist = ExportOptionsPlist.make(

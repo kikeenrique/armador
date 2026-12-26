@@ -75,7 +75,12 @@ public struct ReleaseLayout: Sendable {
     /// could be distributed by hand as if it were a release.
     public func archiveURL(_ platform: Platform, version: ReleaseVersion) -> URL {
         let folder = isTrial ? buildDir : organizerArchivesDir.appendingPathComponent(version.organizerDateFolder)
-        return folder.appendingPathComponent("\(AppIdentity.name)-\(platform.rawValue) \(version.build).xcarchive")
+        return folder.appendingPathComponent("\(archiveNamePrefix(platform))\(version.build).xcarchive")
+    }
+
+    /// What every archive name of a platform starts with; the build and the extension follow.
+    func archiveNamePrefix(_ platform: Platform) -> String {
+        "\(AppIdentity.name)-\(platform.rawValue) "
     }
 
     /// The export **directory** for one platform × type (`-exportArchive -exportPath`).
