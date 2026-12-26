@@ -360,5 +360,6 @@ before it:
   names only the commit. Untracked files are never counted: a source file not yet added to git stops
   nothing, even when the workspace builds it.
 - **An archive by hand after the tag.** `release-all` still releases the tag at `HEAD`, and prints one line
-  when the version record holds another version. `upload-all` refuses a staged build that no release tag
-  names, and `publish-release <tag>` refuses the tag when the last archive is another build.
+  when the version record holds another version. `testflight`, `upload-all` and `publish-release` refuse a
+  build that no release tag names, and `publish-release <tag>` refuses the tag when the last archive is
+  another build.

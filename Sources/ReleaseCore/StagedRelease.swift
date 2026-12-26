@@ -8,7 +8,8 @@
 
 import Foundation
 
-/// Whether the staged app-store artifacts are one release's, which is what `upload-all` sends.
+/// Whether the staged artifacts are one release's: the only ones `testflight` and `upload-all` send and
+/// `publish-release` files.
 public enum StagedRelease {
     /// One platform's staged artifact.
     public struct Artifact: Equatable, Sendable {
@@ -36,10 +37,21 @@ public enum StagedRelease {
             self.version = version
             self.commit = commit
         }
+
+        /// The record in `layout`; nil when it has none.
+        public static func read(_ layout: ReleaseLayout) -> Record? {
+            VersionState.read(layout).map { Record(version: $0, commit: VersionState.readCommit(layout)) }
+        }
     }
 
-    /// Stops an upload of `artifacts` that are not one release's: one build, whose version a release tag
-    /// names, archived from that tag's commit. `tags` holds the commit of each local release tag by name.
+    /// The app-store artifact staged in `layout` for each of `platforms`, with the build it records.
+    public static func appStoreArtifacts(_ platforms: [Platform], layout: ReleaseLayout) -> [Artifact] {
+        platforms.map { Artifact(platform: $0, build: StagedArtifact.build($0, .appStore, layout: layout)) }
+    }
+
+    /// Stops an upload or a GitHub Release of `artifacts` that are not one release's: one build, whose
+    /// version a release tag names, archived from that tag's commit. `tags` holds the commit of each local
+    /// release tag by name.
     ///
     /// The tag decides and not which command made the archive, so a step redone by hand with the tag's
     /// version counts as the release's. The `record` is of the last archive, which may be a later one than

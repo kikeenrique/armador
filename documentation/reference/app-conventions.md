@@ -478,6 +478,9 @@ names the file and the plans there are, since no rule would read its tuning or i
 
 - **Membership (the four structural plans):** every target the folders imply, in exactly one plan; no
   target listed twice; no target the folders do not produce; the four plans disjoint.
+- **No disabled target:** no entry says `"enabled" : false`, which is what unticking a target in Xcode's plan
+  editor writes; without the key a target is enabled. A test held back for a reason is skipped in its
+  source, with the reason.
 - **No test held back by name:** no `selectedTests` and no `skippedTests` in any entry.
 - **File shape:** `version` 1; `defaultOptions.codeCoverage` `true`; every entry's `containerPath`,
   read from the plan's folder, a gathered project's `.xcodeproj` that holds the entry's target (with
@@ -886,24 +889,28 @@ Moving the pin from `0.1.9` to the next release takes these steps, in the commit
   the tools and runs `mise run machine` installs these two as well.
 - **The check now reads the gathered facts**, so `mise run generate` comes before it in a fresh checkout,
   as it already does for the header check.
-- **A build made by hand goes up with `mise run testflight <platform>`.** `upload-all` now refuses a staged
-  build that no release tag names, for one platform too, and `publish-release <tag>` refuses a tag that is
-  not the last archive's. A release through `release-tag` and `release-all` changes nothing, a later
-  `upload-all` after `--no-upload` included
+- **A build made by hand is no longer uploaded or published.** `testflight` and `upload-all` refuse a staged
+  build that no release tag names, for one platform too. `testflight` no longer takes `--artifact`, so a task
+  that passes it drops it. `publish-release` refuses such a build as well, no longer creates a missing tag,
+  and refuses a typed tag that is not the last archive's. What goes to TestFlight starts with `release-tag`
+  and is built by `release-all`; that flow changes nothing, a later `upload-all` or `testflight <platform>`
+  after `--no-upload` included. `archive`, `export` and `validate` still take a build of their own
   ([`testflight-delivery.md`](../specs/testflight-delivery.md) § Staged artifacts and their builds).
+- **A plan with a disabled target fails `check-test-plans`** (§ 4.2). For each entry with `"enabled" : false`
+  the app enables the target, or removes the entry if the target is gone; a test held back for a reason is
+  skipped in its source, with the reason. Until then a run without building leaves such a target out
+  ([`build-and-commands.md`](../specs/build-and-commands.md) § Build once, test elsewhere).
 - **A test plan under a name of the app's own is renamed, or `check-test-plans` fails.** The names are in
   § 4.1. A plan of UI tests run only on request becomes `OnRequest` (§ 4.4), in its file name, in the
   manifest that lists it and in the tasks that pass `-testPlan`; it then needs the tuning and the two
   capture configurations of § 4.3. `mise run generate` and `armador test-matrix` follow, since the page
   now mentions that plan in a note instead of the UI row.
 
-These need no step:
+This needs no step:
 
 - **`armador roadmap` no longer fails on a board with nothing open.** It prints a note that names the
   rotation ([`build-and-commands.md`](../specs/build-and-commands.md) § Style, docs, housekeeping), so an
   item kept open only to pass the command can go.
-- **A plan target with `"enabled" : false`** is left out of a run without building
-  ([`build-and-commands.md`](../specs/build-and-commands.md) § Build once, test elsewhere).
 
 ## 5. Files outside the manifests
 

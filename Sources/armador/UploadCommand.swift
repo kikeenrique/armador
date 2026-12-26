@@ -6,27 +6,23 @@
 //  SPDX-License-Identifier: MIT · see the license file
 //
 
-//  The upload step of a release: pushes an already retained `.ipa`/`.pkg` to App Store Connect and
-//  nothing else, so a failed upload is a plain retry from the retained copy. `altool --upload-package`
-//  detects the platform itself.
+//  The upload step of a release: pushes one platform's staged `.ipa`/`.pkg` to App Store Connect and
+//  nothing else, so a failed upload is a plain retry. It takes no path: only a staged artifact records
+//  its build, which `StagedReleaseGate` needs. `altool --upload-package` detects the platform itself.
 //
 
 import ArgumentParser
-import Foundation
 import Logging
 import ReleaseCore
 
 struct UploadCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "upload",
-        abstract: "Upload an app-store artifact to App Store Connect (altool --upload-package)."
+        abstract: "Upload a release's app-store artifact for one platform to App Store Connect (altool --upload-package)."
     )
 
     @Argument(help: "Platform: ios | macos | visionos | tvos.")
     var platform: Platform
-
-    @Option(name: .long, help: "Artifact path (default: the platform's app-store export).")
-    var artifact: String?
 
     @Flag(name: .long, help: UploadCheck.skipHelp)
     var skipUploadCheck = false
@@ -37,21 +33,15 @@ struct UploadCommand: AsyncParsableCommand {
     }
 
     func run() async throws {
-        try await UploadCheck.run(skip: skipUploadCheck, platforms: [platform], staged: artifact == nil)
+        try await StagedReleaseGate.require([platform], layout: .fromEnvironment())
+        try await UploadCheck.run(skip: skipUploadCheck, platforms: [platform])
         try await upload()
     }
 
-    /// The upload alone — `upload-all` runs the app's upload check once, then this per platform.
+    /// The upload alone, which checks nothing: `upload-all` runs `StagedReleaseGate` and the app's upload
+    /// check once for all its platforms, then this per platform.
     func upload() async throws {
-        let layout = ReleaseLayout.fromEnvironment()
-        let path = artifact ?? layout.artifactURL(platform, .appStore).path
-
-        guard FileManager.default.fileExists(atPath: path) else {
-            throw ValidationError(
-                "No artifact at \(path). Run `release export \(platform.rawValue) app-store` (and retain) first."
-            )
-        }
-
+        let path = ReleaseLayout.fromEnvironment().artifactURL(platform, .appStore).path
         let credentials = try ASCCredentials.load()
         try await Shell.run("xcrun", [
             "altool", "--upload-package", path,

@@ -61,22 +61,17 @@ Each item says whether armador saw it or a session reported it.
   the disagreement warning that says how many failures are runners reads the entry names one app's console
   showed, no result bundle having been read. Waits on a run in an app whose test runners fail, with its
   result bundle kept; done when the names in that bundle match.
-- [ ] `ready` **A target disabled in one of the four structural plans passes `check-test-plans`.** Read in
-  the code by laia-LLM: the membership rule counts an entry whatever its `enabled` says, so such a
-  target's tests run in no lane and no line says so. No app has reported one. Next: decide whether the
-  check refuses it.
-- [ ] `ready` **TASK-0013.87 — Three small things in the release steps, read and not fixed.** Found by the
+- [ ] `ready` **TASK-0013.87 — Two small things in the release steps, read and not fixed.** Found by the
   design read for TASK-0013.86 and confirmed in the code by laia-LLM; no app has reported one.
   `ValidateCommand.swift` passes `--validate-app --file <path>`, while `altool --help` gives
-  `--validate-app <file>`; the form in use has validated the releases made. A fourth point, that no
+  `--validate-app <file>`; the form in use has validated the releases made. A further point, that no
   line of a trial says its `validate` contacts App Store Connect, is closed by the owner: a trial goes
   as far as that validation by design, and its summary says "validated". `ArchiveCommand.swift`: each lone `archive`
   rewrites the one version record, which the spec states, so after lone archives of two platforms the
   `export` of the first looks for its archive under the second's build and stops with "No archive at",
   unless both had the same `--build`; TASK-0013.75 left that as it was, its checks being in `upload-all`
-  and `publish-release`. `ExportCommand.swift`, `ValidateCommand.swift` and `UploadCommand.swift`: their
-  messages say to run `release archive` or `release export`, which are no commands; they are
-  `mise run archive` and `mise run export`. Next: fix the messages, and decide the other two.
+  and `publish-release`. The third, messages that named commands that do not exist, is fixed under
+  TASK-0013.89. Next: decide the two.
 
 ### 2. Seen in the app armador came from
 
@@ -217,6 +212,33 @@ Each with laia-LLM's recommendation.
 
 ### Committed and not released
 
+- [x] **TASK-0013.89 — `testflight` sends only a release's build, as `upload-all` does.**
+  TASK-0013.75 left `testflight` sending any staged build, and the refusals and the pages named it as the way
+  to send one made by hand. Decided by the owner: `testflight` is uniform with the others, and no armador
+  command uploads or publishes a build made by lone steps. It now makes `upload-all`'s check for its one
+  platform, with the same messages, which name `mise run release-all` and no other way. laia-LLM read every
+  command that sends or files a build and found two more ways past the tag, both closed.
+  `testflight --artifact <path>` sent any file, whose build nothing records: the option is gone.
+  `publish-release` after a lone `archive` created the missing release tag itself, also with
+  `--skip-github`, and `upload-all` then took that build for a release's: it now creates no tag and makes
+  the same check before it writes anything. Chosen by laia-LLM, open to the owner's revision: the option
+  removed and not kept for some files. Unchanged: the lone `archive` and `export`, for looking at a build or
+  installing it, and `validate`, which uploads nothing. The messages of `export` and `validate` that said to
+  run `release archive` or `release export`, which are no commands, now name the mise tasks (from
+  TASK-0013.87); the upload's own is gone, since the check answers first. What is in it is in
+  [`testflight-delivery.md`](../specs/testflight-delivery.md) § Staged artifacts and their builds. Seen:
+  logic tests for each refusal and its text, and for a release sent later, one that stopped midway and is
+  run again, and a step redone at the tag's commit. Not seen: either command in an app, nor the read of the
+  tags from git, which no test covers.
+- [x] **TASK-0013.88 — A target a plan disables fails `check-test-plans`.**
+  Read in the code by laia-LLM: the membership rule counted an entry whatever its `enabled` said, so a target
+  unticked in Xcode's plan editor ran in no lane while every lane stayed green. No app has reported one.
+  Decided by the owner: a disabled target fails the check. It does in each of the seven plans, with one line
+  that names the plan and the target and says what to do: enable it, or remove the entry if the target is
+  gone; a test held back for a reason is skipped in its source ([the conventions](../reference/app-conventions.md)
+  § 4.2). A run without building still leaves such a target out, for whoever runs before checking. Seen:
+  logic tests for a disabled target in each plan, and for an absent key and `true`, which pass. Not seen: the
+  check in an app, nor a plan file Xcode wrote, since this repository has none.
 - [x] **TASK-0013.85 — armador names the style tools' versions, and `machine` holds an app to them.**
   Read by laia-LLM in the `mise.toml` files: armador pinned SwiftFormat `0.64.3` under a comment that
   said "at the versions the apps pin", while the second and a third app pinned `0.64.8`. By the report of
@@ -308,7 +330,7 @@ Each with laia-LLM's recommendation.
   left out, and the `▶ test targets:` line marks it as disabled in the plan. A run that armador itself
   narrowed and in which no test ran asked "filter identifier wrong?"; it now names the targets armador
   selected and what can empty them. Seen: logic tests for both. Not seen: either in a run. The third
-  point is in section 1.
+  point is TASK-0013.88.
 - [x] **TASK-0013.75 — A lone release step does not pass a hand-made build as a release's.**
   Read in the code by the agent that built TASK-0013.73, and confirmed by logic tests that failed against
   the former rules: after a lone `archive` and `export`, `upload-all` for one platform sent that build,
@@ -318,11 +340,11 @@ Each with laia-LLM's recommendation.
   and `mise run testflight <platform>` for a build made by hand. `publish-release` refuses a typed tag
   that is not the recorded build's and names `mise run release-all <tag>`. Chosen by laia-LLM, open to the
   owner's revision: the tag decides and not a mark of which command made the archive, so no flag is
-  needed, and `testflight` checks nothing. Still allowed: an `upload-all` after `--no-upload`, one
-  platform per run or together, also when `HEAD` or the version record has moved on; and a step redone by
-  hand with the tag's own version at its commit, whose uncommitted changes no check sees. `release-all`
-  and its trial keep their steps and their tests. Seen in logic tests: each refusal and each of those
-  uploads (`StagedRelease.check`, `ReleaseTag.toPublish`). Not seen: either refusal in an app, nor the
+  needed, and `testflight` checks nothing, which TASK-0013.89 changed. Still allowed: an `upload-all`
+  after `--no-upload`, one platform per run or together, also when `HEAD` or the version record has moved
+  on; and a step redone by hand with the tag's own version at its commit, whose uncommitted changes no
+  check sees. `release-all` and its trial keep their steps and their tests. Seen in logic tests: each
+  refusal and each of those uploads (`StagedRelease.check`, `ReleaseTag.toPublish`). Not seen: either refusal in an app, nor the
   read of the tags from git, which no test covers.
 - [x] **TASK-0013.83 — CI judges the two pages a test reads.** `PinExampleTests` reads `README.md` and
   the conventions page, and a push that changed only those started no run. Both `paths:` lists of

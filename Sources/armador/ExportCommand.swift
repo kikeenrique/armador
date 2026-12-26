@@ -50,14 +50,12 @@ struct ExportCommand: AsyncParsableCommand {
 
         // The archive's path derives from the recorded version, so no directory search is needed.
         guard let version = VersionState.read(layout) else {
-            throw ValidationError(
-                "No build/release-version.json — run `release archive \(platform.rawValue)` before exporting."
-            )
+            throw ValidationError(MissingBuildFileError.versionRecord(platform).description)
         }
         let archiveURL = layout.archiveURL(platform, version: version)
 
         guard fileManager.fileExists(atPath: archiveURL.path) else {
-            throw ValidationError("No archive at \(archiveURL.path). Run `release archive \(platform.rawValue)` first.")
+            throw ValidationError(MissingBuildFileError.archive(platform, path: archiveURL.path).description)
         }
 
         let plist = ExportOptionsPlist.make(

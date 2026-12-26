@@ -7,13 +7,65 @@
 //
 
 import ArmadorCore
+import Foundation
 import Testing
 
-/// The per-plan rules of `armador check-test-plans`: no identifier lists, coverage and containers, and
-/// the lane's tuning.
-@Suite("TestPlanCheck — identifier lists, coverage, containers, tuning")
+/// The per-plan rules of `armador check-test-plans`: no disabled target, no identifier lists, coverage and
+/// containers, and the lane's tuning.
+@Suite("TestPlanCheck — disabled targets, identifier lists, coverage, containers, tuning")
 struct TestPlanCheckOptionsTests {
     private typealias Fixtures = TestPlanFixtures
+
+    // MARK: - Disabled targets
+
+    /// The passing repository's plans, with `enabled` written into every target entry of the plan `name`.
+    private func plans(settingEnabled enabled: Bool, in name: String) throws -> [String: String] {
+        var plans = Fixtures.passingPlans
+        let text = try #require(plans[name])
+        var object = try #require(JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any])
+        var entries = try #require(object["testTargets"] as? [[String: Any]])
+        for index in entries.indices {
+            entries[index]["enabled"] = enabled
+        }
+        object["testTargets"] = entries
+        plans[name] = try String(bytes: JSONSerialization.data(withJSONObject: object), encoding: .utf8)
+        return plans
+    }
+
+    @Test("a target disabled in any plan fails the check, in one line that says what to do", arguments: [
+        ("Logic", ["FeatureTests", "ApplicationTests"]),
+        ("Snapshot", ["FeatureSnapshotTests"]),
+        ("Accessibility", ["ApplicationAccessibilityTests"]),
+        ("UITests", ["ApplicationUITests"]),
+        ("Contract", ["FeatureTests"]),
+        ("Showcase", ["ApplicationUITests"]),
+        ("OnRequest", ["ApplicationUITests"])
+    ])
+    func disabledTargetFails(name: String, targets: [String]) throws {
+        // Given: a passing repository, but for one plan whose targets say `"enabled" : false`.
+        let check = try Fixtures.check(plans: plans(settingEnabled: false, in: name))
+
+        // When: every rule runs.
+        let problems = check.problems
+
+        // Then: each disabled target is the one thing reported, by plan and name.
+        #expect(problems == targets.map { target in
+            "\(name).xctestplan disables \(target), so the plan runs none of its tests and stays green — enable it, or "
+                + "remove the entry if the target is gone; a test held back for a reason is skipped in its source, with "
+                + "the reason, never by the plan"
+        })
+    }
+
+    @Test("a target that says it is enabled passes, as one without the key does", arguments: TestPlanCheck.planNames)
+    func enabledTargetPasses(name: String) throws {
+        // Given: the passing repository, whose entries have no `enabled` key, and the same with `true` in one plan.
+        let absent = Fixtures.check()
+        let stated = try Fixtures.check(plans: plans(settingEnabled: true, in: name))
+
+        // When/Then: neither is reported.
+        #expect(absent.problems.isEmpty, "\(absent.problems)")
+        #expect(stated.problems.isEmpty, "\(stated.problems)")
+    }
 
     // MARK: - Identifier lists
 

@@ -176,15 +176,19 @@ Each step is also a command of its own, run to redo just that step:
 - **`mise run validate <platform>`** (`armador validate`) runs `altool --validate-app` on the app-store
   artifact (missing icons, bad entitlements, a duplicate build number) and uploads nothing.
 - **`mise run publish-release [tag]`** (`armador retain`) creates the GitHub Release of the recorded build
-  (§ Permanent storage); a tag that is not that build's is refused.
-- **`mise run testflight <platform>`** (`armador upload`) runs the app's upload check, then
-  `altool --upload-package` on the app-store artifact; altool detects the platform.
-- **`mise run upload-all [--platforms …]`** (`armador upload-all`) refuses staged artifacts that are not
-  one release's (§ Staged artifacts and their builds), then runs the upload check once and the upload per
-  platform. `testflight` makes no such check: it is the way to send a build made by hand.
+  (§ Permanent storage); a tag that is not that build's is refused, and so is a build no release tag names.
+- **`mise run testflight <platform>`** (`armador upload`) refuses a staged artifact that is not a release's
+  (§ Staged artifacts and their builds), then runs the app's upload check and `altool --upload-package` on
+  the app-store artifact; altool detects the platform. It takes no path to another file.
+- **`mise run upload-all [--platforms …]`** (`armador upload-all`) makes the same check of all its
+  platforms together, then runs the upload check once and the upload per platform.
 - **`mise run status [platform] [--build N] [--limit K]`** (`armador status`) shows App Store Connect's
   processing state per build (`PROCESSING`, `VALID`, `INVALID`). A build uploaded moments ago can take a
   few minutes to be listed; an empty answer says so.
+
+**A build reaches TestFlight or a GitHub Release only through a release tag.** The lone `archive` and
+`export` make a build to look at or to install on a device, and `validate` may ask App Store Connect about
+it, since validating uploads nothing; no armador command uploads it or files it.
 
 `archive` reaches xcodebuild through `tuist xcodebuild archive` by default, or `xcodebuild archive`
 with `--xcodebuild direct`, with the same arguments either way
@@ -216,20 +220,20 @@ leftovers:
   staged under a different or unknown build. Another platform's artifact of the same build survives,
   so one tag can be released one platform per run.
 - `retain` files only artifacts staged under the recorded build and logs each one it skips.
-- `upload-all` sends one release (`StagedRelease.check`) and refuses anything else with a usage error,
-  before the app's upload check, for one platform as for several:
+- `testflight` and `upload-all` send one release (`StagedRelease.check`) and refuse anything else with a
+  usage error, before the app's upload check, for one platform as for several:
   - artifacts from different builds, or one with no record of its build;
   - a build that no local release tag names, which is what a lone `archive` and `export` leave, since a
-    lone `archive` computes a build number of its own. The message names `mise run release-all`, and
-    `mise run testflight <platform>` for sending that build on its own;
+    lone `archive` computes a build number of its own. The message names `mise run release-all`;
   - a build with a tag's version that the version record says was archived from another commit than the
     tag's.
+- `retain` makes the same check of the recorded build before it writes anything.
 
 The tag decides, not the command that made the archive. A release left with `--no-upload`, one platform per
-run or all together, is therefore sent by a later `upload-all`, also after `HEAD` has moved on or a lone
-`archive` has rewritten the version record. A step redone by hand with the tag's own `--build` and
-`--marketing` at the tag's commit counts as the release's. What that check cannot see is uncommitted
-changes in such an archive: no lone step looks at the working tree.
+run or all together, is therefore sent by a later `upload-all` or `testflight <platform>`, also after `HEAD`
+has moved on or a lone `archive` has rewritten the version record. A step redone by hand with the tag's
+own `--build` and `--marketing` at the tag's commit counts as the release's. What that check cannot see
+is uncommitted changes in such an archive: no lone step looks at the working tree.
 
 `build/` is the app's ephemeral, gitignored working directory: the version record, the export
 options, the export directories, the artifacts and their records, the dSYM zips and the manifest.
@@ -252,13 +256,14 @@ error (`ReleaseTag.toPublish`), because the files would be the recorded build's 
 That is the state a lone `archive` leaves after `release-tag`, and the message names
 `mise run release-all <tag>`, which builds the tag. The commit recorded for it is the one
 the archive was built from, not wherever `HEAD` is now: the commit in the version record, else the
-existing tag's target, else `HEAD`.
+tag's target.
 
-`retain` makes sure the local annotated tag exists at that commit, creating it when it is missing and
-stopping when it points at another commit. It then checks, through `gh` as the gate does, that GitHub
+`retain` never creates a tag: a tag made there would turn the build of a lone `archive` into a release. It
+stops when the local release tag is missing or points at another commit than the build's (§ Staged
+artifacts and their builds). It then checks, through `gh` as the gate does, that GitHub
 has the tag with the same tag object, and runs `gh release create <tag> --verify-tag`, so the Release
-attaches to the pushed tag and never creates one. `--skip-github` writes the manifest, the record
-and the local tag and stops before `gh`; `--skip-git-hub` is an alias.
+attaches to the pushed tag. `--skip-github` writes the manifest and the record and stops before `gh`;
+`--skip-git-hub` is an alias.
 
 ## App hooks
 
@@ -297,9 +302,8 @@ for the platform), which goes wrong when steps are run by hand:
 | `ARMADOR_MARKETING_VERSION` | the archive's marketing version | the recorded version's, when its build is the one staged |
 | `ARMADOR_BUILD_NUMBER` | the archive's build number | the build every staged artifact records, when they agree |
 
-`upload --artifact <path>` sends a file that is not the staged artifact, so its check gets no build or
-marketing version. A hook run by hand (`mise run release-archive-audit ios`) gets none of these
-variables unless the owner sets them.
+A hook run by hand (`mise run release-archive-audit ios`) gets none of these variables unless the owner
+sets them.
 
 A failing hook stops the release. A failed upload check exits 1 with its message on stderr and no usage
 text, since the app's check failed, not the command line. The upload check runs on every upload, since

@@ -360,7 +360,8 @@ armador snapshot-record <Module> [--suite <Suite>[/<case>]] [--visionos | --maco
   and the Tuist manifests where the gathered facts place them: each project's `Project.swift`,
   `Tuist.swift` in the Tuist folder and beside the `Tuist/` folder, and the helpers with their
   subfolders in the `Tuist/` folder found from the Tuist folder upward. It needs no generated project.
-  It prints one `✗` line per broken rule and exits 1, or one `✓` line and exits 0.
+  It prints one `✗` line per broken rule and exits 1, or one `✓` line and exits 0. A target a plan
+  disables (`"enabled" : false`) breaks one, in every plan.
 - `snapshot-record` never overwrites a reference that was not deleted; to update one, delete the image
   first. Both of its passes run as `armador test` does, `--xcodebuild` default `direct`.
 - Every run of `test` ends on the result bundle's figures, after xcsift's TOON block and the summary
@@ -639,7 +640,7 @@ mise run archive <platform> [--build N] [--marketing V]   # shared task: armador
 mise run export <platform> <type>                      # shared task: armador export
 mise run validate <platform>                           # shared task: armador validate
 mise run publish-release [tag]                         # shared task: armador retain
-mise run testflight <platform> [--artifact <path>]     # shared task: armador upload
+mise run testflight <platform>                         # shared task: armador upload
 mise run upload-all [--platforms ios,macos]            # shared task: armador upload-all
 mise run status [platform] [--build N] [--limit K]     # shared task: armador status
 ```
@@ -656,7 +657,7 @@ armador archive <platform> [--micro <n>] [--build <N>] [--marketing <V>] [--xcod
 armador export <platform> app-store|ad-hoc|development|developer-id   # re-sign the archive for a type
 armador validate <platform> [--artifact <path>]   # altool --validate-app on the app-store artifact
 armador retain [tag] [--draft] [--skip-github]   # artifacts + dSYMs + manifest → the tag's GitHub Release
-armador upload <platform> [--artifact <path>] [--skip-upload-check]   # altool --upload-package
+armador upload <platform> [--skip-upload-check]   # altool --upload-package on a release's artifact
 armador upload-all [--platforms <list>] [--skip-upload-check]   # every platform's app-store artifact
 armador status [platform] [--build <N>] [--limit <K>]   # App Store Connect processing state
 ```
@@ -666,10 +667,12 @@ armador status [platform] [--build <N>] [--limit <K>]   # App Store Connect proc
   `retain` and uploads through `upload-all`. Each step also runs by itself to redo it.
 - With no tag typed, `release-all` releases the release tag that points at `HEAD`, whatever version a lone
   `archive` recorded since; with several there, it lists them and asks for one to be typed.
-- `upload-all` sends one release: it refuses artifacts of different builds, a build no release tag names (a
-  lone `archive`'s) and one archived from another commit than its tag's. `upload` (`testflight`) checks none
-  of that and sends one platform's artifact, made by hand or not.
-- `retain` files the recorded build under its own tag, and refuses a typed tag that is another build's.
+- `upload` (`testflight`) and `upload-all` send one release: they refuse artifacts of different builds, a
+  build no release tag names (a lone `archive`'s) and one archived from another commit than its tag's.
+- `retain` files the recorded build under its own tag, and refuses a typed tag that is another build's and
+  a build the uploads would refuse. It creates no tag.
+- A build of the lone `archive` and `export` is for looking at or installing on a device; `validate` takes
+  it too, since validating uploads nothing.
 - `release-all` runs the app's `release-archive-audit` task after each archive, and `upload` and
   `upload-all` run its `release-upload-check` task, each with `ARMADOR_ARCHIVE_PATH`, `ARMADOR_PLATFORM`,
   `ARMADOR_SCHEME`, `ARMADOR_MARKETING_VERSION` and `ARMADOR_BUILD_NUMBER` set where they apply (the
@@ -701,7 +704,7 @@ armador status [platform] [--build <N>] [--limit <K>]   # App Store Connect proc
   home folder as `~`.
 - A failed upload check, a release the gate refuses and a version outside its limits print their
   message and exit 1, without the usage text.
-- `retain --skip-github` writes the manifest, the record and the local tag and does not call `gh`;
+- `retain --skip-github` writes the manifest and the record and does not call `gh`;
   `--skip-git-hub`, the spelling ArgumentParser derived before the flag was named, is still accepted.
 
 → [`../specs/testflight-delivery.md`](../specs/testflight-delivery.md), and its § Authentication for the

@@ -18,6 +18,16 @@ public extension TestPlanCheck {
     /// XCTest's API in a Swift Testing test, a helper that passes included.
     static let interopMode = "complete"
 
+    /// No plan disables a target it lists: one unticked in Xcode's plan editor (`"enabled" : false`; an
+    /// absent key means enabled) still counts as a member, while its tests do not run and the run stays green.
+    static func disabledTargetProblems(_ plan: TestPlanFile) -> [String] {
+        plan.entries.filter { !$0.isEnabled }.map { entry in
+            "\(plan.name).xctestplan disables \(entry.target), so the plan runs none of its tests and stays green — "
+                + "enable it, or remove the entry if the target is gone; a test held back for a reason is skipped "
+                + "in its source, with the reason, never by the plan"
+        }
+    }
+
     /// No plan holds a test back by name: `selectedTests` / `skippedTests` rot silently, as a renamed
     /// test quietly stops being held back, or stops running (ADR-0004).
     static func identifierListProblems(_ plan: TestPlanFile) -> [String] {

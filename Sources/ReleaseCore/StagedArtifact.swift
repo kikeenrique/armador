@@ -9,8 +9,8 @@
 //  The build number each staged `.ipa`/`.pkg` was exported from, kept next to it as `<artifact>.build`.
 //  It lets `release-all` keep another platform's artifact from the same build (per-platform runs of one
 //  tag) while still clearing a stale one, lets `retain` leave out an artifact from another build, and
-//  lets `upload-all` refuse artifacts from different builds, or from a build no release tag names
-//  (`StagedRelease`).
+//  lets `testflight` and `upload-all` refuse artifacts from different builds, or from a build no release
+//  tag names (`StagedRelease`).
 //
 
 import Foundation

@@ -83,6 +83,10 @@ change:
 - **Adding a test TARGET does need a plan edit, and is silent if forgotten** — the target runs in no lane
   and every lane stays green. That is the one failure mode checked-in plans create, and the reason for
   the membership guard below.
+- **A target a plan lists is never disabled.** One unticked in Xcode's plan editor stays in the file with
+  `"enabled" : false` (no key means enabled), so it still looks like a member while the plan runs none of its
+  tests and stays green. The guard below fails on one in any plan: the target is enabled, or its entry is
+  removed when the target is gone. A test held back for a reason is skipped in its source, with the reason.
 - **A target listed in a tag-filtered plan with no matching test is harmless** — it is built and loaded
   and contributes 0 tests. So such a plan may list targets generously: "filter by tag only, never narrow
   the target list by hand" is a safe rule.
@@ -96,10 +100,10 @@ manifests where the gathered facts place the Tuist folder, `TestParts.json` at t
 `UITests/` directory under a `Projects/<Module>/` that holds `Sources/` (the modules folder: the common
 parent of the module folders, `Projects` by default). It asserts that each such target appears in **exactly
 one** structural plan, that the four structural plans are disjoint (a structural plan file may be absent
-only when the convention implies no target for it), that no plan carries a by-name test list, and that
-every plan enables coverage and names in every entry a container that, read from the plan's own folder,
-is a gathered project's `.xcodeproj` holding that target (with everything at the root,
-`container:<app>.xcodeproj`). When a
+only when the convention implies no target for it), that no plan disables a target or
+carries a by-name test list, and that every plan enables coverage and names in every entry a container
+that, read from the plan's own folder, is a gathered project's `.xcodeproj` holding that target
+(with everything at the root, `container:<app>.xcodeproj`). When a
 `Contract` plan exists, every entry selects exactly one tag, the same tag throughout, and nothing else, and
 the `Logic` plan skips that tag on every entry; the tag is read from the `Contract` plan itself. Every test
 target whose sources use that tag is listed in the `Contract` plan, since a tagged suite in an unlisted

@@ -87,6 +87,7 @@ public struct TestPlanCheck: Sendable {
             guard let plan = decoded[name] else {
                 continue
             }
+            problems += Self.disabledTargetProblems(plan)
             problems += Self.identifierListProblems(plan)
             if let containers {
                 problems += Self.optionsAndContainerProblems(plan,

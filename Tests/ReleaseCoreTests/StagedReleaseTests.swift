@@ -10,7 +10,8 @@ import Foundation
 import Testing
 @testable import ReleaseCore
 
-/// Which staged artifacts `upload-all` sends.
+/// Which staged artifacts `testflight` (one platform) and `upload-all` (one or several) send, and
+/// `publish-release` files.
 @Suite("StagedRelease")
 struct StagedReleaseTests {
     private let tagged = ReleaseVersion(marketing: "2026.11.100", build: "2611071307")
@@ -39,12 +40,11 @@ struct StagedReleaseTests {
         try StagedArtifact.recordBuild(version.build, platform, .appStore, layout: layout)
     }
 
+    /// What an upload of `platforms` asks: `testflight` with its one platform, `upload-all` with its list.
     private func check(_ platforms: [Platform], in layout: ReleaseLayout) throws {
-        let record = VersionState.read(layout).map {
-            StagedRelease.Record(version: $0, commit: VersionState.readCommit(layout))
-        }
-        let staged = platforms.map { artifact($0, StagedArtifact.build($0, .appStore, layout: layout)) }
-        try StagedRelease.check(staged, tags: tags, record: record)
+        try StagedRelease.check(StagedRelease.appStoreArtifacts(platforms, layout: layout),
+                                tags: tags,
+                                record: StagedRelease.Record.read(layout))
     }
 
     @Test("a lone archive and export on a tag's commit are refused, for one platform as for several")
@@ -71,9 +71,48 @@ struct StagedReleaseTests {
             try build(tagged, commit: "abc", .iOS, in: layout)
             try build(tagged, commit: "abc", .macOS, in: layout)
 
-            // When / Then: each platform and both go, wherever HEAD is by then.
+            // When / Then: `testflight` sends each platform and `upload-all` both, wherever HEAD is by then.
             try check([.iOS], in: layout)
+            try check([.macOS], in: layout)
             try check([.iOS, .macOS], in: layout)
+        }
+    }
+
+    @Test("a release that stopped midway is run again for the rest, and all of it is sent")
+    func aStoppedReleaseIsRunAgain() throws {
+        try withLayout { layout in
+            // Given: a release that staged iOS and stopped before the Mac, with the tag's version recorded.
+            try build(tagged, commit: "abc", .iOS, in: layout)
+            #expect(throws: StagedReleaseError.unknownBuild(.macOS)) {
+                try check([.macOS], in: layout)
+            }
+
+            // When: the tag is released again for the Mac alone, which clears and builds that platform.
+            for (platform, type) in StagedArtifact.toClear(for: [.macOS], build: tagged.build, layout: layout) {
+                StagedArtifact.remove(platform, type, layout: layout)
+            }
+            try build(tagged, commit: "abc", .macOS, in: layout)
+
+            // Then: iOS is still staged, and each platform and both are sent.
+            try check([.iOS], in: layout)
+            try check([.macOS], in: layout)
+            try check([.iOS, .macOS], in: layout)
+        }
+    }
+
+    @Test("publish-release does not file the build of a lone archive, which no tag names")
+    func aLoneBuildIsNotFiled() throws {
+        try withLayout { layout in
+            // Given: a lone archive and export, so the recorded build is the one publish-release would file.
+            try build(lone, commit: "abc", .iOS, in: layout)
+            let record = try #require(StagedRelease.Record.read(layout))
+
+            // When / Then: it is refused, and filed only once a release tag names that version.
+            let filed = [artifact(.iOS, record.version.build)]
+            #expect(throws: StagedReleaseError.untagged(build: lone.build, platforms: [.iOS])) {
+                try StagedRelease.check(filed, tags: tags, record: record)
+            }
+            try StagedRelease.check(filed, tags: [lone.tag: "abc"], record: record)
         }
     }
 
@@ -144,11 +183,10 @@ struct StagedReleaseTests {
         #expect(StagedReleaseError.unknownBuild(.iOS).description
             == "No app-store artifact with a recorded build is staged for ios. Build the release with `mise run release-all`.")
         #expect(StagedReleaseError.untagged(build: "2611071542", platforms: [.iOS]).description
-            == "The staged app-store build 2611071542 (ios) is no release's: no release tag names it, as after a lone "
-            + "`archive`. Build the release with `mise run release-all`, or send this build on its own with "
-            + "`mise run testflight ios`.")
+            == "The staged build 2611071542 (ios) is no release's: no release tag names it, as after a lone `archive`. "
+            + "Build the release with `mise run release-all`.")
         #expect(StagedReleaseError.otherCommit(tag: tagged.tag, tagCommit: "abc", buildCommit: "def").description
-            == "The staged app-store build carries v2026.11.100_2611071307's version but was archived from def, not the "
+            == "The staged build carries v2026.11.100_2611071307's version but was archived from def, not the "
             + "tag's commit abc. Check out the tag's commit and run `mise run release-all v2026.11.100_2611071307`.")
     }
 }

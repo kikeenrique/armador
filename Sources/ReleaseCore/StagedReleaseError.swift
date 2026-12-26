@@ -6,7 +6,8 @@
 //  SPDX-License-Identifier: MIT · see the license file
 //
 
-/// Why `upload-all` does not send the staged artifacts (``StagedRelease/check(_:tags:record:)``).
+/// Why `testflight` and `upload-all` do not send the staged artifacts, or `publish-release` does not file
+/// them (``StagedRelease/check(_:tags:record:)``).
 ///
 /// `CustomStringConvertible` so the CLI prints a clean message.
 public enum StagedReleaseError: Error, Equatable, CustomStringConvertible {
@@ -30,11 +31,10 @@ public enum StagedReleaseError: Error, Equatable, CustomStringConvertible {
                 + "Build the release with `mise run release-all`."
         case let .untagged(build, platforms):
             let list = platforms.map(\.rawValue).joined(separator: ", ")
-            let single = platforms.map { "`mise run testflight \($0.rawValue)`" }.joined(separator: ", ")
-            return "The staged app-store build \(build) (\(list)) is no release's: no release tag names it, as after a lone "
-                + "`archive`. Build the release with `mise run release-all`, or send this build on its own with \(single)."
+            return "The staged build \(build) (\(list)) is no release's: no release tag names it, as after a lone "
+                + "`archive`. Build the release with `mise run release-all`."
         case let .otherCommit(tag, tagCommit, buildCommit):
-            return "The staged app-store build carries \(tag)'s version but was archived from \(buildCommit.prefix(12)), not "
+            return "The staged build carries \(tag)'s version but was archived from \(buildCommit.prefix(12)), not "
                 + "the tag's commit \(tagCommit.prefix(12)). Check out the tag's commit and run `mise run release-all \(tag)`."
         }
     }

@@ -772,9 +772,10 @@ Behaviour worth knowing before running them:
   at the root, `Project.swift`, `Tuist.swift` and `Tuist/ProjectDescriptionHelpers`. It prints one
   `✗ <problem>` line per broken rule and exits 1, or
   `✓ test plans: …` and exits 0. The rules (`TestPlanCheck`, ArmadorCore, unit-tested on in-memory
-  fixtures): every target the folder convention implies is in exactly one structural plan; no plan selects
-  or skips a test by name; every plan enables coverage, is version 1, and names in each entry a
-  container that, read from the plan's folder, is a gathered project's `.xcodeproj` holding that target;
+  fixtures): every target the folder convention implies is in exactly one structural plan; no plan
+  disables a target it lists; no plan selects or skips a test by name; every plan enables coverage, is
+  version 1, and names in each entry a container that, read from the plan's folder, is a gathered project's
+  `.xcodeproj` holding that target;
   every plan carries its lane's tuning; no plan has another name, in either place, so none goes unread;
   the `UITests` and `OnRequest` plans have a `ScreenCapture` and a `NoScreenCapture`
   configuration, the second with `uiTestingScreenshotsLifetime: keepNever`, so the configuration
@@ -2639,12 +2640,13 @@ mise run status [platform] [--build N --limit K]            # App Store Connect 
 - **One build per release.** Each exported artifact records its build beside it (`<artifact>.build`,
   `StagedArtifact`). A run for one platform keeps another platform's artifact of the same build and
   clears anything staged under another build, `retain` leaves out an artifact of another build, and
-  `upload-all` refuses artifacts of different builds and, for one platform too, a build that no release
-  tag names or that was archived from another commit than its tag's (`StagedRelease`;
+  `testflight` and `upload-all` refuse artifacts of different builds and, for one platform too, a build that
+  no release tag names or that was archived from another commit than its tag's (`StagedRelease`;
   [`testflight-delivery.md`](testflight-delivery.md) § Staged artifacts and their builds).
 - **`armador retain [tag]`** publishes the GitHub Release with the artifacts, dSYMs and a manifest (a
-  draft only with `--draft`); it refuses a typed tag that is not the recorded build's, checks that the tag is on GitHub and is the local tag, and keeps a
-  record's creation time when the same build is retained again.
+  draft only with `--draft`); it refuses a typed tag that is not the recorded build's and a build the uploads
+  would refuse, creates no tag, checks that the tag is on GitHub and is the local tag, and keeps a record's
+  creation time when the same build is retained again.
 - **Two steps only some apps have** are mise tasks of fixed names, run when the app defines them (the
   task list in `build/armador.json`, `ReleaseHook`); absent, they do not run, and a line says so.
   `release-archive-audit` runs after each archive in `release-all`, with the platform appended, before

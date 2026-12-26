@@ -38,7 +38,7 @@ struct ValidateCommand: AsyncParsableCommand {
         let path = artifact ?? layout.artifactURL(platform, .appStore).path
 
         guard FileManager.default.fileExists(atPath: path) else {
-            throw ValidationError("No artifact at \(path). Run `release export \(platform.rawValue) app-store` first.")
+            throw ValidationError(MissingBuildFileError.appStoreArtifact(platform, path: path).description)
         }
 
         let credentials = try ASCCredentials.load()

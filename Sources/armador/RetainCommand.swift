@@ -16,8 +16,8 @@ import ReleaseCore
 ///
 /// Collects every artifact staged under the recorded build and each platform's dSYMs, writes a
 /// checksummed manifest and its git-tracked record under `documentation/releases/`, and creates a
-/// published GitHub Release attached to the pushed tag (`armador tag` made it; when it is missing
-/// locally it is still created at the build commit).
+/// published GitHub Release attached to the pushed tag. `armador tag` makes the tag; this command never
+/// does, since a tag made here would turn the build of a lone `archive` into a release.
 struct RetainCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "retain",
@@ -83,6 +83,10 @@ struct RetainCommand: AsyncParsableCommand {
             )
         }
 
+        // Before anything is written: a build no release tag names, or built from another commit, is not filed.
+        try await StagedReleaseGate.require(platforms.map { StagedRelease.Artifact(platform: $0, build: version.build) },
+                                            layout: layout)
+
         // 2. Zip the dSYMs of each platform filed above (type-agnostic — one zip per platform).
         for platform in platforms {
             if let zip = try await zipDSYMs(platform: platform, version: version, layout: layout, fileManager: fileManager) {
@@ -114,12 +118,9 @@ struct RetainCommand: AsyncParsableCommand {
             ArmadorLog.output.info("  •\(artifact.fileName)  \(artifact.sha256.prefix(12))…")
         }
 
-        // 5. Git creates the tag, so it never depends on the Release being published.
-        try await ensureLocalTag(tag, at: commit, version: version)
-
-        // 6. GitHub Release with everything attached.
+        // 5. GitHub Release with everything attached.
         if skipGitHub {
-            ArmadorLog.output.info("↷ --skip-github: local tag + manifest + record written; `gh release` not called.")
+            ArmadorLog.output.info("↷ --skip-github: manifest + record written; `gh release` not called.")
             return
         }
 
@@ -151,32 +152,11 @@ struct RetainCommand: AsyncParsableCommand {
         ArmadorLog.output.info("✓ retained \(tag) to a \(draft ? "draft " : "")GitHub Release (attached to the existing tag).")
     }
 
-    /// Creates the annotated tag at the build commit unless it already points there; one pointing
-    /// elsewhere is an error. Local only — pushing it is the caller's manual gate.
-    private func ensureLocalTag(_ tag: String, at commit: String, version: ReleaseVersion) async throws {
-        let existing = await (try? Shell.run("git", ["rev-list", "-n", "1", tag], echo: false, stream: false))?
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        if let existing, !existing.isEmpty {
-            guard existing == commit else {
-                throw ValidationError(
-                    "Tag \(tag) already exists but points at \(existing.prefix(12)), not the build "
-                        + "commit \(commit.prefix(12)). Delete or move it, then re-run."
-                )
-            }
-            return
-        }
-        try await Shell.run("git", [
-            "tag", "-a", tag, commit,
-            "-m", "Release \(version.marketing) (\(version.build))"
-        ])
-        ArmadorLog.output.info("✓ created local annotated tag \(tag) → \(commit.prefix(12)). Push it:  git push origin \(tag)")
-    }
-
-    /// The commit the build was archived from, not wherever `HEAD` is: `retain` is re-run once the tag
-    /// is pushed, by which time `HEAD` may have moved on. Resolution order:
+    /// The commit the build was archived from, not wherever `HEAD` is: `retain` may run again after `HEAD`
+    /// has moved on. Resolution order:
     ///   1. the commit recorded at `archive` time (`VersionState`) — truthful across a moved `HEAD`;
-    ///   2. else the existing tag's target, if a prior `retain` already created it;
-    ///   3. else `HEAD` — the genuine first-retain case with nothing recorded yet.
+    ///   2. else the release tag's target;
+    ///   3. else `HEAD`, which only a build without a tag reaches, and that one is not filed.
     private func buildCommit(for tag: String, layout: ReleaseLayout) async throws -> String {
         let tagged = try? await Shell.run("git", ["rev-list", "-n", "1", tag], echo: false, stream: false)
             .trimmingCharacters(in: .whitespacesAndNewlines)
@@ -199,8 +179,8 @@ struct RetainCommand: AsyncParsableCommand {
             return recorded
         }
         throw ValidationError(
-            "No build/release-version.json — run `mise run release-tag` (or `mise run archive <platform>`) first, "
-                + "so the version is recorded."
+            "No build/release-version.json — start with `mise run release-tag`, push the tag, then build it with "
+                + "`mise run release-all`."
         )
     }
 
