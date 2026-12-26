@@ -140,11 +140,11 @@ identifiers.
 | `machine` | Runs the same check after verifying the toolchain pin and the SwiftFormat and SwiftLint versions |
 
 An app pins armador in the `[tools]` table of its `mise.toml`, with the version without the `v` (mise
-resolves the `v0.1.9` tag of the GitHub release):
+resolves the `v2026.12.100` tag of the GitHub release):
 
 ```toml
 [tools]
-"github:kikeenrique/armador" = "0.1.9"
+"github:kikeenrique/armador" = "2026.12.100"
 ```
 
 `mise install` then provides `armador` from the release archive for the machine, support bundle
