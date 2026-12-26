@@ -114,8 +114,9 @@ Moving the pin from `0.1.0` to `0.1.1` takes these steps, in the commit that bum
 - **Reference images** are `.png` files under `<Module>/SnapshotTests/__Snapshots__/` and
   `<Module>/AccessibilityTests/__Snapshots__/` (the folder directly under the kind folder). `test-matrix`
   files each snapshot reference by the last slug of its name: `-ios`, `-macos`, `-visionos` (component
-  canvases), `-visionOS` or `-visionOS-main` (visionOS window), none (iOS device canvas); the slug may also
-  follow a `.`. Every accessibility reference counts as iOS.
+  canvases), `-visionOS` or `-visionOS-main` (visionOS window), `-tvos` (tvOS, in an app that tests on it:
+  § 3.2), none (iOS device canvas); the slug may also follow a `.`. The case counts, and a slug that is none
+  of these is counted as an iOS device canvas. Every accessibility reference counts as iOS.
 - **The DocC catalog** of a module is a `<Module>.docc` folder at most three levels below the modules
   folder, normally `<Module>/Sources/<Module>.docc`. The DocC commands document exactly the modules that
   have one; the catalog's name is the module's name, and so is the scheme that doc-builds it, except the
@@ -411,7 +412,8 @@ uploaded or run on its own, since a watch app ships inside its iOS app: `archive
 armador builds, tests and releases a tvOS app: `armador test tvos [scheme]`, `armador build tvos [scheme]`
 and `sim-ensure`, `sim-prep`, `sim-reset`, `sim-erase` drive a named tvOS simulator of the checkout, as for
 visionOS, and the release commands take `tvos` (*Releasing it*, below). It does not run or capture one:
-`run`, `shot`, `crashes` and `sim-logs` refuse `tvos`, and `snapshot-record` and `showcase` offer no tvOS.
+`run`, `shot`, `crashes` and `sim-logs` refuse `tvos`, and `showcase` offers no tvOS. Its snapshots are
+recorded with `snapshot-record --tvos` (*Its snapshots*, below).
 
 - **tvOS counts only when the app builds for it**: the default scheme or the tests scheme `<app>-Tests`
   has it among its platforms. An app without tvOS sets nothing, and `machine`, `test-matrix` and
@@ -437,6 +439,24 @@ visionOS, and the release commands take `tvos` (*Releasing it*, below). It does 
 One app has built for tvOS and passed a unit plan and a UI class there through armador, by its own
 session's report; the UI run selected the `ScreenCapture` configuration (§ 4.3). The light reset is
 untried on a tvOS simulator.
+
+**Its snapshots.** `armador snapshot-record <Module> --tvos` records the module's missing tvOS references and
+verifies them, and `armador test tvos <app>-Tests -testPlan Snapshot --record-snapshots=never` verifies the
+whole plan. No tvOS snapshot has been recorded or checked through armador yet. What the app provides:
+
+- **`.appleTv` in the snapshot kind's destinations**, with the tvOS deployment target. Until then the kind
+  leaves tvOS out and says why, as any kind does.
+- **TV layouts under `#if os(tvOS)`**, and a `Platform scope` comment above a guard that keeps a test off
+  tvOS.
+- **The `tvos` slug**, last in each tvOS reference's name: `<name>-tvos.png` or `<name>.tvos.png`, in
+  lowercase, in the same `__Snapshots__/<Suite>/` folder as the other platforms'. The app's canvas helper
+  writes it. `test-matrix` then counts the references in a tvOS column and in its line by platform; both
+  appear only in an app that tests on tvOS.
+- **`--tvos` in its own `test-snapshot` and `test-record` tasks**, if it has them.
+- **A snapshot library that builds and renders for tvOS**: armador does not check it.
+
+The Accessibility plan is no part of this: whether an accessibility snapshot library supports tvOS is not
+known, so an app keeps the scope comment that leaves tvOS out of that kind.
 
 **Releasing it.** No tvOS archive, export, validation or upload has gone through armador yet, so an app
 starts with `mise run release-all --trial --platforms tvos --skip-validate`. What the app provides:
@@ -905,6 +925,11 @@ Moving the pin from `0.1.9` to the next release takes these steps, in the commit
   manifest that lists it and in the tasks that pass `-testPlan`; it then needs the tuning and the two
   capture configurations of § 4.3. `mise run generate` and `armador test-matrix` follow, since the page
   now mentions that plan in a note instead of the UI row.
+
+- **An app that tests on tvOS regenerates its test-matrix page** with `armador test-matrix`, since the
+  reference table gains a tvOS column. The snapshot lane now takes tvOS (§ 3.2, *Its snapshots*), and the app
+  records such references when it wants them. An app without tvOS does nothing, and that table does not
+  change.
 
 This needs no step:
 

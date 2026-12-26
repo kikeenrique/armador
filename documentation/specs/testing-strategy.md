@@ -326,8 +326,10 @@ each launch and wait until the app's window has that display's shape. The hinge 
 persist from one test to the next, so a test that folds or turns restores them in its teardown, and every
 launch re-poses the hinge. On a physical Duo, opening a closed hinge from a test is not supported (Apple's
 `XCUIHinge.h`), so tests that fold are written for the simulator. The reference lanes (Snapshot,
-Accessibility) stay on the canonical iPhone, since an iPad or Duo layout is a snapshot canvas rendered
-there. A scoped loop on a device is the direct form
+Accessibility) use no iOS device but the canonical iPhone, since an iPad or Duo layout is a snapshot canvas
+rendered there; the visionOS, macOS and tvOS references of the Snapshot lane are each recorded on their own
+platform. No tvOS snapshot has been recorded or checked through armador yet, and whether an accessibility
+snapshot library supports tvOS is not known. A scoped loop on a device is the direct form
 `armador test ios <app>-Tests --label UITests-iOS --device <device> -testPlan UITests
 -only-testing:<Target>/<Class>`, which does not erase the device.
 

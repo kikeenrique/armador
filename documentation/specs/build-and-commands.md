@@ -565,12 +565,12 @@ The test tasks are the app's own shims over `armador test`, one per lane; a typi
 ```bash
 mise run test <platform> [Scheme]        # full local loop (default <name>-Workspace)
 mise run test-unit [--macos|--visionos|--device <device>]  # -testPlan Logic: logic targets only, no renders (fast)
-mise run test-snapshot [--visionos|--macos]   # -testPlan Snapshot: the snapshot suites (SERIAL on iOS)
+mise run test-snapshot [--visionos|--macos|--tvos]   # -testPlan Snapshot: the snapshot suites (SERIAL on iOS)
 mise run test-accessibility              # -testPlan Accessibility: hosted accessibility suites, serial
 mise run test-uitests [--macos|--visionos|--device <device>]   # -testPlan UITests: every UI-test target, any platform
 mise run test-parts <group> --test-products=<path>   # one group of a parts file: its parts at once, each on its own simulator
 mise run test-live [macos|ios|visionos]  # -testPlan Contract: suites that talk to a live service (scheduled, not a gate)
-mise run test-record [--visionos|--macos] [Scheme]   # re-record snapshots + report ref changes
+mise run test-record [--visionos|--macos|--tvos] [Scheme]   # re-record snapshots + report ref changes
 mise run sim-restart-core                # reset the HOST CoreSimulator world
 mise run test-cleanup [--dry-run]        # end the test processes THIS checkout left running (owner, by hand; no lane)
 ```
@@ -612,8 +612,9 @@ Behaviour worth knowing before running them:
   runs on clones of the chosen device; only UI tests set the Duo's hinge and no logic test reads the
   display, so `duo-cover` and `duo-inner` differ there in label only. **The reference lanes**
   **refuse it**: `test-snapshot`, `test-accessibility`, `snapshot-record` and `test-record` exit 2 on
-  `--device`, because every reference is recorded and verified on the canonical iPhone, and other
-  layouts are rendered as canvases on that device, not as devices
+  `--device`, because every iOS reference is recorded and verified on the canonical iPhone, and other
+  iOS layouts are rendered as canvases on that device, not as devices; another platform's references are
+  recorded on that platform
   ([`testing-strategy.md`](testing-strategy.md) § *Simulator identity — one device per worktree*).
 - **`test-uitests` is ONE run of the `UITests` plan on every platform**: iOS by default, `--visionos`,
   `--macos`, labelled `UITests-iOS` / `UITests-visionOS` / `UITests-macOS` (and, on iOS,
@@ -877,9 +878,11 @@ Behaviour worth knowing before running them:
 ### Snapshots: recording and diagnosing
 
 - **One canonical device** verifies every iOS `__Snapshots__/` reference (the model `mise.toml` pins in
-  `SIM_DEVICE_TYPE_IOS`). Local runs and every CI service must run the **same Xcode** or references
-  diverge (the pin and the bump procedure are in [`testing-strategy.md`](testing-strategy.md) § Pin CI
-  Xcode).
+  `SIM_DEVICE_TYPE_IOS`). visionOS and tvOS references are verified on the checkout's one device of that
+  platform, and macOS ones on the Mac; the file name's slug says which platform a reference is of
+  ([the conventions](../reference/app-conventions.md) § 1). Local runs and every CI service must run the
+  **same Xcode** or references diverge (the pin and the bump procedure are in
+  [`testing-strategy.md`](testing-strategy.md) § Pin CI Xcode).
 - **Both snapshot lanes run SERIAL on iOS**: `test-snapshot` and `test-record` both by the Snapshot
   plan's `parallelizable: false` (a `test-record <Scheme>` run names no plan, so it runs on armador's
   defaults; `snapshot-record <Module>` is the narrow path). Two app-hosted snapshot bundles run as two
@@ -889,7 +892,8 @@ Behaviour worth knowing before running them:
   lane is serial too. A direct `armador test … --max-workers=2` reproduces the flake on demand;
   visionOS is serial too, native macOS has no clones, and a watch run always tests on the paired watch
   itself, as with `--no-parallel` (a clone is not paired). A tvOS run is direct too, on the checkout's one
-  device: clones are documented for tvOS simulators, and armador does not use them.
+  device: clones are documented for tvOS simulators, and armador does not use them. No tvOS snapshot has
+  been recorded or checked through armador yet.
 - Prefer **`mise run test-record`**: it passes `--record-snapshots`, runs serial, doesn't abort on the
   expected record "failure", and reports exactly which `__Snapshots__` refs changed (empty =
   ref-neutral). Then run `mise run test-snapshot` to confirm new and existing are green.
@@ -900,8 +904,12 @@ Behaviour worth knowing before running them:
 - **Never export a recording variable: recording is a flag** (§ Recording flags; gotchas § *The test*
   *lane's `TEST_*` environment knobs are GONE*).
 - **`snapshot-record <Module>`** records `missing` only and then verifies, so it never overwrites a
-  reference nobody deleted; `--suite` narrows both passes to one suite or case, and it is the path that
-  records off-iOS ([ADR-0001](../decisions/0001-multiplatform-snapshot-testing.md)). **A nested suite**
+  reference nobody deleted; `--suite` narrows both passes to one suite or case. It records one module's iOS
+  slice, or with `--visionos`, `--macos` or `--tvos` (one at most, `SnapshotRecordSlice`, ArmadorCore) that
+  platform's ([ADR-0001](../decisions/0001-multiplatform-snapshot-testing.md)); `test-record` takes the same
+  flags for the whole plan. The platform must be one the `<name>-Tests` scheme builds for, since both passes
+  run it, and a command line `armador test` refuses stops the command before the record pass.
+  **A nested suite**
   **needs its parent in the path**: `--suite <Parent>/<Inner>` records, while the bare inner name matches
   nothing and armador stops with
   `❌ -only-testing matched 0 tests — nothing ran (filter identifier wrong?).`
@@ -2419,7 +2427,9 @@ in those files are gathered for an adopter in
   property; a missing or malformed one, or one above a guard that scopes no test, fails both runs naming
   file:line before anything is written ([`testing-strategy.md`](testing-strategy.md) § *Platform scope*
   *comments*). A destination on a platform the default scheme leaves out fails the same way, naming
-  the default scheme. The page's per-platform columns list the app's platforms only.
+  the default scheme. The page's per-platform columns list the app's platforms only, except in the table of
+  reference images: there tvOS alone depends on the app's platforms, and the iOS, macOS and visionOS columns
+  are always printed.
 - **Sections are owned by their heading** (`MarkdownGeneratedSections`, reusable for any generated
   page). Xcode's preview prints HTML comments as text (gotchas § *Xcode's Markdown preview draws*
   *images but not Mermaid, and prints HTML comments as text*), so a section is the content under a
@@ -2666,8 +2676,8 @@ mise run status [platform] [--build N --limit K]            # App Store Connect 
 - Platform is an argument everywhere. iOS is universal (iPhone+iPad); macOS exports a `.pkg`; visionOS
   is the native slice; tvOS exports an `.ipa`, and no tvOS archive, export, validation or upload has gone
   through armador yet. `status` reads App Store Connect through Bagbutik.
-- A platform outside the scheme's platforms (the default scheme's, or the scheme the command is given)
-  is refused in the command's `validate()`, before it
+- A platform outside the scheme's platforms (the default scheme's, the scheme's the command is given, or
+  for `snapshot-record` the `<name>-Tests` scheme's) is refused in the command's `validate()`, before it
   generates, builds, touches a simulator or the network, with the same usage error (exit 64) as
   `release-all --platforms`: every command that takes one platform, `status` only when given one, the
   default platform of `sim-logs` and `snapshot-record` included. `test-parts` is refused for an app

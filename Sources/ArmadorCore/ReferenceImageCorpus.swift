@@ -26,6 +26,8 @@ public struct ReferenceImageCorpus: Equatable, Sendable {
         case visionOSComponent
         /// `-visionOS` / `-visionOS-main` — a visionOS window canvas.
         case visionOSWindow
+        /// `-tvos`.
+        case tvOS
         /// An accessibility reference (iOS).
         case accessibility
     }
@@ -61,7 +63,7 @@ public struct ReferenceImageCorpus: Equatable, Sendable {
         let stem = String(name.dropLast(".png".count))
         let slugs: [(suffix: String, slot: Slot)] = [
             ("ios", .iOSComponent), ("macos", .macOS), ("visionos", .visionOSComponent),
-            ("visionOS", .visionOSWindow), ("visionOS-main", .visionOSWindow)
+            ("visionOS", .visionOSWindow), ("visionOS-main", .visionOSWindow), ("tvos", .tvOS)
         ]
         for slug in slugs where stem.hasSuffix("-" + slug.suffix) || stem.hasSuffix("." + slug.suffix) {
             return slug.slot

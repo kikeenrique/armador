@@ -28,8 +28,8 @@ the destinations of the targets that scheme builds. A platform the scheme does n
 before any other work, naming the scheme, its platforms and that another scheme can be passed, with the
 usage error and exit code `release-all --platforms` gives: by `build`, `run`, `shot` and `crashes` (for
 the scheme they are given), and `test`, `archive`, `export`, `validate`, `upload`, `status` (when given one),
-`sim-prep`, `sim-logs` (its default `ios` included) and `snapshot-record` (the iOS slice by default,
-`--visionos`, `--macos`) for the default scheme. `sim-ensure`, `sim-erase` and `sim-reset` accept the
+`sim-prep` and `sim-logs` (its default `ios` included) for the default scheme, and `snapshot-record` (the iOS
+slice by default, `--visionos`, `--macos`, `--tvos`) for the `<app>-Tests` scheme, which it runs. `sim-ensure`, `sim-erase` and `sim-reset` accept the
 default scheme's platforms plus the `<app>-Tests` scheme's, the simulators the app tests on.
 watchOS is a test-and-build platform: `build`, `test`, `sim-ensure`, `sim-erase` and `sim-reset` take
 `watchos`; `archive`, `export`, `validate`, `upload`, `status`, `run`, `shot`, `crashes`, `sim-logs`,
@@ -314,7 +314,7 @@ armador test-cleanup [--dry-run]               # end the test processes this che
 mise run result-uploads <bundle>…              # shared task: armador result-uploads
 armador result-uploads <bundle>…               # CI: the listed result bundles at most 200 MB, for the upload step
 armador check-test-plans                       # the plans cover every test target once, with their tuning
-armador snapshot-record <Module> [--suite <Suite>[/<case>]] [--visionos | --macos] \
+armador snapshot-record <Module> [--suite <Suite>[/<case>]] [--visionos | --macos | --tvos] \
   [--xcodebuild direct|via-tuist]               # record MISSING references only, then verify
 ```
 
@@ -363,7 +363,8 @@ armador snapshot-record <Module> [--suite <Suite>[/<case>]] [--visionos | --maco
   It prints one `✗` line per broken rule and exits 1, or one `✓` line and exits 0. A target a plan
   disables (`"enabled" : false`) breaks one, in every plan.
 - `snapshot-record` never overwrites a reference that was not deleted; to update one, delete the image
-  first. Both of its passes run as `armador test` does, `--xcodebuild` default `direct`.
+  first. Both of its passes run as `armador test` does, `--xcodebuild` default `direct`. No tvOS snapshot has
+  been recorded or checked through it yet.
 - Every run of `test` ends on the result bundle's figures, after xcsift's TOON block and the summary
   paths, and so does each run of `test-parts`, `showcase` and `snapshot-record`. These are the counts to
   quote, not the TOON block's (`build-and-commands.md` § After every run):

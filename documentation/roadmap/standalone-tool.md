@@ -63,6 +63,14 @@ Each item says whether armador saw it or a session reported it.
   and `publish-release`. The third, messages that named commands that do not exist, is fixed under
   TASK-0013.89. Next: decide the two.
 
+- [ ] `ready` **TASK-0013.90, the reference table — Two things read and not fixed.** Read in the code by
+  laia-LLM; no app has reported either. `ReferenceImageCorpus.swift` counts a reference whose slug it does
+  not know as an iOS device canvas and says nothing, so a misspelled slug, or `-tvos` in an app without
+  tvOS, hides there. And the table prints its macOS and visionOS columns, and their counts, for an app
+  without those platforms, while tvOS shows only in an app that tests on it. Fixing the second changes the
+  generated page of such an app, whose `test-matrix --check` then fails until it regenerates. Next: decide
+  both, together with a release that already asks the apps to regenerate the page.
+
 ### 2. Seen in the app armador came from
 
 Read by laia-LLM in that app's recent commits, not run by armador. Nothing is open here now.
@@ -148,6 +156,13 @@ Each with laia-LLM's recommendation.
   automatic provisioning needs a registered Apple TV; whether altool takes a tvOS `.ipa` with no platform
   flag; which export types a tvOS archive accepts; whether a Top Shelf extension exports under automatic
   signing; and whether that app's tvOS target sits on its default scheme.
+- [ ] `blocked` **TASK-0013.90, in a run — No tvOS snapshot has been recorded or checked in an app.** Waits
+  on the fourth app, at a pin that carries the change. Done when one module is recorded there with
+  `snapshot-record <Module> --tvos` and verified, and the app's `test-matrix` page is regenerated. Only a
+  run settles: whether that app's snapshot library builds and renders for tvOS; how its canvas helper names
+  references, and whether the `tvos` slug is free; whether a render without a host app is the same each
+  time on a tvOS simulator; whether the record mode reaches a tvOS test process; and whether its
+  accessibility snapshot library supports tvOS.
 - [ ] `blocked` **The apps' UI-test tasks call `sim-reset`** where they called `sim-erase`, each at its
   new pin; a test that then turns flaky needed the full reset and gets `--full`. The light reset has
   run on a device once, as `sim-reset watchos` in the second app, which found what TASK-0013.12 fixes.
@@ -187,11 +202,11 @@ Each with laia-LLM's recommendation.
 
 ### 8. Later
 
-- [ ] `ready` **tvOS run, screenshots and snapshots.** Every run and capture command refuses `tvos` today,
-  and `snapshot-record` and `showcase` offer no tvOS. The first slice has its runs in an app (a done item
-  below), and the release commands take tvOS since TASK-0013.86. That app's session gives its order of
-  need for the rest, its own reading and not the owner's decision: the snapshot lane, then `run`, and
-  screenshots last. By the same report its tvOS UI runs were direct, with no
+- [ ] `ready` **tvOS run and screenshots.** Every run and capture command refuses `tvos` today, and
+  `showcase` offers no tvOS. The first slice has its runs in an app (a done item below), the release
+  commands take tvOS since TASK-0013.86 and the snapshot lane since TASK-0013.90. That app's session gives
+  its order of need for the rest, its own reading and not the owner's decision: `run`, and screenshots
+  last. By the same report its tvOS UI runs were direct, with no
   reset before them, and armador selected the `ScreenCapture` configuration; so the light reset is
   still untried on a tvOS simulator. Done when each does its work for a tvOS app.
 - [ ] `external` **CI's Linux tests on aarch64**, on an aarch64 Linux build of the pinned xcsift: until
@@ -202,6 +217,24 @@ Each with laia-LLM's recommendation.
 
 ### Committed and not released
 
+- [x] **TASK-0013.90 — The snapshot lane takes tvOS.**
+  Asked for by a fourth app's session: the app has four platforms, and its Snapshot plan leaves tvOS out by
+  its own helper's choice. The owner gave the go. Read by laia-LLM: `armador test tvos` already ran a
+  Snapshot plan, and only `snapshot-record` had a closed list of platforms. It takes `--tvos` now, beside
+  `--visionos` and `--macos`, one at most, and the choice is a type of its own with tests. A reference whose
+  name ends in the `tvos` slug, after a hyphen or a dot, is counted as tvOS and no longer as an iOS device
+  canvas. The matrix's reference table gains a tvOS column and count only in an app that tests on tvOS; the
+  table of an app without it is the same to the byte. Three defects read in the same files are fixed.
+  `snapshot-record` checked the platform against the default scheme while both passes run the tests scheme,
+  so a platform on the tests scheme only was refused. A command line that `armador test` refuses was
+  swallowed in the record pass, which then said that no reference had changed; it now stops the command. And
+  the spec and a comment called `snapshot-record` the only path that records off iOS, which `test-record`
+  does too. What an app provides is in [the conventions](../reference/app-conventions.md) § 3.2. The
+  Accessibility plan is no part of it: whether an accessibility snapshot library supports tvOS is not known.
+  Seen: logic tests for the flags, the labels, the refusal of two flags, the slug, a platform on the tests
+  scheme only, and the table with and without tvOS. Not seen: any tvOS snapshot recorded or checked, and the
+  command itself in an app, whose use of the right scheme and whose stop on a refused command line no test
+  covers. What is left is in sections 1 and 7.
 - [x] **TASK-0013.67 — One run of armador's own tests failed once; closed without a cause.**
   Seen by laia-LLM: one `mise run test` ended with "Some test targets reported failures:
   ReleaseCoreTests (Swift Testing)" while the other test target's run passed. The failing test's name
