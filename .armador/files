@@ -2,5 +2,7 @@
 .armador/swift-format
 .armador/swiftlint.yml
 .armador/wow.md
+mise/tasks/code-style-check
+mise/tasks/code-style-fix
 mise/tasks/generate
 mise/tasks/machine

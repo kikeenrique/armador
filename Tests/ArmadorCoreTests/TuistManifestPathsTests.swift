@@ -42,7 +42,7 @@ struct TuistManifestPathsTests {
         #expect(paths.testPlan("Logic") == "Logic.xctestplan")
         #expect(paths.schemeManifestCandidates == ["Project.swift", "Tuist.swift"])
         #expect(paths.codeStyleDefaultPaths(modulesDirectory: "Projects")
-            == ["Projects", "Tuist", "Project.swift", "Tuist.swift", "scripts"])
+            == ["Projects", "Tuist", "Project.swift", "Tuist.swift", "scripts", "tools"])
     }
 
     @Test("Manifests one level down with Tuist/ at the root are read where they sit")
@@ -58,7 +58,7 @@ struct TuistManifestPathsTests {
         #expect(paths.schemeManifestCandidates
             == ["Apps/Project.swift", "Apps/Example/Project.swift", "Apps/Tuist.swift", "Tuist.swift"])
         #expect(paths.codeStyleDefaultPaths(modulesDirectory: "Projects")
-            == ["Projects", "Tuist", "Apps/Example/Project.swift", "Tuist.swift", "scripts"])
+            == ["Projects", "Tuist", "Apps/Example/Project.swift", "Tuist.swift", "scripts", "tools"])
     }
 
     @Test("A workspace of two projects reads both manifests; one inside the modules folder comes with it")
@@ -89,7 +89,8 @@ struct TuistManifestPathsTests {
             "Apps/Example/Project.swift",
             "Apps/Kit/Project.swift",
             "Tuist.swift",
-            "scripts"
+            "scripts",
+            "tools"
         ])
         #expect(inside == [
             "Apps/Kit",
@@ -97,7 +98,8 @@ struct TuistManifestPathsTests {
             "Apps/Workspace.swift",
             "Apps/Example/Project.swift",
             "Tuist.swift",
-            "scripts"
+            "scripts",
+            "tools"
         ])
     }
 
@@ -161,7 +163,7 @@ struct TuistManifestPathsTests {
                                                                     appConfigurationExists: false)
 
         // Then: the located defaults, an explicit path still wins, and the exclusion follows the folder.
-        #expect(defaults == ["Projects", "Apps/Tuist", "Apps/Project.swift", "Apps/Tuist.swift", "scripts"])
+        #expect(defaults == ["Projects", "Apps/Tuist", "Apps/Project.swift", "Apps/Tuist.swift", "scripts", "tools"])
         #expect(fix == defaults)
         #expect(headers.paths == defaults)
         #expect(given.paths == ["Apps"])

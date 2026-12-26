@@ -21,8 +21,8 @@ struct CodeStyleFixCommand: AsyncParsableCommand {
         commandName: "code-style-fix",
         abstract: """
         Apply module-aware Swift headers + SwiftFormat (default: the modules folder, the Tuist/ folder, \
-        each project's Project.swift, Tuist.swift, scripts, each package nested at the first level, those that \
-        exist; a Swift package: every target's folder, Package.swift).
+        each project's Project.swift, Tuist.swift, scripts, tools, each package nested at the first level, any \
+        other source folder of a target, those that exist; a Swift package: every target's folder, Package.swift).
         """
     )
 
@@ -37,7 +37,7 @@ struct CodeStyleFixCommand: AsyncParsableCommand {
         }
         let manifests = try FactsAccess.manifestPaths(root: root)
         let package = try FactsAccess.facts().package
-        let surface = ReleaseConfig.codeStyleSurface(root: root, manifests: manifests, package: package)
+        let surface = try ReleaseConfig.codeStyleSurface(root: root, manifests: manifests, package: package)
         let paths = CodeStyleFixInvocation.paths(paths, defaults: surface.defaults)
         do {
             let formatter = try ReleaseConfig.headerFormatter(root: root,
@@ -53,15 +53,10 @@ struct CodeStyleFixCommand: AsyncParsableCommand {
             throw ExitCode(1)
         }
         do {
-            let appConfiguration = root.appendingPathComponent(CodeStyleFixInvocation.appSwiftFormatConfiguration)
-            let appConfigurationExists = FileManager.default.fileExists(atPath: appConfiguration.path)
-            let arguments = package == nil
-                ? CodeStyleFixInvocation.swiftFormatArguments(paths: paths,
-                                                              tuistFolder: manifests.tuistFolderPath,
-                                                              appConfigurationExists: appConfigurationExists)
-                : CodeStyleFixInvocation.packageSwiftFormatArguments(paths: paths,
-                                                                     appConfigurationExists: appConfigurationExists)
-            try await Shell.run("swiftformat", arguments)
+            try await Shell.run("swiftformat", ReleaseConfig.swiftFormatArguments(paths: paths,
+                                                                                  root: root,
+                                                                                  manifests: manifests,
+                                                                                  package: package))
         } catch let error as CommandError {
             ArmadorLog.diagnostics.error("✗ `\(error.executable)` failed (exit \(error.exitCode))")
             throw ExitCode(error.exitCode)

@@ -72,6 +72,10 @@ mise owns every task and every tool pin (`mise.toml`); armador implements the ta
   the installed Tuist is older than the lowest one armador supports, or when a generated file under
   `.armador/` or a shared task differs from what the pinned armador writes. `mise run generate` stops
   on the same Tuist check, so the Tuist pin is never set below armador's lowest.
+- **The style gate is one shared task, `mise run code-style-check`**, and `mise run code-style-fix` writes
+  what it can of the same files. The check changes nothing, runs every part and ends with one line per
+  failed part. Both read the gathered facts. An app's further check goes in a task of its own, since a
+  shared task is generated.
 - **Every test switch is an `armador test` flag**, never an exported environment variable.
 - **Each kind of test run (unit, snapshot, accessibility, UI) is a test plan on one scheme.** A new
   test target is added to its plan in the same change, or no run includes it. No plan repeats a test

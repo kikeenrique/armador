@@ -55,18 +55,17 @@ Each item says whether armador saw it or a session reported it.
   the list for armador still ended at `0.1.8`, also after `mise cache clear`, while `mise install` with
   the pin fetched `0.1.9`. Why is not known, and nothing shows it is armador's. Waits on the list being
   seen behind again at a release; done when its cause is known, or when a release shows it current.
-- [ ] `ready` **TASK-0013.82, the task file — No command checks how an app's style tasks call the tools.**
-  `swiftlint-config-check` judges the app's two settings files, not its tasks. An app's
-  `code-style-check` can still leave the shared file out of the `--config` it passes to
-  `swiftformat --lint`, or name fewer folders than `code-style-fix` formats; and folders named on
-  SwiftLint's command line replace the `included:` list that is checked. The task is a shell script of
-  the app's own, where a path may sit in a variable, a loop or another file, so a search of its text
-  would pass broken tasks and fail sound ones. Next: decide whether armador runs the formatter's lint
-  and SwiftLint itself, over the folders it already knows, so that no app writes those lines.
 - [ ] `blocked` **TASK-0013.69, the warning's clause — It rests on one console's entry names.** The clause of
   the disagreement warning that says how many failures are runners reads the entry names one app's console
   showed, no result bundle having been read. Waits on a run in an app whose test runners fail, with its
   result bundle kept; done when the names in that bundle match.
+- [ ] `ready` **TASK-0013.85 — The SwiftFormat version is each tree's own, and they differ.**
+  Read by laia-LLM in the `mise.toml` files: armador pins SwiftFormat `0.64.3` under a comment that says
+  "at the versions the apps pin", while the second and a third app pin `0.64.8`. By the report of the
+  agent that built TASK-0013.84, the shared settings run with `0.64.3` over those two apps ask to
+  reformat 121 and 51 files, and with `0.64.8` none. So the shared format file means different things
+  under different versions, and nothing holds an app to one. Next: decide whether armador names the
+  SwiftFormat and SwiftLint versions an app pins and `machine` checks them, and move armador's own pin.
 - [ ] `ready` **A target disabled in one of the four structural plans passes `check-test-plans`.** Read in
   the code by laia-LLM: the membership rule counts an entry whatever its `enabled` says, so such a
   target's tests run in no lane and no line says so. No app has reported one. Next: decide whether the
@@ -132,6 +131,13 @@ Each with laia-LLM's recommendation.
   one rule's option, which the check refuses, and names one file out of a rule and four custom rules,
   which it allows; whether its `included:` list reaches all of its sources is not known. Done when
   `code-style-check` passes in each app at the new pin.
+- [ ] `blocked` **TASK-0013.84, in the apps — Each app's two style scripts become the shared tasks.** Waits
+  on the next release and each app's pin bump, where `mise install` replaces both files
+  ([the conventions](../reference/app-conventions.md) § Upgrading from 0.1.9). By a trial of this
+  checkout's build, a third app then passes, and the second app first regenerates its test-matrix page,
+  which its own script does not check and which the released `0.1.9` calls stale too. The fourth app has
+  not been tried. Done when `code-style-check` passes in each app at the new pin, and each step an app's
+  former script had beyond the shared one runs in a task of its own.
 - [ ] `blocked` **TASK-0013.81, in the fourth app — Its on-request plan becomes `OnRequest`.** By its
   session's report the app has such a plan under a name of its own, which `check-test-plans` refuses from
   the next release on. The rename and what the plan must hold are in
@@ -192,6 +198,25 @@ Each with laia-LLM's recommendation.
 
 ### Committed and not released
 
+- [x] **TASK-0013.84 — armador runs the style check itself, and no app writes those lines.**
+  TASK-0013.82 left open that each app's `code-style-check` is a script of its own, so nothing held it to
+  the shared format file or to the folders its fixer formats. Decided by the owner: armador runs both
+  linters. `armador code-style-check` runs the generated-files check, the lint and format settings, the
+  headers, the Markdown, the board, the test matrix, SwiftFormat and SwiftLint, every one even after one
+  fails, and ends with a line per failed part. The paths, the settings and the exclusions are those of
+  `code-style-fix`. It and the fixer are now shared tasks, for a Swift package too, so
+  `swiftlint-config-check` no longer reads the app's task for its `--only-rule` list. Chosen by laia-LLM,
+  open to the owner's revision: `tools` and a target's source folder outside the modules folder join the
+  default paths; every custom rule, the app's own among them, runs over the manifests, and a rule leaves
+  them out by its own `excluded:`; the Markdown part leaves out the frozen archive; paths typed narrow the
+  run to the Swift parts; `commands-graph --check` and `manifest-check` stay with the app. What is in it
+  is in [`build-and-commands.md`](../specs/build-and-commands.md) § Style, docs, housekeeping. Seen: logic
+  tests for the paths, the argv, the rule selection and the outcome; armador's own gate through the
+  command, which on the way failed in two parts at once and named both; the second app and a third app
+  read with this checkout's build, where SwiftFormat and SwiftLint agree with each app's own script. The
+  generated files differ there, as they must before the pin moves. Not seen: the tasks written into an
+  app, the fourth app, an app with a `.swift-format` of its own, and CI's new `generate` step. The part
+  left is in section 7.
 - [x] **TASK-0013.81 — UI tests run on request have a plan armador checks: `OnRequest`.**
   Reported by a fourth app's session from its own runs at pin `0.1.9`: a seventh plan under a name of the
   app's own passed `check-test-plans` unread, and `test-matrix` counted it in the UI row. Confirmed in
@@ -268,7 +293,7 @@ Each with laia-LLM's recommendation.
   tree passes, with its two custom rules and its paths listed; a scratch lint file with allowed and
   refused settings had each listed or refused as meant; the second app and a third app pass, each with
   its paths as the only line. Not seen: an app with a `.swift-format` of its own, and the fourth app's files. The
-  parts left are in sections 1 and 7.
+  app's task file is TASK-0013.84, above; the part left is in section 7.
 - [x] **TASK-0013.78 — The release waits its turn for the macOS image.**
   Read by laia-LLM in `mise/tasks/release/_default`: the task gave the tag's run three minutes to have a
   job `in_progress` or `completed`, and a job that waits behind the group of TASK-0013.77 is neither. With

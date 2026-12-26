@@ -23,7 +23,7 @@ extension CodeStyleHeadersTests {
             #expect(withPaths.mode == .fix)
             #expect(withPaths.paths == ["A", "B"])
             #expect(alone.mode == .check)
-            #expect(alone.paths == ["Projects", "Tuist", "Project.swift", "Tuist.swift", "scripts"])
+            #expect(alone.paths == ["Projects", "Tuist", "Project.swift", "Tuist.swift", "scripts", "tools"])
             #expect(throws: CodeStyleHeaderError.missingMode) {
                 try CodeStyleHeaders.parse(["A"])
             }

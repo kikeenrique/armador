@@ -5,9 +5,9 @@ generates the project; **mise** pins every tool and owns every task (`mise.toml`
 Swift CLI ([ADR-0003](../decisions/0003-mise-swift-tooling-migration.md)) is the single implementation
 behind the build, test, run, screenshot, release, code-style, DocC and housekeeping tasks. The app's
 `mise/tasks/*` are
-thin shims over it, with no shared shell library behind them. The release, machine and generate shims
-are shared support files that armador writes (§ *The support files*); the build, test, docs and
-code-style shims are still the app's own.
+thin shims over it, with no shared shell library behind them. The release, machine, generate and
+code-style shims are shared support files that armador writes (§ *The support files*); the build, test
+and docs shims are still the app's own.
 
 The shared way of working (`Support/wow.md`, which an app receives as `.armador/wow.md`) carries the
 short rules; this file is the full surface. Test *strategy* (what to test, the run profile, CI lanes) is
@@ -168,7 +168,7 @@ armador's `Support/` folder holds the files every app receives: `wow.md`, the sh
 behind the way of working: `positive_platform_conditions`, `logger_message_prefix`,
 `no_machine_local_paths`, `no_work_ids_in_comments`); `swift-format`, the
 shared SwiftFormat options; and `tasks/`, the shared
-mise task shims (`machine`, `generate`, `release-tag`, `release-all`, `archive`,
+mise task shims (`machine`, `generate`, `code-style-check`, `code-style-fix`, `release-tag`, `release-all`, `archive`,
 `export`, `validate`, `publish-release`, `testflight`, `upload-all`, `status`, `crashes`,
 `result-uploads`). They are the resources of
 the `ArmadorSupport` target, so the bundle sits beside the executable in a local build and in the release
@@ -180,9 +180,12 @@ archive; a binary copied away from its bundle fails with a message listing the f
   `.armador/swiftlint.yml` as its `parent_config`, and `swiftlint-config-check` holds it to that
   (§ Style, docs, housekeeping). SwiftFormat reads `.armador/swift-format` first and the app's own root
   `.swift-format` after it, when there is one, which the same check holds to adding only. A Swift
-  package receives the three files and only the shims `generate` and `machine` (§ A repository that is a
+  package receives the three files and only the shims `generate`, `machine`, `code-style-check` and
+  `code-style-fix` (§ A repository that is a
   Swift package). A tracked `.armador/files` lists every generated file; a file an earlier armador listed and this one no longer
   ships is removed on the next write. Only listed paths are ever removed, so an app's own task never is.
+  A task of the app's own under the name of a shared one is replaced without a question, and its former
+  text stays in git.
 - **`armador support-check`** fails when one of those files is missing, edited, not executable or left
   over, and names the remedy: run `mise install` and commit the result. It exits 1 with that report on
   stderr and no usage text, because the checked tree is at fault, not the command line.
@@ -508,12 +511,12 @@ A file's module is the target whose folder holds it, the longest folder winning 
 `Sources/<Target>/…` is `<Target>`, `Tests/<Target>Tests/…` is `<Target>Tests`, a target with
 `path: "Support"` owns `Support/…`. The root `Package.swift` is `Manifests`; anything else is the app's
 name. `measures` counts a test target's files as tests, every other target's as production, the rest
-(`Package.swift` among it) as tooling. The default surface of `code-style-headers` and `code-style-fix`
-is every target's folder, then `Package.swift`; SwiftFormat runs with the same configuration as in an
+(`Package.swift` among it) as tooling. The default surface of `code-style-headers`, `code-style-fix` and
+`code-style-check` is every target's folder, then `Package.swift`; SwiftFormat runs with the same configuration as in an
 app (`.armador/swift-format`, then a root `.swift-format` when there is one) and excludes
 `.build,**/Derived,tmp`.
 
-- **Works on a package:** `generate`, `code-style-headers`, `code-style-fix`, `measures`, `machine`,
+- **Works on a package:** `generate`, `code-style-check`, `code-style-headers`, `code-style-fix`, `measures`, `machine`,
   `support-write`, `support-check`, `markdown-check`, `roadmap`, `config`, `docs --check` (any other
   `docs` stops with its own line, exit 1: the merged archive is built only for an app; see
   [`docc-documentation.md`](docc-documentation.md) § A Swift package); and `clean-scratch`,
@@ -536,8 +539,8 @@ A command that needs an app stops through one guard, before any fact is read (Ar
 
 **The delivered subset.** `support-write` and `support-check` read the kind (`ProjectKind.detect`; a
 repository of no known kind is served as an app) and deliver to a package the three generated files
-under `.armador/` and only the shims whose armador command the guard lets run there: `generate` and
-`machine`
+under `.armador/` and only the shims whose armador command the guard lets run there: `generate`,
+`machine`, `code-style-check` and `code-style-fix`
 (`SupportFiles.packageTasks`, `SupportFiles.tasks(for:available:)`). The other eleven (`archive`,
 `export`, `validate`, `release-tag`, `release-all`, `publish-release`, `testflight`, `upload-all`,
 `status`, `result-uploads`, which sizes an app's CI result bundles, and `crashes`, which reads an app's
@@ -547,13 +550,10 @@ rule that removes one armador no longer ships; `machine`'s generated-files check
 subset. A unit test holds the subset to the guard: the shipped shims whose command
 `SwiftPackageGuard.commands` allows are exactly `packageTasks`.
 
-**The style tools.** As in an app, SwiftLint runs in the repository's own `code-style-check` task, not
-in armador: `code-style-fix` applies the headers and SwiftFormat and fixes no SwiftLint finding. The
-task runs `armador swiftlint-config-check`, the header check, `markdown-check`, `roadmap`,
-`support-check`, `swiftformat --lint` over the same surface and exclusions as `code-style-fix`, then
-SwiftLint `--strict --force-exclude` with `.swiftlint.yml` in the same two passes: the full rule set
-over the targets' folders, and the custom rules, each named with `--only-rule`, over `Package.swift`,
-the package's manifest. armador's own repository is such a package (README § Build and test).
+**The style tools.** `code-style-check` and `code-style-fix` are the shared tasks here too (§ Style, docs,
+housekeeping). The check leaves out the test matrix, which reads an app's test plans, and gives SwiftLint
+the full rule set over the targets' folders and the custom rules alone over `Package.swift`, the
+package's manifest. armador's own repository is such a package (README § Build and test).
 
 ## Tests
 
@@ -1973,7 +1973,7 @@ idempotently.
 
 ```bash
 mise run code-style-fix           # module-aware Swift headers + SwiftFormat
-mise run code-style-check         # SwiftLint config + headers + Markdown + commands graph + test matrix + manifests + formatting + SwiftLint
+mise run code-style-check         # support files + lint config + headers + Markdown + board + test matrix + SwiftFormat + SwiftLint
 mise run swiftlint-config-check   # validate .swiftlint.yml without running source lint
 mise run markdown-check [paths…]  # Markdown spans Xcode's preview breaks + dead relative links (every tracked *.md, or those paths)
 mise run commands-graph [--check] # how the commands depend on each other → reference/commands-graph/ (--check verifies)
@@ -1986,17 +1986,41 @@ mise run roadmap [--open]         # the roadmap board + dependency order, or eve
 mise run roadmap-rotate <board> <id> [--dry-run]   # close-out: a board's done items + log narrative → archive/<board>/<id>.md
 ```
 
-**`code-style-check`** is an app task that gates in these steps, cheapest first, and every one exits
-non-zero on a finding: `armador swiftlint-config-check` (the config is well-formed and names no stale
-rule id), the module-aware header check (`armador code-style-headers --check`), the Markdown span and
-link checks (`armador markdown-check`), the commands-graph check (`armador commands-graph --check`,
-below), the test-matrix check (`armador test-matrix --check`, below), a workflow lint if the app has
-one, the manifest check (`armador manifest-check`, below), `swiftformat --lint`, then SwiftLint
-`--strict` in two passes: the full rule set over the app's sources, and a pass restricted to the
-**custom rules** over the Tuist manifests, which the full set does not reach. `--only-rule` does not
-accept the `custom_rules` group id (it selects nothing, silently), so the task names each custom rule,
-and the config check fails when that list and the config's keys part. `code-style-fix` applies the
-headers and SwiftFormat; it fixes no SwiftLint finding and no Markdown one. It shims
+**`code-style-check`** is a shared task over `armador code-style-check`, which changes no file and runs
+these parts in this order (ArmadorCore `CodeStyleCheckPart`):
+
+| Part | What it runs | When |
+|------|--------------|------|
+| support files | the `support-check` comparison, since the lint and format settings below are those files | always |
+| lint and format settings | `swiftlint-config-check` | always |
+| file headers | `code-style-headers --check` | always |
+| Markdown | `markdown-check` over every tracked page but `documentation/roadmap/archive`, which is frozen, so a finding there could not be corrected | always |
+| roadmap | the warnings of `roadmap`, without the board | the repository has `documentation/roadmap` |
+| test matrix | `test-matrix --check` | an app with `documentation/reference/test-matrix.md` |
+| SwiftFormat | `swiftformat --lint` with the paths, settings and exclusions of `code-style-fix` | always |
+| SwiftLint, sources | the full rule set, `--strict`, over every Swift file that is no manifest | there is one |
+| SwiftLint, manifests | the custom rules alone, `--strict`, over the Tuist manifests and each `Package.swift` | there is one |
+
+Every part runs even after one fails, so one run reports everything; the last lines count the failed
+parts and give one line with the remedy for each, and the exit status is then 1. A missing
+`swiftformat` or `swiftlint` stops the run first, one line per tool. The command needs the gathered facts
+and does not gather them: like every command that reads them, it stops and names `mise run generate`.
+Paths typed after the command narrow the run to the headers, SwiftFormat and SwiftLint over them, and the
+last line says that this was not the full check.
+
+SwiftLint is given files, not folders: it reads a hidden folder such as `.build` below a folder it is
+given. The files are the ones the header step reads under the shared surface. A manifest is one wherever
+it sits, inside the modules folder too, so the full rule set reads no manifest. `--only-rule` does not accept the
+`custom_rules` group id (it selects nothing, silently), so armador names every custom rule, the shared
+ones and the app's own; SwiftLint applies a rule's own `included:` and `excluded:` in that pass, so a rule
+that is not for manifests says so there. The argv are ArmadorCore `CodeStyleCheckInvocation`, the outcome
+`CodeStyleCheckRun`, unit-tested.
+
+Left to the app, in a task of its own: `commands-graph --check`, `manifest-check`, which needs Tuist and
+an Xcode, and a workflow lint.
+
+`code-style-fix` applies the
+headers and SwiftFormat; it fixes no SwiftLint finding and no Markdown one. It is a shared task over
 `armador code-style-fix`, which moves to the repo root, applies the headers in process (the `--fix`
 mode of `armador code-style-headers`), then runs
 `swiftformat --config <config> … --exclude <Tuist folder>/.build,**/Derived,tmp --cache ignore` over
@@ -2005,16 +2029,17 @@ where Tuist writes each project's generated sources); a missing path stops the r
 SwiftFormat failure with SwiftFormat's code. `<config>` is `.armador/swift-format`, the shared settings, or
 `.armador/swift-format,.swift-format` when the app has a root `.swift-format`: SwiftFormat merges the
 files in order and the later one wins on an option both set, so the config check below refuses an app's
-file that repeats a shared one. The app's
-`code-style-check` passes the same value to `swiftformat --lint`. The default surface, which
-`code-style-headers` shares, follows the gathered facts (`TuistManifestPaths`): the modules folder,
+file that repeats a shared one. The default surface, which
+`code-style-headers` and `code-style-check` share, follows the gathered facts (`TuistManifestPaths`): the modules folder,
 the `Tuist/` folder found from the Tuist folder upward, the `Workspace.swift` when the facts gathered
 one and each project's `Project.swift`, both outside the modules folder, `Tuist.swift` beside the
-`Tuist/` folder, and `scripts`; with everything at the root and no workspace,
-`Projects Tuist Project.swift Tuist.swift scripts`. Each Swift package nested at the repository's first
+`Tuist/` folder, `scripts`, and `tools`, where the shared way of working puts an app's own tools; with
+everything at the root and no workspace,
+`Projects Tuist Project.swift Tuist.swift scripts tools`. Each Swift package nested at the repository's first
 level follows: a folder holding a `Package.swift`, apart from the `Tuist/` folder (whose `Package.swift`
 is Tuist's dependency manifest) and the `build`, `.build`, `Derived` and `tmp` folders
-(`NestedPackages.folders`). A default path that does not exist in the checkout is left out
+(`NestedPackages.folders`). Last comes the source folder of any target that sits outside all of these,
+such as a root `Sources` (`CodeStyleFixInvocation.foldersOutside`). A default path that does not exist in the checkout is left out
 silently, a missing `scripts` among them (`CodeStyleHeaders.presentDefaultPaths`), so both steps run on
 what remains; a path the caller names still stops the run when it does not exist. The paths and the argv
 are ArmadorCore `CodeStyleFixInvocation`, unit-tested.
@@ -2092,9 +2117,8 @@ paths are read by hand (the first `--check`/`--fix` is the mode). Logic: Armador
 the four rule lists (`opt_in_rules`, `disabled_rules`, `only_rules`, `analyzer_rules`) must be YAML
 lists of rule-id strings, `custom_rules` a mapping, the root a mapping. Every listed id must be one
 `swiftlint rules` knows (run in an empty temporary directory, so no config colours it), a custom rule,
-or `all`; `swiftlint rules --config <file> --enabled` must print no `warning:` and must enable every
-opt-in rule the config or the shared file lists; and the custom rules the config runs, its own and the
-shared ones, must equal `code-style-check`'s `--only-rule` list. It also holds the app to the shared lint
+or `all`; and `swiftlint rules --config <file> --enabled` must print no `warning:` and must enable every
+opt-in rule the config or the shared file lists. It also holds the app to the shared lint
 rules: the opt-in and custom rule ids are parsed from the `swiftlint.yml` in the support bundle beside the
 binary, the file `support-write` copies to `.armador/swiftlint.yml` and `support-check` holds that copy
 to. The check fails, one line per problem naming the fix, when the config's `parent_config` is not
@@ -2133,11 +2157,9 @@ one is an error that names the file, the key and the shared value:
   or bracket glob) is refused.
 - **`.swift-format`** (`SwiftFormatConfigCheck`) may hold an option `swiftformat --options` lists and the
   shared file does not set, an `--enable` of a rule the shared file does not name, and an `--exclude`
-  judged as `excluded:` is. It is judged by this command, not by one of its own, so every app's
-  `code-style-check` catches it with no new step.
+  judged as `excluded:` is.
 
-The folders an app's `code-style-check` passes to SwiftLint and the `--config` it passes to
-`swiftformat --lint` are not checked. A per-line `swiftlint:disable` comment in the code is the intended exemption
+A per-line `swiftlint:disable` comment in the code is the intended exemption
 and is not checked. The pass line counts the opt-in rules of both files. A
 failure prints, raw on stderr, `SwiftLint config check failed for <path>:` and one `- <error>` line
 each, and exits 1. It exists because a malformed rule list or a stale rule id silently *reduces*
@@ -2336,8 +2358,8 @@ diagrams match the task directory, this armador's subcommands and the page, not 
 - **`--check`** writes nothing and exits 1 when a committed `.mmd` differs from a fresh scan, when a
   committed `.svg` differs from what `mmdr` renders from its `.mmd`, when a diagram file is left that no
   section draws, or on any placement problem above. The SVG comparison is exact because mmdr's output
-  was measured byte-identical run to run. `code-style-check` runs it, so a task, a subcommand or a
-  launched tool added without `mise run commands-graph` goes red; regenerate, read the diagrams, commit
+  was measured byte-identical run to run. An app that keeps the graph runs this in a task of its own, so
+  a task, a subcommand or a launched tool added without `mise run commands-graph` goes red; regenerate, read the diagrams, commit
   both files. The generator needs `mmdr` on PATH (mise installs it); armador runs it as a plain child,
   so the package still builds on Linux.
 

@@ -120,6 +120,7 @@ extension SwiftPackageRepositoryTests {
 
         @Test("a command a package serves runs", arguments: [
             "generate",
+            "code-style-check",
             "code-style-headers",
             "code-style-fix",
             "measures",

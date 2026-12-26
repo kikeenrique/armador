@@ -50,7 +50,7 @@ struct ModulesDirectoryTests {
         let paths = CodeStyleFixInvocation.defaultPaths(modulesDirectory: Self.modules)
 
         // Then: the folder replaces Projects; the rest is unchanged.
-        #expect(paths == ["Sources/Modules", "Tuist", "Project.swift", "Tuist.swift", "scripts"])
+        #expect(paths == ["Sources/Modules", "Tuist", "Project.swift", "Tuist.swift", "scripts", "tools"])
     }
 
     @Test("the header's module name reads the component after a nested modules folder")

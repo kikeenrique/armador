@@ -27,21 +27,25 @@ struct RoadmapShowCommand: ParsableCommand {
     var directory: String = "documentation/roadmap"
 
     func run() throws {
-        let root = ReleaseLayout.fromEnvironment().root
+        let report = try report(root: ReleaseLayout.fromEnvironment().root)
+        let lines = open ? report.openLines : report.boardLines
+        print(lines.joined(separator: "\n"))
+        if !report.warnings.isEmpty {
+            throw ExitCode(1)
+        }
+    }
+
+    /// The report over the boards of the repository at `root`.
+    func report(root: URL) throws -> RoadmapReport {
         let folder = root.appendingPathComponent(directory)
         let archive = folder.appendingPathComponent("archive")
         var archiveFolders: [String: [String: String]] = [:]
         for name in try subfolders(of: archive) {
             archiveFolders[name] = try boardFiles(in: archive.appendingPathComponent(name))
         }
-        let report = try RoadmapReport(activeFiles: boardFiles(in: folder),
-                                       shippedFiles: boardFiles(in: archive),
-                                       archiveFolders: archiveFolders)
-        let lines = open ? report.openLines : report.boardLines
-        print(lines.joined(separator: "\n"))
-        if !report.warnings.isEmpty {
-            throw ExitCode(1)
-        }
+        return try RoadmapReport(activeFiles: boardFiles(in: folder),
+                                 shippedFiles: boardFiles(in: archive),
+                                 archiveFolders: archiveFolders)
     }
 
     /// Every `*.md` file directly in `directory`, by name; none when the directory does not exist.

@@ -43,7 +43,7 @@ enum StyleAndGraphInvocationTests {
             let given = CodeStyleFixInvocation.paths(["Projects/tools/Armador"])
 
             // Then: the default surface code-style-check verifies, or exactly the paths given.
-            #expect(defaults == ["Projects", "Tuist", "Project.swift", "Tuist.swift", "scripts"])
+            #expect(defaults == ["Projects", "Tuist", "Project.swift", "Tuist.swift", "scripts", "tools"])
             #expect(given == ["Projects/tools/Armador"])
         }
 

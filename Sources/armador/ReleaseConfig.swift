@@ -66,18 +66,38 @@ enum ReleaseConfig {
                                               app: context.name)
     }
 
-    /// What `code-style-headers` and `code-style-fix` read when no path is given, in the repository at
-    /// `root`: a Swift package's targets and manifest, or an app's default paths and the packages nested at
-    /// its first level, each only when it exists. Also the nested packages, for the header formatter.
+    /// What `code-style-headers`, `code-style-fix` and `code-style-check` read when no path is given, in the
+    /// repository at `root`: a Swift package's targets and manifest, or an app's default paths, the packages
+    /// nested at its first level and any target's source folder outside both, each only when it exists. Also
+    /// the nested packages, for the header formatter.
     static func codeStyleSurface(root: URL,
                                  manifests: TuistManifestPaths,
-                                 package: GatheredPackage?) -> (defaults: [String], nestedPackages: [String]) {
+                                 package: GatheredPackage?) throws -> (defaults: [String], nestedPackages: [String]) {
         guard let package else {
             let nested = NestedPackages.folders(root: root, tuistFolder: manifests.tuistFolderPath)
             let defaults = CodeStyleFixInvocation.defaultPaths(manifests: manifests) + nested
-            return (CodeStyleHeaders.presentDefaultPaths(defaults, root: root), nested)
+            let sourceFolders = try FactsAccess.facts().projects.flatMap(\.targets).flatMap(\.sourceFolders)
+            let all = defaults + CodeStyleFixInvocation.foldersOutside(defaults, among: sourceFolders)
+            return (CodeStyleHeaders.presentDefaultPaths(all, root: root), nested)
         }
         return (CodeStyleHeaders.presentDefaultPaths(package.codeStyleDefaultPaths, root: root), [])
+    }
+
+    /// SwiftFormat's arguments over `paths` in the repository at `root`, which `code-style-fix` runs and
+    /// `code-style-check` runs as a check: the shared settings, then the root `.swift-format` when there is
+    /// one.
+    static func swiftFormatArguments(paths: [String],
+                                     root: URL,
+                                     manifests: TuistManifestPaths,
+                                     package: GatheredPackage?) -> [String] {
+        let appConfiguration = root.appendingPathComponent(CodeStyleFixInvocation.appSwiftFormatConfiguration)
+        let appConfigurationExists = FileManager.default.fileExists(atPath: appConfiguration.path)
+        return package == nil
+            ? CodeStyleFixInvocation.swiftFormatArguments(paths: paths,
+                                                          tuistFolder: manifests.tuistFolderPath,
+                                                          appConfigurationExists: appConfigurationExists)
+            : CodeStyleFixInvocation.packageSwiftFormatArguments(paths: paths,
+                                                                 appConfigurationExists: appConfigurationExists)
     }
 
     /// The Swift header formatter for the repository at `root` whose manifests sit at `manifests`: the

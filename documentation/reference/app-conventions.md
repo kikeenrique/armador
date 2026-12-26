@@ -181,25 +181,31 @@ Moving the pin from `0.1.0` to `0.1.1` takes these steps, in the commit that bum
   redefined; a looser threshold; another value for any other option; a block that sets nothing stricter
   for a rule the shared file leaves to its default; and any other key (`baseline`, `child_config`). A
   single line is exempted in the code, with
-  `// swiftlint:disable:next <rule>` and the reason. The `--only-rule` pass of the app's
-  `code-style-check` (the custom-rules pass over the Tuist manifests) names each of the four shared
-  rules beside its own, one `--only-rule <id>` per rule: `--only-rule custom_rules` selects nothing,
-  silently, so a rule the task does not name does not run there, and `swiftlint-config-check` fails
-  until the task names each of them.
+  `// swiftlint:disable:next <rule>` and the reason. Over the manifests (the Tuist manifests and every
+  `Package.swift`) `code-style-check` runs the custom rules alone, the shared ones and every one of the
+  app's own: a rule that is not for manifests leaves them out with its own `excluded:`.
+- **The style tasks.** `mise run code-style-check` and `mise run code-style-fix` are shared tasks, written
+  by `support-write` and never edited; each is one call of the armador command of that name. The check runs
+  the generated-files check, `swiftlint-config-check`, the header check, `markdown-check` without the
+  frozen archive, the warnings of `roadmap` when there is a board, `test-matrix --check` when there is a
+  page, SwiftFormat and SwiftLint, all of them even after one fails
+  ([`build-and-commands.md`](../specs/build-and-commands.md) § Style, docs, housekeeping). Both read the
+  same paths, from the gathered facts: the modules folder, the Tuist manifests, `scripts`, `tools`, each
+  package nested at the first level, and any other source folder of a target. An app declares no path:
+  Swift code outside the targets goes under `tools/`. A check of the app's own (`commands-graph --check`,
+  `manifest-check`, a workflow lint) goes in a task under another name.
 - **The formatter settings.** The generated `.armador/swift-format` holds the shared SwiftFormat
   options. `armador code-style-fix` runs SwiftFormat with `--config .armador/swift-format`, or with
   `--config .armador/swift-format,.swift-format` when the app has a root `.swift-format` of its own,
-  and the `swiftformat --lint` step of the app's `code-style-check` passes the same value, with the
-  same `--exclude 'Tuist/.build,**/Derived,tmp'`: the glob form skips the `Derived/` folder Tuist
+  and `armador code-style-check` runs it with the same value and `--lint`. Both pass
+  `--exclude 'Tuist/.build,**/Derived,tmp'`: the glob form skips the `Derived/` folder Tuist
   writes inside each project's folder, which a bare `Derived` matches only at the top. The app's
   file is for what the shared one does not decide: a formatting option the shared file does not set, a
   further rule under `--enable`, and an `--exclude` that leaves out none of the app's own code.
   SwiftFormat reads the files in order and the later one wins, so `armador swiftlint-config-check`,
   which reads this file too, fails on an option the shared file sets, with any value and in either
   spelling (`--maxwidth`, `--max-width`), on any `--disable`, on an `--enable` of a rule the shared file
-  names, and on anything `swiftformat --options` does not list. Known limit: no command checks that the
-  app's `code-style-check` passes the shared format file, or reads every folder that `code-style-fix`
-  formats.
+  names, and on anything `swiftformat --options` does not list.
 - **The lint and formatter pins.** The app pins SwiftLint and SwiftFormat in `[tools]` of its
   `mise.toml`, at the versions armador's own `mise.toml` pins or later ones. armador's pins are a
   floor: armador does not move them to follow each release of those tools, and an app may run newer
@@ -835,6 +841,14 @@ These need no step:
 
 Moving the pin from `0.1.9` to the next release takes these steps, in the commit that bumps the pin:
 
+- **`mise/tasks/code-style-check` and `mise/tasks/code-style-fix` become shared tasks** (§ 1,
+  *The style tasks*). `mise install` at the new pin replaces the app's two files with one call each,
+  without a question; the diff shows what they held. A step armador's check does not run (`commands-graph --check`,
+  `manifest-check`, a workflow lint) moves to a task of the app's own under another name, which its CI
+  calls beside the shared one. The lists of paths and of `--only-rule` go. `mise run generate` comes next,
+  since both tasks read the facts. The check now also fails on a stale test-matrix page, a board warning
+  and a hand-edited generated file, which an app's own task may not have looked at, and the fixer now
+  formats `tools`.
 - **The app's `.swiftlint.yml` and `.swift-format` differ from the shared files in four ways only**
   (§ 1, *The lint settings* and *The formatter settings*). `armador swiftlint-config-check`, which the
   app's `code-style-check` already runs, prints the allowed differences and names each refused one with

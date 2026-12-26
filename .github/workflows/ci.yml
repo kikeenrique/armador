@@ -15,7 +15,7 @@ name: CI
 #   - .github/** is never skipped, so a change to any workflow, pin-check.yml included, runs CI, though
 #     pin-check.yml is started by hand and CI does not read it.
 # A skipped run leaves the commit with no check at all, so a change to documentation alone gets no
-# Markdown check on GitHub: `armador markdown-check` runs inside `code-style-check`, in a run some
+# Markdown check on GitHub: the Markdown check runs inside `code-style-check`, in a run some
 # other path started. .swiftlint.yml and .swift-format are never skipped. Both lists must stay the same.
 on:
   push:
@@ -86,7 +86,9 @@ jobs:
       # The style gate, with the armador just built (mise.toml puts .build/debug on PATH). macOS only:
       # its steps read no platform code, and once is enough. The header check needs the copyright
       # owner, which a developer's armador file gives on a Mac; CI has no such file and sets the
-      # variable, from the repository's variable of the same name.
+      # variable, from the repository's variable of the same name. The gate reads the gathered facts,
+      # which are not tracked, so `generate` comes first.
+      - run: mise run generate
       - run: mise run code-style-check
         env:
           COPYRIGHT_OWNER: ${{ vars.COPYRIGHT_OWNER }}

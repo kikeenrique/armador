@@ -34,6 +34,23 @@ public enum CodeStyleFixInvocation {
         manifests.codeStyleDefaultPaths(modulesDirectory: modulesDirectory)
     }
 
+    /// The folders of `folders`, repository-relative, that no path of `paths` holds, each once: the source
+    /// folder of a target that sits outside the modules folder, such as a root `Sources`. The root itself and
+    /// a folder outside the repository are left out: neither can be read without reading what is not the
+    /// app's own.
+    public static func foldersOutside(_ paths: [String], among folders: [String]) -> [String] {
+        var outside: [String] = []
+        for folder in Set(folders).sorted() {
+            guard !folder.isEmpty, folder != ".", !folder.hasPrefix("/"), !folder.hasPrefix("..") else {
+                continue
+            }
+            if !(paths + outside).contains(where: { folder == $0 || folder.hasPrefix($0 + "/") }) {
+                outside.append(folder)
+            }
+        }
+        return outside
+    }
+
     /// The `--exclude` list for the `Tuist/` folder at `tuistFolder`, whose `.build` holds fetched packages.
     public static func swiftFormatExclusions(tuistFolder: String) -> String {
         "\(tuistFolder)/.build,\(generatedSourcesExclusion),tmp"

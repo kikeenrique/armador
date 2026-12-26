@@ -120,12 +120,13 @@ public struct TuistManifestPaths: Equatable, Sendable {
 
     /// What `code-style-fix` and `code-style-headers` read when no path is given: the modules folder,
     /// the `Tuist/` folder, the `Workspace.swift` when there is one, each project's `Project.swift`, both
-    /// outside the modules folder (those inside it are already read with it), `Tuist.swift`, then `scripts`.
+    /// outside the modules folder (those inside it are already read with it), `Tuist.swift`, `scripts`, then
+    /// `tools`, where the shared way of working puts an app's own tools.
     public func codeStyleDefaultPaths(modulesDirectory: String = ModulesLocation.directory) -> [String] {
         let manifests = ([workspaceManifest].compactMap(\.self) + projectManifests).filter {
             ModulesLocation.moduleRelativeComponents($0, modulesDirectory: modulesDirectory) == nil
         }
-        let all = [modulesDirectory, tuistFolderPath] + manifests + [configManifest, "scripts"]
+        let all = [modulesDirectory, tuistFolderPath] + manifests + [configManifest, "scripts", "tools"]
         var seen: Set<String> = []
         return all.filter { seen.insert($0).inserted }
     }

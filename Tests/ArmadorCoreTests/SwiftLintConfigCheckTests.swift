@@ -181,28 +181,6 @@ enum SwiftLintConfigCheckTests {
             #expect(SwiftLintConfigCheck.configuredOptInRules(config: Self.config) == ["all", "empty_count", "first_where"])
         }
 
-        @Test("the task's --only-rule list must equal the custom rule ids")
-        func onlyRules() {
-            // Given: a task selecting rule_a, one selecting rule_b, and an unreadable task.
-            let name = ".swiftlint.yml"
-            let matching = SwiftLintConfigCheck.onlyRuleErrors(taskText: "  --only-rule rule_a \\\n",
-                                                               customRuleIds: ["rule_a"],
-                                                               configName: name)
-            let drifted = SwiftLintConfigCheck.onlyRuleErrors(taskText: "--only-rule rule_b",
-                                                              customRuleIds: ["rule_a"],
-                                                              configName: name)
-            let unreadable = SwiftLintConfigCheck.onlyRuleErrors(taskText: nil, customRuleIds: [], configName: name)
-
-            // When/Then: agreement passes; drift names the missing and the extra rule; no task is an error.
-            #expect(matching.isEmpty)
-            #expect(drifted == [
-                "mise/tasks/code-style-check's wide pass does not select custom rule(s) rule_a — " +
-                    "add a `--only-rule <id>` line for each",
-                "mise/tasks/code-style-check selects `--only-rule` rule_b, which is not a custom rule in .swiftlint.yml"
-            ])
-            #expect(unreadable == ["cannot read mise/tasks/code-style-check to verify its `--only-rule` list"])
-        }
-
         @Test("the failure block and the pass lines read as before")
         func output() {
             // Given/When: a failure with two errors and a pass.

@@ -2,9 +2,8 @@
 # the custom rules. Below is only what is armador's own.
 parent_config: .armador/swiftlint.yml
 
-# armador's own custom rules, beside the shared ones its parent brings. `code-style-check` names
-# each custom rule, own and shared, in its `--only-rule` pass over Package.swift, and
-# `armador swiftlint-config-check` fails when that list and these keys part.
+# armador's own custom rules, beside the shared ones its parent brings. `armador code-style-check` runs
+# each custom rule, own and shared, over Package.swift too, where no other rule runs.
 custom_rules:
   banned_vocabulary_seam:
     name: Banned vocabulary — "seam"

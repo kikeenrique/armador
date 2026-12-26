@@ -126,10 +126,11 @@ working), which the app's `.swiftlint.yml` names as its `parent_config`; `swift-
 SwiftFormat options, which the formatter reads before the app's own `.swift-format`; and `tasks/`, the
 shared mise task shims. They ship as a resource bundle
 beside the binary, not as text inside it. The shims are the release tasks above, `generate`, `machine`,
-`result-uploads`, the CI step that passes a failed job's result bundles of at most 200 MB to its
-artifact upload and leaves a larger one in the runner's results archive, and `crashes`, the app's
-crashes on this Mac or the checkout's simulator, read by `manzanero crashes` (manzanero `0.5.0` or
-later) for the scheme's bundle identifiers.
+`code-style-check` and `code-style-fix`, the style gate and its fixer, `result-uploads`, the CI step
+that passes a failed job's result bundles of at most 200 MB to its artifact upload and leaves a larger
+one in the runner's results archive, and `crashes`, the app's crashes on this Mac or the
+checkout's simulator, read by `manzanero crashes` (manzanero `0.5.0` or later) for the scheme's bundle
+identifiers.
 
 | Subcommand | What it does |
 |---|---|
@@ -171,10 +172,10 @@ mise install        # the pinned tools
 mise run build      # swift build; warnings are errors
 mise exec -- armador xcode-pin   # once per checkout, on a Mac: the pinned Xcode's path into .env.local
 mise run test       # swift test
-mise run code-style-check    # headers, Markdown, the board, the generated files, SwiftFormat, SwiftLint
-mise run code-style-fix      # rewrite the headers, then SwiftFormat (no SwiftLint fix)
-mise run docs --check        # doc-build each module, warnings as errors (needs the xcode-pin step)
 mise run generate            # the shared shim: this package's facts into build/armador.json
+mise run code-style-check    # the shared shim: the whole style gate, changing no file (needs the facts)
+mise run code-style-fix      # the shared shim: rewrite the headers, then SwiftFormat (no SwiftLint fix)
+mise run docs --check        # doc-build each module, warnings as errors (needs the xcode-pin step)
 mise run machine             # the shared shim: this host's shape and the generated-files check
 mise run linux      # compile the whole package for Linux (Static Linux SDK), from a Mac
 mise run check:secrets       # secret scan of the commits to be pushed (--all: whole history)
@@ -185,8 +186,8 @@ mise run smoke-test          # unpack each archive as an installer would and run
 ```
 
 armador uses itself under the rules an app gets: this repository is a Swift package, so
-`support-write` delivers it the way of working and the `generate` and `machine` shims, and its own
-`code-style-check`, `code-style-fix` and `docs` tasks run the `armador` it has just built, which
+`support-write` delivers it the way of working and the `generate`, `machine`, `code-style-check` and
+`code-style-fix` shims. They and its own `docs` task run the `armador` it has just built, which
 `mise.toml` puts first on PATH (`.build/debug`); `mise run build` therefore comes before the shims and
 before `xcode-pin`, which an app runs from its `postinstall` hook. SwiftFormat
 reads the generated `.armador/swift-format`, with no root `.swift-format` since armador adds no option

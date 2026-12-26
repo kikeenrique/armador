@@ -36,7 +36,7 @@ struct CodeStyleHeadersCommand: ParsableCommand {
         }
         let manifests = try FactsAccess.manifestPaths(root: root)
         let package = try FactsAccess.facts().package
-        let surface = ReleaseConfig.codeStyleSurface(root: root, manifests: manifests, package: package)
+        let surface = try ReleaseConfig.codeStyleSurface(root: root, manifests: manifests, package: package)
         let mismatches: [String]
         do {
             let (mode, paths) = try CodeStyleHeaders.parse(arguments, defaults: surface.defaults)

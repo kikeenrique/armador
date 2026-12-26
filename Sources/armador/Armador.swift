@@ -55,6 +55,7 @@ struct Armador: AsyncParsableCommand {
             RoadmapCommand.self,
             CleanScratchCommand.self,
             ModulesGraphCommand.self,
+            CodeStyleCheckCommand.self,
             CodeStyleFixCommand.self,
             CodeStyleHeadersCommand.self,
             MarkdownCheckCommand.self,

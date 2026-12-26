@@ -1,7 +1,7 @@
 # Commands — the full index
 
 > **Reference — every armador subcommand, grouped by activity, with its form, the flags that matter and
-> one line of purpose.** It also lists the thirteen mise tasks armador ships to every app and the tasks of
+> one line of purpose.** It also lists the fifteen mise tasks armador ships to every app and the tasks of
 > this repository. An app's other tasks are the app's own, and the app's own commands index lists them.
 > `armador <subcommand> --help` is the authoritative list of a subcommand's flags; when one is added or
 > changed, its line here changes in the same commit.
@@ -80,8 +80,6 @@ armador's own tasks, run in this repository only.
 ```bash
 mise run build                       # swift build; warnings are errors
 mise run test                        # swift test
-mise run code-style-check            # the style gate: headers, Markdown, SwiftFormat, SwiftLint…
-mise run code-style-fix [paths…]     # armador code-style-fix: the headers, then SwiftFormat
 mise run docs --check [Module]       # armador docs --check: each module doc-built, warnings as errors
 mise run linux                       # compile the whole package for Linux on a Mac (Static Linux SDK)
 mise run check:secrets [--all | --since <revision>]       # Gitleaks over the commits to push
@@ -98,15 +96,14 @@ mise run release:notarize <tag> [--local] [--no-publish] [--restart]   # Develop
 - `test` reads no app's files (an app checks its test plans, test-parts file and Tuist manifests with
   `armador check-test-plans`); it runs the suites that run the real xcsift only when it is on PATH, and
   skips them otherwise.
-- `code-style-check` and `code-style-fix` are this repository's own tasks, in the shape of an app's
-  (`specs/build-and-commands.md` § A repository that is a Swift package). Both depend on `build` and run
-  the `armador` it builds, which `mise.toml` puts first on PATH; `code-style-check` runs
-  `armador generate` first, since a fresh checkout has no gathered facts. SwiftLint reads `.swiftlint.yml`,
+- `generate`, `machine`, `code-style-check` and `code-style-fix`, in the sections below, are the shared
+  shims `support-write` delivers here too. They run the `armador` this checkout has built, which
+  `mise.toml` puts first on PATH, so `mise run build` comes first; the style tasks also read the gathered
+  facts, so `mise run generate` comes before them in a fresh checkout. SwiftLint reads `.swiftlint.yml`,
   whose parent is the generated `.armador/swiftlint.yml`, and SwiftFormat the generated
   `.armador/swift-format`; this repository keeps no root `.swift-format`, as it adds no option.
-  `generate` and `machine` below are the shared shims `support-write` delivers here too.
-- `docs` is this repository's own task too, under the name an app gives it; a package runs only its
-  `--check` form. Like the style tasks it depends on `build` and gathers the facts first. It needs the
+- `docs` is this repository's own task, under the name an app gives it; a package runs only its
+  `--check` form. It depends on `build` and gathers the facts first. It needs the
   pinned Xcode: `mise exec -- armador xcode-pin`, once per checkout and after a change of
   `XCODE_VERSION`, writes it into `.env.local` (no `postinstall` hook does it here, since `armador` is
   not built yet when `mise install` runs).
@@ -219,13 +216,13 @@ armador xcode-locate <version>     # print the developer directory of that exact
 - In a repository that is a Swift package (a root `Package.swift`, no Tuist manifest), `generate` runs no
   Tuist: it gathers the package's name and targets from `swift package dump-package` and the mise
   tasks, into the same file, and stops with one line (exit 1) when given a phase flag or
-  `--cache-profile`. `code-style-headers`, `code-style-fix`, `measures`, `machine` (without the
+  `--cache-profile`. `code-style-check`, `code-style-headers`, `code-style-fix`, `measures`, `machine` (without the
   Xcode, simulator and Tuist checks), `support-write`, `support-check`, `markdown-check`, `roadmap`,
   `config`, `docs --check`, and the commands that read no project work there; every other command
   stops with one line saying what it needs and that the repository is a Swift package
   (`../specs/build-and-commands.md` § A repository that is a Swift package). `support-write` and
-  `support-check` deliver a package `.armador/wow.md` and only the `generate` and `machine` shims, and
-  remove a listed shim it no longer receives.
+  `support-check` deliver a package the files under `.armador/` and only the `generate`, `machine`,
+  `code-style-check` and `code-style-fix` shims, and remove a listed shim it no longer receives.
 - `config` (also `config show`) prints the path of the developer's armador file
   (`$XDG_CONFIG_HOME/armador/config.toml`, default `~/.config/armador/config.toml`), whether it exists,
   the app whose `[app.<name>]` table applies (none without a current `build/armador.json`), and each
@@ -520,6 +517,9 @@ armador crashes <ios|macos|visionos> [scheme] [--device <d>] [--since <d>] [--li
 ## Code style & housekeeping
 
 ```bash
+mise run code-style-check [paths…]       # shared task: armador code-style-check; the whole style gate, changing no file
+mise run code-style-fix [paths…]         # shared task: armador code-style-fix
+armador code-style-check [paths…]        # settings, headers, Markdown, board, test matrix, SwiftFormat, SwiftLint
 armador code-style-fix [paths…]          # module-aware Swift headers + SwiftFormat
 armador code-style-headers --check|--fix [paths…]   # the header step alone
 armador markdown-check [paths…]          # spans Xcode's Markdown preview breaks, and dead relative links
@@ -532,7 +532,11 @@ armador roadmap rotate <board> <id> [--dry-run] [--directory <path>]   # move do
 armador clean-scratch [--build|--tmp|--all] [--dry-run] [--keep <NAME>]… [--root <path>]
 ```
 
-- `code-style-headers` and `code-style-fix` stop before reading a file when no copyright owner is known:
+- `code-style-check` runs every part even after one fails, then prints one line per failed part with its
+  remedy and exits 1. The roadmap and test-matrix parts run where the repository has the board and the
+  page. With paths it runs only the headers, SwiftFormat and SwiftLint, over them. The parts and
+  their order are in `../specs/build-and-commands.md` § Style, docs, housekeeping.
+- `code-style-headers`, `code-style-check` and `code-style-fix` stop before reading a file when no copyright owner is known:
   `COPYRIGHT_OWNER`, else `copyright_owner` in the app's table of the developer's armador file, else the
   app's Tuist `organizationName`, else `[general] copyright_owner`. The header's second line is
   `<App> · <Module>` (the name once when the module is the app's name; in a Swift package the module
@@ -542,10 +546,12 @@ armador clean-scratch [--build|--tmp|--all] [--dry-run] [--keep <NAME>]… [--ro
   else the app's table, else `[general]`, replaces it when non-blank. The header written before the
   licence line is read and rewritten keeping its year, so an app's first run after upgrading rewrites
   every file's header once, and `--check` lists every such file until then.
-- `code-style-fix` and `code-style-headers` default to the modules folder, the `Tuist/` folder found
+- `code-style-check`, `code-style-fix` and `code-style-headers` default to the modules folder, the `Tuist/` folder found
   from the Tuist folder upward, the `Workspace.swift` when there is one and each project's
-  `Project.swift`, both outside the modules folder, `Tuist.swift` beside the `Tuist/` folder, and
-  `scripts`: with everything at the root and no workspace, `Projects Tuist Project.swift Tuist.swift scripts`.
+  `Project.swift`, both outside the modules folder, `Tuist.swift` beside the `Tuist/` folder,
+  `scripts` and `tools`: with everything at the root and no workspace,
+  `Projects Tuist Project.swift Tuist.swift scripts tools`. A target's source folder outside all of these
+  is read too.
   Each Swift package nested at the repository's first level (a folder with a `Package.swift`, apart from
   the `Tuist/` folder and the build and scratch folders) follows, and a file under its
   `Sources/<Target>/` or `Tests/<Target>/` names `<Target>` as its module. A default path the checkout

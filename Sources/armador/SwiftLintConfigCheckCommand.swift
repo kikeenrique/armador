@@ -15,8 +15,7 @@ import ReleaseCore
 /// verifies the SwiftLint config without linting a source, and `SwiftFormatConfigCheck`, which holds the
 /// app's `.swift-format` to the shared one (specs/build-and-commands.md § Style, docs, housekeeping).
 ///
-/// The format file is judged here, not by a command of its own, so that every app's `code-style-check`,
-/// which already runs this one, catches it.
+/// The format file is judged here, not by a command of its own: the two files are one set of settings.
 struct SwiftLintConfigCheckCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "swiftlint-config-check",
@@ -188,13 +187,6 @@ struct SwiftLintConfigCheckCommand: AsyncParsableCommand {
         }
         errors += differences.refused
 
-        let task = try? String(contentsOf: root.appendingPathComponent(SwiftLintConfigCheck.taskPath), encoding: .utf8)
-        errors += SwiftLintConfigCheck.onlyRuleErrors(taskText: task,
-                                                      customRuleIds: SwiftLintConfigCheck.allCustomRuleIds(
-                                                          config: file,
-                                                          sharedRuleIds: shared.customRuleIds
-                                                      ),
-                                                      configName: configURL.lastPathComponent)
         let allowed = SwiftLintConfigCheck.differenceLines(differences.allowed)
         if !allowed.isEmpty {
             ArmadorLog.output.info("\(allowed.joined(separator: "\n"))")

@@ -53,7 +53,13 @@ extension SupportFilesTests {
         // Then: they are the runnable ones, and the way of working goes to both kinds.
         #expect(Set(runnable.map(\.relativePath)) == Set(SupportFiles.packageTasks.map { "mise/tasks/\($0)" }))
         let shared = [SupportFiles.wowPath, SupportFiles.swiftlintPath, SupportFiles.swiftFormatPath]
-        #expect(package.map(\.relativePath) == shared + ["mise/tasks/generate", "mise/tasks/machine", SupportFiles.manifestPath])
+        #expect(package.map(\.relativePath) == shared + [
+            "mise/tasks/code-style-check",
+            "mise/tasks/code-style-fix",
+            "mise/tasks/generate",
+            "mise/tasks/machine",
+            SupportFiles.manifestPath
+        ])
     }
 
     @Test("the shipped formatter settings are option lines and comments only, under the generated header")

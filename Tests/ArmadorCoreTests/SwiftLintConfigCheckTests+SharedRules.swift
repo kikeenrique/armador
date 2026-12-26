@@ -194,35 +194,11 @@ extension SwiftLintConfigCheckTests {
                 regex: 'y'
             """)
 
-            // When/Then: the list the task's --only-rule pass must equal, and the valid rule set.
+            // When/Then: the rules the style check names over the manifests, and the valid rule set.
             #expect(SwiftLintConfigCheck.allCustomRuleIds(config: config, sharedRuleIds: Self.shared)
                 == ["rule_own", "rule_other", "rule_shared"])
             #expect(SwiftLintConfigCheck.validRules(known: [], config: config, sharedRuleIds: Self.shared)
                 == ["rule_own", "rule_other", "rule_shared", "all"])
-        }
-
-        @Test("the task's --only-rule list must name the shared rules beside the config's own")
-        func onlyRuleAgreementCountsShared() {
-            // Given: a config with its own rule, and a task that names only that one.
-            let config = SwiftLintConfigFile(contents: "custom_rules:\n  rule_own:\n    regex: 'x'\n")
-            let ids = SwiftLintConfigCheck.allCustomRuleIds(config: config, sharedRuleIds: Self.shared)
-
-            // When: the agreement is checked against the own-only task and the full one.
-            let ownOnly = SwiftLintConfigCheck.onlyRuleErrors(taskText: "--only-rule rule_own",
-                                                              customRuleIds: ids,
-                                                              configName: ".swiftlint.yml")
-            let full = SwiftLintConfigCheck.onlyRuleErrors(
-                taskText: "--only-rule rule_shared --only-rule rule_other --only-rule rule_own",
-                customRuleIds: ids,
-                configName: ".swiftlint.yml"
-            )
-
-            // Then: the own-only task misses the shared rules; the full one passes.
-            #expect(ownOnly == [
-                "mise/tasks/code-style-check's wide pass does not select custom rule(s) rule_other, rule_shared — " +
-                    "add a `--only-rule <id>` line for each"
-            ])
-            #expect(full.isEmpty)
         }
     }
 }

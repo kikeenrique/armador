@@ -19,6 +19,10 @@ public enum MarkdownSpanCheckFiles {
     /// The `git` arguments that list the tracked Markdown files, NUL-separated.
     public static let gitArguments = ["ls-files", "-z", "--", "*.md"]
 
+    /// The `git` arguments that list the tracked Markdown files `code-style-check` reads: every one but the
+    /// roadmap's archive, which is frozen, so a finding there could not be corrected.
+    public static let livingPagesGitArguments = gitArguments + [":(exclude)documentation/roadmap/archive"]
+
     /// The paths in `git ls-files -z`'s output.
     public static func tracked(gitOutput: String) -> [String] {
         gitOutput.split(separator: "\0").map(String.init)

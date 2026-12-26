@@ -54,7 +54,7 @@ public enum SupportFiles {
 
     /// The shims a Swift package receives: those whose armador command ``SwiftPackageGuard`` lets run on
     /// a package. Every other shim would only stop through the guard, so it is not delivered.
-    public static let packageTasks: Set<String> = ["generate", "machine"]
+    public static let packageTasks: Set<String> = ["code-style-check", "code-style-fix", "generate", "machine"]
 
     /// The shims, out of `available`, that a repository of `kind` receives, sorted: every one for a Tuist
     /// app, ``packageTasks`` for a Swift package.
