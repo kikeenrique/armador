@@ -35,6 +35,12 @@ struct CodeStyleFixCommand: AsyncParsableCommand {
             ArmadorLog.diagnostics.error("✗ code-style-fix: cannot enter \(root.path)")
             throw ExitCode(1)
         }
+        // Before the headers, so that a refused run leaves every file as it was. SwiftFormat alone: the
+        // fixer runs no SwiftLint.
+        let toolFailures = await StyleToolProbe.failures(of: [.swiftFormat])
+        guard toolFailures.isEmpty else {
+            try CheckFailure.stop(toolFailures.map(\.line))
+        }
         let manifests = try FactsAccess.manifestPaths(root: root)
         let package = try FactsAccess.facts().package
         let surface = try ReleaseConfig.codeStyleSurface(root: root, manifests: manifests, package: package)

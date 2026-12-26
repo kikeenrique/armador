@@ -37,6 +37,11 @@ public enum ToolchainPinCheck {
         /// The whole sentence, naming BOTH values.
         public let message: String
 
+        /// The line a report prints for it.
+        public var line: String {
+            "✗ \(subject): \(message)"
+        }
+
         public init(subject: String, message: String) {
             self.subject = subject
             self.message = message
@@ -192,6 +197,6 @@ public enum ToolchainPinCheck {
         guard !failures.isEmpty else {
             return "✓ toolchain pin: Xcode \(pins.xcodeVersion) — \(developerDirectory)"
         }
-        return failures.map { "✗ \($0.subject): \($0.message)" }.joined(separator: "\n")
+        return failures.map(\.line).joined(separator: "\n")
     }
 }

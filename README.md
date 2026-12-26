@@ -136,7 +136,7 @@ identifiers.
 |---|---|
 | `support-write` | Writes and updates `.armador/wow.md`, `.armador/swiftlint.yml`, `.armador/swift-format` and the shims in `mise/tasks`, and removes a shim this armador no longer ships |
 | `support-check` | Fails when one of them is missing, edited, not executable or left over |
-| `machine` | Runs the same check after verifying the toolchain pin |
+| `machine` | Runs the same check after verifying the toolchain pin and the SwiftFormat and SwiftLint versions |
 
 An app pins armador in the `[tools]` table of its `mise.toml`, with the version without the `v` (mise
 resolves the `v0.1.9` tag of the GitHub release):
@@ -176,7 +176,7 @@ mise run generate            # the shared shim: this package's facts into build/
 mise run code-style-check    # the shared shim: the whole style gate, changing no file (needs the facts)
 mise run code-style-fix      # the shared shim: rewrite the headers, then SwiftFormat (no SwiftLint fix)
 mise run docs --check        # doc-build each module, warnings as errors (needs the xcode-pin step)
-mise run machine             # the shared shim: this host's shape and the generated-files check
+mise run machine             # the shared shim: this host's shape, the style tools' versions and the generated-files check
 mise run linux      # compile the whole package for Linux (Static Linux SDK), from a Mac
 mise run check:secrets       # secret scan of the commits to be pushed (--all: whole history)
 mise run check:identifiers   # no machine or account identifier in them

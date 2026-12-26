@@ -927,7 +927,8 @@ every machine. The hook, the locator, its ambiguity rule and armador's refusal t
 and tvOS, as the default scheme's and the tests scheme's platforms list them; watchOS against
 `SIM_OS_VERSION_WATCHOS` and tvOS against `SIM_OS_VERSION_TVOS`) installed for that Xcode, and a service's
 own selector when given — and exits **5** naming both values on any drift; a green lane prints the pinned
-Xcode and its path. It also stops a run whose generated way-of-working file or shared tasks differ from
+Xcode and its path. It also stops a run whose SwiftFormat or SwiftLint is not the version armador names,
+or whose generated way-of-working file or shared tasks differ from
 what the running armador writes, the pinned one under `mise run`.
 
 **The bump procedure** is one edit, one mirror and one install: change `XCODE_VERSION` (and

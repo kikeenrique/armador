@@ -69,8 +69,9 @@ mise owns every task and every tool pin (`mise.toml`); armador implements the ta
   by hand.
 - **Every test run and every release starts with `mise run machine`.** It checks the computer, not
   the code: it stops the run when the installed Xcode or simulator runtime is not the pinned one, when
-  the installed Tuist is older than the lowest one armador supports, or when a generated file under
-  `.armador/` or a shared task differs from what the pinned armador writes. `mise run generate` stops
+  the installed Tuist is older than the lowest one armador supports, when SwiftFormat or SwiftLint is not
+  the version armador names, or when a generated file under `.armador/` or a shared task differs from
+  what the pinned armador writes. `mise run generate` stops
   on the same Tuist check, so the Tuist pin is never set below armador's lowest.
 - **The style gate is one shared task, `mise run code-style-check`**, and `mise run code-style-fix` writes
   what it can of the same files. The check changes nothing, runs every part and ends with one line per
@@ -152,8 +153,9 @@ mise owns every task and every tool pin (`mise.toml`); armador implements the ta
   exempted in the code, with `// swiftlint:disable:next <rule>` and the reason. The formatter runs
   with the shared settings in `.armador/swift-format`, and an app's own root `.swift-format` only
   adds what they do not decide. `armador swiftlint-config-check` prints each allowed difference of the
-  two files and fails on any other. The app pins SwiftLint and SwiftFormat in its `mise.toml`, at the
-  versions armador's own `mise.toml` pins or later ones.
+  two files and fails on any other. The app pins SwiftLint and SwiftFormat in its `mise.toml`, at
+  exactly the versions armador names, no later ones: `mise run machine` fails on another version and
+  gives the line to write, and `mise run code-style-fix` refuses to run under another SwiftFormat.
 - **Every module is multiplatform.** Platform differences use positive conditions
   (`#if os(visionOS)`), never negated ones.
 - **A `switch` over a set that grows has no `default:`.** Adding a case then breaks the build at

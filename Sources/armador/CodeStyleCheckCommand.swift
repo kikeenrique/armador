@@ -30,7 +30,7 @@ struct CodeStyleCheckCommand: AsyncParsableCommand {
         discussion: """
         With no path it reads the paths code-style-fix writes, runs every part even after one fails, and \
         ends with one line per failed part. With paths it runs only the headers, SwiftFormat and SwiftLint, \
-        over them.
+        over them, after the check of the two tools' versions.
         """
     )
 
@@ -94,6 +94,11 @@ struct CodeStyleCheckCommand: AsyncParsableCommand {
 
     private func check(_ part: CodeStyleCheckPart, surface: Surface, root: URL) async throws {
         switch part {
+        case .toolVersions:
+            let failures = await StyleToolProbe.failures()
+            guard failures.isEmpty else {
+                try CheckFailure.stop(failures.map(\.line))
+            }
         case .supportFiles:
             try SupportCheckCommand.requireCurrent()
         case .lintConfiguration:
@@ -144,12 +149,9 @@ struct CodeStyleCheckCommand: AsyncParsableCommand {
             ArmadorLog.diagnostics.error("✗ code-style-check: cannot enter \(root.path)")
             throw ExitCode(1)
         }
-        let searchPath = ProcessInfo.processInfo.environment["PATH"]
-        let missingTools = CodeStyleCheckInvocation.missingToolLines { tool in
-            ExecutableSearchPath.locate(tool, path: searchPath) != nil
-        }
+        let missingTools = StyleToolProbe.missing()
         guard missingTools.isEmpty else {
-            try CheckFailure.stop(missingTools)
+            try CheckFailure.stop(missingTools.map(\.line))
         }
         let surface = try surface(root: root)
         let roadmap = try RoadmapShowCommand.parse([]).directory

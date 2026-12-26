@@ -131,18 +131,6 @@ enum CodeStyleCheckTests {
             ])
         }
 
-        @Test("each missing tool is one line that says where it is pinned")
-        func missingTools() {
-            // Given/When: a PATH with SwiftFormat only, then one with both.
-            let lines = CodeStyleCheckInvocation.missingToolLines { $0 == "swiftformat" }
-
-            // Then: one line for SwiftLint; none when both are there.
-            #expect(lines == [
-                "✗ code-style-check: swiftlint is not on PATH — pin it under [tools] in mise.toml and run `mise install`"
-            ])
-            #expect(CodeStyleCheckInvocation.missingToolLines { _ in true }.isEmpty)
-        }
-
         @Test("the Markdown part reads every tracked page but the frozen archive")
         func markdownPages() {
             // Given/When/Then: git's own listing, with the archive's folder excluded.
@@ -169,10 +157,10 @@ enum CodeStyleCheckTests {
 
             // Then: the fixed order, and the same order without the three.
             #expect(full == CodeStyleCheckPart.allCases)
-            #expect(bare == [.supportFiles, .lintConfiguration, .headers, .markdown, .format, .sourceLint])
+            #expect(bare == [.toolVersions, .supportFiles, .lintConfiguration, .headers, .markdown, .format, .sourceLint])
         }
 
-        @Test("typed paths leave only the parts that read Swift files")
+        @Test("typed paths leave only the parts that read Swift files, and the versions of the tools that do")
         func typedPaths() {
             // Given/When: a run over a path that holds sources and no manifest.
             let parts = CodeStyleCheckPart.parts(pathsTyped: true,
@@ -181,8 +169,8 @@ enum CodeStyleCheckTests {
                                                  hasSources: true,
                                                  hasManifests: false)
 
-            // Then: the headers, the formatter and the full rule set.
-            #expect(parts == [.headers, .format, .sourceLint])
+            // Then: the versions first, then the headers, the formatter and the full rule set.
+            #expect(parts == [.toolVersions, .headers, .format, .sourceLint])
         }
 
         @Test("a failing part stops no other: every part runs, the exit status is 1 and each failure has its line")

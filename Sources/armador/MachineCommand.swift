@@ -21,7 +21,8 @@ import ReleaseCore
 struct MachineCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "machine",
-        abstract: "Print this host's shape; verify the toolchain pin (Xcode + simulator runtime) and the generated files."
+        abstract: "Print this host's shape; verify the toolchain pin (Xcode + simulator runtime), the style tools' "
+            + "versions and the generated files."
     )
 
     @Flag(name: .long, help: "Emit the stable JSON shape instead of aligned key: value lines.")
@@ -82,6 +83,19 @@ struct MachineCommand: AsyncParsableCommand {
         return TuistVersionFloor.version(fromOutput: output)
     }
 
+    /// Reports the SwiftFormat and SwiftLint on `PATH` against the versions armador names, on stderr like
+    /// the toolchain pin, and returns whether both hold.
+    private static func reportStyleTools() async -> Bool {
+        let failures = await StyleToolProbe.failures()
+        guard failures.isEmpty else {
+            ArmadorLog.diagnostics.error("\(failures.map(\.line).joined(separator: "\n"))")
+            return false
+        }
+        let versions = StyleTool.allCases.map { "\($0.name) \($0.version)" }.joined(separator: ", ")
+        ArmadorLog.diagnostics.info("✓ style tools: \(versions)")
+        return true
+    }
+
     func run() async throws {
         let environment = ProcessInfo.processInfo.environment
         var shape = MachineShape.current(environment: environment, maxWorkers: maxWorkers)
@@ -120,10 +134,15 @@ struct MachineCommand: AsyncParsableCommand {
                 ArmadorLog.diagnostics.warning("\(line)")
             }
         }
+        let styleToolsHold = await Self.reportStyleTools()
         if isPackage {
             ArmadorLog.output.info("\(SwiftPackageGuard.machineSkippedLine)")
         } else {
             try await verifyToolchainPin(environment: environment)
+        }
+        // After the toolchain's own report, so that one run lists every pin to correct.
+        guard styleToolsHold else {
+            throw ExitCode(5)
         }
         // The way of working and the shared tasks are generated from the pinned armador; a run on
         // hand-edited or stale copies would follow rules and tasks that no version wrote.

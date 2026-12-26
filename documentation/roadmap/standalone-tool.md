@@ -61,30 +61,22 @@ Each item says whether armador saw it or a session reported it.
   the disagreement warning that says how many failures are runners reads the entry names one app's console
   showed, no result bundle having been read. Waits on a run in an app whose test runners fail, with its
   result bundle kept; done when the names in that bundle match.
-- [ ] `owner` **TASK-0013.85 — Nothing holds an app to one SwiftFormat version.**
-  Read by laia-LLM in the `mise.toml` files: armador pinned SwiftFormat `0.64.3` under a comment that
-  says "at the versions the apps pin", while the second and a third app pin `0.64.8`. By the report of
-  the agent that built TASK-0013.84, the shared settings run with `0.64.3` over those two apps ask to
-  reformat 121 and 51 files, and with `0.64.8` none. So the shared format file means different things
-  under different versions. armador's own pin is now `0.64.8`, by the owner's word; four of its files
-  were reformatted, and its build, tests and style check pass. Left for the owner: whether armador
-  names the SwiftFormat and SwiftLint versions an app pins and `machine` checks them.
 - [ ] `ready` **A target disabled in one of the four structural plans passes `check-test-plans`.** Read in
   the code by laia-LLM: the membership rule counts an entry whatever its `enabled` says, so such a
   target's tests run in no lane and no line says so. No app has reported one. Next: decide whether the
   check refuses it.
-- [ ] `ready` **TASK-0013.87 — Four small things in the release steps, read and not fixed.** Found by the
+- [ ] `ready` **TASK-0013.87 — Three small things in the release steps, read and not fixed.** Found by the
   design read for TASK-0013.86 and confirmed in the code by laia-LLM; no app has reported one.
   `ValidateCommand.swift` passes `--validate-app --file <path>`, while `altool --help` gives
-  `--validate-app <file>`; the form in use has validated the releases made. `ReleaseTrial.swift`: the
-  summary says that nothing was tagged, published or uploaded, and no line of a trial says that its
-  `validate` contacts App Store Connect; the spec does. `ArchiveCommand.swift`: each lone `archive`
+  `--validate-app <file>`; the form in use has validated the releases made. A fourth point, that no
+  line of a trial says its `validate` contacts App Store Connect, is closed by the owner: a trial goes
+  as far as that validation by design, and its summary says "validated". `ArchiveCommand.swift`: each lone `archive`
   rewrites the one version record, which the spec states, so after lone archives of two platforms the
   `export` of the first looks for its archive under the second's build and stops with "No archive at",
   unless both had the same `--build`; TASK-0013.75 left that as it was, its checks being in `upload-all`
   and `publish-release`. `ExportCommand.swift`, `ValidateCommand.swift` and `UploadCommand.swift`: their
   messages say to run `release archive` or `release export`, which are no commands; they are
-  `mise run archive` and `mise run export`. Next: fix the messages, and decide the other three.
+  `mise run archive` and `mise run export`. Next: fix the messages, and decide the other two.
 
 ### 2. Seen in the app armador came from
 
@@ -153,6 +145,11 @@ Each with laia-LLM's recommendation.
   which its own script does not check and which the released `0.1.9` calls stale too. The fourth app has
   not been tried. Done when `code-style-check` passes in each app at the new pin, and each step an app's
   former script had beyond the shared one runs in a task of its own.
+- [ ] `blocked` **TASK-0013.85, in the apps — Each app pins the two style tools at the named versions.**
+  Waits on the next release and each app's pin bump
+  ([the conventions](../reference/app-conventions.md) § Upgrading from 0.1.9). By reading their
+  `mise.toml`, the second app and a third app pin both already; the fourth app's pins are not known. Done
+  when `mise run machine` passes in each app at the new pin.
 - [ ] `blocked` **TASK-0013.81, in the fourth app — Its on-request plan becomes `OnRequest`.** By its
   session's report the app has such a plan under a name of its own, which `check-test-plans` refuses from
   the next release on. The rename and what the plan must hold are in
@@ -220,6 +217,25 @@ Each with laia-LLM's recommendation.
 
 ### Committed and not released
 
+- [x] **TASK-0013.85 — armador names the style tools' versions, and `machine` holds an app to them.**
+  Read by laia-LLM in the `mise.toml` files: armador pinned SwiftFormat `0.64.3` under a comment that
+  said "at the versions the apps pin", while the second and a third app pinned `0.64.8`. By the report of
+  the agent that built TASK-0013.84, the shared settings run with `0.64.3` over those two apps asked to
+  reformat 121 and 51 files, and with `0.64.8` none, so the shared format file meant different things
+  under different versions. armador's own pin moved to `0.64.8` first, by the owner's word. Decided by the
+  owner: armador names the SwiftFormat and SwiftLint versions an app pins, and `machine` fails when the
+  app runs another. Both are stated once in the code, and tests hold armador's own `mise.toml` and the
+  conventions page to them. `machine` asks the tools on `PATH`, in a Swift package too, and exits 5 with
+  one line per tool: what was found and where, what is wanted, and the line to write. Chosen by laia-LLM,
+  open to the owner's revision: the match is exact for both tools, a later version refused too, where the
+  rules said "or later ones"; `code-style-fix` refuses to run under another SwiftFormat, before it changes
+  a file; `code-style-check` fails a first part of its own and still runs the rest. The rule is in
+  [the conventions](../reference/app-conventions.md) § 1. Seen: logic tests for the match, each mismatch,
+  a missing tool and the version's parsing; the three commands in armador's own tree, passing at the
+  named versions and failing with older copies of the tools, and `machine` with neither tool on `PATH`;
+  this checkout's `machine` in the second app and a third app, where the new check passes. The generated
+  files differ there, as they must before the pin moves. Not seen: the fourth app, and the check in a CI
+  run. The part left is in section 7.
 - [x] **TASK-0013.86 — tvOS joins the release set.**
   Asked for by a fourth app's session: the app has four platforms, and nothing released its tvOS app. The
   owner gave the go. The default chosen: tvOS is released whenever the default scheme builds it, as

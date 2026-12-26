@@ -288,7 +288,10 @@ cancels an older one. Both of its jobs run `mise tasks validate`, `mise run buil
   Linux builds). After the tests it puts `DEVELOPER_DIR` in the job's environment, read back with
   `xcode-select -p` from the Xcode the first step selected, and runs `mise run docs --check`: armador's
   modules doc-built with warnings as errors. When the workflows select another Xcode, `XCODE_VERSION` in
-  `mise.toml` moves in the same change: no step compares the two.
+  `mise.toml` moves in the same change: no step compares the two. A bump of SwiftFormat or SwiftLint moves
+  `StyleTool.version`, `mise.toml` and the conventions page in one change, which `mise run test` holds to
+  each other, and the apps follow at their next pin bump
+  ([conventions](app-conventions.md) § 1, *The lint and formatter pins*).
 - **`build-test-linux`** (`ubuntu-26.04`, x86_64), in the official `swift:6.4.0-resolute` container: the
   native Linux build and tests, which the release workflow does not run. The image's Swift is
   `ARMADOR_LINUX_TOOLCHAIN`, and the two move together. There is no aarch64 job: the xcsift pinned in

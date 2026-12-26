@@ -529,8 +529,9 @@ app (`.armador/swift-format`, then a root `.swift-format` when there is one) and
   `docs-export`, `docs-serve`, `docs-setup`, and the rest.
 
 `machine` on a package prints the host's shape, the crash-dialog line, the gathered facts
-(`✓ gathered facts: Swift package <name>`) and the generated-files check; the Xcode and simulator
-runtime pins and the Tuist floor are skipped with one line saying the repository is a Swift package.
+(`✓ gathered facts: Swift package <name>`), the style tools' versions and the generated-files check; the
+Xcode and simulator runtime pins and the Tuist floor are skipped with one line saying the repository is
+a Swift package.
 
 A command that needs an app stops through one guard, before any fact is read (ArmadorCore
 `SwiftPackageGuard`, run from the executable's `main`), with exit 1 and one line:
@@ -1975,13 +1976,13 @@ idempotently.
 
 ```bash
 mise run code-style-fix           # module-aware Swift headers + SwiftFormat
-mise run code-style-check         # support files + lint config + headers + Markdown + board + test matrix + SwiftFormat + SwiftLint
+mise run code-style-check         # tool versions + support files + lint config + headers + Markdown + board + test matrix + SwiftFormat + SwiftLint
 mise run swiftlint-config-check   # validate .swiftlint.yml without running source lint
 mise run markdown-check [paths…]  # Markdown spans Xcode's preview breaks + dead relative links (every tracked *.md, or those paths)
 mise run commands-graph [--check] # how the commands depend on each other → reference/commands-graph/ (--check verifies)
 mise run test-matrix [--check]    # the tests measured from the tree → reference/test-matrix.md's generated sections (--check verifies)
 mise run deps-outdated            # freshness report; always exits 0
-mise run machine [--json]         # this host's shape + the toolchain-pin tripwire + the support-file check
+mise run machine [--json]         # this host's shape + the style tools' versions + the toolchain-pin tripwire + the support-file check
 mise run measures [--json|--record]   # this commit's code measures
 mise run clean-scratch [--build|--tmp|--all] [--dry-run] [--keep NAME]   # prompt-free scratch reset
 mise run roadmap [--open]         # the roadmap board + dependency order, or every open item by state tag; warnings exit 1
@@ -1993,6 +1994,7 @@ these parts in this order (ArmadorCore `CodeStyleCheckPart`):
 
 | Part | What it runs | When |
 |------|--------------|------|
+| style tool versions | SwiftFormat and SwiftLint are the versions armador names (below), since the parts that run them mean nothing under others | always |
 | support files | the `support-check` comparison, since the lint and format settings below are those files | always |
 | lint and format settings | `swiftlint-config-check` | always |
 | file headers | `code-style-headers --check` | always |
@@ -2007,8 +2009,25 @@ Every part runs even after one fails, so one run reports everything; the last li
 parts and give one line with the remedy for each, and the exit status is then 1. A missing
 `swiftformat` or `swiftlint` stops the run first, one line per tool. The command needs the gathered facts
 and does not gather them: like every command that reads them, it stops and names `mise run generate`.
-Paths typed after the command narrow the run to the headers, SwiftFormat and SwiftLint over them, and the
-last line says that this was not the full check.
+Paths typed after the command narrow the run to the headers, SwiftFormat and SwiftLint over them, after
+the tool versions, and the last line says that this was not the full check.
+
+**The style tools' versions.** armador names one version of each tool, the one its shared settings are
+written for (ArmadorCore `StyleTool.version`; a unit test holds armador's own `mise.toml` and the
+conventions page to it). The match is exact: patch releases of SwiftFormat format the same file
+differently under the same settings. armador asks the copy found on `PATH` (`swiftformat --version`,
+`swiftlint version`) and does not read the app's `mise.toml`: what counts is what runs, however the app
+pins it. The line, one per tool, is the same in the three commands that check:
+
+```text
+✗ SwiftFormat version: swiftformat on PATH (<path>) is <found>; armador's shared settings need exactly <named>. Write `swiftformat = "<named>"` under [tools] in mise.toml and run `mise install`.
+```
+
+A missing tool reads `swiftformat is not on PATH; …`, and one that answers no version
+`swiftformat on PATH (<path>) printed no version; …`. `machine` fails on either tool.
+`code-style-check` fails its first part and still runs the rest. `code-style-fix` stops with exit 1
+before it writes a header, on SwiftFormat alone, since it runs no SwiftLint: a formatter of another
+version would rewrite files the check then refuses.
 
 SwiftLint is given files, not folders: it reads a hidden folder such as `.build` below a folder it is
 given. The files are the ones the header step reads under the shared surface. A manifest is one wherever
@@ -2427,6 +2446,10 @@ in-process (`sysctlbyname` / `ProcessInfo`). It then checks, in order:
 
 - **The gathered facts load**: it prints the default scheme and its platforms, or warns with the
   reason and the `mise run generate` remedy and goes on (a fresh machine has none yet).
+- **The style tools**: SwiftFormat and SwiftLint on `PATH` are exactly the versions armador names
+  (*The style tools' versions*, above), in a Swift package too. It prints
+  `✓ style tools: SwiftFormat <version>, SwiftLint <version>`, or one `✗` line per tool, and exits **5**
+  once the toolchain pin below has reported as well.
 - **The toolchain-pin tripwire**, which does shell out: `xcodebuild -version` under `DEVELOPER_DIR` and
   one `simctl list runtimes`, checking `XCODE_VERSION` and the runtime of each simulator platform the
   default scheme or the tests scheme builds for: iOS and visionOS at `SIM_OS_VERSION`, watchOS at

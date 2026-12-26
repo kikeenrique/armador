@@ -136,10 +136,12 @@ armador xcode-pin                  # resolve XCODE_VERSION, write DEVELOPER_DIR 
 armador xcode-locate <version>     # print the developer directory of that exact Xcode (stdout only)
 ```
 
-- `machine` prints the host's shape, verifies the toolchain pin (Xcode and simulator runtimes) and the
+- `machine` prints the host's shape, verifies that SwiftFormat and SwiftLint are exactly the versions
+  armador names, the toolchain pin (Xcode and simulator runtimes) and the
   lowest supported Tuist (`tuist version` at least 4.217.0), and runs `support-check`, each passing
   check printing its own `✓` line (`✓ generated files: <n> current, …` for the last). It is the first
-  step of every test run and every release. A pin that drifted, or a lower or missing Tuist, exits 5;
+  step of every test run and every release. A pin that drifted, a style tool that is missing or of another
+  version, or a lower or missing Tuist, exits 5;
   a generated file that differs exits 1, here and in `support-check`, without the usage text. The
   simulator runtimes it requires are those of the default scheme's and the tests scheme's platforms
   (iOS and visionOS when `build/armador.json` is missing or stale, which it reports as a warning, not a failure).
@@ -535,8 +537,12 @@ armador clean-scratch [--build|--tmp|--all] [--dry-run] [--keep <NAME>]… [--ro
 
 - `code-style-check` runs every part even after one fails, then prints one line per failed part with its
   remedy and exits 1. The roadmap and test-matrix parts run where the repository has the board and the
-  page. With paths it runs only the headers, SwiftFormat and SwiftLint, over them. The parts and
-  their order are in `../specs/build-and-commands.md` § Style, docs, housekeeping.
+  page. With paths it runs only the headers, SwiftFormat and SwiftLint, over them, after the tool
+  versions. The parts and their order are in `../specs/build-and-commands.md` § Style, docs, housekeeping.
+- SwiftFormat and SwiftLint must be exactly the versions armador names (`app-conventions.md` § 1, *The*
+  *lint and formatter pins*). On another one `code-style-check` fails its first part and runs the rest;
+  `code-style-fix`, which runs SwiftFormat only, exits 1 before it changes a file. A missing tool stops
+  each command that runs it.
 - `code-style-headers`, `code-style-check` and `code-style-fix` stop before reading a file when no copyright owner is known:
   `COPYRIGHT_OWNER`, else `copyright_owner` in the app's table of the developer's armador file, else the
   app's Tuist `organizationName`, else `[general] copyright_owner`. The header's second line is

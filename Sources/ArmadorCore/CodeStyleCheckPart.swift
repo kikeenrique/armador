@@ -6,9 +6,10 @@
 //  SPDX-License-Identifier: MIT · see the license file
 //
 
-/// One part of `code-style-check`, in the order the command runs them: the settings first, since every
-/// later part rests on them, then the cheapest.
+/// One part of `code-style-check`, in the order the command runs them: the tools' versions and the
+/// settings first, since every later part rests on them, then the cheapest.
 public enum CodeStyleCheckPart: String, CaseIterable, Sendable {
+    case toolVersions = "style tool versions"
     case supportFiles = "support files"
     case lintConfiguration = "lint and format settings"
     case headers = "file headers"
@@ -19,10 +20,12 @@ public enum CodeStyleCheckPart: String, CaseIterable, Sendable {
     case sourceLint = "SwiftLint, sources"
     case manifestLint = "SwiftLint, manifests"
 
-    /// Whether the part reads the Swift paths, so that a run over typed paths still makes it.
-    public var readsSwiftPaths: Bool {
+    /// Whether a run over typed paths still makes the part: it reads the Swift paths, or judges the tools
+    /// that read them.
+    public var runsOverTypedPaths: Bool {
         switch self {
-        case .headers,
+        case .toolVersions,
+             .headers,
              .format,
              .sourceLint,
              .manifestLint:
@@ -39,6 +42,8 @@ public enum CodeStyleCheckPart: String, CaseIterable, Sendable {
     /// What to do about a failure, for the closing summary.
     public var remedy: String {
         switch self {
+        case .toolVersions:
+            "pin the versions named above in mise.toml first; under others the SwiftFormat and SwiftLint parts mislead"
         case .supportFiles:
             "run `mise install` and commit the result"
         case .lintConfiguration:
@@ -61,7 +66,8 @@ public enum CodeStyleCheckPart: String, CaseIterable, Sendable {
     /// The parts of one run, in order.
     ///
     /// - Parameters:
-    ///   - pathsTyped: whether the caller named paths, which leaves only the parts that read them.
+    ///   - pathsTyped: whether the caller named paths, which leaves only the parts ``runsOverTypedPaths``
+    ///     names.
     ///   - hasRoadmap: whether the repository has a roadmap folder.
     ///   - hasTestMatrix: whether the repository is an app with a test-matrix page.
     ///   - hasSources: whether the paths hold a Swift file that is no manifest. SwiftLint with no path
@@ -73,7 +79,7 @@ public enum CodeStyleCheckPart: String, CaseIterable, Sendable {
                              hasSources: Bool,
                              hasManifests: Bool) -> [Self] {
         allCases.filter { part in
-            guard !pathsTyped || part.readsSwiftPaths else {
+            guard !pathsTyped || part.runsOverTypedPaths else {
                 return false
             }
             return switch part {
@@ -85,7 +91,8 @@ public enum CodeStyleCheckPart: String, CaseIterable, Sendable {
                 hasSources
             case .manifestLint:
                 hasManifests
-            case .supportFiles,
+            case .toolVersions,
+                 .supportFiles,
                  .lintConfiguration,
                  .headers,
                  .markdown,

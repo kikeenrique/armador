@@ -185,10 +185,11 @@ Moving the pin from `0.1.0` to `0.1.1` takes these steps, in the commit that bum
   `Package.swift`) `code-style-check` runs the custom rules alone, the shared ones and every one of the
   app's own: a rule that is not for manifests leaves them out with its own `excluded:`.
 - **The style tasks.** `mise run code-style-check` and `mise run code-style-fix` are shared tasks, written
-  by `support-write` and never edited; each is one call of the armador command of that name. The check runs
-  the generated-files check, `swiftlint-config-check`, the header check, `markdown-check` without the
-  frozen archive, the warnings of `roadmap` when there is a board, `test-matrix --check` when there is a
-  page, SwiftFormat and SwiftLint, all of them even after one fails
+  by `support-write` and never edited; each is one call of the armador command of that name. The check
+  reads the two tools' versions, then runs the generated-files check, `swiftlint-config-check`, the
+  header check, `markdown-check` without the frozen archive, the warnings of `roadmap` when
+  there is a board, `test-matrix --check` when there is a page, SwiftFormat and SwiftLint, all of them
+  even after one fails
   ([`build-and-commands.md`](../specs/build-and-commands.md) § Style, docs, housekeeping). Both read the
   same paths, from the gathered facts: the modules folder, the Tuist manifests, `scripts`, `tools`, each
   package nested at the first level, and any other source folder of a target. An app declares no path:
@@ -206,10 +207,15 @@ Moving the pin from `0.1.0` to `0.1.1` takes these steps, in the commit that bum
   which reads this file too, fails on an option the shared file sets, with any value and in either
   spelling (`--maxwidth`, `--max-width`), on any `--disable`, on an `--enable` of a rule the shared file
   names, and on anything `swiftformat --options` does not list.
-- **The lint and formatter pins.** The app pins SwiftLint and SwiftFormat in `[tools]` of its
-  `mise.toml`, at the versions armador's own `mise.toml` pins or later ones. armador's pins are a
-  floor: armador does not move them to follow each release of those tools, and an app may run newer
-  ones. No armador command checks the app's pins.
+- **The lint and formatter pins.** The app pins SwiftFormat and SwiftLint in `[tools]` of its
+  `mise.toml`, at exactly the versions the pinned armador names:
+  `swiftformat = "0.64.8"` and `swiftlint = "0.65.1"`. No other version will do, a later patch release
+  included, because two patch releases of SwiftFormat format the same file differently under the same
+  settings. `mise run machine` asks the two tools on `PATH` for their versions and fails on another one
+  (exit 5) with the line to write, `code-style-check` fails a part of its own, and `code-style-fix`
+  changes no file under another SwiftFormat. The versions move only with armador: a bump there changes
+  `StyleTool.version`, armador's own `mise.toml` and this paragraph together, which its tests hold to
+  each other, and each app follows in the commit that bumps its armador pin.
 
 ## 2. The Tuist manifests
 
@@ -873,6 +879,11 @@ Moving the pin from `0.1.9` to the next release takes these steps, in the commit
   rule's option of its own, a formatter option the shared file sets, any formatter `--disable`. It
   tightens a looser threshold or deletes it, and repeats the shared options in a block it keeps. It
   narrows an `excluded:` entry, or widens an `included:` list, that leaves out its own code.
+- **SwiftFormat and SwiftLint are pinned at exactly the versions armador names**, no longer at those or
+  later ones. The app writes the two lines of § 1, *The lint and formatter pins*, in its `mise.toml` in the
+  same commit; one that has them already changes nothing. Under another version `mise run machine` stops
+  every test run and release, and `code-style-fix` refuses to run. A CI job that installs only some of
+  the tools and runs `mise run machine` installs these two as well.
 - **The check now reads the gathered facts**, so `mise run generate` comes before it in a fresh checkout,
   as it already does for the header check.
 - **A build made by hand goes up with `mise run testflight <platform>`.** `upload-all` now refuses a staged

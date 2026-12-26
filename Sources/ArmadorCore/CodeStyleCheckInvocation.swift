@@ -14,19 +14,9 @@ public enum CodeStyleCheckInvocation {
     /// The app's lint file, relative to the repo root.
     public static let swiftLintConfiguration = ".swiftlint.yml"
 
-    /// The tools the check runs, which the repository pins in its `mise.toml`.
-    public static let tools = ["swiftformat", "swiftlint"]
-
     private static let lintArguments = [
         "lint", "--strict", "--quiet", "--config", swiftLintConfiguration, "--force-exclude"
     ]
-
-    /// One line per tool of ``tools`` that `isInstalled` does not find.
-    public static func missingToolLines(isInstalled: (String) -> Bool) -> [String] {
-        tools.filter { !isInstalled($0) }.map { tool in
-            "✗ code-style-check: \(tool) is not on PATH — pin it under [tools] in mise.toml and run `mise install`"
-        }
-    }
 
     /// SwiftFormat's arguments for the check: those of the fix, `fixArguments`, changing no file.
     public static func swiftFormatArguments(fixArguments: [String]) -> [String] {
