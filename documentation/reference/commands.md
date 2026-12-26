@@ -71,7 +71,7 @@ it. `--help` prints the help alone, also in a checkout whose facts are not gathe
 | `shot` | yes | refused | yes | refused | yes |
 | `crashes`, `sim-logs` | yes | yes | yes | refused | refused |
 | `snapshot-record` | the default | `--macos` | `--visionos` | no | `--tvos` |
-| `showcase` | iPhone, iPad and Duo canvases | the Mac canvas | no | no | no |
+| `showcase` | iPhone, iPad and Duo canvases | the Mac canvas | the visionOS canvas | no | the tvOS canvas |
 | `test-parts` | yes | no | no | no | no |
 | `archive`, `export`, `validate`, `upload`, `status`, `upload-all`, `release-all` | yes | yes | yes | refused | yes |
 
@@ -510,12 +510,16 @@ armador crashes <ios|macos|visionos> [scheme] [--device <d>] [--since <d>] [--li
   scene as a PNG, with no GUI. iOS, visionOS and tvOS only; it finds the app as `run` does.
 - `showcase` runs the app's Showcase UI flow on one canvas (`iphone-portrait`, `iphone-landscape`,
   `ipad-portrait`, `ipad-landscape`, `duo-cover-portrait`, `duo-cover-landscape`, `duo-inner-landscape`,
-  `duo-inner-portrait`, `macos`, or `all`) and writes its screenshots to `documentation/design/current/`.
+  `duo-inner-portrait`, `macos`, `tvos`, `visionos`, or `all`) and writes its screenshots to
+  `documentation/design/current/`.
   `all` runs the canvases of the default scheme's platforms and names the ones it leaves out.
+  `tvos` and `visionos` have no orientation, boot the platform's own simulator and always write native
+  pictures. `--appearance` pins an iOS or a tvOS simulator; the Mac keeps its own and visionOS has no dark
+  appearance.
   A canvas whose flow did not run, such as a macOS one the preflight refused, exports nothing, leaves its
   folder unchanged, says so in one `⚠︎` line and fails.
   A Duo canvas passes its display as `--device`; the flow sets the hinge with `XCUIDevice.hinge` and
-  turns every device with `XCUIDevice.orientation` itself, so armador drives no simulator from outside.
+  turns every iOS device with `XCUIDevice.orientation` itself, so armador drives no simulator from outside.
 - `axquery` runs `manzanero tree` on the simulator and prints each labelled element's centre and
   `[x, y, width, height]` frame, in points.
 - `sim-logs` passes `--info --debug`. Only `Logger` output is recoverable; `print()` never reaches the
@@ -612,9 +616,9 @@ armador clean-scratch [--build|--tmp|--all] [--dry-run] [--keep <NAME>]… [--ro
   `Tuist/` folder, and the helpers and `Package.swift` of the `Tuist/` folder found from there upward.
 - `measures --record` appends a row to `documentation/reference/code-measures.md` and exits 2 without
   sitrep.
-- `roadmap show` exits 1 on a warning, and on a folder that does not exist, which it names. Its
-  `--directory` is relative to the repository root, or absolute. `roadmap rotate` edits
-  files and runs no git command other than `git ls-files`.
+- `roadmap show` exits 1 on a warning. Its heading names the folder it reads. `roadmap rotate` edits files
+  and runs no git command other than `git ls-files`. The `--directory` of both is relative to the repository
+  root, or absolute, and both exit 1 on a folder that does not exist, which they name.
 - `clean-scratch` deletes project-owned scratch: `tmp/` by default, `build/` with `--build`, both with
   `--all`. It is the prompt-free reset, run only when the owner asks.
 

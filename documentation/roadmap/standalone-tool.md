@@ -19,15 +19,9 @@ since the last rotation stand at the end until the next close-out rotates them. 
 
 Read in the code by laia-LLM; no app has reported one.
 
-- [ ] `ready` **TASK-0013.92, the rotation — `roadmap rotate --directory` with an absolute path.** Read in
-  the code by laia-LLM: `roadmap rotate` joins an absolute folder to the repository root, as `roadmap show`
-  did, so it finds no board there. It stops and writes nothing. Done when it takes the folder as
-  `roadmap show` does.
 - [ ] `ready` **`sim-logs` and `crashes` on tvOS.** Each refuses `tvos` and says what it lacks: `sim-logs`
   the process name a tvOS app logs under, and `crashes` whether the crash reader finds a tvOS simulator's
   reports. No app has asked for either. Done when each does its work for a tvOS app.
-- [ ] `ready` **A tvOS canvas of `showcase`.** It has iPhone, iPad, Duo and Mac canvases only. No app has asked
-  for one. Done when `showcase` photographs a tvOS app, or the owner drops it.
 
 ### 2. CI
 
@@ -107,6 +101,17 @@ What an app's session reports was not seen by armador.
   screen; whether the product is found for an app whose target and product names differ; whether the
   gathered bundle id is the tvOS app's; and whether the light reset works on tvOS, since by that app's
   session's report its tvOS UI runs had no reset before them.
+- [ ] `blocked` **TASK-0013.93, in a run — No tvOS or visionOS canvas of `showcase` has run in an app.** Waits
+  on the fourth app for tvOS and on an app with visionOS, each at a pin that carries the change and with a
+  Showcase flow that builds for the platform. Done when `armador showcase tvos` and
+  `armador showcase visionos` each write a run folder there and its pictures are looked at. Only a run in a
+  tvOS app settles: whether a tvOS simulator takes `simctl ui <udid> appearance`, since one that refuses it
+  fails the canvas before its flow; the size and the scale of an XCUITest capture there, which a 1x picture
+  and a shape check need; and whether the native pictures are too large to commit. Only a run in a visionOS
+  app settles: whether the app's own screenshot, a render without the glass and the room, is worth keeping
+  as a showcase picture, where `armador shot visionos` shows the composite but reaches no state past the
+  first screen by itself; and its size and scale. On both: whether the simulator accepts the status bar
+  override, which is not sent there today.
 - [ ] `blocked` **The apps' UI-test tasks call `sim-reset`** where they called `sim-erase`, each at its
   new pin; a test that then turns flaky needed the full reset and gets `--full`. The light reset has
   run on a device once, as `sim-reset watchos` in the second app, which found what TASK-0013.12 fixes.
@@ -207,6 +212,29 @@ What an app's session reports was not seen by armador.
 
 ### Committed and not released
 
+- [x] **TASK-0013.93 — `showcase` has a tvOS and a visionOS canvas.**
+  Decided by the owner: `showcase` photographs tvOS and visionOS apps too. The canvases `tvos` and `visionos`
+  have no device orientation, so they select the plan's `Window` configuration, and each runs on the simulator
+  every other command of its platform uses. The code took "no orientation" for "the Mac" when it chose the
+  scale, the appearance, the status bar and the boot; the two are separate now. The status bar is overridden
+  on iOS only, and the appearance is pinned on iOS and tvOS; visionOS has no Dark Mode. The scale of a capture
+  there is not known, so both canvases keep native pictures and check no shape. `showcase all` runs them in
+  an app whose default scheme builds for their platforms. An app's plan does not change. A limit read in
+  [the gotchas](../reference/gotchas.md): on visionOS no XCUITest capture shows the spatial composite, so the
+  canvas shows the app without the glass and the room, and armador does not refuse the single pixel a flow
+  that photographs the screen gets there. How it works is in
+  [`build-and-commands.md`](../specs/build-and-commands.md) § Run, screenshot, inspect. Seen: logic tests for
+  the device, the test line, the selection with each platform declared or not, the status bar, the
+  appearance, the scale, the folder and title, and the README. Not seen: either canvas run in an app. What is
+  left is in section 4.
+- [x] **TASK-0013.92, the rotation — `roadmap rotate --directory` takes an absolute path.**
+  Read in the code by laia-LLM: `roadmap rotate` joined an absolute folder to the repository root, so it found
+  no board there, stopped and wrote nothing. It finds the folder as `roadmap show` does now, fails on one that
+  does not exist with the same line and exit 1, and re-points the links to a finished board by the folder's
+  path from the root. The heading of `roadmap show` said `documentation/roadmap/` whatever folder it read; it
+  names the folder typed. Seen: tests that run the built `armador` on a finished board with the folder typed
+  both ways, as a dry run, and for the heading and the missing folder. Not seen: a rotation written with an
+  absolute folder.
 - [x] **TASK-0013.90, the reference table — It names the slugs it does not know and the app's platforms only.**
   Read in the code by laia-LLM: a reference whose slug was not known was counted as an iOS device canvas in
   silence, so a misspelled slug, or `-tvos` in an app without tvOS, hid there; and the macOS and visionOS
@@ -240,7 +268,7 @@ What an app's session reports was not seen by armador.
   calls both refused; both refuse at once now. How
   it works is in [`build-and-commands.md`](../specs/build-and-commands.md) § Hard rules and § Style,
   docs, housekeeping. Seen: tests that run the built `armador` for the help of each of these commands and for the
-  missing folder, and logic tests for the rest. Not seen: the shell completions. What is left is in section 1.
+  missing folder, and logic tests for the rest. Not seen: the shell completions.
 - [x] **TASK-0013.91 — `run` and `shot` take tvOS.**
   Asked for by a fourth app's session: the app has four platforms and no task that launches its tvOS app on
   a simulator; it wants `run` first and screenshots after. The owner gave the go. Read by laia-LLM: one rule

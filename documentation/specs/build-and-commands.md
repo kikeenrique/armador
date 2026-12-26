@@ -1684,8 +1684,8 @@ shared one, `mise run crashes`, which every app receives and a Swift package doe
   size get eyeballed. It needs the app installed.
 - **`showcase <canvas>`** (`armador showcase`) photographs the shipped app in its canonical states on
   one canvas: `iphone-portrait`, `iphone-landscape`, `ipad-portrait`, `ipad-landscape`,
-  `duo-cover-portrait`, `duo-cover-landscape`, `duo-inner-landscape`, `duo-inner-portrait`, `macos`, or
-  `all` (each canvas of a platform the default scheme builds for, in turn, past a failed one; exit 1
+  `duo-cover-portrait`, `duo-cover-landscape`, `duo-inner-landscape`, `duo-inner-portrait`, `macos`,
+  `tvos`, `visionos`, or `all` (each canvas of a platform the default scheme builds for, in turn, past a failed one; exit 1
   names the failed ones; one line names the canvases left out and the platforms the scheme lacks, and
   they count as neither run nor failed). It is a lane, not a tool: the app's `ShowcaseUITests` flow
   runs through the same `armador test` chokepoint as every lane
@@ -1696,9 +1696,11 @@ shared one, `mise run crashes`, which every app receives and a Swift package doe
   - **Orientation is part of the canvas.** xcodebuild takes no test-runner launch argument on its
     command line, so the orientation rides the plan the way the capture switch does:
     `Showcase.xctestplan` has a `Portrait` and a `Landscape` configuration, each passing
-    `-showcaseOrientation portrait|landscape`, and a `Window` one (the Mac) passing none and setting
+    `-showcaseOrientation portrait|landscape`, and a `Window` one, for the canvases without a device
+    orientation (`macos`, `tvos`, `visionos`), passing none and setting
     `uiTestingScreenshotsLifetime: keepNever`, so the Mac's desktop is never captured
-    ([`testing-strategy.md`](testing-strategy.md) § UI-test lane); armador selects
+    ([`testing-strategy.md`](testing-strategy.md) § UI-test lane) and no video of a failed test is kept on
+    the other two; armador selects
     the canvas's with `-only-test-configuration`, so the plan offers both and fixes neither. A
     configuration's `commandLineArgumentEntries` REPLACE the plan's defaults (observed: a configuration
     listing only the orientation ran with the capture switch gone, and every test skipped), so each
@@ -1718,16 +1720,20 @@ shared one, `mise run crashes`, which every app receives and a Swift package doe
     model's 1x size (`ShowcaseDisplay.pointSize`, turned to the canvas) only warns, since
     `SIM_DEVICE_TYPE_*` can name another model. A `--native` run's pictures are compared in points too,
     each divided by the screen scale to the nearest whole point (`ShowcasePictureSize.downscaled(by:)`),
-    so a capture a pixel short of the display passes.
+    so a capture a pixel short of the display passes. The Mac, tvOS and visionOS canvases have no known
+    size (`ShowcaseCanvas.pictureSize` is nil), so their pictures are not checked.
   - **The device.** The iPhone canvases run on the canonical device. The other iOS canvases swap
     `SIM_DEVICE_TYPE_IOS` and `SIM_DEVICE_IOS` for that run only, to the model in `SIM_DEVICE_TYPE_DUO`
     or `SIM_DEVICE_TYPE_IPAD` (mise.toml `[env]`) and the name `<model> (<WORKTREE_TAG>)`, so the device
-    is this worktree's own and is created on first use like any other. `macos` runs on the host and
-    needs the Automation Mode grant a macOS UI run needs.
+    is this worktree's own and is created on first use like any other. `tvos` and `visionos` swap nothing:
+    each runs on the device every other command of its platform uses (`SIM_DEVICE_TVOS`,
+    `SIM_DEVICE_VISIONOS`), created from `SIM_DEVICE_TYPE_TVOS` or `SIM_DEVICE_TYPE_VISIONOS`. `macos` runs
+    on the host and needs the Automation Mode grant a macOS UI run needs. Having no orientation and running
+    on the host are separate properties in the code (`ShowcaseCanvas.orientation`, `runsOnSimulator`).
   - **Before the run** the device is booted, a running instance of the app is ended (the device is not
-    erased; the Duo's pose is the flow's, above), the status bar is overridden
+    erased; the Duo's pose is the flow's, above), on iOS the status bar is overridden
     (`simctl status_bar … override`: 09:41 on Tuesday 9 January 2007, charged, full bars, from
-    `ShowcaseStatusBar`) and cleared after, and the system
+    `ShowcaseStatusBar`) and cleared after, and on iOS and tvOS the system
     appearance is pinned (`simctl ui <udid> appearance`, set by `--appearance light|dark`, light unless
     typed) and left so: a device keeps the appearance it was
     last given, so an unpinned run would be light or dark by accident. The status bar's day is fixed
@@ -1737,7 +1743,11 @@ shared one, `mise run crashes`, which every app receives and a Swift package doe
     ([gotchas](../reference/gotchas.md) § *`simctl status_bar --time` takes a date in one shape only*).
     **The Mac's pictures follow the**
     **host's appearance:** there is no `simctl ui` for the host, `--appearance` pins simulators only, and
-    armador never changes the owner's system setting.
+    armador never changes the owner's system setting. visionOS is not pinned, since Dark Mode is not
+    supported there (Apple's Human Interface Guidelines, Dark Mode). No status bar is sent to tvOS or
+    visionOS: neither Apple's documentation nor simctl's help says that the override works there. Apple
+    documents `simctl ui … appearance` for iOS simulators (Xcode 11.4 Release Notes); whether a tvOS
+    simulator takes it needs checking in a run, and one that refuses it fails the canvas before its flow.
   - **The Mac app is warmed up first.** The first activation of a freshly built Mac app can fail under
     XCUITest ("Failed to activate application … (current state: Running Background)", observed on the
     first state only). Before the flow, armador builds the app as `armador run macos` does, opens it,
@@ -1746,7 +1756,7 @@ shared one, `mise run crashes`, which every app receives and a Swift package doe
   - **After the run** `xcresulttool export attachments` unpacks the bundle into
     `build/Showcase-<canvas>[-<device suffix>]-attachments/` (the suffix only on a Duo canvas); every
     attachment named `NN-state` becomes `screenshots/NN-state.png` in
-    `documentation/design/current/<ios|macos>/showcase-<canvas>/`, beside a README naming the canvas,
+    `documentation/design/current/<ios|macos|tvos|visionos>/showcase-<canvas>/`, beside a README naming the canvas,
     its orientation and 1x size, device, runtime, the Duo display the flow set and how the turn was
     made, and a row in that folder's Capture Index. **The folder is fixed per canvas, overwritten by**
     **every run that exports**: the screenshots are replaced, not merged, and the canvas keeps one index
@@ -1772,12 +1782,17 @@ shared one, `mise run crashes`, which every app receives and a Swift package doe
     compiles it and refuses), because a repository keeps every version of a binary it is given. The
     native export stays in
     `build/Showcase-<canvas>[-<device suffix>]-attachments/`; `--native` writes native resolution into
-    the run folder instead, for the App Store. Each README names which it holds.
+    the run folder instead, for the App Store. Each README names which it holds. **tvOS and visionOS are**
+    **the exception:** the scale of their captures is not known, so their run folders always hold the native
+    pictures (`ShowcaseCanvas.keepsNativePictures`) and the README says so.
   - **The pictures.** On iOS each is the screen the app is on, redrawn upright: on the iPhone Duo
     `XCUIScreen.main` is the cover even while unfolded, and the inner display's capture carries a
     quarter-turn that `pngData()` drops. On macOS it is the app's window, not the screen, which holds
-    the rest of the desktop. visionOS is not a canvas: no XCUITest capture there shows the spatial
-    composite, so `armador shot` covers it through `simctl`.
+    the rest of the desktop. On visionOS no XCUITest capture shows the spatial composite: `XCUIScreen`
+    gives a 1×1 pixel and the app's own screenshot a render without the glass and the room
+    ([gotchas](../reference/gotchas.md) § *Picture the visionOS sim with `simctl`*), so the `visionos` canvas
+    shows the app's content and states, armador does not refuse a 1×1 picture, and `armador shot` stays the
+    only capture of the composite. No tvOS or visionOS canvas has run in an app yet.
   - **Artifacts, not assertions.** Each test asserts only that its state was reached; the pictures are
     compared by eye and committed when they change on purpose, and the snapshot corpora stay the strict
     guards.
@@ -2536,8 +2551,9 @@ finished feature resolves either way; while the live board exists, its folder's 
 count toward its row. The logic is pure ArmadorCore (`RoadmapReport` and the `Roadmap*` types,
 unit-tested); the command (`armador roadmap show`, the default, so `armador roadmap` alone runs it)
 reads the folders and prints. `--directory` names another folder, relative to the repository root or
-absolute; one that does not exist, or is a file, stops the command with exit 1 and one line naming it
-(`RoadmapFolder`), never an empty report.
+absolute, which the heading then names; one that does not exist, or is a file, stops the command with
+exit 1 and one line naming it (`RoadmapFolder`), never an empty report. `roadmap rotate` takes its
+`--directory` the same way.
 
 **`roadmap-rotate`** (`armador roadmap rotate <board> <id>`) runs at a branch's close-out. It moves
 every done item of `<board>.md` (with its continuation lines; one still holding an open item, or

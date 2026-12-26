@@ -543,8 +543,8 @@ which `armador test` selects one of by platform on every run of the plan:
 | `NoScreenCapture` | `"uiTestingScreenshotsLifetime" : "keepNever"` | macOS |
 
 On macOS XCTest's automatic screen capture records the whole desktop of the Mac running the tests, not
-the app, so no macOS run may keep it; the Showcase plan's Mac configuration, `Window`, sets the same
-`"uiTestingScreenshotsLifetime" : "keepNever"` (§ 4.4). `check-test-plans` fails a plan missing either of
+the app, so no macOS run may keep it; the Showcase plan's `Window`, which the Mac's canvas selects, sets
+the same `"uiTestingScreenshotsLifetime" : "keepNever"` (§ 4.4). `check-test-plans` fails a plan missing either of
 the two configurations or the `keepNever` of `NoScreenCapture` or `Window`.
 
 ### 4.4 The Contract, Showcase and OnRequest plans
@@ -560,7 +560,14 @@ the two configurations or the `keepNever` of `NoScreenCapture` or `Window`.
   `-showcaseCaptures YES`, and no other plan passes it; its configurations are exactly `Portrait`,
   `Landscape` and `Window`: `Portrait` and `Landscape` pass `-showcaseCaptures YES` and
   `-showcaseOrientation portrait` / `landscape`, `Window` passes nothing and sets
-  `"uiTestingScreenshotsLifetime" : "keepNever"` in its `options`.
+  `"uiTestingScreenshotsLifetime" : "keepNever"` in its `options`. The `macos`, `tvos` and `visionos`
+  canvases all select `Window`, so an app that adds the last two changes nothing in its plan. What its
+  `ShowcaseUITests` flow needs there: its target builds for the platform; with no `-showcaseOrientation` it
+  turns nothing, and the code that does sits under `#if os(iOS)`, since `XCUIDevice.orientation` exists on
+  iOS and iPadOS only; on tvOS it moves by focus with `XCUIRemote` (§ 3.2); on visionOS it attaches the
+  app's screenshot, `XCUIApplication.screenshot()`, and not the screen's, which is a single pixel there
+  ([the gotchas](gotchas.md) § *Picture the visionOS sim with `simctl`*). No tvOS or visionOS canvas has run
+  in an app yet.
 - **OnRequest:** for UI tests that run only when someone asks for them. It lists at least one target, each
   once, and only targets a `UITests/` folder produces, which stay in the `UITests` plan too; its
   `defaultOptions` pass at least one launch argument the `UITests` plan does not pass, and a configuration
@@ -602,7 +609,7 @@ for the test process, and clears it on every other run; inside the test process 
   into the next test and the next run;
 - launch untouched when the variable is absent.
 
-The showcase flow does the same: its Duo canvases reach it through `--device`, and it turns every device
+The showcase flow does the same: its Duo canvases reach it through `--device`, and it turns every iOS device
 with `XCUIDevice.shared.orientation` after the launch.
 
 A test the time allowance stops skips its teardown, so the next test or suite also resets, at its start,
@@ -945,6 +952,9 @@ The app may:
 - **Launch and picture its tvOS app** with `armador run tvos` and `armador shot tvos` (§ 3.2,
   *Running it*).
 - **Record tvOS snapshots** with `armador snapshot-record <Module> --tvos` (§ 3.2, *Its snapshots*).
+- **Photograph its tvOS and visionOS apps** with `armador showcase tvos` and `armador showcase visionos`
+  (§ 4.4, *Showcase*). `showcase all` now runs these canvases too when the default scheme builds for their
+  platforms: an app whose flow is not ready there names its canvases one by one instead.
 - **Drop a board item kept open only to pass `armador roadmap`.** A board with nothing open now prints a
   note that names the rotation, and the exit status is 0
   ([`build-and-commands.md`](../specs/build-and-commands.md) § Style, docs, housekeeping).
@@ -960,6 +970,8 @@ These need no step:
 - **The docs build** ends by naming `armador docs-serve`, a command every app has.
 - **`armador roadmap` without a roadmap folder** fails and names the folder, where it printed an empty
   report. The style check still leaves its roadmap part out there.
+- **`armador roadmap rotate --directory`** takes an absolute folder too, and exits 1, where it exited 2, on a
+  folder that does not exist. The heading of `armador roadmap` names the folder it reads.
 
 ## 5. Files outside the manifests
 
