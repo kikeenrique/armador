@@ -29,7 +29,7 @@ struct SimResetCommand: AsyncParsableCommand {
         """
     )
 
-    @Argument(help: "Platform whose canonical simulator to reset: ios | visionos | watchos (also its paired phone) | tvos.")
+    @Argument(.simReset, "Platform whose canonical simulator to reset", note: "watchos also resets its paired phone.")
     var platform: Platform
 
     /// The iOS device to reset instead of the canonical iPhone, as `armador test --device` names it.

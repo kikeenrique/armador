@@ -56,7 +56,9 @@ without the image line.
 
 ### The platforms each command takes
 
-The other pages link here instead of repeating the list.
+The other pages link here instead of repeating the list. For the commands that take the platform as their
+argument, the table and each command's own `--help` come from one definition, and a test holds this table to
+it. `--help` prints the help alone, also in a checkout whose facts are not gathered yet.
 
 | Command | `ios` | `macos` | `visionos` | `watchos` | `tvos` |
 |---|---|---|---|---|---|
@@ -73,7 +75,8 @@ The other pages link here instead of repeating the list.
 | `test-parts` | yes | no | no | no | no |
 | `archive`, `export`, `validate`, `upload`, `status`, `upload-all`, `release-all` | yes | yes | yes | refused | yes |
 
-- **macOS has no simulator**, so the commands that only manage or picture one refuse it.
+- **macOS has no simulator**, so the commands that only manage or picture one refuse it, before they build
+  anything.
 - **watchOS is a test-and-build platform**, because a watch app ships inside its iOS app; the other commands
   refuse it before any other check ([`app-conventions.md`](app-conventions.md) § 3.1).
 - **tvOS is refused by two commands**, before any other check and each with its reason: `crashes` needs a
@@ -531,18 +534,18 @@ armador crashes <ios|macos|visionos> [scheme] [--device <d>] [--since <d>] [--li
   owner to run, outside the lane's own preparation. `sim-erase` prints no warning; `sim-restart-core`
   prints one line saying it shuts every simulator down.
 - `crashes` runs `manzanero crashes` for the app a checkout builds: armador resolves the bundle
-  identifiers of the scheme's app and extensions (from `build/armador.json`, the lookup `sim-reset`
-  uses) and passes one `--bundle` for each; manzanero reads and groups the Mac's crash reports. `macos`
-  reads the Mac's own processes (`--mac`); `ios` and `visionos` read this worktree's simulator
-  (`--simulator <udid>`, `--device` picking another iOS model), found by name on the pinned runtime and
-  never created, booted or otherwise touched; a device not created yet stops the command. `--since`,
-  `--limit`, `--symbols` and `--fail-on-crash` pass through as typed: manzanero validates them and owns
-  their defaults (`24h`, 5 frames). manzanero's JSON receipt goes to stdout unchanged and its exit code is
-  armador's: 0 with or without crashes, 2 under `--fail-on-crash` when a crash of the app is in the
-  window. It needs manzanero `0.5.0` or later: it reads `manzanero --version` first and stops with one
-  line, exit 1, when manzanero is missing or older. A report can appear up to about half a minute after
-  a freshly built app's first crash ([`gotchas.md`](gotchas.md)). App-only, a shared task a Swift package does not
-  receive.
+  identifiers of the scheme's app and extensions on that platform (from `build/armador.json`, the lookup
+  `sim-reset` uses), never another platform's, and passes one `--bundle` for each; manzanero reads and
+  groups the Mac's crash reports. `macos` reads the Mac's own processes (`--mac`); `ios` and `visionos` read
+  this worktree's simulator (`--simulator <udid>`, `--device` picking another iOS model), found by name on
+  the pinned runtime and never created, booted or otherwise touched; a device not created yet stops the
+  command. `--since`, `--limit`, `--symbols` and `--fail-on-crash` pass through as typed: manzanero
+  validates them and owns their defaults (`24h`, 5 frames). manzanero's JSON receipt goes to stdout
+  unchanged and its exit code is armador's: 0 with or without crashes, 2 under `--fail-on-crash` when a
+  crash of the app is in the window. It needs manzanero `0.5.0` or later: it reads `manzanero --version`
+  first and stops with one line, exit 1, when manzanero is missing or older. A report can
+  appear up to about half a minute after a freshly built app's first crash ([`gotchas.md`](gotchas.md)).
+  App-only, a shared task a Swift package does not receive.
 
 ## Code style & housekeeping
 
@@ -609,7 +612,8 @@ armador clean-scratch [--build|--tmp|--all] [--dry-run] [--keep <NAME>]… [--ro
   `Tuist/` folder, and the helpers and `Package.swift` of the `Tuist/` folder found from there upward.
 - `measures --record` appends a row to `documentation/reference/code-measures.md` and exits 2 without
   sitrep.
-- `roadmap show` exits 1 on a warning. `roadmap rotate` edits
+- `roadmap show` exits 1 on a warning, and on a folder that does not exist, which it names. Its
+  `--directory` is relative to the repository root, or absolute. `roadmap rotate` edits
   files and runs no git command other than `git ls-files`.
 - `clean-scratch` deletes project-owned scratch: `tmp/` by default, `build/` with `--build`, both with
   `--all`. It is the prompt-free reset, run only when the owner asks.

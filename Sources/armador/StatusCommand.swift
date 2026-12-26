@@ -28,7 +28,9 @@ struct StatusCommand: AsyncParsableCommand {
         abstract: "Query App Store Connect for build processing state (PROCESSING / VALID / INVALID)."
     )
 
-    @Argument(help: "Platform filter: ios | macos | visionos | tvos (default: all).")
+    @Argument(help: PlatformCommand.status.help("Platform filter", note: "Default: all."),
+              completion: PlatformCommand.status.completion,
+              transform: PlatformCommand.status.parse)
     var platform: ReleaseCore.Platform?
 
     @Option(name: .long, help: "Filter to one build number (CFBundleVersion), e.g. 2607190836.")

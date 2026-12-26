@@ -28,7 +28,7 @@ struct CrashesCommand: AsyncParsableCommand {
         """
     )
 
-    @Argument(help: "Whose crashes: macos (this Mac) | ios | visionos (the checkout's simulator).")
+    @Argument(.crashes, "Whose crashes", note: "macos reads this Mac's, the others the checkout's simulator's.")
     var platform: Platform
 
     @Argument(help: "Scheme whose app and extensions to look for (default: \(ReleaseConfig.scheme)).")

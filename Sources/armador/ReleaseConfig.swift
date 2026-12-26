@@ -146,8 +146,5 @@ enum ReleaseConfig {
 
 // MARK: - ArgumentParser bridging for the core enums
 
-extension Platform: ExpressibleByArgument {
-}
-
 extension DistributionType: ExpressibleByArgument {
 }

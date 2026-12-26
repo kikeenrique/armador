@@ -21,7 +21,7 @@ struct ExportCommand: AsyncParsableCommand {
         abstract: "Export a platform's archive for a distribution type (app-store | ad-hoc | development | developer-id)."
     )
 
-    @Argument(help: "Platform: ios | macos | visionos | tvos.")
+    @Argument(.export, "Platform")
     var platform: Platform
 
     @Argument(help: "Distribution type: app-store | ad-hoc | development | developer-id.")

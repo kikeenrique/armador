@@ -24,7 +24,7 @@ struct ShotCommand: AsyncParsableCommand {
         abstract: "Build, launch, settle, and screenshot the headless simulator's composited scene to a PNG (no GUI needed)."
     )
 
-    @Argument(help: "Platform to shoot on: ios | visionos | tvos (macOS has no simulator).")
+    @Argument(.shot, "Platform to shoot on")
     var platform: Platform
 
     @Argument(help: "Scheme to build + launch (default: \(ReleaseConfig.scheme)).")

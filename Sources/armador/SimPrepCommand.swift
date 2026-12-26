@@ -22,7 +22,7 @@ struct SimPrepCommand: AsyncParsableCommand {
         abstract: "Boot the platform's canonical simulator headless (no GUI) and wait for the boot to finish."
     )
 
-    @Argument(help: "Platform whose canonical simulator to prepare: ios | visionos | tvos.")
+    @Argument(.simPrep, "Platform whose canonical simulator to prepare")
     var platform: Platform
 
     /// The iOS device to boot instead of the canonical iPhone, as `armador test --device` names it.

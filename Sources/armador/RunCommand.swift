@@ -22,7 +22,7 @@ struct RunCommand: AsyncParsableCommand {
         abstract: "Build a scheme and launch it fresh (headless simulator by pinned-runtime UDID; macOS opens the .app)."
     )
 
-    @Argument(help: "Platform to run on: ios | macos | visionos | tvos.")
+    @Argument(.run, "Platform to run on")
     var platform: Platform
 
     @Argument(help: "Scheme to build + launch (default: \(ReleaseConfig.scheme)).")

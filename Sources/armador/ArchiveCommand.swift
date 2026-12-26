@@ -23,7 +23,7 @@ struct ArchiveCommand: AsyncParsableCommand {
         abstract: "Archive one platform (type-agnostic .xcarchive)."
     )
 
-    @Argument(help: "Platform to archive: ios | macos | visionos | tvos.")
+    @Argument(.archive, "Platform to archive")
     var platform: Platform
 
     @Option(name: .long, help: "Marketing MICRO counter (default 100).")

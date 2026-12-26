@@ -21,10 +21,10 @@ struct PlatformReleaseRefusalTests {
         #expect(!Platform.watchOS.isReleasable)
     }
 
-    @Test("each run command has its own platforms: tvOS in run, shot and sim-prep, watchOS in none", arguments: [
+    @Test("each run command has its own platforms: macOS where no simulator is needed, watchOS in none", arguments: [
         (AppRunCommand.run, [Platform.iOS, .macOS, .visionOS, .tvOS]),
-        (.shot, [.iOS, .macOS, .visionOS, .tvOS]),
-        (.simPrep, [.iOS, .macOS, .visionOS, .tvOS]),
+        (.shot, [.iOS, .visionOS, .tvOS]),
+        (.simPrep, [.iOS, .visionOS, .tvOS]),
         (.crashes, [.iOS, .macOS, .visionOS]),
         (.simLogs, [.iOS, .macOS, .visionOS])
     ])
@@ -43,6 +43,17 @@ struct PlatformReleaseRefusalTests {
                 }
             }
         }
+    }
+
+    @Test("shot and sim-prep refuse macOS, which has no simulator", arguments: [AppRunCommand.shot, .simPrep])
+    func macRefusalLine(command: AppRunCommand) {
+        // Given/When: the command asked for the Mac.
+        let refusal = #expect(throws: PlatformSupportError.self) {
+            try Platform.macOS.requireSupport(of: command)
+        }
+
+        // Then: the line names the command and the reason, before anything is built.
+        #expect(refusal?.description == "\(command.rawValue) does not support macos (macOS has no simulator)")
     }
 
     @Test("every release command takes tvOS", arguments: ["archive", "export", "validate", "upload", "status", "--platforms"])

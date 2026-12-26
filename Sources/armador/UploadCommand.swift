@@ -21,7 +21,7 @@ struct UploadCommand: AsyncParsableCommand {
         abstract: "Upload a release's app-store artifact for one platform to App Store Connect (altool --upload-package)."
     )
 
-    @Argument(help: "Platform: ios | macos | visionos | tvos.")
+    @Argument(.upload, "Platform")
     var platform: Platform
 
     @Flag(name: .long, help: UploadCheck.skipHelp)

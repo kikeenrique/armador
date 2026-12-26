@@ -13,7 +13,7 @@ import ReleaseCore
 
 /// `armador roadmap show` — reads the roadmap folders and prints ArmadorCore's `RoadmapReport`, raw:
 /// the view is a generated page whose columns are its format (specs/build-and-commands.md § Style,
-/// docs, housekeeping). Warnings exit 1.
+/// docs, housekeeping). Warnings exit 1, and so does a folder that does not exist.
 struct RoadmapShowCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "show",
@@ -23,7 +23,7 @@ struct RoadmapShowCommand: ParsableCommand {
     @Flag(name: .long, help: "List every open item of the active boards, grouped by state tag, instead of the board.")
     var open: Bool = false
 
-    @Option(name: .long, help: "The roadmap folder, relative to the repo root.")
+    @Option(name: .long, help: "The roadmap folder, relative to the repo root or absolute.")
     var directory: String = "documentation/roadmap"
 
     func run() throws {
@@ -37,7 +37,12 @@ struct RoadmapShowCommand: ParsableCommand {
 
     /// The report over the boards of the repository at `root`.
     func report(root: URL) throws -> RoadmapReport {
-        let folder = root.appendingPathComponent(directory)
+        let folder: URL
+        do throws(RoadmapFolderError) {
+            folder = try RoadmapFolder.locate(directory, root: root)
+        } catch {
+            try CheckFailure.stop([error.message])
+        }
         let archive = folder.appendingPathComponent("archive")
         var archiveFolders: [String: [String: String]] = [:]
         for name in try subfolders(of: archive) {

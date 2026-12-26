@@ -100,13 +100,23 @@ public enum Platform: String, CaseIterable, Sendable {
     }
 
     /// Whether `command` works on the platform. watchOS is in none: a watch app runs beside its phone's,
-    /// which no such command starts. On tvOS each command is lifted by a decision of its own.
+    /// which no such command starts. macOS has no simulator to boot or picture. On tvOS each command is
+    /// lifted by a decision of its own.
     public func supports(_ command: AppRunCommand) -> Bool {
         switch self {
         case .iOS,
-             .macOS,
              .visionOS:
             true
+        case .macOS:
+            switch command {
+            case .run,
+                 .crashes,
+                 .simLogs:
+                true
+            case .shot,
+                 .simPrep:
+                false
+            }
         case .tvOS:
             switch command {
             case .run,

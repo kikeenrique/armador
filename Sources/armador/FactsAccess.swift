@@ -10,6 +10,7 @@
 //  use, and the check a command that needs the app's facts makes before any work.
 //
 
+import ArgumentParser
 import ArmadorCore
 import Foundation
 import Logging
@@ -30,6 +31,11 @@ enum FactsAccess {
         "test-report", "test-session", "help"
     ]
 
+    /// Whether this process's command line asks for a help or the version (`HelpRequest`).
+    private static var isHelpRequested: Bool {
+        HelpRequest.isTyped(in: Array(CommandLine.arguments.dropFirst()))
+    }
+
     /// The store for this process: the project root, and the file `ARMADOR_FACTS` names when set.
     static func store(environment: [String: String] = ProcessInfo.processInfo.environment) -> GeneratedFactsStore {
         let file = environment[fileVariable].flatMap { $0.isEmpty ? nil : URL(fileURLWithPath: $0) }
@@ -43,8 +49,7 @@ enum FactsAccess {
         guard let command = arguments.first, !command.hasPrefix("-") else {
             return false
         }
-        let helpFlags: Set = ["-h", "--help", "--version", "--experimental-dump-help"]
-        return !commandsWithoutFacts.contains(command) && !arguments.contains { helpFlags.contains($0) }
+        return !commandsWithoutFacts.contains(command) && !HelpRequest.isTyped(in: arguments)
     }
 
     /// Stops a command a Swift package cannot serve, with `SwiftPackageGuard`'s one line, exit 1; the
@@ -55,8 +60,7 @@ enum FactsAccess {
         guard let command = arguments.first, !command.hasPrefix("-") else {
             return
         }
-        let helpFlags: Set = ["-h", "--help", "--version", "--experimental-dump-help"]
-        guard !arguments.contains(where: { helpFlags.contains($0) }) else {
+        guard !HelpRequest.isTyped(in: arguments) else {
             return
         }
         try stopUnlessServed(command: command)
@@ -72,20 +76,30 @@ enum FactsAccess {
     }
 
     /// Installs the loader; nothing is read until a command asks for a fact. The loader runs once per
-    /// process, so a mise-side change since the facts were gathered is noted once, on stderr.
+    /// process, so a mise-side change since the facts were gathered is noted once, on stderr; never above
+    /// a help, whose default values read the facts too.
     static func install() {
         AppContextStore.install {
-            try store().load { ArmadorLog.diagnostics.warning("\($0)") }.appContext
+            let facts = try store().load { note in
+                if !isHelpRequested {
+                    ArmadorLog.diagnostics.warning("\(note)")
+                }
+            }
+            return facts.appContext
         }
     }
 
     /// The gathered facts loaded, else the failure: the lines saying to run `mise run generate` on
-    /// stderr, exit 1, no usage text.
+    /// stderr, exit 1, no usage text. Under a help request nothing is written: ArgumentParser prints the
+    /// help in place of the failure.
     @discardableResult
     static func require() throws -> AppContext {
         do {
             return try AppContextStore.require()
         } catch let error as GeneratedFactsError {
+            guard !isHelpRequested else {
+                throw ExitCode.failure
+            }
             try CheckFailure.stop(error.lines)
         }
     }

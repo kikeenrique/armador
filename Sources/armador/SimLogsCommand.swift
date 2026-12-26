@@ -37,7 +37,10 @@ struct SimLogsCommand: AsyncParsableCommand {
         """
     )
 
-    @Argument(help: "Where to read: ios | visionos (the booted simulator) | macos (this Mac's own log).")
+    @Argument(help: PlatformCommand.simLogs.help("Where to read",
+                                                 note: "macos reads this Mac's own log, the others the booted simulator."),
+              completion: PlatformCommand.simLogs.completion,
+              transform: PlatformCommand.simLogs.parse)
     var platform: Platform = .iOS
 
     @Option(name: .long, help: "Simulator UDID to read (default: the booted device). Ignored for macos.")
