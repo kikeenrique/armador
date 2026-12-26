@@ -1685,10 +1685,10 @@ shared one, `mise run crashes`, which every app receives and a Swift package doe
 - **`showcase <canvas>`** (`armador showcase`) photographs the shipped app in its canonical states on
   one canvas: `iphone-portrait`, `iphone-landscape`, `ipad-portrait`, `ipad-landscape`,
   `duo-cover-portrait`, `duo-cover-landscape`, `duo-inner-landscape`, `duo-inner-portrait`, `macos`,
-  `tvos`, `visionos`, or `all` (each canvas of a platform the default scheme builds for, in turn, past a failed one; exit 1
-  names the failed ones; one line names the canvases left out and the platforms the scheme lacks, and
-  they count as neither run nor failed). It is a lane, not a tool: the app's `ShowcaseUITests` flow
-  runs through the same `armador test` chokepoint as every lane
+  `tvos`, `visionos`, or `all` (each canvas of a platform the default scheme builds for, in turn, past a
+  failed one; exit 1 names the failed ones; one line names the canvases left out and the platforms the
+  scheme lacks, and they count as neither run nor failed). It is a lane, not a tool: the app's
+  `ShowcaseUITests` flow runs through the same `armador test` chokepoint as every lane
   (`-testPlan Showcase`, `-only-test-configuration <Portrait|Landscape|Window>`, `-only-testing:` the
   class, label `Showcase-<canvas>`), and the pictures are its `XCTAttachment`s. The pre-orientation
   names `iphone`, `duo-cover`, `duo-inner` and `ipad` are deprecated aliases: each prints its
@@ -1756,9 +1756,9 @@ shared one, `mise run crashes`, which every app receives and a Swift package doe
   - **After the run** `xcresulttool export attachments` unpacks the bundle into
     `build/Showcase-<canvas>[-<device suffix>]-attachments/` (the suffix only on a Duo canvas); every
     attachment named `NN-state` becomes `screenshots/NN-state.png` in
-    `documentation/design/current/<ios|macos|tvos|visionos>/showcase-<canvas>/`, beside a README naming the canvas,
-    its orientation and 1x size, device, runtime, the Duo display the flow set and how the turn was
-    made, and a row in that folder's Capture Index. **The folder is fixed per canvas, overwritten by**
+    `documentation/design/current/<ios|macos|tvos|visionos>/showcase-<canvas>/`, beside a README naming
+    the canvas, its orientation and 1x size, device, runtime, the Duo display the flow set and how the
+    turn was made, and a row in that folder's Capture Index. **The folder is fixed per canvas, overwritten by**
     **every run that exports**: the screenshots are replaced, not merged, and the canvas keeps one index
     row, refreshed in place; git history keeps the earlier runs. The run's day appears only in the README
     title and the row's Date column: it is the machine's own, and `--date` sets it. A red flow still

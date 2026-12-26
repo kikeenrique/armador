@@ -40,19 +40,6 @@ Each with laia-LLM's recommendation.
 - [ ] `owner` **This board is rotated under `TASK-0013`** when its work has no task pending and is
   ready to merge, as the shared rules set. Recommended: rotate then, continuing the existing chunk,
   after its facts have reached the specs.
-- [ ] `owner` **TASK-0013.87, the export's message — What it says after two lone archives.**
-  Each lone `archive` rewrites the one version record, so after archives of two platforms the
-  `export` of the first looks for its archive under the second's build and stops with "No archive at". Decided by the owner: the
-  one record stays, and the error names the archive that exists and the command that exports it. No such
-  command exists: `export` takes a platform and a type, and reads the build from the record. The choices:
-  - *The error names the archive found, and `mise run archive <platform> --build <the record's build>`.* No
-    new option, and both platforms then share a build; but it archives again, from the code as it is now.
-  - *`export` gains `--build <N>`.* The archive found is exported as it is; but it is a new option, and the
-    version record still describes the other build.
-  - *The error only names the archive found.* The smallest change; but it gives no command, only a file to
-    export by hand in Xcode's Organizer.
-
-  Recommended: the first. Done when `export` says it, with a test and the spec updated.
 
 ### 4. In the apps
 
@@ -103,15 +90,17 @@ What an app's session reports was not seen by armador.
   session's report its tvOS UI runs had no reset before them.
 - [ ] `blocked` **TASK-0013.93, in a run — No tvOS or visionOS canvas of `showcase` has run in an app.** Waits
   on the fourth app for tvOS and on an app with visionOS, each at a pin that carries the change and with a
-  Showcase flow that builds for the platform. Done when `armador showcase tvos` and
-  `armador showcase visionos` each write a run folder there and its pictures are looked at. Only a run in a
-  tvOS app settles: whether a tvOS simulator takes `simctl ui <udid> appearance`, since one that refuses it
-  fails the canvas before its flow; the size and the scale of an XCUITest capture there, which a 1x picture
-  and a shape check need; and whether the native pictures are too large to commit. Only a run in a visionOS
-  app settles: whether the app's own screenshot, a render without the glass and the room, is worth keeping
-  as a showcase picture, where `armador shot visionos` shows the composite but reaches no state past the
-  first screen by itself; and its size and scale. On both: whether the simulator accepts the status bar
-  override, which is not sent there today.
+  Showcase flow that builds for the platform. Not seen either: the code that runs `showcase` changed for the
+  iOS and the Mac canvases too, and none of them has run since. Done when `armador showcase tvos` and
+  `armador showcase visionos` each write a run folder there and its pictures are looked at, and when one iOS
+  canvas and the `macos` canvas run in an app at a pin that carries the change, with pictures as before.
+  Only a run in a tvOS app settles: whether a tvOS simulator takes `simctl ui <udid> appearance`, since one
+  that refuses it fails the canvas before its flow; the size and the scale of an XCUITest capture there,
+  which a 1x picture and a shape check need; and whether the native pictures are too large to commit.
+  Only a run in a visionOS app settles: whether the app's own screenshot, a render without the glass and
+  the room, is worth keeping as a showcase picture, where `armador shot visionos` shows the composite but
+  reaches no state past the first screen by itself; and its size and scale. On both: whether the
+  simulator accepts the status bar override, which is not sent there today.
 - [ ] `blocked` **The apps' UI-test tasks call `sim-reset`** where they called `sim-erase`, each at its
   new pin; a test that then turns flaky needed the full reset and gets `--full`. The light reset has
   run on a device once, as `sim-reset watchos` in the second app, which found what TASK-0013.12 fixes.
@@ -212,6 +201,18 @@ What an app's session reports was not seen by armador.
 
 ### Committed and not released
 
+- [x] **TASK-0013.87, the export's message — After two lone archives it names the archive that exists.**
+  Each lone `archive` rewrites the one version record, so after archives of two platforms the `export` of
+  the first looked for its archive under the second's build and stopped with "No archive at" alone. Decided by
+  the owner: the one record stays, and `export` gains no option. The error now names the platform's archive
+  found under another build, the one with the highest build when there are several, and
+  `mise run archive <platform> --build <the record's build>`, and says that this archives again from the code
+  as it is now; with no other archive the message is what it was. How it works is in
+  [`testflight-delivery.md`](../specs/testflight-delivery.md) § The single steps. Read in the code by
+  laia-LLM: `archive --build` files the archive under that build and records it, so the `export` after it
+  finds it; the marketing version is computed anew unless `--marketing` gives it. Seen: logic tests for an
+  archive found under another build, several, none, a trial's own folder, the Organizer's dated folders and
+  the text. Not seen: the message from an `export` run in an app, nor the command it names run after it.
 - [x] **TASK-0013.93 — `showcase` has a tvOS and a visionOS canvas.**
   Decided by the owner: `showcase` photographs tvOS and visionOS apps too. The canvases `tvos` and `visionos`
   have no device orientation, so they select the plan's `Window` configuration, and each runs on the simulator
@@ -249,7 +250,7 @@ What an app's session reports was not seen by armador.
 - [x] **TASK-0013.87, the validation's arguments — The `altool` form stays, by the owner's decision.**
   `ValidateCommand.swift` passes `--validate-app --file <path>`, while `altool --help` gives
   `--validate-app <file>`. Decided by the owner: the form in use is kept, since it has validated the releases
-  made. No code changes. What is left of the task is in section 3.
+  made. No code changes.
 - [x] **TASK-0013.91, the crash reader's bundle ids — `crashes` passes its platform's only.**
   Read in the code by laia-LLM: the command asked for what the scheme installs without naming the platform, so
   for a scheme with an app target per platform it gave manzanero the bundle ids of every platform's app, where

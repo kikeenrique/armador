@@ -1021,8 +1021,9 @@ On visionOS, no XCUITest screenshot shows what the person sees:
 - **`xcrun simctl io <udid> screenshot` returns the spatial composite** — the room, the glass window and
   the RealityKit content placed correctly. It is the capture path Apple documents for the simulator
   ("Capturing screenshots and videos from Simulator"; "Interacting with your app in the visionOS
-  simulator"). Apple documents nothing about `XCUIScreen` on visionOS (`XCUIScreen.main` lists macOS,
-  iOS and tvOS only), and no Xcode release note mentions it.
+  simulator"). Apple's page for `XCUIScreen.main` lists visionOS among its platforms, but its text says
+  what the main screen is on macOS, iOS and tvOS only, and no Xcode release note mentions `XCUIScreen` on
+  visionOS.
 
 So window placement and size are checked with `armador shot` (`simctl`), not with a UI test. `simctl`
 cannot navigate, so a state below the fold can be asserted by XCUITest but not pictured. Observed on
