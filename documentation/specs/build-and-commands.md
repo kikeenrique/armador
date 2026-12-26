@@ -1357,10 +1357,11 @@ lane's log, and the run goes on; CI's build step is where it fails. Typing the l
   count.
 - **One warning is let through**, in a build for testing and in `armador build`, `run` and `shot`: Apple's
   asset catalog tool (actool) saying that it knows no trait set for the device it thins for. The whole line
-  must be
-  `<absolute path>.xcassets: warning: Could not get trait set for device <model> with version <version>`,
-  the path with no colon and the model and version with no space (`AssetCatalogTraitSetWarning`). The tool
-  prints it while it compiles a phone app's catalog with a watch as the thinning device. The device is an
+  must be `warning: Could not get trait set for device <model> with version <version>`, alone or after
+  `<absolute path>.xcassets: `, the path with no colon and the model and version with no space
+  (`AssetCatalogTraitSetWarning`). The tool prints it while it compiles a phone app's catalog with a
+  watch, a TV or a headset as the thinning device; an app reported the form without the path from a call
+  that compiles two catalogs. The device is an
   argument xcodebuild gives the tool, so armador takes it that an app cannot remove the line; that is not
   proven ([`../reference/gotchas.md`](../reference/gotchas.md) § *A watch build prints "Could not get trait*
   *set for device"*). Every other warning of the tool, a missing image among them, still fails the run.

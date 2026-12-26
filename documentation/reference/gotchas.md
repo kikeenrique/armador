@@ -190,6 +190,13 @@ through and print it as let through; any other actool warning still fails them
 ([`../specs/build-and-commands.md`](../specs/build-and-commands.md) § *Build once, test elsewhere*). A run
 that tests counts it as a warning and passes.
 
+**The same line with no path:** an app with tvOS and visionOS reported it from its tvOS and its
+visionOS build for testing, as `warning: Could not get trait set for device <model> with version <version>`
+with nothing before it, for a TV and for a headset model; armador's session has not read that log. There
+the tool compiles two catalogs of the app for the phone simulator in one call, and the line is absent when
+the catalog is already compiled, so not every build shows it. armador lets that form through too. Not
+known: whether the two catalogs are why the path is missing.
+
 **Not proven:** that an app cannot remove the line. It rests on the device being an argument xcodebuild gives
 the tool, and on the line being in every watch log of that checkout and in no other. A change in an app's
 catalog, project or settings that makes the line go away, with the same watch and the same Xcode, would

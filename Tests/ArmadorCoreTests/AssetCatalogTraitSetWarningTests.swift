@@ -18,11 +18,15 @@ struct AssetCatalogTraitSetWarningTests {
     private static let line = "/repo/Projects/Application/Resources/Assets.xcassets: warning: "
         + "Could not get trait set for device Watch8,3 with version 27.3"
 
-    @Test("the whole line is the warning, whatever the catalog, the device model and the version", arguments: [
-        line,
-        "/repo/App Phone/Media.xcassets: warning: Could not get trait set for device Watch99,1 with version 27.0",
-        "/Assets.xcassets: warning: Could not get trait set for device Example1,2 with version 30.1.2"
-    ])
+    @Test("the whole line is the warning, with or without its catalog, whatever the device model and the version",
+          arguments: [
+              line,
+              "/repo/App Phone/Media.xcassets: warning: Could not get trait set for device Watch99,1 with version 27.0",
+              "/Assets.xcassets: warning: Could not get trait set for device Example1,2 with version 30.1.2",
+              // Without a path, as an app reported it from a call that compiles two catalogs.
+              "warning: Could not get trait set for device AppleTV18,1 with version 27.3",
+              "warning: Could not get trait set for device RealityDevice14,1 with version 27.3"
+          ])
     func matchesTheWarning(line: String) {
         // Given/When/Then: a line of the exact shape, with values of its own.
         #expect(AssetCatalogTraitSetWarning.matches(line))
@@ -39,9 +43,12 @@ struct AssetCatalogTraitSetWarningTests {
         "note: \(line)",
         "\(line) and more",
         "/repo/App.swift:4:1: error: \(line)",
-        // A path that is no asset catalog, and no path.
+        // A path that is no asset catalog, and the form without a path with something around it.
         "/repo/Assets.bundle: warning: Could not get trait set for device Watch8,3 with version 27.3",
-        "warning: Could not get trait set for device Watch8,3 with version 27.3",
+        " warning: Could not get trait set for device Watch8,3 with version 27.3",
+        ": warning: Could not get trait set for device Watch8,3 with version 27.3",
+        "error: Could not get trait set for device Watch8,3 with version 27.3",
+        "warning: Could not get trait set for device Watch8,3 with version 27.3 and more",
         // A model or a version missing.
         "/repo/Assets.xcassets: warning: Could not get trait set for device  with version 27.3",
         "/repo/Assets.xcassets: warning: Could not get trait set for device Watch8,3 with version ",
@@ -54,8 +61,8 @@ struct AssetCatalogTraitSetWarningTests {
 
     @Test("the filter holds back the warning alone, and records each different line once")
     func filterRecordsWhatItHoldsBack() {
-        // Given: a build's lines, with the warning printed twice for one catalog and once for another.
-        let other = "/repo/Other.xcassets: warning: Could not get trait set for device Watch8,3 with version 27.3"
+        // Given: a build's lines, with the warning printed twice for one catalog and once without a path.
+        let other = "warning: Could not get trait set for device AppleTV18,1 with version 27.3"
         let kept = ["/* com.apple.actool.notices */", "/repo/App.swift:4:1: warning: unused", "** TEST BUILD SUCCEEDED **"]
         let letThrough = LetThroughWarnings()
         var filter = AssetCatalogTraitSetFilter(boundary: nil, recordingIn: letThrough)

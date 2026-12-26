@@ -83,26 +83,27 @@ struct XcsiftTraitSetWarningTests {
         }
     }
 
-    @Test("a build for testing whose one warning is the trait-set line passes, and its record lists no build error")
-    func buildForTestingPasses() async throws {
-        // Given: a build-for-testing run's log that holds the trait-set line.
+    @Test("a build for testing whose one warning is the trait-set line passes, and its record lists no build error",
+          arguments: [traitSetLine, "warning: Could not get trait set for device AppleTV18,1 with version 27.3"])
+    func buildForTestingPasses(line: String) async throws {
+        // Given: a build-for-testing run's log that holds the trait-set line, with its catalog or without.
         let run = Self.buildForTesting
         let letThrough = LetThroughWarnings()
 
         // When: the printed pass and the silent pass read it.
         let printed = try await Self.runXcsift(run.xcsiftArguments,
                                                through: run.xcsiftLineFilter(recordingIn: letThrough),
-                                               lines: [Self.traitSetLine])
+                                               lines: [line])
         let silent = try await Self.runXcsift(run.xcsiftSummaryArguments,
                                               through: run.xcsiftLineFilter(),
-                                              lines: [Self.traitSetLine])
+                                              lines: [line])
 
         // Then: xcsift exits 0 with no error, the document has none either, and the line is recorded.
         #expect(printed.exitCode == 0, "\(printed.output)")
         #expect(printed.output.contains("errors: 0"), "\(printed.output)")
         let report = try #require(XcsiftTestReport.parse(silent.output), "xcsift printed a JSON document")
         #expect(report.buildErrors.isEmpty, "\(report)")
-        #expect(letThrough.lines == [Self.traitSetLine])
+        #expect(letThrough.lines == [line])
     }
 
     @Test("another warning beside the trait-set line still fails a build for testing, and is its one error",

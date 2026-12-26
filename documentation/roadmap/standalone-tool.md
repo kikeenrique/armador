@@ -40,21 +40,6 @@ Each with laia-LLM's recommendation.
 - [ ] `owner` **This board is rotated under `TASK-0013`** when its work has no task pending and is
   ready to merge, as the shared rules set. Recommended: rotate then, continuing the existing chunk,
   after its facts have reached the specs.
-- [ ] `owner` **TASK-0013.95 — The trait-set warning with no catalog path still fails a test build.**
-  The build is a build for testing. Reported by the session of an app with tvOS and visionOS, at the first release in the
-  calendar shape and at 0.1.9; not seen by armador. Its tvOS and its visionOS build for testing exit 1 under
-  `** TEST BUILD SUCCEEDED **`, with usable products: under `/* com.apple.actool.notices */` Xcode prints
-  `warning: Could not get trait set for device <model> with version <version>` with no path before it,
-  for a TV and for a headset model, and `AssetCatalogTraitSetWarning.matches` lets through only the form
-  that starts with an absolute `.xcassets` path. The actool call compiles two catalogs of the app for the
-  phone simulator, with the TV as the thinning device; the line is absent when the catalog is already
-  compiled. Not known: whether the two catalogs are why the path is missing. So the exemption is no
-  longer a watch's alone, which the [gotchas](../reference/gotchas.md) entry and the type's comment say
-  it is. A test holds today that the form without a path is not the warning, so letting it through
-  reverses a choice. Recommended: let the whole line without a path through too, since the model and
-  version are still xcodebuild's arguments and any other actool warning keeps failing the build; the
-  cost is that the line no longer has to name a catalog. Done when both forms pass a build for testing
-  in a test, the pages say so, and the app's tvOS build for testing exits 0 on a cold catalog.
 
 ### 4. In the apps
 
@@ -116,6 +101,11 @@ What an app's session reports was not seen by armador.
   the room, is worth keeping as a showcase picture, where `armador shot visionos` shows the composite but
   reaches no state past the first screen by itself; and its size and scale. On both: whether the
   simulator accepts the status bar override, which is not sent there today.
+- [ ] `blocked` **TASK-0013.95, in a run — No app has built with the trait-set line without a path let through.**
+  Waits on the app that reported it, at a pin that carries the change. Done when its tvOS and its visionOS
+  build for testing exit 0 on a catalog not yet compiled and print the line as let through. Also asked of
+  that app's session and not yet answered: the raw lines of its log, which armador has not read, so the
+  tests hold the line as reported.
 - [ ] `blocked` **A third app's migration**, after the second app's: it pins a published
   armador, runs `support-write`, adds the four test kinds, its test plans and `@.armador/wow.md` in its
   `AGENTS.md`. The app armador came from is out of this item by the owner's decision, recorded
@@ -210,6 +200,16 @@ What an app's session reports was not seen by armador.
 
 ### Committed and not released
 
+- [x] **TASK-0013.95 — The trait-set warning is let through without its catalog path too.**
+  Decided by the owner, on an app's report: its tvOS and its visionOS build for testing exited 1 under
+  `** TEST BUILD SUCCEEDED **`, with usable products, because Xcode printed
+  `warning: Could not get trait set for device <model> with version <version>` with nothing before it, and
+  armador let through only the form that starts with a catalog's path. Both forms pass now, whole lines
+  only, and every other actool warning still fails the build; a test held before that the form without a
+  path was not the warning. The exemption is no longer a watch's alone
+  ([gotchas](../reference/gotchas.md) § *A watch build prints "Could not get trait set for device"*).
+  Seen: logic tests of the line and of the filter, and the xcsift on `PATH` reading both forms as a build
+  for testing does. Not seen: that app's log, and a build there with the change.
 - [x] **TASK-0013.94 — `mise run release` computes its version when none is typed.**
   Decided by the owner: with no version the task computes it, and a typed one still wins. The year and the
   month are UTC's, as in an app's version; the counter is one past the month's highest tag, or 100; and a
