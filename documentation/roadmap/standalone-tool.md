@@ -243,8 +243,13 @@ Each with laia-LLM's recommendation.
   [`build-and-commands.md`](../specs/build-and-commands.md) § Run, screenshot, inspect. Seen: logic tests
   for the rule on every platform and command, the refusals' texts, the product's name and its fallback, the
   bundle id of a scheme with an iOS and a tvOS app target, the build line on tvOS, and an app named as its
-  scheme with one app target, whose path and bundle id are what they were on iOS, macOS and visionOS. Not
-  seen: a tvOS app run or captured, and either fix in an app on any platform. No test covers the `simctl`
+  scheme with one app target, whose path and bundle id are what they were on iOS, macOS and visionOS. Reported
+  by the second app's session from its own run with a debug build of this change, not seen by armador:
+  `run ios` and `shot ios` both ended with exit 0, resolved the iOS app's own product and bundle id in a
+  scheme that also builds a watch app, asked for no `--bundle-id`, launched the app and wrote a picture
+  of its first screen. That app's product is named as its scheme, so the run does not reach the case the
+  name fix is for, nor a scheme with two apps for one platform. Not seen: a tvOS app run or captured, a
+  product named unlike its scheme, and the stop that asks for `--bundle-id`. No test covers the `simctl`
   lines. What is left is in sections 1, 7 and 8.
 - [x] **TASK-0013.90 — The snapshot lane takes tvOS.**
   Asked for by a fourth app's session: the app has four platforms, and its Snapshot plan leaves tvOS out by
