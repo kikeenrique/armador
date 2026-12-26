@@ -209,8 +209,16 @@ next pin bump.
 ### The version and the release archives
 
 `Sources/ArmadorCore/ArmadorVersion.swift` is the single version source: `public let armadorVersion =
-"<version>"`, a semantic version (a test holds the shape). `armador --version` prints `armador <version>`,
+"<version>"`. `armador --version` prints `armador <version>`,
 the packaging tasks read the same line, and a release is tagged `v<version>`.
+
+The version has the shape of an app's marketing version
+([`testflight-delivery.md`](testflight-delivery.md) § *Versioning*): `YYYY.MM.MICRO`, the year, the
+month with two digits, and a counter of the releases of that month that starts at 100, as in
+`2026.07.100`. Decided by the owner, so that armador and the apps are numbered alike. The tag carries
+no build number: a tool is pinned by its version alone. The releases up to `0.1.9` keep their numbers.
+A test and the release tasks hold the shape only as three numbers separated by dots, with an optional
+suffix after a hyphen for a prerelease; the year, the month and the counter are the owner's to type.
 
 The packaging tasks write to `tmp/dist/<version>/`, one archive per target triple plus `SHA256SUMS`
 over every archive there:

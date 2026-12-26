@@ -12,8 +12,8 @@ import Testing
 
 @Suite("armador's version — the one value --version, packaging and release tags read")
 struct ArmadorVersionTests {
-    @Test("the version is a semantic version, so the tag v<version> and the archive folder are well formed")
-    func versionIsSemantic() throws {
+    @Test("the version is three numbers separated by dots, so the tag v<version> and the archive folder are well formed")
+    func versionIsThreeNumbers() throws {
         // Given: the same pattern the packaging tasks accept.
         let pattern = try Regex(#"^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z][0-9A-Za-z.-]*)?$"#)
 

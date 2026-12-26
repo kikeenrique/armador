@@ -7,5 +7,6 @@
 //
 
 /// The single version source: `armador --version`, the packaging tasks and release tags (`v<version>`)
-/// all read this line, so its shape stays `public let armadorVersion = "<version>"`.
+/// all read this line, so its shape stays `public let armadorVersion = "<version>"`. A release's version
+/// is `YYYY.MM.MICRO`, as an app's marketing version.
 public let armadorVersion = "0.1.9"

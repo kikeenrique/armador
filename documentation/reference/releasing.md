@@ -24,6 +24,10 @@ refuse to push or publish from an agent session.
 mise run release v<version>
 ```
 
+The version is `YYYY.MM.MICRO`, as an app's marketing version: the year, the month with two digits, and
+a counter of that month's releases that starts at 100 (`v2026.07.100`, then `v2026.07.101`). Its shape is
+in [build and commands](../specs/build-and-commands.md) § *The version and the release archives*.
+
 From `main` with a clean tree (`tmp/` aside). Before anything is scanned or written it requires the two
 signing values ([One-time setup](#one-time-setup)) and a signed-in GitHub CLI. It runs these steps in
 order, stops at the first failure, and continues from where it stopped when run again:
@@ -38,7 +42,7 @@ order, stops at the first failure, and continues from where it stopped when run 
    and the tag in one atomic push. The same commit sets the pin examples to the version, in `README.md`
    and in [the conventions page](app-conventions.md), whose newest *Upgrading from* section then names
    the release instead of "the next release"; a place that cannot be set stops the task before the
-   commit, with the page and the place named. A tag with a suffix (`v0.2.0-rc.1`) leaves both pages alone:
+   commit, with the page and the place named. A tag with a suffix (`v2027.01.100-rc.1`) leaves both pages alone:
    laia-LLM's choice, open to the owner's revision.
 3. Waits for a job of the tag's release workflow run to start (`in_progress` or `completed` in
    `gh run view <run> --json jobs`), asking every ten seconds. When a job starts, it follows the run to
@@ -99,7 +103,7 @@ What CI runs for a pushed tag, and what `release` runs on the Mac when no workfl
   `--linux-prebuilt`, then `mise run smoke-test` over every archive.
 - Checks `SHA256SUMS` and that it lists exactly the three archives.
 - Unless `--no-release`, creates the draft with `gh release create --verify-tag --draft --generate-notes`,
-  as a prerelease when the tag has a suffix (`v0.2.0-rc.1`).
+  as a prerelease when the tag has a suffix (`v2027.01.100-rc.1`).
 
 `--linux-prebuilt` is how the workflow avoids a second copy of the Linux build: its Linux job runs
 `package-linux-musl`, and the macOS job puts those two archives into `tmp/dist/<version>/` and passes the
