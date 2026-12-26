@@ -124,7 +124,7 @@ public struct TestMatrix: Sendable {
         }
         self.modules = modules.mapValues { $0.sorted() }
         tests = Self.tests(scans: scans, manifests: kindManifests, plans: parsedPlans, modulesDirectory: modulesDirectory)
-        corpus = ReferenceImageCorpus(paths: referenceImages, modulesDirectory: modulesDirectory)
+        corpus = ReferenceImageCorpus(paths: referenceImages, modulesDirectory: modulesDirectory, platforms: platforms)
         self.problems = problems
     }
 

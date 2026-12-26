@@ -240,11 +240,42 @@ struct AppPlatformsMatrixTests {
         #expect(matrix.pins?.testedOn(.tvOS) == "tvOS 26.4 simulator (Apple TV 4K (3rd generation))")
     }
 
-    @Test("the reference table of an app without tvOS is the same text to the byte, whatever its platforms",
-          arguments: [[.iOS], [.iOS, .macOS], [.iOS, .macOS, .visionOS], [.iOS, .watchOS]] as [[Platform]])
-    func referenceTableWithoutTV(platforms: [Platform]) {
+    @Test("the reference table of an app on iOS alone, or with a watch, has the iOS columns only",
+          arguments: [[.iOS], [.iOS, .watchOS]] as [[Platform]])
+    func referenceTableOfIOS(platforms: [Platform]) {
+        // Given: an app without macOS, visionOS or tvOS, with one iOS reference of each slot.
+        let matrix = Self.matrix(platforms: platforms, referenceImages: [
+            "Projects/Kit/SnapshotTests/__Snapshots__/S/a-ios.png",
+            "Projects/Kit/SnapshotTests/__Snapshots__/S/b.png",
+            "Projects/Kit/AccessibilityTests/__Snapshots__/S/c.png"
+        ])
+
+        // When/Then: no column and no count of a platform the app does not have, and no line of slugs.
+        #expect(TestMatrixDocument(matrix: matrix).corpusTable == """
+        | Module | iOS `-ios` | iOS device canvas (no slug) | Accessibility (iOS) | Total |
+        | --- | --- | --- | --- | --- |
+        | Kit | 1 | 1 | 1 | 3 |
+        | **Total** | **1** | **1** | **1** | **3** |
+
+        By platform: iOS 3 (accessibility included).
+        """)
+    }
+
+    @Test("the reference table of an app on iOS and the Mac has a macOS column and no visionOS one")
+    func referenceTableWithMac() {
+        // Given: such an app, with one macOS reference.
+        let matrix = Self.matrix(platforms: [.iOS, .macOS],
+                                 referenceImages: ["Projects/Kit/SnapshotTests/__Snapshots__/S/a-macos.png"])
+
+        // When/Then: the Mac's column and count, beside iOS's.
+        let end = "**0** | **0** | **1** | **0** | **1** |\n\nBy platform: iOS 0 (accessibility included) · macOS 1."
+        #expect(TestMatrixDocument(matrix: matrix).corpusTable.hasSuffix(end))
+    }
+
+    @Test("the reference table of an app on iOS, macOS and visionOS has every column but tvOS's")
+    func referenceTableWithoutTV() {
         // Given: an app without tvOS, with one reference of every other slot.
-        let matrix = Self.matrix(platforms: platforms, referenceImages: Self.references)
+        let matrix = Self.matrix(platforms: [.iOS, .macOS, .visionOS], referenceImages: Self.references)
 
         // When/Then: the committed page of such an app stays current, column for column.
         #expect(TestMatrixDocument(matrix: matrix).corpusTable == """
@@ -260,9 +291,9 @@ struct AppPlatformsMatrixTests {
 
     @Test("the reference table of an app with tvOS gains a tvOS column and count")
     func referenceTableWithTV() {
-        // Given: an app on iOS and tvOS, with two tvOS references beside one of every other slot.
+        // Given: an app on four platforms, with two tvOS references beside one of every other slot.
         let television = ["g-tvos", "h.tvos"].map { "Projects/Kit/SnapshotTests/__Snapshots__/S/\($0).png" }
-        let matrix = Self.matrix(platforms: [.iOS, .tvOS], referenceImages: Self.references + television)
+        let matrix = Self.matrix(platforms: [.iOS, .macOS, .visionOS, .tvOS], referenceImages: Self.references + television)
 
         // When/Then: they are counted as tvOS, not among the iOS device canvases.
         #expect(TestMatrixDocument(matrix: matrix).corpusTable == """
@@ -276,14 +307,25 @@ struct AppPlatformsMatrixTests {
         """)
     }
 
-    @Test("a tvOS reference in an app without tvOS stays among the iOS device canvases, so the columns add up")
-    func strayTVReference() {
-        // Given: an app on iOS alone, with one reference that carries the tvOS slug.
+    @Test("a slug no platform of the app explains counts as an iOS device canvas and is named under the table")
+    func unknownSlugs() {
+        // Given: an app on iOS alone, with references for the TV and the Mac, two misspelled, and a plain one.
+        let names = ["a-tvos", "b-macos", "c-visonos", "d-visonos", "e"]
         let matrix = Self.matrix(platforms: [.iOS],
-                                 referenceImages: ["Projects/Kit/SnapshotTests/__Snapshots__/S/g-tvos.png"])
+                                 referenceImages: names.map { "Projects/Kit/SnapshotTests/__Snapshots__/S/\($0).png" })
 
-        // When/Then: no tvOS column appears, and the row's counts still make its total.
-        #expect(TestMatrixDocument(matrix: matrix).corpusTable.contains("| Kit | 0 | 1 | 0 | 0 | 0 | 0 | 1 |"))
+        // When/Then: the row's counts still make its total, and each slug is named with its module and count.
+        #expect(TestMatrixDocument(matrix: matrix).corpusTable == """
+        | Module | iOS `-ios` | iOS device canvas (no slug) | Accessibility (iOS) | Total |
+        | --- | --- | --- | --- | --- |
+        | Kit | 0 | 5 | 0 | 5 |
+        | **Total** | **0** | **5** | **0** | **5** |
+
+        By platform: iOS 5 (accessibility included).
+
+        Unknown slugs, counted as iOS device canvases: `macos` in Kit (1), `tvos` in Kit (1), `visonos` in Kit (2). \
+        Each is misspelled, or of a platform this table has no column for.
+        """)
     }
 
     @Test("an app with tvOS must pin the tvOS runtime and model; one without it need not")
