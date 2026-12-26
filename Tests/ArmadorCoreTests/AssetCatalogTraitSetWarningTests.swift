@@ -75,6 +75,29 @@ struct AssetCatalogTraitSetWarningTests {
         #expect(letThrough.lines == [Self.line, other])
     }
 
+    @Test("of the tool's block as a TV build's log holds it, only the line without a path is held back",
+          arguments: ["AppleTV18,1", "RealityDevice14,1"])
+    func filterReadsTheBlockWithoutAPath(model: String) {
+        // Given: the block of a call that compiles two catalogs, as an app's session copied it from its log:
+        // the notices heading, the warning with nothing before it, then the results heading and its file.
+        let warning = "warning: Could not get trait set for device \(model) with version 27.3"
+        let block = [
+            "/* com.apple.actool.notices */",
+            warning,
+            "/* com.apple.actool.compilation-results */",
+            "/repo/DerivedData/Build/Intermediates.noindex/App.build/assetcatalog_generated_info.plist_thinned"
+        ]
+        let letThrough = LetThroughWarnings()
+        var filter = AssetCatalogTraitSetFilter(boundary: nil, recordingIn: letThrough)
+
+        // When: the block is read through the filter.
+        let admitted = block.filter { filter.admits($0) }
+
+        // Then: the three other lines pass, and the warning is the one line recorded.
+        #expect(admitted == [block[0], block[2], block[3]])
+        #expect(letThrough.lines == [warning])
+    }
+
     @Test("a line after xcodebuild's marker is refused by the boundary and not recorded")
     func filterKeepsTheBoundary() {
         // Given: a filter over the build's boundary, and the warning's text in what Tuist prints afterwards.

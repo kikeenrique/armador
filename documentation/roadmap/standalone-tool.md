@@ -103,9 +103,8 @@ What an app's session reports was not seen by armador.
   simulator accepts the status bar override, which is not sent there today.
 - [ ] `blocked` **TASK-0013.95, in a run — No app has built with the trait-set line without a path let through.**
   Waits on the app that reported it, at a pin that carries the change. Done when its tvOS and its visionOS
-  build for testing exit 0 on a catalog not yet compiled and print the line as let through. Also asked of
-  that app's session and not yet answered: the raw lines of its log, which armador has not read, so the
-  tests hold the line as reported.
+  build for testing exit 0 on a catalog not yet compiled and print the line as let through. Not known
+  either: whether `armador build` on those platforms shows the line.
 - [ ] `blocked` **A third app's migration**, after the second app's: it pins a published
   armador, runs `support-write`, adds the four test kinds, its test plans and `@.armador/wow.md` in its
   `AGENTS.md`. The app armador came from is out of this item by the owner's decision, recorded
@@ -209,7 +208,8 @@ What an app's session reports was not seen by armador.
   path was not the warning. The exemption is no longer a watch's alone
   ([gotchas](../reference/gotchas.md) § *A watch build prints "Could not get trait set for device"*).
   Seen: logic tests of the line and of the filter, and the xcsift on `PATH` reading both forms as a build
-  for testing does. Not seen: that app's log, and a build there with the change.
+  for testing does, on the lines as that app's session copied them from its raw logs. Not seen: the logs
+  themselves, and a build there with the change.
 - [x] **TASK-0013.94 — `mise run release` computes its version when none is typed.**
   Decided by the owner: with no version the task computes it, and a typed one still wins. The year and the
   month are UTC's, as in an app's version; the counter is one past the month's highest tag, or 100; and a

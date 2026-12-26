@@ -192,10 +192,15 @@ that tests counts it as a warning and passes.
 
 **The same line with no path:** an app with tvOS and visionOS reported it from its tvOS and its
 visionOS build for testing, as `warning: Could not get trait set for device <model> with version <version>`
-with nothing before it, for a TV and for a headset model; armador's session has not read that log. There
-the tool compiles two catalogs of the app for the phone simulator in one call, and the line is absent when
-the catalog is already compiled, so not every build shows it. armador lets that form through too. Not
-known: whether the two catalogs are why the path is missing.
+with nothing before it, for a TV and for a headset model. armador's session read the lines as that app's
+session copied them from its raw logs, not the logs themselves: the line stands alone between
+`/* com.apple.actool.notices */` and `/* com.apple.actool.compilation-results */`, with no whitespace
+around it. The step is `CompileAssetCatalogVariant thinned`, in which the tool compiles two catalogs of the
+app for the phone simulator in one call, with the TV or the headset as
+`--filter-for-thinning-device-configuration`. The line is absent when the catalog is already compiled, so
+not every build shows it, and it is in the logs of runs that test too, which pass. armador lets that form
+through too. Not known: whether the two catalogs are why the path is missing, and whether `armador build`
+on those platforms shows the line.
 
 **Not proven:** that an app cannot remove the line. It rests on the device being an argument xcodebuild gives
 the tool, and on the line being in every watch log of that checkout and in no other. A change in an app's
