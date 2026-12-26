@@ -6,14 +6,20 @@
 //  SPDX-License-Identifier: MIT · see the license file
 //
 
-//  The warnings block both views end with: a blank line, `⚠  WARNINGS`, one `  - ` bullet per
-//  warning, and — when an open item's tag is missing or unknown — one line naming the tag set and
+//  The two blocks both views end with. The notes: a blank line, `ℹ  NOTES` and one `  - ` bullet per
+//  note; they do not change the exit status. Then the warnings: a blank line, `⚠  WARNINGS`, one `  - `
+//  bullet per warning, and — when an open item's tag is missing or unknown — one line naming the tag set and
 //  the rule's home. Empty when there is nothing to warn about; any warning makes the command exit 1.
 //
 
 import Foundation
 
 public extension RoadmapReport {
+    /// The notes block, or no lines at all.
+    var noteLines: [String] {
+        notes.isEmpty ? [] : ["", "ℹ  NOTES"] + notes.map { "  - " + $0 }
+    }
+
     /// The warnings block, or no lines at all.
     var warningLines: [String] {
         guard !warnings.isEmpty else {

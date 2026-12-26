@@ -8,7 +8,7 @@
 
 //  A board's status is DERIVED, never stored: a board in `archive/` is shipped; one with open and
 //  done items is in progress; one with only open items is planned; one with only done items that is
-//  not archived is flagged, because it should have moved to `archive/`.
+//  not archived is marked, because it moves to `archive/` when its work closes.
 //
 
 import Foundation

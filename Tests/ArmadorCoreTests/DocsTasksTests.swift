@@ -343,6 +343,7 @@ enum DocsTasksTests {
             #expect(DocsBuildInvocation
                 .warningsNote(count: 2) == "Note: 2 module(s) emitted warnings. See documentation/docc/logs/")
             #expect(DocsBuildInvocation.mergedLine(count: 20) == "Merged 20 modules → documentation/docc/merged.doccarchive")
+            #expect(DocsBuildInvocation.serveHintLine == "Run: armador docs-serve")
             #expect(DocsLayout.completedLine(seconds: 7) == "Completed in 7 seconds")
             #expect(DocsLayout.cleanedPaths == ["documentation/docc/merged.doccarchive", "documentation/docc/site", "build/docc"])
         }

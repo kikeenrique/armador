@@ -42,6 +42,14 @@ scope says why it leaves one out (§ *Platform scope comments*).
 A sixth plan, **Showcase**, is no lane: it lists the app's UI-test target, passes the launch argument the
 showcase flow needs, and is run by `armador showcase` only; it **never gates** (§ *UI-test lane*).
 
+A seventh, **OnRequest**, is no lane either: it holds the UI tests an app runs only when someone asks for
+them, and it **never gates**. It has the Showcase plan's shape: it lists UI-test targets the `UITests` plan
+lists too, and passes a launch argument of the app's own that those tests skip without. It carries the
+`UITests` plan's tuning and its two capture configurations, and `armador test` treats a run of it as a UI
+run (§ *UI-test lane*). Both plans are optional; what each must hold is in
+[`../reference/app-conventions.md`](../reference/app-conventions.md) § 4.4. No other plan exists:
+`check-test-plans` fails on a plan under any other name.
+
 `Logic` is listed first and is therefore the plan a bare `-scheme <app>-Tests` runs.
 `<app>-Workspace` still runs everything in one action — a developer convenience, never a gate,
 since it puts several app-hosted bundles in one run.
@@ -183,7 +191,8 @@ way from Xcode's test navigator and from the command line, and the tuning is rea
   plan armador cannot read is booted, as the direct case needs. Details:
   [`build-and-commands.md`](build-and-commands.md) § *`armador test` — options, banner, exit codes*.
 - **`armador check-test-plans`** fails on a plan that loses any of the values in the table (the
-  `Showcase` plan carries the serial column too), so the tuning cannot drift out of a plan silently.
+  `Showcase` and `OnRequest` plans carry the serial column too), so the tuning cannot drift out of a plan
+  silently.
 
 ### The Contract lane — the live tests
 
@@ -274,13 +283,14 @@ The plan owns the lane's tuning (§ *The plans carry the lane's tuning*):
   (`UITestCaptureConfiguration`, a `switch` over the platform with no `default:`). It refuses with exit
   `64`, before anything runs: a caller's own `-only-test-configuration` / `-skip-test-configuration` on
   this plan, since a typed `ScreenCapture` on the Mac would record its desktop; a macOS UI run outside the
-  `UITests` and `Showcase` plans, which no configuration covers; and a macOS `Showcase` run that does not
-  select `Window` alone (the Showcase plan's `Window`, the Mac's canvas, also sets `keepNever`;
+  `UITests`, `OnRequest` and `Showcase` plans, which no configuration covers; and a macOS `Showcase` run
+  that does not select `Window` alone (the Showcase plan's `Window`, the Mac's canvas, also sets `keepNever`;
   `Portrait` and `Landscape` run on simulators only and keep the capture). `check-test-plans` fails a
   `UITests` plan without both configurations or whose `NoScreenCapture` lacks `keepNever`, and a
   Showcase plan whose `Window` lacks it; `armador test` reads the `UITests` plan where `check-test-plans`
   finds it and stops a run whose plan lacks the configuration it selects, before any device is created
-  or booted. The other plans host no UI-test target, so no capture runs in them. An explicit
+  or booted. The `OnRequest` plan carries the same two configurations, and each of these rules holds for
+  it as for `UITests`. The other plans host no UI-test target, so no capture runs in them. An explicit
   `XCTAttachment(screenshot:)` a test writes is not automatic capture and is not affected by this option.
 
 **Why serial — why no two RealityKit views may be co-resident.** A 3D UI test mounts a live
@@ -293,10 +303,10 @@ every iteration). Flat UI flows run serially too, which costs little.
 **Runs headless.** The lane is `simctl` only: no simulator GUI, no GUI-session requirement. On visionOS a
 UI test on a parallel-testing clone dies before its runner finishes bootstrapping, which is one more reason
 the plan is serial and direct on the device. **macOS UI tests drive the real app on the real desktop**, so
-they need the console session unlocked and the display awake: before a macOS UI run (the `UITests` plan, or
-any `-only-testing` selector naming a `…UITests` target) `armador test` reads the console user, the screen
-lock and the displays, stops at once with exit `75` and one `❌ preflight:` line when one of them is wrong,
-and otherwise holds a display-sleep assertion until the run ends
+they need the console session unlocked and the display awake: before a macOS UI run (the `UITests` or
+`OnRequest` plan, or any `-only-testing` selector naming a `…UITests` target) `armador test`
+reads the console user, the screen lock and the displays, stops at once with exit `75` and one
+`❌ preflight:` line when one of them is wrong, and otherwise holds a display-sleep assertion until the run ends
 ([`build-and-commands.md`](build-and-commands.md) § *Tests*). The same check stops the run, with exit `75`
 and a line naming them, when a UI-test runner an earlier run of the checkout left running is still alive:
 it keeps the app from the foreground just as a lock does. `armador test` ends nothing; the line says to run

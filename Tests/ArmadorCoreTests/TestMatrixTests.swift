@@ -249,6 +249,43 @@ struct TestMatrixTests {
         #expect(!scoped.contains("KitTouchAccessibilityTests"))
     }
 
+    @Test("the OnRequest plan is a note of its own, never named as what runs the UI row")
+    func onRequestPlanIsANote() {
+        // Given: an app with one UI test, listed by the UITests plan and by the OnRequest plan.
+        let plan = #"{"testTargets": [{"target": {"name": "KitUITests"}}]}"#
+        let matrix = TestMatrix(sources: ["Projects/Kit/UITests/KitUITests.swift": "@Test func tap() {}"],
+                                manifests: Self.manifests(accessibilityScope: "// Platform scope (R2): iOS-only."),
+                                plans: ["UITests": plan, "OnRequest": plan],
+                                miseToml: Self.miseToml,
+                                referenceImages: [])
+
+        // When: the two tables that name plans are rendered.
+        let document = TestMatrixDocument(matrix: matrix)
+
+        // Then: both name the lane's plan alone, and the runs section ends with the note.
+        #expect(matrix.problems.isEmpty, "\(matrix.problems)")
+        #expect(document.runsTable.contains("| UI — `UITests` plan | 1 / 1 | 1 / 1 | 1 / 1 |"))
+        #expect(!document.targetsTable.contains("OnRequest"))
+        #expect(document.runsTable.hasSuffix("""
+        The `OnRequest` plan gates nothing: it runs `KitUITests` when someone asks for it, with a launch argument \
+        some of their tests skip without. The sources do not say which, so the UI row counts those tests too.
+        """))
+        #expect(TestMatrixDocument(matrix: Self.matrix()).onRequestNote == nil)
+    }
+
+    @Test("a page that does not exist is named, with where to write it and every heading it needs")
+    func missingPage() {
+        // Given/When: the lines for the default page.
+        let lines = TestMatrixDocument.missingPageLines(path: "documentation/reference/test-matrix.md")
+
+        // Then: the place, the flag that moves it, the command, and the headings the sections are written under.
+        #expect(lines.first == "✗ documentation/reference/test-matrix.md does not exist: test-matrix fills sections of a "
+            + "page the app writes by hand first, and never creates it.")
+        #expect(lines[1].contains("`--document`") && lines[1].contains("`armador test-matrix`"))
+        #expect(lines.dropFirst(2).map { $0.trimmingCharacters(in: .whitespaces) }
+            == TestMatrixDocument(matrix: Self.matrix()).sections.map(\.heading))
+    }
+
     @Test("the banner names armador's own command and the runs note cites nothing the page lacks")
     func bannerAndRunsNote() {
         // Given/When: the generated text.

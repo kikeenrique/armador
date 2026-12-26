@@ -6,8 +6,8 @@
 //  SPDX-License-Identifier: MIT · see the license file
 //
 
-//  The `UITests` plan configuration a run selects, which keeps XCTest's automatic screen capture off
-//  the Mac's desktop (`UITestCaptureConfiguration`; specs/testing-strategy.md § UI-test lane), and the
+//  The `UITests` or `OnRequest` plan configuration a run selects, which keeps XCTest's automatic screen
+//  capture off the Mac's desktop (`UITestCaptureConfiguration`; specs/testing-strategy.md § UI-test lane), and the
 //  one reading of the run's plan that check shares with the device boot. Internal rather than private
 //  only because they live in their own file.
 //
@@ -19,7 +19,8 @@ import ReleaseCore
 
 extension TestCommand {
     /// Refuses, before anything runs, a line whose screen capture armador cannot decide: a typed
-    /// configuration flag on the `UITests` plan, or a macOS UI run no capture-free configuration covers.
+    /// configuration flag on the `UITests` or `OnRequest` plan, or a macOS UI run no capture-free
+    /// configuration covers.
     func validateScreenCapture() throws {
         let runsTests = resolvedBuildMode(root: ReleaseLayout.fromEnvironment().root).runsTests
         if let refusal = UITestCaptureConfiguration.refusal(platform: platform,
@@ -37,7 +38,7 @@ extension TestCommand {
         withoutBuilding ? nil : namedPlanFile(root: root)?.plan
     }
 
-    /// Stops a run of the `UITests` plan whose plan file (``forwardedPlanFile(root:)``) lacks the
+    /// Stops a run of the `UITests` or `OnRequest` plan whose plan file (``forwardedPlanFile(root:)``) lacks the
     /// configuration armador selects, before any device is created or booted. A plan that could not be
     /// read leaves xcodebuild the judge.
     func stopOnMissingCaptureConfiguration(planFile: TestPlanFile?) throws {
@@ -49,7 +50,7 @@ extension TestCommand {
         }
     }
 
-    /// The banner's `▶ xcodebuild:` line, then, on a run of the `UITests` plan only, the
+    /// The banner's `▶ xcodebuild:` line, then, on a run of the `UITests` or `OnRequest` plan only, the
     /// `▶ screen capture:` line naming the configuration armador selected.
     func logRouteAndScreenCapture() {
         ArmadorLog.diagnostics.info("▶ xcodebuild: \(route.testSummary)")

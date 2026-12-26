@@ -53,7 +53,10 @@ enum TestPlanFixtures {
         ]
     }
 
-    /// The six plan files of a repository that passes every rule, by plan name.
+    /// The launch argument the passing OnRequest plan's tests skip without.
+    static let onRequestArgument = "-runOnRequestTests YES"
+
+    /// The seven plan files of a repository that passes every rule, by plan name.
     static var passingPlans: [String: String] {
         [
             "Logic": json(entries: [
@@ -66,7 +69,10 @@ enum TestPlanFixtures {
             "Contract": json(entries: [entry("FeatureTests", selectedTags: [tag])]),
             "Showcase": json(entries: [entry("ApplicationUITests")],
                              options: options(arguments: [TestPlanCheck.showcaseSwitch]),
-                             configurations: showcaseConfigurations)
+                             configurations: showcaseConfigurations),
+            "OnRequest": json(entries: [entry("ApplicationUITests")],
+                              options: options(arguments: [onRequestArgument]),
+                              configurations: uiTestsConfigurations)
         ]
     }
 
@@ -78,8 +84,10 @@ enum TestPlanFixtures {
                       container: String = container,
                       identifier: String = "0000",
                       selectedTests: [String] = [],
-                      skippedTests: [String] = []) -> [String: Any] {
+                      skippedTests: [String] = [],
+                      enabled: Bool? = nil) -> [String: Any] {
         var entry: [String: Any] = ["target": ["containerPath": container, "identifier": identifier, "name": target]]
+        entry["enabled"] = enabled
         if let parallel {
             entry["parallelizable"] = parallel
         }
@@ -155,8 +163,14 @@ enum TestPlanFixtures {
     static func check(plans: [String: String] = passingPlans,
                       modules: [String: Set<String>] = modules,
                       partsFile: String? = partsFile,
-                      manifests: [String: String] = ["Project.swift": "let project = Project(name: \"ExampleApp\")"])
+                      manifests: [String: String] = ["Project.swift": "let project = Project(name: \"ExampleApp\")"],
+                      unknownPlans: [String] = [])
         -> TestPlanCheck {
-        TestPlanCheck(plans: plans, modules: modules, partsFile: partsFile, manifests: manifests, projectName: projectName)
+        TestPlanCheck(plans: plans,
+                      modules: modules,
+                      partsFile: partsFile,
+                      manifests: manifests,
+                      projectName: projectName,
+                      unknownPlans: unknownPlans)
     }
 }

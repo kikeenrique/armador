@@ -77,7 +77,8 @@ documentation/roadmap/
   commit before the PR, so the rotation merges with the work and touches only the feature's own files.
   `armador roadmap rotate <board> <id>` (`--dry-run` first to see what moves), with the work's id,
   moves every `- [x]` item and the whole log body into `archive/<board>/<id>.md`, adds the index line,
-  and leaves the open items where they were.
+  and leaves the open items where they were. A board can have nothing open before that, while its work
+  has tasks on another board: `armador roadmap` then prints a note that names the rotation, and passes.
 - **A finished feature** — no open item left — rotates the same way; the live board and log are then
   removed, and the whole history sits under `archive/<board>/`. A `depends_on` naming it still resolves,
   and so do links: every relative link to the removed board or log, in the documentation tree or the

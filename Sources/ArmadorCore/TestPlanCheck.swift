@@ -24,9 +24,11 @@ public struct TestPlanCheck: Sendable {
     public static let contractPlanName = "Contract"
     /// The plan `armador showcase` runs; it gates nothing.
     public static let showcasePlanName = "Showcase"
+    /// The plan of the UI tests run only when someone asks for them; it gates nothing.
+    public static let onRequestPlanName = "OnRequest"
     /// Every plan the check reads, structural first.
     public static var planNames: [String] {
-        structuralPlanNames + [contractPlanName, showcasePlanName]
+        structuralPlanNames + [contractPlanName, showcasePlanName, onRequestPlanName]
     }
 
     /// The parts file `armador test-parts` reads, at the repository root.
@@ -56,6 +58,8 @@ public struct TestPlanCheck: Sendable {
     /// Each test target's Swift sources, by target name, then by repository-relative path; read only for
     /// ``contractCoverageProblems(contract:testSources:)``.
     public let testSources: [String: [String: String]]
+    /// The repository-relative path of each plan whose name is not in ``planNames``.
+    public let unknownPlans: [String]
 
     /// Every broken rule, one line each; empty when the repository passes.
     public var problems: [String] {
@@ -102,10 +106,19 @@ public struct TestPlanCheck: Sendable {
             problems += Self.contractCoverageProblems(contract: contract, testSources: testSources)
         }
         if let showcase = decoded[Self.showcasePlanName] {
-            let others = (Self.structuralPlanNames + [Self.contractPlanName]).compactMap { decoded[$0] }
+            let others = Self.planNames.filter { $0 != Self.showcasePlanName }.compactMap { decoded[$0] }
             problems += Self.showcaseProblems(showcase: showcase, otherPlans: others)
         }
-        problems += Self.screenCaptureProblems(uiTests: decoded["UITests"], showcase: decoded[Self.showcasePlanName])
+        if let onRequest = decoded[Self.onRequestPlanName] {
+            problems += Self.onRequestProblems(onRequest: onRequest,
+                                               uiTests: decoded["UITests"],
+                                               uiTargets: expected["UITests"] ?? [],
+                                               modulesDirectory: modulesDirectory)
+        }
+        problems += Self.unknownPlanProblems(paths: unknownPlans)
+        problems += Self.screenCaptureProblems(uiTests: decoded["UITests"],
+                                               showcase: decoded[Self.showcasePlanName],
+                                               onRequest: decoded[Self.onRequestPlanName])
         problems += Self.partsFileProblems(partsFile)
         problems += Self.manifestProblems(manifests)
         return problems
@@ -121,7 +134,8 @@ public struct TestPlanCheck: Sendable {
                 planPaths: [String: String] = [:],
                 // swiftlint:disable:next discouraged_optional_collection - nil (the fixed container) is not empty (no project)
                 containers: [String: Set<String>]? = nil,
-                testSources: [String: [String: String]] = [:]) {
+                testSources: [String: [String: String]] = [:],
+                unknownPlans: [String] = []) {
         self.plans = plans
         self.modules = modules
         self.partsFile = partsFile
@@ -131,5 +145,6 @@ public struct TestPlanCheck: Sendable {
         self.planPaths = planPaths
         self.containers = containers
         self.testSources = testSources
+        self.unknownPlans = unknownPlans
     }
 }

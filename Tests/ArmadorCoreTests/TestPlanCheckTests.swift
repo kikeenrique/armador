@@ -26,12 +26,13 @@ struct TestPlanCheckTests {
         #expect(problems.isEmpty, "\(problems)")
     }
 
-    @Test("the Contract and Showcase plans, the parts file and the manifests are optional")
+    @Test("the Contract, Showcase and OnRequest plans, the parts file and the manifests are optional")
     func optionalFilesMayBeAbsent() {
         // Given: only the four structural plans, no parts file and no manifest.
         var plans = TestPlanFixtures.passingPlans
         plans["Contract"] = nil
         plans["Showcase"] = nil
+        plans["OnRequest"] = nil
         let check = TestPlanFixtures.check(plans: plans, partsFile: nil, manifests: [:])
 
         // When: every rule runs.

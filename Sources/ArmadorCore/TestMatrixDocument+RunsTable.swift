@@ -28,6 +28,9 @@ extension TestMatrixDocument {
         lines.append("Each cell is the tests that run on that platform / the tests the row declares; — = the row's "
             + "targets do not build for that platform. Which CI job runs each plan on each platform is the "
             + "app's CI configuration's to say, not this table's.")
+        if let onRequestNote {
+            lines += ["", onRequestNote]
+        }
         return lines.joined(separator: "\n")
     }
 }

@@ -47,6 +47,19 @@ public enum TestPlanLocation {
         located[name] ?? paths.testPlan(name)
     }
 
+    /// The repository-relative path of every plan ``TestPlanCheck/planNames`` does not name: the ones a
+    /// generated scheme places in `located`, then the ones only `folderFiles`, the file names in the Tuist
+    /// folder `tuistDirectory`, holds.
+    public static func unknownPlans(located: [String: String], folderFiles: [String], tuistDirectory: String) -> [String] {
+        var paths = located
+        for file in folderFiles {
+            if let name = name(of: file), paths[name] == nil {
+                paths[name] = TuistManifestPaths.path(file, in: tuistDirectory)
+            }
+        }
+        return paths.filter { !TestPlanCheck.planNames.contains($0.key) }.map(\.value).sorted()
+    }
+
     /// Each gathered project's `.xcodeproj`, repository-relative, with the names of its targets.
     public static func containers(facts: GatheredFacts) -> [String: Set<String>] {
         var containers: [String: Set<String>] = [:]

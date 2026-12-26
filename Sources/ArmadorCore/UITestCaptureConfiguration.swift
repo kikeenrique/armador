@@ -8,15 +8,15 @@
 
 import ReleaseCore
 
-/// The `UITests.xctestplan` configuration a run selects, which decides whether XCTest's automatic
-/// screen capture runs.
+/// The configuration a run of the `UITests` or `OnRequest` plan selects, which decides whether XCTest's
+/// automatic screen capture runs.
 ///
 /// On a simulator the capture shows only the simulator's screen, and its video of a failed test is
 /// kept for triage. On macOS it records the whole desktop of the Mac running the tests, so a macOS
 /// run must never capture (`reference/gotchas.md` § *On macOS, XCTest's automatic screen capture
 /// records the whole desktop*). xcodebuild has no flag that switches the capture per run, and a plan
 /// with two configurations runs every test once per configuration, so armador selects exactly one
-/// with `-only-test-configuration` on every run of the plan (`specs/testing-strategy.md`
+/// with `-only-test-configuration` on every run of either plan (`specs/testing-strategy.md`
 /// § *UI-test lane*).
 public enum UITestCaptureConfiguration: String, CaseIterable, Sendable {
     /// The plan's default options: the capture runs and is kept for a failed test.
@@ -24,8 +24,10 @@ public enum UITestCaptureConfiguration: String, CaseIterable, Sendable {
     /// `uiTestingScreenshotsLifetime: keepNever`: no automatic screen capture is kept.
     case noScreenCapture = "NoScreenCapture"
 
-    /// The plan whose runs select a configuration.
+    /// The UI lane's plan, whose runs select a configuration.
     public static let plan = TestKind.ui.directory
+    /// Every plan whose runs select a configuration: the UI lane's, and the one run only on request.
+    public static let plans = [plan, TestPlanCheck.onRequestPlanName]
 
     /// The configuration option that turns the capture off, and the value that does. Not
     /// `systemAttachmentLifetime`, the scheme's name for the same setting, which a plan ignores.
@@ -50,19 +52,24 @@ public enum UITestCaptureConfiguration: String, CaseIterable, Sendable {
         }
     }
 
+    /// The plan `arguments` name when it is one of ``plans``, else nil.
+    static func selectingPlan(in arguments: [String]) -> String? {
+        TestInvocation.testPlan(in: arguments).flatMap { plans.contains($0) ? $0 : nil }
+    }
+
     /// The xcodebuild arguments a run forwards: `forwarded` unchanged, followed by
-    /// `-only-test-configuration <name>` when they name the `UITests` plan. The flag is added in every
+    /// `-only-test-configuration <name>` when they name one of ``plans``. The flag is added in every
     /// build mode; ``refusal(platform:runsTests:arguments:)`` has already refused a caller's own.
     public static func arguments(platform: Platform, forwarded: [String]) -> [String] {
-        guard TestInvocation.testPlan(in: forwarded) == plan else {
+        guard selectingPlan(in: forwarded) != nil else {
             return forwarded
         }
         return forwarded + ["-only-test-configuration", configuration(for: platform).rawValue]
     }
 
-    /// The banner line for a run's capture, or nil when the run is not of the `UITests` plan.
+    /// The banner line for a run's capture, or nil when the run is of none of ``plans``.
     public static func summary(platform: Platform, forwarded: [String]) -> String? {
-        guard TestInvocation.testPlan(in: forwarded) == plan else {
+        guard let plan = selectingPlan(in: forwarded) else {
             return nil
         }
         let configuration = configuration(for: platform)
@@ -76,9 +83,9 @@ public enum UITestCaptureConfiguration: String, CaseIterable, Sendable {
     }
 
     /// Why a run must not start, or nil when it may:
-    /// - a caller's own `-only-test-configuration` or `-skip-test-configuration` on the `UITests` plan,
+    /// - a caller's own `-only-test-configuration` or `-skip-test-configuration` on one of ``plans``,
     ///   since armador owns that choice and a typed one could record the Mac's desktop;
-    /// - a macOS UI run outside the `UITests` and `Showcase` plans, whose configurations are the only
+    /// - a macOS UI run outside ``plans`` and the `Showcase` plan, whose configurations are the only
     ///   place the capture is switched off;
     /// - a macOS `Showcase` run that does not select only that plan's Mac configuration.
     ///
@@ -89,8 +96,9 @@ public enum UITestCaptureConfiguration: String, CaseIterable, Sendable {
     public static func refusal(platform: Platform, runsTests: Bool, arguments: [String]) -> String? {
         let testPlan = TestInvocation.testPlan(in: arguments)
         let selections = configurationSelections(in: arguments)
-        if testPlan == plan, !selections.isEmpty {
-            return "the \(plan) plan's configuration is armador's choice, by platform "
+        let selecting = selectingPlan(in: arguments)
+        if let selecting, !selections.isEmpty {
+            return "the \(selecting) plan's configuration is armador's choice, by platform "
                 + "(\(configuration(for: platform).rawValue) here): drop \(selections.joined(separator: " "))"
         }
         guard MacUITestPreflight.applies(platform: platform, runsTests: runsTests, arguments: arguments) else {
@@ -103,14 +111,15 @@ public enum UITestCaptureConfiguration: String, CaseIterable, Sendable {
             }
             return nil
         }
-        guard testPlan == plan else {
-            return "a macOS UI run goes through -testPlan \(plan) (or \(ShowcaseFlowInvocation.testPlan)): "
+        guard selecting != nil else {
+            return "a macOS UI run goes through -testPlan \(plan) (or \(TestPlanCheck.onRequestPlanName), "
+                + "\(ShowcaseFlowInvocation.testPlan)): "
                 + "without a plan configuration XCTest's screen capture would record this Mac's desktop"
         }
         return nil
     }
 
-    /// Why a run of the `UITests` plan must not start because the plan file lacks the configuration
+    /// Why a run of one of ``plans`` must not start because the plan file lacks the configuration
     /// ``arguments(platform:forwarded:)`` selects, or nil: xcodebuild would otherwise fail on the unknown
     /// configuration only after the device was created and booted.
     ///
@@ -122,7 +131,7 @@ public enum UITestCaptureConfiguration: String, CaseIterable, Sendable {
     public static func missingConfigurationRefusal(platform: Platform,
                                                    arguments: [String],
                                                    planFile: TestPlanFile?) -> String? {
-        guard TestInvocation.testPlan(in: arguments) == plan, let planFile else {
+        guard selectingPlan(in: arguments) != nil, let planFile else {
             return nil
         }
         let wanted = configuration(for: platform).rawValue

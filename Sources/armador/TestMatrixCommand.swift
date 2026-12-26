@@ -69,6 +69,12 @@ struct TestMatrixCommand: ParsableCommand {
             throw ExitCode(1)
         }
         let url = root.appendingPathComponent(document)
+        guard FileManager.default.fileExists(atPath: url.path) else {
+            for line in TestMatrixDocument.missingPageLines(path: document) {
+                ArmadorLog.diagnostics.error("\(line)")
+            }
+            throw ExitCode(1)
+        }
         let text = try String(contentsOf: url, encoding: .utf8)
         let writer = MarkdownGeneratedSections(banner: MarkdownGeneratedSections.banner(command: TestMatrixDocument.command))
         let sections = TestMatrixDocument(matrix: matrix).sections

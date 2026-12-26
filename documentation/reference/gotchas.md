@@ -432,6 +432,16 @@ with such dependencies will meet the same; which dependencies do it was not reco
 **The fix:** the second app silenced them with
 `OTHER_LIBTOOLFLAGS = $(inherited) -no_warning_for_no_symbols` on its package targets.
 
+### A macOS app without `LSApplicationCategoryType` warns "No App Category is set" — and `armador build` fails on a warning
+Reported by an app, not observed by armador.
+
+**The trap:** Xcode prints the warning for a macOS app whose Info.plist names no category, and the
+commands that fail on a warning stop on it.
+
+**The fix:** the app sets `LSApplicationCategoryType` in its manifest's Info.plist. A Mac App Store upload
+requires the key anyway ([`../specs/testflight-delivery.md`](../specs/testflight-delivery.md) § macOS App
+Store specifics).
+
 ## mise, SwiftPM and armador itself
 
 ### A running shell keeps the `.env.local` values mise's hook last exported — edit the file or move the Xcode pin mid-session and a bare `tuist` there runs stale (no handle; or the old Xcode's binaries)
@@ -1186,12 +1196,13 @@ configuration still reads `SystemAttachmentLifetime => deleteOnSuccess`; with
 `uiTestingScreenshotsLifetime` the `NoScreenCapture` entries read `keepNever`. Apple's article *Improving
 code assessment by organizing tests into test plans* names the setting but not the JSON key.
 
-**What armador does:** xcodebuild has no flag for it, so an app's `UITests` plan carries two
-configurations, `ScreenCapture` (default options) and `NoScreenCapture` (`keepNever`), and `armador test`
-selects one by platform with `-only-test-configuration` on every run of the plan; the Showcase plan's Mac
-configuration, `Window`, sets `keepNever` too ([testing strategy](../specs/testing-strategy.md) § *UI-test
-lane*, which also lists what armador refuses). An explicit `XCTAttachment(screenshot:)` is a test's own
-attachment and is not governed by this option.
+**What armador does:** xcodebuild has no flag for it, so an app's `UITests` plan, and its `OnRequest`
+plan when it has one, carries two configurations, `ScreenCapture` (default options) and
+`NoScreenCapture` (`keepNever`), and `armador test` selects one by platform with
+`-only-test-configuration` on every run of the plan; the Showcase plan's Mac configuration,
+`Window`, sets `keepNever` too ([testing strategy](../specs/testing-strategy.md) § *UI-test lane*,
+which also lists what armador refuses). An explicit `XCTAttachment(screenshot:)` is a test's own attachment
+and is not governed by this option.
 
 **The Xcode GUI caveat (unverified):** Apple's article says Xcode runs a plan's tests once per
 configuration. Running the `UITests` plan from Xcode's Test action would then run every test twice, the
@@ -1401,7 +1412,7 @@ the run's one device. Seen with Xcode 27.3 on an iPhone, an iPad and an Apple Wa
 
 **The rule:** a run without building selects the plan's targets for its platform. armador does it from the
 plan and `build/armador.json`: it adds `-only-testing:<target>` for each and prints them on a
-`▶ test targets:` line, unless the caller typed an `-only-testing`; a plan with no target for the
+`▶ test targets:` line, unless the caller typed an `-only-testing`; a plan with no enabled target for the
 platform stops before xcodebuild
 ([`../specs/build-and-commands.md`](../specs/build-and-commands.md) § Build once, test elsewhere). When
 runners still fail, the `⚠︎ xcsift counted` line says how many of the failures are runners, not tests.

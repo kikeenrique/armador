@@ -24,6 +24,10 @@ public struct RoadmapReport: Equatable, Sendable {
     public let order: RoadmapDependencyOrder
     /// Each warning's text, without the list bullet.
     public let warnings: [String]
+    /// Each note's text, without the list bullet: a board with nothing open and how to rotate it. No fault,
+    /// because a board is rotated when its work is ready to merge, and tasks of that work can still be
+    /// open on another board; the files do not say so, so the note leaves that to the reader.
+    public let notes: [String]
 
     /// Whether any warning names an open item's missing or unknown tag.
     public var hasTagWarnings: Bool {
@@ -65,10 +69,10 @@ public struct RoadmapReport: Equatable, Sendable {
                 warnings.append("\(board.slug): depends_on unknown feature '\(dependency)'")
             }
         }
-        for board in active where board.status == .doneUnarchived {
+        notes = active.filter { $0.status == .doneUnarchived }.map { board in
             let id = RoadmapBranchId.find(inBranch: board.branch) ?? "<id>"
-            let rotate = "armador roadmap rotate \(board.slug) \(id)"
-            warnings.append("\(board.slug): no pending tasks left but not archived — rotate it: \(rotate)")
+            return "\(board.slug): nothing is open — rotate it once its work has no task open on any board: "
+                + "armador roadmap rotate \(board.slug) \(id)"
         }
         if order.hasCycle {
             warnings.append("dependency cycle among: " + order.cycle.joined(separator: ", "))

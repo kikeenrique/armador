@@ -12,7 +12,8 @@ workspace's name, else the project's; the workspace, project, schemes, artifacts
 from it), each scheme's targets, platforms and bundle id (read from the `.xcscheme` files Tuist
 generated), the modules folder and the task names. Every
 command that reads an app fact stops with exit 1, no usage text and the remedy `mise run generate`
-when the file is missing, was gathered by another armador, or a Tuist manifest changed since; a
+when the file is missing, was gathered by another armador, or a Tuist manifest changed since (gathered by
+a newer armador than the one running, the remedy is a new shell or `mise x -- armador …` instead); a
 changed `mise.toml` or task file only prints a note (see `generate` below). Commands that read no app
 fact run without it: `generate`, `config` (with the facts
 current, the app's table of the developer's file applies; without them only `[general]`),
@@ -395,8 +396,9 @@ armador snapshot-record <Module> [--suite <Suite>[/<case>]] [--visionos | --maco
   `▶ device: not booted by this run (the test plan tests in parallel, on clones, …)`, one whose every
   target is serial is a direct run, and one armador cannot read reads
   `▶ device: booted by this run (the test plan decides parallelism — …)`, since xcodebuild may shut
-  the device down to clone it. A run of the `UITests` plan whose plan file lacks the configuration
-  armador selects stops before any device is created or booted, with a `✗` line naming it, exit 64.
+  the device down to clone it. A run of the `UITests` or `OnRequest` plan whose plan
+  file lacks the configuration armador selects stops before any device is created or booted,
+  with a `✗` line naming it, exit 64.
 
 ### `armador test` options
 
@@ -425,7 +427,7 @@ armador snapshot-record <Module> [--suite <Suite>[/<case>]] [--visionos | --maco
   none; a build warning fails it, with the same one exemption as `armador build`.
 - `--without-building --test-products <p>.xctestproducts`: run the tests in that bundle without
   compiling; needs no workspace. With a `-testPlan` and no typed `-only-testing`, it tests only the
-  plan's targets for the platform and prints them on a `▶ test targets:` line; a plan with none
+  plan's enabled targets for the platform and prints them on a `▶ test targets:` line; a plan with none
   stops with exit `64`.
 - `--clean` (off): clean the workspace's targets for the destination first, so every warning prints
   again; refused with `--without-building`.
@@ -441,11 +443,13 @@ anything is built, with exit `75`; the line names the runners by name and pid an
 `armador test-cleanup`, since `armador test` itself ends nothing. A run that starts holds a
 display-sleep assertion until it ends.
 
-Every run of `-testPlan UITests`, in every build mode, gains `-only-test-configuration NoScreenCapture`
+Every run of `-testPlan UITests` or `-testPlan OnRequest` (the UI tests run only on request,
+[the conventions](app-conventions.md) § 4.4), in every build mode, gains
+`-only-test-configuration NoScreenCapture`
 on macOS (automatic screen capture off: on the Mac it records the whole desktop) and
 `-only-test-configuration ScreenCapture` on the simulators (video kept for a failed test); the banner
-prints it as `▶ screen capture: UITests configuration <name> — …`. A typed `-only-test-configuration` /
-`-skip-test-configuration` on that plan, a macOS UI run outside the `UITests` and `Showcase` plans, and a
+prints it as `▶ screen capture: <plan> configuration <name> — …`. A typed `-only-test-configuration` /
+`-skip-test-configuration` on either plan, a macOS UI run outside those two and the `Showcase` plan, and a
 macOS `Showcase` run not selecting `Window` alone exit `64` before anything runs.
 
 ## Run, screenshot & simulators
@@ -601,8 +605,8 @@ armador test-matrix [--check] [--document <page>] [--projects <dir>] [--manifest
   `check-test-plans`; `--projects` names another), the test plans in the Tuist folder, and the Tuist
   helpers with their subfolders (`ProjectDescriptionHelpers` in the `Tuist/` folder found from the
   gathered Tuist folder upward; `--manifests` names another), over the default scheme's platforms;
-  `--check` fails when one drifts. A missing modules folder is named, with the remedy. The rest of that
-  page is hand-written.
+  `--check` fails when one drifts. A missing modules folder is named, with the remedy; a missing page
+  too, with the headings to write in it. The rest of that page is hand-written.
 - mmdr, behind `diagrams` and `commands-graph`, panics on `rect rgb()` blocks and deeply nested
   `alt`/`else`.
 

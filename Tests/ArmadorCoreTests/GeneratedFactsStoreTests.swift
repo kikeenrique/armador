@@ -278,6 +278,28 @@ struct GeneratedFactsStoreTests {
                                                          running: armadorVersion)) { try store.load() }
     }
 
+    @Test("Only an armador older than the one that gathered the file is told to change shells", arguments: [
+        ("0.1.10", "0.1.9", true),
+        ("0.2.0-rc.1", "0.1.9", true),
+        ("0.1.9", "0.1.10", false),
+        ("0.1.9", "0.1.9-dev", false),
+        ("unknown", "0.1.9", false)
+    ])
+    func otherVersionRemedy(gathered: String, running: String, older: Bool) {
+        // Given: a file gathered by one version and read by another.
+        let error = GeneratedFactsError.otherVersion(path: "build/armador.json", gathered: gathered, running: running)
+
+        // When: its lines are read.
+        let lines = error.lines
+
+        // Then: the older armador is named as such, with the shell as the remedy; any other gathers again.
+        let fault = "✗ build/armador.json was gathered by armador \(gathered); this is armador \(running)"
+        #expect(lines == (older
+                ? [fault + ", an older one.", GeneratedFactsError.staleShellRemedy]
+                : [fault + ".", GeneratedFactsError.remedy]))
+        #expect(GeneratedFactsError.staleShellRemedy.contains("mise x -- armador"))
+    }
+
     @Test("A new helper file makes the file stale too")
     func newHelper() throws {
         // Given: facts written from the repository.

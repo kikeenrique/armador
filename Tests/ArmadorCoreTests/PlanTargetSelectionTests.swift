@@ -75,6 +75,59 @@ struct PlanTargetSelectionTests {
         ))
     }
 
+    // MARK: - Targets the plan disables
+
+    /// The decision for a plan whose targets in `disabled` say `"enabled" : false`.
+    private func decide(targets: [String], disabled: Set<String>, platform: Platform) throws -> PlanTargetSelection {
+        let entries = targets.map { TestPlanFixtures.entry($0, enabled: disabled.contains($0) ? false : nil) }
+        return try PlanTargetSelection.decide(mode: Self.withoutBuilding,
+                                              arguments: Self.planArguments,
+                                              planFile: TestPlanFixtures.plan("UITests", entries: entries),
+                                              targetPlatforms: ["A": ["ios"], "B": ["ios"], "W": ["watchos"]],
+                                              platform: platform)
+    }
+
+    @Test("a target the plan disables is left out, and the line says it is the plan's doing")
+    func disabledTargetIsLeftOut() throws {
+        // Given: two iOS targets, one of them disabled, a watch target, and a disabled one the facts lack.
+        // When: the selection is decided for iOS.
+        let selection = try decide(targets: ["A", "B", "W", "Gone"], disabled: ["B", "Gone"], platform: .iOS)
+
+        // Then: only the enabled iOS target runs; each target left out stands under its own reason.
+        #expect(selection == .narrowed(
+            arguments: ["-only-testing:A"],
+            line: "▶ test targets: A of the UITests plan; left out: W (not for ios), B, Gone (disabled in the plan)"
+        ))
+    }
+
+    @Test("a plan whose only target for the platform is disabled stops, naming it as disabled")
+    func onlyDisabledTargetStops() throws {
+        // Given/When: an iOS run of a plan whose iOS target is disabled.
+        let selection = try decide(targets: ["B", "W"], disabled: ["B"], platform: .iOS)
+
+        // Then: the message says that no enabled target is left, and which one is disabled.
+        #expect(selection == .impossible(
+            message: "no enabled test target of the UITests plan is for ios: B (ios, disabled in the plan), W (watchos). "
+                + "The run could test nothing; nothing was run"
+        ))
+    }
+
+    // MARK: - A run in which no test ran
+
+    @Test("the line of a run with no test blames an identifier only when the caller typed one")
+    func nothingRanLine() {
+        // Given: no selector added by armador, then two.
+        // When: each run's line is composed.
+        let typed = PlanTargetSelection.nothingRanLine(added: [])
+        let added = PlanTargetSelection.nothingRanLine(added: ["-only-testing:A", "-only-testing:B"])
+
+        // Then: only the first asks about the identifier; the second names armador's targets.
+        #expect(typed == "❌ -only-testing matched 0 tests — nothing ran (filter identifier wrong?).")
+        #expect(added == "❌ 0 tests ran in the plan's targets armador selected for the platform (A, B). "
+            + "No -only-testing was typed: look at the plan's tag filters, at a typed -skip-testing and at the "
+            + "platform guards in those targets' sources.")
+    }
+
     // MARK: - Unchanged
 
     @Test("a typed -only-testing stands, in every spelling", arguments: [

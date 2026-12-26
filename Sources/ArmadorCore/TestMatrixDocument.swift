@@ -27,6 +27,8 @@ public struct TestMatrixDocument: Sendable {
     public static let scopedHeading = "### Tests that don't run on every platform"
     /// The heading of the reference-image table.
     public static let corpusHeading = "### Reference images by platform"
+    /// Every heading the page must hold, in page order.
+    public static let headings = [targetsHeading, modulesHeading, runsHeading, scopedHeading, corpusHeading]
 
     /// The measured matrix.
     public let matrix: TestMatrix
@@ -50,9 +52,31 @@ public struct TestMatrixDocument: Sendable {
         return kinds + tagged.filter(present.contains)
     }
 
+    /// What the page says of the OnRequest plan; nil without one, or when it selects by tag and so has a
+    /// row of its own.
+    var onRequestNote: String? {
+        guard let plan = matrix.plans.first(where: { $0.name == TestPlanCheck.onRequestPlanName }), !plan.selectsByTag else {
+            return nil
+        }
+        let targets = plan.targetNames.map { "`\($0)`" }.joined(separator: ", ")
+        return "The `\(plan.name)` plan gates nothing: it runs \(targets) when someone asks for it, with a launch "
+            + "argument some of their tests skip without. The sources do not say which, so the "
+            + "\(TestKind.ui.title) row counts those tests too."
+    }
+
     /// The document sections for `matrix`.
     public init(matrix: TestMatrix) {
         self.matrix = matrix
+    }
+
+    /// The lines that stop the command when the page at the repository-relative `path` does not exist.
+    public static func missingPageLines(path: String) -> [String] {
+        [
+            "✗ \(path) does not exist: test-matrix fills sections of a page the app writes by hand first, and "
+                + "never creates it.",
+            "  Write it there (`--document` names another place) with these headings, each on its own line, "
+                + "and run `\(command)`:"
+        ] + headings.map { "    \($0)" }
     }
 
     /// The tags a plan selects, as code spans.
@@ -140,10 +164,12 @@ public struct TestMatrixDocument: Sendable {
         }
     }
 
-    /// The plans that list targets of `kind` without selecting by tag.
+    /// The plans that list targets of `kind` without selecting by tag, the OnRequest plan left out: it
+    /// gates nothing, so the table must not show it as what runs the kind (``onRequestNote``).
     func plans(running kind: TestKind) -> [TestPlanFile] {
         matrix.plans.filter { plan in
-            !plan.selectsByTag && plan.entries.contains { TestKind.of(target: $0.target)?.kind == kind }
+            plan.name != TestPlanCheck.onRequestPlanName && !plan.selectsByTag
+                && plan.entries.contains { TestKind.of(target: $0.target)?.kind == kind }
         }
     }
 }

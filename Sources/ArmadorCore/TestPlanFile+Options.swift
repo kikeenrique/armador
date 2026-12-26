@@ -16,7 +16,8 @@ public extension TestPlanFile {
     struct Options: Equatable, Sendable {
         /// `codeCoverage`.
         public let codeCoverage: Bool?
-        /// The `argument` of every `commandLineArgumentEntries` entry, in file order.
+        /// The `argument` of every `commandLineArgumentEntries` entry the plan does not disable
+        /// (`"enabled" : false`), in file order: a disabled one is not passed at launch.
         public let arguments: [String]
         /// `testTimeoutsEnabled`.
         public let testTimeoutsEnabled: Bool?
@@ -38,6 +39,7 @@ public extension TestPlanFile {
             let object = value as? [String: Any] ?? [:]
             codeCoverage = object["codeCoverage"] as? Bool
             arguments = (object["commandLineArgumentEntries"] as? [[String: Any]] ?? [])
+                .filter { $0["enabled"] as? Bool != false }
                 .compactMap { $0["argument"] as? String }
             testTimeoutsEnabled = object["testTimeoutsEnabled"] as? Bool
             defaultTestExecutionTimeAllowance = object["defaultTestExecutionTimeAllowance"] as? Double

@@ -189,11 +189,15 @@ struct TestCommand: AsyncParsableCommand {
     }
 
     func run() async throws {
-        try await narrowedToPlanTargets(root: ReleaseLayout.fromEnvironment().root).runTests()
+        let narrowed = try narrowedToPlanTargets(root: ReleaseLayout.fromEnvironment().root)
+        // The added selectors follow the caller's arguments.
+        let added = Array(narrowed.xcodebuildArguments.dropFirst(xcodebuildArguments.count))
+        try await narrowed.runTests(addedSelectors: added)
     }
 
-    /// The run itself, on the arguments ``narrowedToPlanTargets(root:)`` settled.
-    private func runTests() async throws {
+    /// The run itself, on the arguments ``narrowedToPlanTargets(root:)`` settled, `addedSelectors` being
+    /// the ones armador added.
+    private func runTests(addedSelectors: [String]) async throws {
         // The wall time covers the whole invocation, on a monotonic clock so a clock adjustment
         // cannot move it.
         let clock = ContinuousClock()
@@ -303,7 +307,8 @@ struct TestCommand: AsyncParsableCommand {
         let exitCode = await verdict(xcodebuildFailure: xcodebuildFailure,
                                      pipelineError: pipelineError,
                                      xcsiftFailure: xcsiftFailure,
-                                     invocation: invocation)
+                                     invocation: invocation,
+                                     addedSelectors: addedSelectors)
         let context = TestRunContext(sessionID: session.id,
                                      startedAt: startedAt,
                                      endedAt: Date(),
@@ -358,7 +363,8 @@ struct TestCommand: AsyncParsableCommand {
     private func verdict(xcodebuildFailure: CommandError?,
                          pipelineError: (any Error)?,
                          xcsiftFailure: CommandError?,
-                         invocation: TestInvocation) async -> Int32? {
+                         invocation: TestInvocation,
+                         addedSelectors: [String]) async -> Int32? {
         // The xcodebuild failure comes before the 0-test tripwire: a target that does not compile writes
         // no `.xcresult`, so the tripwire would bury the compile error under "matched 0 tests".
         if let xcodebuildFailure {
@@ -369,7 +375,8 @@ struct TestCommand: AsyncParsableCommand {
         if pipelineError != nil {
             return 1
         }
-        if invocation.scopesWithOnlyTesting, await !somethingRan(bundle: invocation.resultBundle) {
+        if invocation.scopesWithOnlyTesting,
+           await !somethingRan(bundle: invocation.resultBundle, addedSelectors: addedSelectors) {
             return 3
         }
         // A running mode: xcsift itself failing, not a red suite — its post-pass carries no `-E`, so a
@@ -380,15 +387,16 @@ struct TestCommand: AsyncParsableCommand {
 
     /// Tripwire: an `-only-testing` run that executed 0 tests means the filter matched nothing — a
     /// vacuous exit-0 "success" (a nested Swift Testing suite named without its parent). The caller
-    /// exits 3 after writing the run summary.
-    private func somethingRan(bundle: URL) async -> Bool {
+    /// exits 3 after writing the run summary. `addedSelectors` decides which line says so
+    /// (`PlanTargetSelection.nothingRanLine(added:)`).
+    private func somethingRan(bundle: URL, addedSelectors: [String]) async -> Bool {
         let summary = try? await Shell.run("xcrun",
                                            ["xcresulttool", "get", "test-results", "summary", "--path", bundle.path],
                                            echo: false,
                                            stream: false)
         let total = summary.flatMap { TestResultsSummary.totalTestCount(fromJSON: Data($0.utf8)) }
         guard let total, total > 0 else {
-            ArmadorLog.diagnostics.error("❌ -only-testing matched 0 tests — nothing ran (filter identifier wrong?).")
+            ArmadorLog.diagnostics.error("\(PlanTargetSelection.nothingRanLine(added: addedSelectors))")
             return false
         }
         return true

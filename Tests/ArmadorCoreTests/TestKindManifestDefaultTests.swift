@@ -48,6 +48,38 @@ struct TestKindManifestDefaultTests {
         )
     ]
 
+    @Test("a call and a signature a formatter broke after the parenthesis or the colon are still found")
+    func rewrappedCall() throws {
+        // Given: the helper's signature and the unit call, each with its first argument on a line of its own.
+        let files = [
+            "Helpers/Module+Target.swift": """
+            func target(
+                name: String,
+                deploymentTargets: DeploymentTargets = .iOS("21.0"),
+                product: Product
+            ) -> Target {
+            """,
+            "Helpers/Module+UnitTests.swift": """
+            var unitTestTargets: [Target] {
+                [target(
+                    name:
+                        unitTestsTargetName,
+                    destinations: [.iPhone, .iPad],
+                    product: .unitTests
+                )]
+            }
+            """
+        ]
+
+        // When: the unit declaration is read.
+        let unit = try TestKindManifest(kind: .unit, files: files)
+
+        // Then: the call's destinations and the signature's default are read, at their own lines.
+        #expect(unit.platforms == [.iOS])
+        #expect(unit.deploymentTargets == [.iOS: "21.0"])
+        #expect(unit.destinationsPath == "Helpers/Module+UnitTests.swift" && unit.destinationsLine == 5)
+    }
+
     @Test("a default is read up to the end of its parameter, however the signature is laid out",
           arguments: signatures)
     func defaultEndsWithItsParameter(signature: String, expected: [Platform: String]) throws {

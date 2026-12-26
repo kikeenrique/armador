@@ -68,6 +68,7 @@ Moving the pin from `0.1.0` to `0.1.1` takes these steps, in the commit that bum
 ├── UITests.xctestplan
 ├── Contract.xctestplan                ← optional
 ├── Showcase.xctestplan                ← optional
+├── OnRequest.xctestplan               ← optional
 ├── TestParts.json                     ← optional (§ 4.5)
 ├── mise/tasks/                        ← one file per task (§ 5)
 ├── documentation/reference/
@@ -223,8 +224,8 @@ Without the references the stamp silently does nothing, and no armador command n
 fixed call shapes. A helper reshaped away from them fails the measurement; it is never guessed.
 
 **One `target(name: <property>, …)` call per kind.** For each of the four kinds there must be a call
-written exactly `target(name: <property>,` — the property name, then a comma on the same line — where
-`<property>` is:
+written `target(name: <property>,` — `name:` first, the property name, then a comma, with any spaces or
+line breaks a formatter puts between them — where `<property>` is:
 
 | Kind | Property |
 |---|---|
@@ -432,8 +433,10 @@ The plans are checked-in `.xctestplan` files beside the manifest that declares t
 everything at the root, beside `Project.swift` and the generated project, so one container spelling
 resolves for both Tuist and Xcode
 ([`../specs/testing-strategy.md`](../specs/testing-strategy.md) § *The lanes are five test plans on ONE
-scheme*). `check-test-plans` reads the plans by these names, and `test-matrix` every plan, where the
+scheme*). `check-test-plans` reads the plans by the names below, and `test-matrix` every plan, where the
 generated scheme that names each one points; a plan no scheme names is looked for in the Tuist folder.
+**There is no plan under another name**: `check-test-plans` fails on one, in either place, with a line that
+names the file and the plans there are, since no rule would read its tuning or its capture configuration.
 
 ### 4.1 Which plans exist
 
@@ -445,6 +448,7 @@ generated scheme that names each one points; a plan no scheme names is looked fo
 | `UITests` | every `<Module>UITests` | when any module has `UITests/` |
 | `Contract` | targets whose live tests carry one tag | no; checked when present |
 | `Showcase` | `<app module>UITests` alone | no; checked when present |
+| `OnRequest` | `<Module>UITests` targets whose tests include some run only on request | no; checked when present |
 
 ### 4.2 What every plan must contain
 
@@ -457,7 +461,7 @@ generated scheme that names each one points; a plan no scheme names is looked fo
 
 ### 4.3 The tuning every plan carries
 
-A run with `-testPlan` takes its tuning from the plan alone, so each of the six plans must have, in
+A run with `-testPlan` takes its tuning from the plan alone, so each of the seven plans must have, in
 `defaultOptions`:
 
 | Key | Value |
@@ -477,8 +481,8 @@ shared helper stops guarding unnoticed. `complete` makes that assertion fail the
 also stop the runner at any XCTest call in a Swift Testing test, a passing helper included, and `none`
 turns the bridge off.
 
-The `UITests` plan carries two configurations, by these names, which `armador test` selects one of by
-platform on every run of the plan:
+The `UITests` plan, and the `OnRequest` plan when there is one, carries two configurations, by these names,
+which `armador test` selects one of by platform on every run of the plan:
 
 | Configuration | `options` | Selected for |
 |---|---|---|
@@ -487,10 +491,10 @@ platform on every run of the plan:
 
 On macOS XCTest's automatic screen capture records the whole desktop of the Mac running the tests, not
 the app, so no macOS run may keep it; the Showcase plan's Mac configuration, `Window`, sets the same
-`"uiTestingScreenshotsLifetime" : "keepNever"` (§ 4.4). `check-test-plans` fails a plan missing either
-`UITests` configuration or the `keepNever` of `NoScreenCapture` or `Window`.
+`"uiTestingScreenshotsLifetime" : "keepNever"` (§ 4.4). `check-test-plans` fails a plan missing either of
+the two configurations or the `keepNever` of `NoScreenCapture` or `Window`.
 
-### 4.4 The Contract and Showcase plans
+### 4.4 The Contract, Showcase and OnRequest plans
 
 - **Contract:** at least one entry; every entry selects exactly one tag in `selectedTags`, the same tag
   everywhere, and carries no `skippedTags`; every target is one the folders produce. When it exists, every
@@ -504,6 +508,15 @@ the app, so no macOS run may keep it; the Showcase plan's Mac configuration, `Wi
   `Landscape` and `Window`: `Portrait` and `Landscape` pass `-showcaseCaptures YES` and
   `-showcaseOrientation portrait` / `landscape`, `Window` passes nothing and sets
   `"uiTestingScreenshotsLifetime" : "keepNever"` in its `options`.
+- **OnRequest:** for UI tests that run only when someone asks for them. It lists at least one target, each
+  once, and only targets a `UITests/` folder produces, which stay in the `UITests` plan too; its
+  `defaultOptions` pass at least one launch argument the `UITests` plan does not pass, and a configuration
+  with arguments of its own repeats it, since those replace the plan's. The app names the argument, and
+  its on-request tests skip without it: so the `UITests` lane skips them, and a plan with no argument of
+  its own would be that whole lane again. An argument the plan disables does not count. The plan gates
+  nothing; it runs with `armador test <platform> <app>-Tests -testPlan OnRequest`, and it runs its
+  targets' other tests as well unless they skip when the argument is there or the caller types an
+  `-only-testing:`.
 
 ### 4.5 The parts file
 
@@ -836,6 +849,19 @@ Moving the pin from `0.1.9` to the next release takes these steps, in the commit
   not the last archive's. A release through `release-tag` and `release-all` changes nothing, a later
   `upload-all` after `--no-upload` included
   ([`testflight-delivery.md`](../specs/testflight-delivery.md) § Staged artifacts and their builds).
+- **A test plan under a name of the app's own is renamed, or `check-test-plans` fails.** The names are in
+  § 4.1. A plan of UI tests run only on request becomes `OnRequest` (§ 4.4), in its file name, in the
+  manifest that lists it and in the tasks that pass `-testPlan`; it then needs the tuning and the two
+  capture configurations of § 4.3. `mise run generate` and `armador test-matrix` follow, since the page
+  now mentions that plan in a note instead of the UI row.
+
+These need no step:
+
+- **`armador roadmap` no longer fails on a board with nothing open.** It prints a note that names the
+  rotation ([`build-and-commands.md`](../specs/build-and-commands.md) § Style, docs, housekeeping), so an
+  item kept open only to pass the command can go.
+- **A plan target with `"enabled" : false`** is left out of a run without building
+  ([`build-and-commands.md`](../specs/build-and-commands.md) § Build once, test elsewhere).
 
 ## 5. Files outside the manifests
 
@@ -850,7 +876,8 @@ Moving the pin from `0.1.9` to the next release takes these steps, in the commit
 - **`documentation/reference/test-matrix.md`** (`--document`) must exist and hold the five headings whose
   sections `test-matrix` writes: `### Test targets by kind`, `### Tests per module`,
   `### What runs where`, `### Tests that don't run on every platform`,
-  `### Reference images by platform`. The rest of the page is the app's.
+  `### Reference images by platform`. The rest of the page is the app's. Without the page the command
+  stops with exit 1 and a message that lists those headings; it never creates the page.
 - **`documentation/reference/commands.md`** (`--document`) is the commands page `commands-graph` draws one
   diagram per `##` section of; each section lists its tasks on lines starting `mise run <task>`. The
   diagrams go to `documentation/reference/commands-graph/` (`--output`, a folder below the page's).

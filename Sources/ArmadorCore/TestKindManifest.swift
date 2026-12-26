@@ -116,11 +116,12 @@ public struct TestKindManifest: Equatable, Sendable {
         text.split(separator: "\n", omittingEmptySubsequences: false)
     }
 
-    /// The `target(name: <property>, …)` call: its labelled arguments, and where it is.
+    /// The `target(name: <property>, …)` call: its labelled arguments, and where it is. White space and
+    /// line breaks are free inside it, since a formatter may put each argument on its own line.
     static func call(named property: String, in sources: [Source]) throws(TestMatrixProblem) -> Call {
         for source in sources {
             let text = source.lines.joined(separator: "\n")
-            guard let range = text.range(of: "target(name: \(property),") else {
+            guard let range = text.range(of: #"target\(\s*name:\s*\#(property)\s*,"#, options: .regularExpression) else {
                 continue
             }
             let open = text.index(range.lowerBound, offsetBy: "target".count)
@@ -165,11 +166,11 @@ public struct TestKindManifest: Equatable, Sendable {
     /// The parameter list is split like a call's arguments, so a default ends where its parameter does —
     /// at a top-level comma or at the parenthesis closing the list — however the formatter breaks the lines.
     static func defaultArgument(_ argument: String, type: String, in sources: [Source]) -> Site? {
-        let declaration = "func target(name: String"
+        let declaration = #"func target\(\s*name:\s*String\b"#
         let prefix = "\(type) = "
         for source in sources {
             let text = source.lines.joined(separator: "\n")
-            guard let range = text.range(of: declaration) else {
+            guard let range = text.range(of: declaration, options: .regularExpression) else {
                 continue
             }
             let open = text.index(range.lowerBound, offsetBy: "func target".count)

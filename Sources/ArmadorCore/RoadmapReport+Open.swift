@@ -15,7 +15,7 @@
 import Foundation
 
 public extension RoadmapReport {
-    /// The `--open` view's lines, the warnings block included when there are warnings.
+    /// The `--open` view's lines, the notes and warnings blocks included when there are any.
     var openLines: [String] {
         var lines = Self.header(title: "OPEN ITEMS")
         let entries = active.flatMap { board in board.openItems.map { (slug: board.slug, item: $0) } }
@@ -38,6 +38,6 @@ public extension RoadmapReport {
         let items = entries.count == 1 ? "item" : "items"
         let boardNoun = boards == 1 ? "board" : "boards"
         lines.append("\(entries.count) open \(items) on \(boards) active \(boardNoun)")
-        return lines + warningLines
+        return lines + noteLines + warningLines
     }
 }

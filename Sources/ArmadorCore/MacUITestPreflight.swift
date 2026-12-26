@@ -21,7 +21,8 @@ public enum MacUITestPreflight {
     static let loginWindowUserName = "loginwindow"
 
     /// Whether `armador test` runs the preflight: a macOS run that runs tests (with or without
-    /// building) and is a UI run — the `UITests` plan, or a selector naming a `<Module>UITests` target.
+    /// building) and is a UI run — the `UITests` or `OnRequest` plan, or a selector naming a
+    /// `<Module>UITests` target.
     ///
     /// - Parameters:
     ///   - platform: The platform under test; the simulators drive no desktop of this Mac.
@@ -31,10 +32,10 @@ public enum MacUITestPreflight {
         guard platform == .macOS, runsTests else {
             return false
         }
-        let uiSuffix = TestKind.ui.directory
-        if TestInvocation.testPlan(in: arguments) == uiSuffix {
+        if UITestCaptureConfiguration.selectingPlan(in: arguments) != nil {
             return true
         }
+        let uiSuffix = TestKind.ui.directory
         return selectedTargets(in: arguments).contains { $0.hasSuffix(uiSuffix) }
     }
 

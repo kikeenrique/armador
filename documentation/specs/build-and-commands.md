@@ -33,9 +33,13 @@ short rules; this file is the full surface. Test *strategy* (what to test, the r
   `build/armador.json`, stamped with armador's version and the inputs' state. It stops first when
   `tuist version` is below the lowest supported Tuist, 4.217.0. Every command that needs
   the app reads that file; a missing, unreadable, stale or other-version file stops the command with exit
-  1 and the line to run (`FactsAccess`, `GeneratedFactsError`). Stale means a Tuist input changed: the
-  stamp hashes the Tuist side and the mise side (`mise.toml`, the task files) apart, and a change on the
-  mise side alone prints one `⚠︎` note on stderr and goes on with the facts as gathered
+  1 and the line to run (`FactsAccess`, `GeneratedFactsError`). When the running armador is **older** than
+  the one that gathered the file, the line does not send the reader to `mise run generate` first: the usual
+  cause is a shell opened before the checkout's pin moved, so it says to open a new shell or run
+  `mise x -- armador …`, and to generate only if the checkout does pin the older one. A version that cannot
+  be compared, or the same number with another suffix, gets the plain advice. Stale means a Tuist
+  input changed: the stamp hashes the Tuist side and the mise side (`mise.toml`, the task files) apart,
+  and a change on the mise side alone prints one `⚠︎` note on stderr and goes on with the facts as gathered
   (`GeneratedFactsFreshness`). On the mise side a TOML file counts whole and a task script only by its
   path, so an edit of a script's text, which cannot change the gathered task names, gives no note.
   `ARMADOR_FACTS` names another file. A handful of commands that need no app (`generate`, `machine`, the support and Xcode
@@ -755,7 +759,7 @@ Behaviour worth knowing before running them:
   default stays `mise run test-uitests [--device <device>]`: the whole plan, one device.
 - **`check-test-plans` guards the plans themselves** (`armador check-test-plans`; the app runs it in its
   own checks, and it needs no generated project). It reads the `Logic`, `Snapshot`, `Accessibility`,
-  `UITests`, `Contract` and `Showcase` plans where the generated schemes that name them point (the
+  `UITests`, `Contract`, `Showcase` and `OnRequest` plans where the generated schemes that name them point (the
   scheme's `container:` reference resolved against the folder of its `.xcworkspace` or `.xcodeproj`, as
   `build/armador.json` records it; `TestPlanLocation`), a plan no scheme names in the Tuist folder,
   the directories under `Projects/`, the `TestParts.json` when there is one, and
@@ -768,14 +772,16 @@ Behaviour worth knowing before running them:
   fixtures): every target the folder convention implies is in exactly one structural plan; no plan selects
   or skips a test by name; every plan enables coverage, is version 1, and names in each entry a
   container that, read from the plan's folder, is a gathered project's `.xcodeproj` holding that target;
-  every plan carries its lane's tuning; the `UITests` plan has a `ScreenCapture` and a `NoScreenCapture`
+  every plan carries its lane's tuning; no plan has another name, in either place, so none goes unread;
+  the `UITests` and `OnRequest` plans have a `ScreenCapture` and a `NoScreenCapture`
   configuration, the second with `uiTestingScreenshotsLifetime: keepNever`, so the configuration
   `armador test` selects exists and a macOS run captures nothing; the Contract plan, when there is
   one, selects one tag and nothing else, Logic skips that tag, and every test target whose Swift files
   use the tag (its name with the dot, followed by no identifier character, on a line that is not only a
   comment; read only when the Contract plan exists) is listed in it; the Showcase plan, when there is
   one, lists only the showcase flow's target, is the only plan passing `-showcaseCaptures YES`, and its
-  `Window` configuration keeps no capture either; the parts
+  `Window` configuration keeps no capture either; the OnRequest plan, when there is one, lists UI-test
+  targets only and passes a launch argument the `UITests` plan does not; the parts
   file breaks none of `test-parts`' rules; and no manifest generates a `skippedTests` list or builds a
   `-skip-testing:` argument, read in code and string literals, never in comments
   ([`testing-strategy.md`](testing-strategy.md) § *The lanes are five test plans on ONE scheme*).
@@ -975,15 +981,15 @@ policy is [`testing-strategy.md`](testing-strategy.md) § *Tuning flags, not env
   `validate()` prints one `✗` line naming each flag as typed and the rule (no run retries itself), and
   exits 64 (`TestRetryArguments`, ArmadorCore). `test-parts` forwards no xcodebuild argument of its
   own, and each of its children is an `armador test` that makes the same check.
-- **Every run of the `UITests` plan gains `-only-test-configuration <name>`, chosen by platform.**
-  `NoScreenCapture` (automatic screen capture off) on macOS, where the capture records the Mac's whole
+- **Every run of the `UITests` or `OnRequest` plan gains `-only-test-configuration <name>`, chosen by**
+  **platform.** `NoScreenCapture` (automatic screen capture off) on macOS, where the capture records the Mac's whole
   desktop; `ScreenCapture` (the default, video kept for a failed test) on iOS, visionOS, watchOS and
   tvOS, where it shows only the simulator (`UITestCaptureConfiguration`, ArmadorCore). armador appends it
   after the caller's arguments in all three build modes, so the lane, a scoped
   `armador test … -testPlan UITests` loop and every `test-parts` child carry it; without it the plan's
   two configurations would run every test twice. `validate()` refuses (exit 64) a typed
-  `-only-test-configuration` / `-skip-test-configuration` on that plan, a macOS UI run outside the
-  `UITests` and `Showcase` plans, and a macOS `Showcase` run not selecting `Window` alone; the reasons
+  `-only-test-configuration` / `-skip-test-configuration` on either plan, a macOS UI run outside those
+  two and the `Showcase` plan, and a macOS `Showcase` run not selecting `Window` alone; the reasons
   are in [`testing-strategy.md`](testing-strategy.md) § UI-test lane. Before anything is created or
   booted, a run of the plan reads the plan file where `check-test-plans` finds it (a generated scheme's
   reference, else the Tuist folder) and stops with exit 64 when it lacks the configuration armador
@@ -1005,7 +1011,7 @@ policy is [`testing-strategy.md`](testing-strategy.md) § *Tuning flags, not env
   ▶ screen capture: UITests configuration NoScreenCapture — automatic screen capture off
   ```
 
-  The `▶ screen capture:` line is printed only by a run of the `UITests` plan; on a simulator it reads
+  The `▶ screen capture:` line is printed only by a run of one of those two plans; on a simulator it reads
   `ScreenCapture — automatic screen capture kept for failed tests`.
 
   A moved bound reads `override <n>`. A serial run names its mode on the `▶ machine:` line:
@@ -1360,17 +1366,22 @@ lane's log, and the run goes on; CI's build step is where it fails. Typing the l
   `▶ test targets: <App>WatchUITests of the UITests plan; left out: <App>UITests, <App>UITestHostUITests (not for watchos)`.
   - **It adds nothing** when the caller typed any `-only-testing` (that selection stands), when the run
     builds, when there is no `-testPlan`, when the plan file or the facts cannot be read, and when every
-    target of the plan is for the platform.
-  - **A plan target the facts do not have** cannot be judged, so nothing at all is added and one line
+    target of the plan is enabled and for the platform.
+  - **A target the plan disables** (`"enabled" : false` in its entry) is never selected, and the line says
+    so: `left out: <App>WatchUITests (not for ios), <Other>UITests (disabled in the plan)`.
+  - **An enabled plan target the facts do not have** cannot be judged, so nothing at all is added and one line
     warns: `⚠︎ test targets: the gathered facts have no <target>, which the UITests plan lists, so the`
     `run is not narrowed to the targets for watchos`.
-  - **A plan with no target for the platform stops the run**, exit 64, before any device is
+  - **A plan with no enabled target for the platform stops the run**, exit 64, before any device is
     created or booted: `✗ no test target of the UITests plan is for tvos: <App>UITests (ios),`
     `<App>WatchUITests (watchos). The run could only fail to install their test runners; nothing was run`.
+    When the plan disables one, the message says `no enabled test target` and marks it.
   - **The added selectors count as typed ones** for everything that reads them after that: the 0-test
     tripwire (exit 3), the line for a selector that matched no test, the macOS UI preflight. The checks
     of the typed command line, made earlier, do not see them. Each `test-parts` run is such a run, and is
-    narrowed the same way unless its `onlyTesting` list names tests.
+    narrowed the same way unless its `onlyTesting` list names tests. The tripwire's line then asks about
+    no identifier, since none was typed: `❌ 0 tests ran in the plan's targets armador selected for the`
+    `platform (<targets>)`, and it names what can leave a target without a test.
 - The two exclude each other, each needs `--test-products`, and `--test-products` alone is refused
   (`TestBuildMode.resolve`, ArmadorCore). A relative path resolves against the repository root. The
   bundle is Xcode's unified test-product format, chosen over `-xctestrun` plus a copied
@@ -2351,10 +2362,13 @@ in those files are gathered for an adopter in
   of being guessed).
 - **Manifests** (`TestKindManifest`): for each kind, the `target(name: <kind>TestsTargetName, …)`
   call's `destinations:` and `deploymentTargets:` (or the defaults of `func target(name:…)`), followed
-  through a property to its literal. **Plans** (`TestPlanFile`): the targets and the selected / skipped
-  tags. **Pins** (`SimulatorPins`): `SIM_OS_VERSION` and the device types as `mise.toml` writes them,
-  never the environment, and only those the app's platforms run on: the default scheme's, plus watchOS
-  or tvOS when the tests scheme builds for it (`AppContext.testMatrixPlatforms`).
+  through a property to its literal; the call and the signature are found across line breaks. **Plans**
+  (`TestPlanFile`): the targets and the selected / skipped tags. The `OnRequest` plan is named in no row,
+  since it gates nothing: a note under *What runs where* says what it lists, and that the UI row counts
+  its tests, which the sources do not tell apart. **Pins** (`SimulatorPins`): `SIM_OS_VERSION` and the
+  device types as `mise.toml` writes them, never the environment, and only those the app's
+  platforms run on: the default scheme's, plus watchOS or tvOS when the tests scheme
+  builds for it (`AppContext.testMatrixPlatforms`).
 - **Platform scope** is enforced here, against the app's platforms: a guard that keeps
   a declared test off a platform its parent admits needs the `Platform scope` comment directly above it,
   and a kind whose destinations leave one of the app's platforms out needs it above the declaring
@@ -2368,7 +2382,8 @@ in those files are gathered for an adopter in
   heading the generator knows exactly, up to the next heading of the same or a higher level, and it
   opens with the visible italic banner *Generated by `armador test-matrix` — do not edit by hand.* A
   write replaces only those sections; everything else on the page is hand-written and untouched. A
-  missing heading is an error, never an invented placement.
+  missing heading is an error, never an invented placement. A missing page is one too: the message says
+  that the app writes it by hand first, where, and lists the headings it needs.
 - **`--check`** writes nothing and exits 1 when a heading is missing, or a section's content differs
   from a fresh measurement: a hand edit, a stray note, or a test added, moved or re-guarded without
   regenerating. `code-style-check` runs it. It is pure Foundation, so it builds on Linux with the rest
@@ -2425,12 +2440,14 @@ boards, grouped by state in that order with each state's meaning and count, one 
 board's slug and the item's leading bold headline, joined across the boards' close-and-reopen wrap,
 markdown stripped with a `*` inside a code span kept, cut with `…` to 130 columns), then items with no
 valid tag under `untagged`, then a total. Both views end with a warnings block and exit 1 when there is
-any warning: an unknown `depends_on`, an active board with no open item left (the warning names the
-`armador roadmap rotate` to run), a dependency cycle (its members still listed last in the order), or an open
-item of an active board whose tag is missing or outside the set, named by `<slug>:<line>` and
-headline. The tag set and its placement are in [`../ways-of-working.md`](../ways-of-working.md)
-§ Roadmap item states. A live board's length and its done items are never flagged: the shared rules set
-no size for a board and rotate it only when its work is ready to merge. A shipped board is a flat
+any warning: an unknown `depends_on`, a dependency cycle (its members still listed last in the order), or
+an open item of an active board whose tag is missing or outside the set, named by `<slug>:<line>` and
+headline. An active board with no open item is a note above the warnings, which names the
+`armador roadmap rotate` to run and changes no exit status: a board is rotated at the close-out of its
+work, and that work can still have a task open on another board, which the files do not say. The tag
+set and its placement are in [`../ways-of-working.md`](../ways-of-working.md) § Roadmap item states.
+A live board's length and its done items are never flagged: the shared rules set no size
+for a board and rotate it only when its work is ready to merge. A shipped board is a flat
 `archive/<feature>.md` or an `archive/<feature>/` folder of rotated chunks whose live board is gone,
 named by the folder and described by the frontmatter its last chunk kept, so a `depends_on` on a
 finished feature resolves either way; while the live board exists, its folder's archived done items

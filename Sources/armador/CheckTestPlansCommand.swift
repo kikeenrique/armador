@@ -43,7 +43,8 @@ struct CheckTestPlansCommand: ParsableCommand {
                                       projectName: AppIdentity.projectName,
                                       planPaths: planPaths,
                                       containers: TestPlanLocation.containers(facts: facts),
-                                      testSources: sources)
+                                      testSources: sources,
+                                      unknownPlans: unknownPlans(root: root, located: located, paths: paths))
         let problems = check.problems
         guard problems.isEmpty else {
             for problem in problems {
@@ -68,6 +69,16 @@ struct CheckTestPlansCommand: ParsableCommand {
             }
         }
         return plans
+    }
+
+    /// Each existing plan under a name the check has no rule for, where `test-matrix` finds plans: the ones
+    /// a generated scheme names and the ones in the Tuist folder.
+    private func unknownPlans(root: URL, located: [String: String], paths: TuistManifestPaths) throws -> [String] {
+        let folder = WorkspaceLocation.directoryURL(in: root, directory: paths.tuistDirectory)
+        let files = try FileManager.default.contentsOfDirectory(atPath: folder.path)
+        return TestPlanLocation
+            .unknownPlans(located: located, folderFiles: files, tuistDirectory: paths.tuistDirectory)
+            .filter { FileManager.default.fileExists(atPath: root.appendingPathComponent($0).path) }
     }
 
     /// Each directory under the modules folder (from the gathered facts, `Projects` by default), with the names of

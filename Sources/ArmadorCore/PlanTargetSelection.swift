@@ -27,6 +27,9 @@ public enum PlanTargetSelection: Equatable, Sendable {
     /// The run can only fail on installs, so it must not start; `message` says why.
     case impossible(message: String)
 
+    /// What each argument this selection adds starts with, before the target's name.
+    private static let selectorPrefix = "-only-testing:"
+
     /// The selection for one run.
     ///
     /// - Parameters:
@@ -46,28 +49,50 @@ public enum PlanTargetSelection: Equatable, Sendable {
             return .unchanged
         }
         let planTargets = planFile.targetNames
-        let unknown = planTargets.filter { targetPlatforms[$0] == nil }
+        // The plan runs no test of a target it disables, so such a target is never selected, and whether the
+        // facts know it does not matter.
+        let disabled = planFile.entries.filter { !$0.isEnabled }.map(\.target)
+        let enabled = planFile.entries.filter(\.isEnabled).map(\.target)
+        let unknown = enabled.filter { targetPlatforms[$0] == nil }
         guard unknown.isEmpty else {
             return .undecided(warning: "⚠︎ test targets: the gathered facts have no \(unknown.joined(separator: ", ")), "
                 + "which the \(plan) plan lists, so the run is not narrowed to the targets for \(platform.rawValue)")
         }
-        let selected = planTargets.filter { targetPlatforms[$0]?.contains(platform.rawValue) == true }
-        let leftOut = planTargets.filter { !selected.contains($0) }
-        guard !leftOut.isEmpty else {
+        let selected = enabled.filter { targetPlatforms[$0]?.contains(platform.rawValue) == true }
+        let otherPlatforms = enabled.filter { !selected.contains($0) }
+        guard !(otherPlatforms + disabled).isEmpty else {
             return .unchanged
         }
         guard !selected.isEmpty else {
             let targets = planTargets.map { target in
                 let platforms = (targetPlatforms[target] ?? []).sorted().joined(separator: ", ")
-                return "\(target) (\(platforms.isEmpty ? "no platform" : platforms))"
+                let state = disabled.contains(target) ? ", disabled in the plan" : ""
+                return "\(target) (\(platforms.isEmpty ? "no platform" : platforms)\(state))"
             }
-            return .impossible(message: "no test target of the \(plan) plan is for \(platform.rawValue): "
-                + "\(targets.joined(separator: ", ")). "
-                + "The run could only fail to install their test runners; nothing was run")
+            let outcome = disabled.isEmpty ? "The run could only fail to install their test runners"
+                : "The run could test nothing"
+            return .impossible(message: "no \(disabled.isEmpty ? "" : "enabled ")test target of the \(plan) plan is for "
+                + "\(platform.rawValue): \(targets.joined(separator: ", ")). \(outcome); nothing was run")
         }
-        return .narrowed(arguments: selected.map { "-only-testing:\($0)" },
+        let leftOut = [(otherPlatforms, "not for \(platform.rawValue)"), (disabled, "disabled in the plan")]
+            .filter { !$0.0.isEmpty }
+            .map { "\($0.0.joined(separator: ", ")) (\($0.1))" }
+        return .narrowed(arguments: selected.map { "\(selectorPrefix)\($0)" },
                          line: "▶ test targets: \(selected.joined(separator: ", ")) of the \(plan) plan; "
-                             + "left out: \(leftOut.joined(separator: ", ")) (not for \(platform.rawValue))")
+                             + "left out: \(leftOut.joined(separator: ", "))")
+    }
+
+    /// The line of a run with an `-only-testing` selector that executed no test. `added` holds the
+    /// selectors a ``narrowed(arguments:line:)`` selection gave the run: with any, the caller typed none,
+    /// so no identifier of theirs can be wrong.
+    public static func nothingRanLine(added: [String]) -> String {
+        guard !added.isEmpty else {
+            return "❌ -only-testing matched 0 tests — nothing ran (filter identifier wrong?)."
+        }
+        let targets = added.map { $0.hasPrefix(selectorPrefix) ? String($0.dropFirst(selectorPrefix.count)) : $0 }
+        return "❌ 0 tests ran in the plan's targets armador selected for the platform (\(targets.joined(separator: ", "))). "
+            + "No -only-testing was typed: look at the plan's tag filters, at a typed -skip-testing and at the "
+            + "platform guards in those targets' sources."
     }
 
     /// Whether the caller selected tests, in the one-dash or the two-dash spelling; a selector armador

@@ -52,6 +52,32 @@ struct UITestCaptureConfigurationTests {
         #expect(narrowedArguments == narrowed + ["-only-test-configuration", name])
     }
 
+    @Test("a run of the OnRequest plan is handled as the UITests plan's: selected, guarded and refused alike")
+    func onRequestPlan() throws {
+        // Given: the plan's line on the Mac, alone and with a typed configuration, and the plan file Xcode
+        // writes by default.
+        let line = ["-testPlan", "OnRequest"]
+        let typed = line + ["-only-test-configuration", "ScreenCapture"]
+        let planFile = try TestPlanFixtures.plan("OnRequest", entries: [TestPlanFixtures.entry("ApplicationUITests")])
+
+        // When: each reader of a UI plan sees it.
+        let forwarded = UITestCaptureConfiguration.arguments(platform: .macOS, forwarded: line)
+        let typedRefusal = UITestCaptureConfiguration.refusal(platform: .macOS, runsTests: true, arguments: typed)
+        let missing = UITestCaptureConfiguration.missingConfigurationRefusal(platform: .macOS,
+                                                                             arguments: line,
+                                                                             planFile: planFile)
+
+        // Then: the Mac's run captures nothing and is checked first, a typed choice is refused, and a plan
+        // without the configuration stops before a device boots.
+        #expect(forwarded == line + ["-only-test-configuration", "NoScreenCapture"])
+        #expect(UITestCaptureConfiguration.summary(platform: .macOS, forwarded: line)
+            == "OnRequest configuration NoScreenCapture — automatic screen capture off")
+        #expect(MacUITestPreflight.applies(platform: .macOS, runsTests: true, arguments: line))
+        #expect(UITestCaptureConfiguration.refusal(platform: .macOS, runsTests: true, arguments: line) == nil)
+        #expect(typedRefusal?.hasPrefix("the OnRequest plan's configuration is armador's choice") == true)
+        #expect(missing?.hasPrefix("OnRequest.xctestplan has no NoScreenCapture configuration") == true)
+    }
+
     @Test("a run of any other plan, or of no plan, is forwarded unchanged")
     func otherPlansUnchanged() {
         // Given: the other lanes' lines and a bare run.
@@ -123,7 +149,7 @@ struct UITestCaptureConfigurationTests {
         // When/Then: refused on macOS, where it would capture the desktop; allowed on a simulator and
         // when it only builds.
         #expect(UITestCaptureConfiguration.refusal(platform: .macOS, runsTests: true, arguments: arguments)
-            == "a macOS UI run goes through -testPlan UITests (or Showcase): "
+            == "a macOS UI run goes through -testPlan UITests (or OnRequest, Showcase): "
             + "without a plan configuration XCTest's screen capture would record this Mac's desktop")
         #expect(UITestCaptureConfiguration.refusal(platform: .iOS, runsTests: true, arguments: arguments) == nil)
         #expect(UITestCaptureConfiguration.refusal(platform: .watchOS, runsTests: true, arguments: arguments) == nil)

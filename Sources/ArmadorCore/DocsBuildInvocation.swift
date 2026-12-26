@@ -28,8 +28,9 @@ public enum DocsBuildInvocation {
     public static let buildSucceededLine = "** BUILD DOCUMENTATION SUCCEEDED **"
     /// The line printed when there is nothing to merge.
     public static let nothingToMergeLine = "No archives to merge."
-    /// The last line of a build: how to look at the result.
-    public static let serveHintLine = "Run: mise run docs-serve"
+    /// The last line of a build: how to look at the result. It names armador's own command, which every
+    /// app has, rather than a mise task an app may not define.
+    public static let serveHintLine = "Run: armador docs-serve"
 
     /// The workspace scheme the full build doc-builds, as Xcode lists it: `<name>-Workspace`, followed by
     /// ` (<name> Workspace)` when a project in `context` holds a scheme of the same name.

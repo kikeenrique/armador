@@ -224,7 +224,7 @@ struct RoadmapReportTests {
         #expect(report.warnings == ["dependency cycle among: x, y"])
     }
 
-    @Test("an unknown depends_on and a done-but-unarchived board are warnings, in that order")
+    @Test("an unknown depends_on is a warning; a board with nothing open is a note that names the rotation")
     func structuralWarnings() {
         // Given: one board depending on a slug that does not exist, one with only done items.
         let report = RoadmapReport(activeFiles: [
@@ -233,11 +233,16 @@ struct RoadmapReportTests {
             "b.log.md": "- [ ] a changelog is never read"
         ], shippedFiles: [:])
 
-        // When/Then: both are reported, and the changelog contributed nothing.
-        #expect(report.warnings == [
-            "a: depends_on unknown feature 'ghost'",
-            "b: no pending tasks left but not archived — rotate it: armador roadmap rotate b <id>"
+        // When/Then: only the first can fail the command, both views print the note above the warnings, and
+        // the changelog contributed nothing.
+        #expect(report.warnings == ["a: depends_on unknown feature 'ghost'"])
+        #expect(report.notes == [
+            "b: nothing is open — rotate it once its work has no task open on any board: armador roadmap rotate b <id>"
         ])
+        #expect(report.noteLines == ["", "ℹ  NOTES", "  - \(report.notes[0])"])
+        for lines in [report.boardLines, report.openLines] {
+            #expect(Array(lines.suffix(6)) == report.noteLines + report.warningLines)
+        }
         #expect(report.active.map(\.slug) == ["a", "b"])
     }
 

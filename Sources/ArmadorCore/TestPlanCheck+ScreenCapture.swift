@@ -9,7 +9,7 @@
 import Foundation
 
 public extension TestPlanCheck {
-    /// The `UITests` plan carries both configurations `armador test` selects
+    /// The `UITests` and `OnRequest` plans carry both configurations `armador test` selects
     /// (``UITestCaptureConfiguration``), and `NoScreenCapture` keeps no capture; the Showcase plan's Mac
     /// configuration keeps none either.
     ///
@@ -17,13 +17,15 @@ public extension TestPlanCheck {
     /// configuration; without `keepNever`, a macOS run records the Mac's whole desktop and nothing says
     /// so (`reference/gotchas.md` § *On macOS, XCTest's automatic screen capture records the whole
     /// desktop*).
-    static func screenCaptureProblems(uiTests: TestPlanFile?, showcase: TestPlanFile?) -> [String] {
+    static func screenCaptureProblems(uiTests: TestPlanFile?,
+                                      showcase: TestPlanFile?,
+                                      onRequest: TestPlanFile? = nil) -> [String] {
         var problems: [String] = []
         let key = UITestCaptureConfiguration.lifetimeKey
         let keepNever = UITestCaptureConfiguration.keepNever
-        if let uiTests {
-            let file = "\(uiTests.name).xctestplan"
-            let byName = Dictionary(uiTests.configurations.map { ($0.name, $0.options) }) { first, _ in first }
+        for plan in [uiTests, onRequest].compactMap(\.self) {
+            let file = "\(plan.name).xctestplan"
+            let byName = Dictionary(plan.configurations.map { ($0.name, $0.options) }) { first, _ in first }
             for configuration in UITestCaptureConfiguration.allCases where byName[configuration.rawValue] == nil {
                 problems.append("\(file) has no \(configuration.rawValue) configuration — armador test selects it "
                     + "by platform on every run of the plan")

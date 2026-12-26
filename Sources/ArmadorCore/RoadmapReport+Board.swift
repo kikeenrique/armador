@@ -14,7 +14,7 @@
 import Foundation
 
 public extension RoadmapReport {
-    /// The board view's lines, the warnings block included when there are warnings.
+    /// The board view's lines, the notes and warnings blocks included when there are any.
     var boardLines: [String] {
         var lines = Self.header(title: "ROADMAP")
         let groups: [(RoadmapBoardStatus, String)] = [
@@ -45,7 +45,7 @@ public extension RoadmapReport {
             let tail = board.dependsOn.isEmpty ? "" : "  ← needs " + board.dependsOn.joined(separator: ", ")
             lines.append("  \(position + 1). \(board.status.mark) \(board.feature)\(tail)")
         }
-        return lines + warningLines
+        return lines + noteLines + warningLines
     }
 
     /// The two header lines both views open with.

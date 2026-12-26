@@ -33,6 +33,8 @@ public struct TestPlanFile: Equatable, Sendable {
         public let selectedTests: [String]
         /// Tests the entry skips by name; empty when absent.
         public let skippedTests: [String]
+        /// Whether the plan runs the target; false only when the entry says `"enabled" : false`.
+        public let isEnabled: Bool
 
         /// Whether a test of this target that carries `tags` runs under this entry.
         public func runs(tags: Set<String>) -> Bool {
@@ -84,7 +86,8 @@ public struct TestPlanFile: Equatable, Sendable {
                                  identifier: reference?["identifier"] as? String ?? "",
                                  parallelizable: target["parallelizable"] as? Bool,
                                  selectedTests: target["selectedTests"] as? [String] ?? [],
-                                 skippedTests: target["skippedTests"] as? [String] ?? []))
+                                 skippedTests: target["skippedTests"] as? [String] ?? [],
+                                 isEnabled: target["enabled"] as? Bool ?? true))
         }
         self.name = name
         self.entries = entries

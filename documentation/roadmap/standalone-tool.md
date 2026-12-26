@@ -50,36 +50,11 @@ Each item says whether armador saw it or a session reported it.
   Next: read the failing test from the output of a run that fails, starting with the tests that hold a
   deadline.
 
-- [ ] `ready` **TASK-0013.79 — Three things a third app met at its pin bump to `0.1.9`.**
-  Reported by that app's session from its own runs, not seen by armador. First, the full docs build ends
-  with "Run: mise run docs-serve", a task that app does not have: `docs-serve` is not among the shared
-  tasks `support-write` writes, so the line names something only some apps define. Second,
-  `armador roadmap` exits 1 on a board with no open item that is not rotated; that app's board reached
-  that state while tasks of the same work are open on another board, and it now holds one item only to
-  keep the command passing. Third, `mise ls-remote` for armador still ended at `0.1.8` after the release,
-  also after `mise cache clear`, while `mise install` with the pin fetched `0.1.9`; why the list was
-  behind is not known, and it may not be armador's. Next: read what each line and exit code is meant to
-  say, then decide the hint's wording and what `roadmap` asks of such a board.
-- [ ] `ready` **TASK-0013.80 — A shell opened before a pin bump blames the facts file.**
-  Reported by the second app's session, not seen by armador: after its bump to `0.1.9`, a bare `armador`
-  in a shell opened earlier still ran `0.1.8` and stopped with "build/armador.json was gathered by
-  armador 0.1.9; this is armador 0.1.8", advising `mise run generate`. The stale thing there was the
-  shell's path, and `mise x -- armador` worked. Next: decide what the stop says when the running armador
-  is the older of the two.
-- [ ] `ready` **TASK-0013.81 — What a fourth app met when its migration began.**
-  Reported by that app's session from its own runs at pin `0.1.9`, not seen by armador. First, a Release
-  build of a Mac app with no `LSApplicationCategoryType` stops on Xcode's "No App Category is set"
-  warning, read as an error. Second, that app's own SwiftFormat settings rewrap the manifest helper's
-  `target(name: unitTestsTargetName,` onto two lines, after which `test-matrix` finds no call; the app
-  leaves the helper folder out of its formatter until the shared settings come in. Third, it has UI
-  tests run only on request, and asked where they go: armador answered with the Showcase shape, a plan
-  of their own that passes a launch argument the tests skip without. By that session's later runs, a seventh plan under a name of the app's own is accepted:
-  `check-test-plans` passes without reading it, so its tuning and its capture configuration go
-  unchecked, and `test-matrix` counts it in the UI row; the plan's launch argument reaches the runner,
-  and without it the tests skip. Fourth, `test-matrix` on a page that does not exist fails with "The
-  file “test-matrix.md” couldn’t be opened", with no word that the page and its headings are written by
-  hand first. Next: decide whether the conventions name such a plan and what `check-test-plans` asks of
-  it, and give the missing page a message that says what to write.
+- [ ] `external` **TASK-0013.79, the version list — `mise ls-remote` ended one release behind.**
+  Reported by a third app's session from its own runs, not seen by armador: after the release of `0.1.9`
+  the list for armador still ended at `0.1.8`, also after `mise cache clear`, while `mise install` with
+  the pin fetched `0.1.9`. Why is not known, and nothing shows it is armador's. Waits on the list being
+  seen behind again at a release; done when its cause is known, or when a release shows it current.
 - [ ] `ready` **TASK-0013.82, the task file — No command checks how an app's style tasks call the tools.**
   `swiftlint-config-check` judges the app's two settings files, not its tasks. An app's
   `code-style-check` can still leave the shared file out of the `--config` it passes to
@@ -88,11 +63,14 @@ Each item says whether armador saw it or a session reported it.
   the app's own, where a path may sit in a variable, a loop or another file, so a search of its text
   would pass broken tasks and fail sound ones. Next: decide whether armador runs the formatter's lint
   and SwiftLint itself, over the folders it already knows, so that no app writes those lines.
-- [ ] `ready` **TASK-0013.69, loose ends — three points the narrowed UI run leaves.** A plan target
-  that the plan disables is selected like any other, since armador does not read that setting; a
-  narrowed run in which no test runs ends with the message "filter identifier wrong?", although the
-  caller typed no filter; and the new clause of the disagreement warning rests on the entry names one
-  app's console showed, no result bundle having been read.
+- [ ] `blocked` **TASK-0013.69, the warning's clause — It rests on one console's entry names.** The clause of
+  the disagreement warning that says how many failures are runners reads the entry names one app's console
+  showed, no result bundle having been read. Waits on a run in an app whose test runners fail, with its
+  result bundle kept; done when the names in that bundle match.
+- [ ] `ready` **A target disabled in one of the four structural plans passes `check-test-plans`.** Read in
+  the code by laia-LLM: the membership rule counts an entry whatever its `enabled` says, so such a
+  target's tests run in no lane and no line says so. No app has reported one. Next: decide whether the
+  check refuses it.
 
 ### 2. Seen in the app armador came from
 
@@ -154,6 +132,12 @@ Each with laia-LLM's recommendation.
   one rule's option, which the check refuses, and names one file out of a rule and four custom rules,
   which it allows; whether its `included:` list reaches all of its sources is not known. Done when
   `code-style-check` passes in each app at the new pin.
+- [ ] `blocked` **TASK-0013.81, in the fourth app — Its on-request plan becomes `OnRequest`.** By its
+  session's report the app has such a plan under a name of its own, which `check-test-plans` refuses from
+  the next release on. The rename and what the plan must hold are in
+  [the conventions](../reference/app-conventions.md) § Upgrading from 0.1.9. Waits on that release and
+  the app's pin bump. Done when `check-test-plans` and `test-matrix --check` pass there, and a run of the
+  plan prints the `▶ screen capture:` line, which no run has shown yet.
 - [ ] `blocked` **The apps' UI-test tasks call `sim-reset`** where they called `sim-erase`, each at its
   new pin; a test that then turns flaky needed the full reset and gets `--full`. The light reset has
   run on a device once, as `sim-reset watchos` in the second app, which found what TASK-0013.12 fixes.
@@ -208,6 +192,45 @@ Each with laia-LLM's recommendation.
 
 ### Committed and not released
 
+- [x] **TASK-0013.81 — UI tests run on request have a plan armador checks: `OnRequest`.**
+  Reported by a fourth app's session from its own runs at pin `0.1.9`: a seventh plan under a name of the
+  app's own passed `check-test-plans` unread, and `test-matrix` counted it in the UI row. Confirmed in
+  the code by laia-LLM, which also read there that `armador test` chose no capture configuration for such
+  a plan, so each test would run twice, and a whole macOS run of it would record the desktop. Decided by
+  the owner: the conventions name an optional plan for them, checked like the others. Chosen by laia-LLM,
+  open to the owner's revision: the name; that the app names the launch argument, which has to be one the
+  `UITests` plan does not pass; that `armador test` treats a run of it as a `UITests` run; that
+  `test-matrix` gives it a note and no row; and that a plan under any other name fails, since none could
+  be told from a misspelt one ([the conventions](../reference/app-conventions.md) § 4). The same report
+  held three more points. `test-matrix` on a page that does not exist now says that the app writes it by
+  hand first, where, and under which headings. It finds a `target(name:` call that a formatter broke over
+  lines. The "No App Category is set" warning that stops a Mac build is a requirement on the app, now in
+  [the gotchas](../reference/gotchas.md). Seen: logic tests for each rule and message. Not seen: any of
+  it in an app.
+- [x] **TASK-0013.80 — An older armador than the facts' names the shell, not the facts.**
+  Reported by the second app's session, not seen by armador: after its bump to `0.1.9`, a shell opened
+  earlier still ran `0.1.8`, whose stop advised `mise run generate`. When the running armador is the
+  older of the two, the stop now says so and gives the remedy that worked there: a new shell, or
+  `mise x -- armador …`; generating again comes last, for a checkout that does pin the older one. The
+  same number with another suffix, or a version that cannot be compared, keeps the former advice. Seen:
+  logic tests for each case. Not seen: the stop in a stale shell. A shell that still runs `0.1.9` or
+  earlier prints the former text.
+- [x] **TASK-0013.79 — The docs hint and `armador roadmap` hold in every app.**
+  Reported by a third app's session from its own runs. The docs build ended with "Run: mise run
+  docs-serve", a task only some apps define; it now names armador's own command, `armador docs-serve`.
+  `armador roadmap` exited 1 on a board with nothing open that was not rotated, while the same work had
+  tasks on another board. Read by laia-LLM: the shared rules rotate a board when its work is ready to
+  merge, and the files do not say whether that work is open elsewhere, so the command cannot call it a
+  fault. It is now a note that names the rotation, and the exit status is 0; an unknown `depends_on`, a
+  cycle and a bad state tag still fail. Chosen by laia-LLM, open to the owner's revision. Seen: logic
+  tests for the line, the note and the warnings. Not seen: either in an app. The version list of the
+  same report is in section 1.
+- [x] **TASK-0013.69, two loose ends — A disabled target is left out, and an empty run blames no filter.**
+  Read in the code by laia-LLM. A run without building selected a target its plan disables; it is now
+  left out, and the `▶ test targets:` line marks it as disabled in the plan. A run that armador itself
+  narrowed and in which no test ran asked "filter identifier wrong?"; it now names the targets armador
+  selected and what can empty them. Seen: logic tests for both. Not seen: either in a run. The third
+  point is in section 1.
 - [x] **TASK-0013.75 — A lone release step does not pass a hand-made build as a release's.**
   Read in the code by the agent that built TASK-0013.73, and confirmed by logic tests that failed against
   the former rules: after a lone `archive` and `export`, `upload-all` for one platform sent that build,
