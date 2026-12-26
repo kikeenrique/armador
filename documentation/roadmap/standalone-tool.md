@@ -46,7 +46,9 @@ Each item says whether armador saw it or a session reported it.
   failures: ReleaseCoreTests (Swift Testing)" while the other test target's run passed; the failing
   test's name was not read from that run, and the next six runs passed with no change to the code. The
   tree then held TASK-0013.66, which touches no file of that target. Not known: which test, and whether
-  the machine's load took part; another session was building on the same Mac. Not seen again since.
+  the machine's load took part; another session was building on the same Mac. Not seen again since. laia-LLM then ran that target 30
+  times in a row, each beside a run of the other test target as load: all 30 passed, so that much load
+  does not bring it back.
   Next: read the failing test from the output of a run that fails, starting with the tests that hold a
   deadline.
 
