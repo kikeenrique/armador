@@ -101,12 +101,6 @@ What an app's session reports was not seen by armador.
   the room, is worth keeping as a showcase picture, where `armador shot visionos` shows the composite but
   reaches no state past the first screen by itself; and its size and scale. On both: whether the
   simulator accepts the status bar override, which is not sent there today.
-- [ ] `blocked` **The apps' UI-test tasks call `sim-reset`** where they called `sim-erase`, each at its
-  new pin; a test that then turns flaky needed the full reset and gets `--full`. The light reset has
-  run on a device once, as `sim-reset watchos` in the second app, which found what TASK-0013.12 fixes.
-  A third app has no UI-test task of its own and calls neither command, as its session reports from a
-  search of its tasks: its UI tests run through `armador test` with the UI plan, and each test starts on
-  an empty data folder.
 - [ ] `blocked` **A third app's migration**, after the second app's: it pins a published
   armador, runs `support-write`, adds the four test kinds, its test plans and `@.armador/wow.md` in its
   `AGENTS.md`. The app armador came from is out of this item by the owner's decision, recorded
@@ -201,6 +195,12 @@ What an app's session reports was not seen by armador.
 
 ### Committed and not released
 
+- [x] **The apps' UI-test tasks call `sim-reset`, or neither command.** Closed by the owner's decision, on a
+  search by laia-LLM of the tracked files, pages left out, of the three apps that pin a published armador:
+  no task or workflow calls `sim-erase`. One app calls `armador sim-reset` in its iOS UI-test task and in
+  its UI-test workflow for the watch; the other two call neither command, and their UI tests run through
+  `armador test`. The app armador came from is out of this, as for the migration. Not seen: a UI run after
+  the light reset in each app; a test that turns flaky there needed the full reset and gets `--full`.
 - [x] **TASK-0013.87, the export's message — After two lone archives it names the archive that exists.**
   Each lone `archive` rewrites the one version record, so after archives of two platforms the `export` of
   the first looked for its archive under the second's build and stopped with "No archive at" alone. Decided by
