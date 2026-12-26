@@ -7,6 +7,7 @@
 //
 
 import ArmadorCore
+import Foundation
 import ReleaseCore
 import Testing
 
@@ -42,6 +43,45 @@ struct CrashesInvocationTests {
     func simulatorWithoutDevice() {
         // Given/When/Then: iOS with no UDID resolves nothing, so the command cannot run a Mac read instead.
         #expect(CrashesInvocation.target(platform: .iOS, simulatorUDID: nil) == nil)
+    }
+
+    @Test("a scheme with an app per platform gives the asked platform's bundle identifiers only", arguments: [
+        (Platform.iOS, ["com.example.phone", "com.example.phone.widget"]),
+        (.macOS, ["com.example.mac"]),
+        (.visionOS, [])
+    ])
+    func bundleIdentifiersPerPlatform(platform: Platform, expected: [String]) throws {
+        // Given: one scheme that builds an iOS app, its widget and a Mac app.
+        let json = """
+        {"name": "Example", "targets": [
+          {"bundleId": "com.example.phone", "destinations": ["iPhone"], "name": "PhoneApp", "product": "app"},
+          {"bundleId": "com.example.phone.widget", "destinations": ["iPhone"], "name": "PhoneWidget",
+           "product": "app_extension"},
+          {"bundleId": "com.example.mac", "destinations": ["mac"], "name": "MacApp", "product": "app"}
+        ]}
+        """
+        let dump = try JSONDecoder().decode(TuistProjectDump.self, from: Data(json.utf8))
+        let entries = ["PhoneApp", "MacApp"].map { SchemeFileFixtures.entry($0) }
+        let file = try #require(XcodeSchemeFile.parse(SchemeFileFixtures.scheme(entries: entries, runnable: "PhoneApp")))
+        let tuist = GatheredTuistInputs(
+            tuistDirectory: "",
+            workspace: nil,
+            config: TuistConfigDump(compatibleXcodeVersions: nil),
+            projects: [(path: "", dump: dump)],
+            workspaceSchemes: [],
+            projectSchemes: ["": [GatheredScheme(name: "Example", file: file, containerDirectory: "")]]
+        )
+        let facts = GatheredFacts.gather(armadorVersion: "1.0.0",
+                                         tuist: tuist,
+                                         tasks: [],
+                                         taskFiles: [],
+                                         stamp: GeneratedFactsStamp(contents: [:], miseSide: []))
+
+        // When: the identifiers for one platform's crashes are asked for.
+        let identifiers = CrashesInvocation.bundleIdentifiers(ofScheme: "Example", platform: platform, facts: facts)
+
+        // Then: no other platform's app is among them.
+        #expect(identifiers == expected)
     }
 
     @Test("the options pass through verbatim, in manzanero's synopsis order")

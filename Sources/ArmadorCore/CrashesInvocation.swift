@@ -93,6 +93,15 @@ public struct CrashesInvocation: Sendable, Equatable {
         }
     }
 
+    /// The bundle identifiers to read the crashes of: what `scheme` installs on `platform`, app first. The
+    /// platform is not optional, because a scheme may build one app per platform, and another platform's
+    /// app is not the one whose crashes were asked for.
+    public static func bundleIdentifiers(ofScheme scheme: String,
+                                         platform: Platform,
+                                         facts: GatheredFacts) -> [String] {
+        facts.installedBundleIdentifiers(ofScheme: scheme, platform: platform)
+    }
+
     /// The version `manzanero --version` printed (`manzanero 0.5.0`): the last word that starts with a
     /// digit; nil when none does.
     public static func manzaneroVersion(fromOutput output: String) -> String? {

@@ -86,16 +86,18 @@ struct CrashesCommand: AsyncParsableCommand {
         }
     }
 
-    /// What the scheme installs, app first, from the gathered facts; a scheme that installs nothing has no
-    /// crash armador can name, so it stops before manzanero runs.
+    /// What the scheme installs on the platform, app first, from the gathered facts; a scheme that installs
+    /// nothing there has no crash armador can name, so it stops before manzanero runs.
     private func schemeBundleIdentifiers() throws -> [String] {
         let facts = try FactsAccess.facts()
         guard facts.scheme(named: scheme) != nil else {
             throw ValidationError("no scheme '\(scheme)' (known: \(facts.schemeNames.joined(separator: ", ")))")
         }
-        let identifiers = facts.installedBundleIdentifiers(ofScheme: scheme)
+        let identifiers = CrashesInvocation.bundleIdentifiers(ofScheme: scheme, platform: platform, facts: facts)
         guard !identifiers.isEmpty else {
-            try CheckFailure.stop(["✗ crashes: the scheme \(scheme) installs no app or extension, so it has no crash to read"])
+            try CheckFailure.stop([
+                "✗ crashes: the scheme \(scheme) installs no app or extension on \(platform.rawValue), so it has no crash to read"
+            ])
         }
         return identifiers
     }
