@@ -24,7 +24,7 @@ struct RoadmapShowCommand: ParsableCommand {
     var open: Bool = false
 
     @Option(name: .long, help: "The roadmap folder, relative to the repo root or absolute.")
-    var directory: String = "documentation/roadmap"
+    var directory: String = RoadmapFolder.standard
 
     func run() throws {
         let report = try report(root: ReleaseLayout.fromEnvironment().root)
@@ -50,7 +50,8 @@ struct RoadmapShowCommand: ParsableCommand {
         }
         return try RoadmapReport(activeFiles: boardFiles(in: folder),
                                  shippedFiles: boardFiles(in: archive),
-                                 archiveFolders: archiveFolders)
+                                 archiveFolders: archiveFolders,
+                                 folder: directory)
     }
 
     /// Every `*.md` file directly in `directory`, by name; none when the directory does not exist.

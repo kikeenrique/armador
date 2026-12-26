@@ -8,8 +8,11 @@
 
 import Foundation
 
-/// The folder `armador roadmap show` reads.
+/// The folder an `armador roadmap` command works on: the one `--directory` names.
 public enum RoadmapFolder {
+    /// The folder every `armador roadmap` command takes when none is typed.
+    public static let standard = "documentation/roadmap"
+
     /// The folder `directory` names: a relative path from the repository's `root`, an absolute one as it
     /// is.
     ///
@@ -29,5 +32,21 @@ public enum RoadmapFolder {
             throw .notAFolder(directory)
         }
         return folder
+    }
+
+    /// The path of the folder `directory` names, from the repository's `root`: what a rotation compares
+    /// with the paths git lists. An absolute folder outside the repository gets a path that climbs with `..`.
+    ///
+    /// Symbolic links are resolved on both sides of an absolute path, since the two may spell one folder
+    /// differently (`/var` and `/private/var`).
+    public static func rootRelativePath(_ directory: String, root: URL) -> String {
+        guard directory.hasPrefix("/") else {
+            return RoadmapInboundLinks.normalized(directory)
+        }
+        let folder = URL(fileURLWithPath: directory).resolvingSymlinksInPath().pathComponents
+        let base = root.resolvingSymlinksInPath().pathComponents
+        let shared = zip(folder, base).prefix { $0 == $1 }.count
+        let climbs = Array(repeating: "..", count: base.count - shared)
+        return (climbs + folder.dropFirst(shared)).joined(separator: "/")
     }
 }

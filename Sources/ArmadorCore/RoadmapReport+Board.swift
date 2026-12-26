@@ -16,7 +16,7 @@ import Foundation
 public extension RoadmapReport {
     /// The board view's lines, the notes and warnings blocks included when there are any.
     var boardLines: [String] {
-        var lines = Self.header(title: "ROADMAP")
+        var lines = Self.header(title: "ROADMAP", folder: folder)
         let groups: [(RoadmapBoardStatus, String)] = [
             (.planned, "▫  Planned"),
             (.inProgress, "◐  In progress"),
@@ -48,9 +48,10 @@ public extension RoadmapReport {
         return lines + noteLines + warningLines
     }
 
-    /// The two header lines both views open with.
-    internal static func header(title: String) -> [String] {
-        ["\(title)  —  documentation/roadmap/  (generated; edit the files, not this)", String(repeating: "=", count: 72)]
+    /// The two header lines both views open with; `folder` is the one the boards were read from.
+    internal static func header(title: String, folder: String) -> [String] {
+        let name = folder.hasSuffix("/") ? folder : folder + "/"
+        return ["\(title)  —  \(name)  (generated; edit the files, not this)", String(repeating: "=", count: 72)]
     }
 
     /// `  <feature padded to 44> <done>✓ <pending>▫   (<slug>)`, then the per-state counts of an

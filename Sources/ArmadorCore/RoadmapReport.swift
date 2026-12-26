@@ -28,6 +28,8 @@ public struct RoadmapReport: Equatable, Sendable {
     /// because a board is rotated when its work is ready to merge, and tasks of that work can still be
     /// open on another board; the files do not say so, so the note leaves that to the reader.
     public let notes: [String]
+    /// The folder the boards were read from, as typed, for the heading of both views.
+    public let folder: String
 
     /// Whether any warning names an open item's missing or unknown tag.
     public var hasTagWarnings: Bool {
@@ -36,10 +38,12 @@ public struct RoadmapReport: Equatable, Sendable {
 
     /// Build the report from each folder's files, keyed by file name; names that do not end in `.md`,
     /// and `*.log.md` changelogs, are ignored. `archiveFolders` maps each `archive/<board>/` folder's
-    /// name to its files.
+    /// name to its files. `folder` is only named in the heading.
     public init(activeFiles: [String: String],
                 shippedFiles: [String: String],
-                archiveFolders: [String: [String: String]] = [:]) {
+                archiveFolders: [String: [String: String]] = [:],
+                folder: String = RoadmapFolder.standard) {
+        self.folder = folder
         let live = Self.boards(activeFiles, shipped: false)
         active = live.map { board in
             guard let folder = archiveFolders[board.slug] else {

@@ -6,7 +6,7 @@
 //  SPDX-License-Identifier: MIT · see the license file
 //
 
-/// Why `armador roadmap show` has no folder to read; each case carries the path as typed.
+/// Why an `armador roadmap` command has no folder to work on; each case carries the path as typed.
 public enum RoadmapFolderError: Error, Equatable, Sendable {
     /// Nothing exists at the path.
     case missing(String)

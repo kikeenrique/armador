@@ -17,7 +17,7 @@ import Foundation
 public extension RoadmapReport {
     /// The `--open` view's lines, the notes and warnings blocks included when there are any.
     var openLines: [String] {
-        var lines = Self.header(title: "OPEN ITEMS")
+        var lines = Self.header(title: "OPEN ITEMS", folder: folder)
         let entries = active.flatMap { board in board.openItems.map { (slug: board.slug, item: $0) } }
         let slugWidth = entries.map(\.slug.unicodeScalars.count).max() ?? 0
         var groups: [(title: String, entries: [(slug: String, item: RoadmapOpenItem)])] = RoadmapItemState.allCases.map { state in

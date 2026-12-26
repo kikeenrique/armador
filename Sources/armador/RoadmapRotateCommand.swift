@@ -29,8 +29,8 @@ struct RoadmapRotateCommand: AsyncParsableCommand {
     @Argument(help: "The work id the chunk is named after, a branch's or a task's: FEAT-NNNN, FIX-NNNN, TASK-NNNN or ADR-NNNN.")
     var id: String
 
-    @Option(name: .long, help: "The roadmap folder, relative to the repo root.")
-    var directory: String = "documentation/roadmap"
+    @Option(name: .long, help: "The roadmap folder, relative to the repo root or absolute.")
+    var directory: String = RoadmapFolder.standard
 
     @Flag(name: .long, help: "Print what would move and write nothing.")
     var dryRun: Bool = false
@@ -41,10 +41,15 @@ struct RoadmapRotateCommand: AsyncParsableCommand {
             ArmadorLog.diagnostics.error("roadmap rotate: cannot enter \(root.path)")
             throw ExitCode(1)
         }
-        let folder = root.appendingPathComponent(directory)
+        let folder: URL
+        do throws(RoadmapFolderError) {
+            folder = try RoadmapFolder.locate(directory, root: root)
+        } catch {
+            try CheckFailure.stop([error.message])
+        }
         do {
             let rotation = try plan(in: folder)
-            let inbound = try await inboundFiles(for: rotation)
+            let inbound = try await inboundFiles(for: rotation, root: root)
             for line in rotation.summaryLines(dryRun: dryRun, inbound: inbound.flatMap(\.rewrites)) {
                 ArmadorLog.output.info("\(line)")
             }
@@ -82,8 +87,8 @@ struct RoadmapRotateCommand: AsyncParsableCommand {
     /// The other Markdown files whose links name the board or log a finished rotation removes, with
     /// those links re-pointed; none when the feature continues. Paths are relative to the repo root,
     /// the current directory.
-    private func inboundFiles(for rotation: RoadmapRotation) async throws -> [RoadmapInboundFile] {
-        let folder = RoadmapInboundLinks.normalized(directory)
+    private func inboundFiles(for rotation: RoadmapRotation, root: URL) async throws -> [RoadmapInboundFile] {
+        let folder = RoadmapFolder.rootRelativePath(directory, root: root)
         let targets = rotation.removedFileTargets(folder: folder)
         guard !targets.isEmpty else {
             return []

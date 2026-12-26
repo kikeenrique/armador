@@ -37,6 +37,18 @@ struct RoadmapFolderTests {
         }
     }
 
+    @Test("a folder's path from the root is the same typed relative or absolute, and climbs when it is outside")
+    func rootRelative() {
+        // Given: a repository root.
+        let root = URL(fileURLWithPath: "/nowhere/app")
+
+        // When/Then: a folder inside it typed three ways, and one beside it.
+        #expect(RoadmapFolder.rootRelativePath("documentation/roadmap/", root: root) == "documentation/roadmap")
+        #expect(RoadmapFolder.rootRelativePath("/nowhere/app/documentation/roadmap", root: root) == "documentation/roadmap")
+        #expect(RoadmapFolder.rootRelativePath("/nowhere/app/documentation/roadmap/", root: root) == "documentation/roadmap")
+        #expect(RoadmapFolder.rootRelativePath("/nowhere/app-2/boards", root: root) == "../app-2/boards")
+    }
+
     @Test("a path that is no folder is refused with a line that names it as typed")
     func refused() throws {
         try withRoot { root in
