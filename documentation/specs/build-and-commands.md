@@ -5,9 +5,9 @@ generates the project; **mise** pins every tool and owns every task (`mise.toml`
 Swift CLI ([ADR-0003](../decisions/0003-mise-swift-tooling-migration.md)) is the single implementation
 behind the build, test, run, screenshot, release, code-style, DocC and housekeeping tasks. The app's
 `mise/tasks/*` are
-thin shims over it, with no shared shell library behind them. The release, machine, generate and
-code-style shims are shared support files that armador writes (§ *The support files*); the build, test
-and docs shims are still the app's own.
+thin shims over it, with no shared shell library behind them. The release, machine, generate, code-style,
+`crashes` and `result-uploads` shims are shared support files that armador writes (§ *The support files*);
+the build, test and docs shims are still the app's own.
 
 The shared way of working (`Support/wow.md`, which an app receives as `.armador/wow.md`) carries the
 short rules; this file is the full surface. Test *strategy* (what to test, the run profile, CI lanes) is
@@ -49,7 +49,7 @@ short rules; this file is the full surface. Test *strategy* (what to test, the r
   |---|---|
   | The default scheme | The workspace's name, else the project's |
   | Platforms per scheme | The destinations of the targets each scheme builds; `<name>-Workspace` all of them |
-  | Bundle id per scheme | The bundle id of the app target each scheme builds |
+  | Bundle id per scheme | The bundle id of the first app target each scheme builds; `run`, `shot` and `showcase` take that of the app it builds for their platform (§ Run, screenshot, inspect) |
   | The app's module | The app target the default scheme builds; `Application` when none |
   | The modules folder | The common parent of the module folders, a module folder being the one holding a source folder's `Sources/` or test-kind folder below some folder (a package's `Package/Sources/<target>` names none); `Projects` when none |
   | The Tuist folder | The repository root when it holds `Workspace.swift` or `Project.swift`, else the one subfolder that does |
@@ -116,8 +116,8 @@ short rules; this file is the full surface. Test *strategy* (what to test, the r
 - **The tvOS runtime has its own pin**, `SIM_OS_VERSION_TVOS`, by the same rule and with no fallback:
   Xcode 13.4 shipped iOS 15.5 with tvOS 15.4. The device is `SIM_DEVICE_TVOS`, created from
   `SIM_DEVICE_TYPE_TVOS`; an app that does not test on tvOS needs none of the three.
-- Platform is an **argument** to every task (`ios|macos|visionos`, `tvos` for all but `crashes`,
-  `sim-logs` and `showcase`, and `watchos` for `build`, `test` and the `sim-*` commands that manage its devices). No
+- Platform is an **argument** to every task that works on one; which command takes which is in
+  [one table](../reference/commands.md#the-platforms-each-command-takes). No
   privileged default platform. Two rules decide the refusals, which come before any other:
   `Platform.isReleasable` for the release commands, false for watchOS alone, and
   `Platform.supports(_:)` for each `AppRunCommand` apart (`run`, `shot`, `crashes`, `sim-logs`,
@@ -519,12 +519,12 @@ name. `measures` counts a test target's files as tests, every other target's as 
 app (`.armador/swift-format`, then a root `.swift-format` when there is one) and excludes
 `.build,**/Derived,tmp`.
 
-- **Works on a package:** `generate`, `code-style-check`, `code-style-headers`, `code-style-fix`, `measures`, `machine`,
+- **Works on a package:** `generate`, `code-style-check`, `code-style-headers`, `code-style-fix`,
+  `swiftlint-config-check`, `measures`, `machine`,
   `support-write`, `support-check`, `markdown-check`, `roadmap`, `config`, `docs --check` (any other
   `docs` stops with its own line, exit 1: the merged archive is built only for an app; see
   [`docc-documentation.md`](docc-documentation.md) § A Swift package); and `clean-scratch`,
-  `commands-graph`, `deps-outdated`, `swiftlint-config-check`, `xcode-locate`, `xcode-pin` and `help`,
-  which read no project.
+  `commands-graph`, `deps-outdated`, `xcode-locate`, `xcode-pin` and `help`, which read no project.
 - **Stops on a package:** every other command: `build`, `test`, `run`, `shot`, `archive`, `export`,
   `validate`, `upload`, `release-all`, `manifest-check`, `check-test-plans`, the `sim-*` commands,
   `docs-export`, `docs-serve`, `docs-setup`, and the rest.
@@ -620,7 +620,8 @@ Behaviour worth knowing before running them:
 - **`test-uitests` is ONE run of the `UITests` plan on every platform**: iOS by default, `--visionos`,
   `--macos`, labelled `UITests-iOS` / `UITests-visionOS` / `UITests-macOS` (and, on iOS,
   `UITests-iOS-<Device>` with `--device`, the bullet above). On a simulator it
-  first runs `armador sim-reset` (light on iOS, a factory erase on visionOS) and boots the device,
+  first runs `armador sim-reset` (light on iOS, watchOS and tvOS, a factory erase on visionOS) and boots the
+  device,
   **granting no permission** (a pre-install permission grant does not apply on the current
   simulators; tests that depend on one reset and answer the prompt themselves —
   [`testing-strategy.md`](testing-strategy.md) § UI-test lane), then runs the plan serially on the one
@@ -628,8 +629,8 @@ Behaviour worth knowing before running them:
 - **The macOS UI preflight.** XCTest drives the real app on this Mac's real desktop; on a locked screen
   or a sleeping display it cannot bring the app to the foreground and every test fails after its own
   timeout (gotchas § *A macOS UI run on a locked or sleeping Mac fails in bulk*). So before a macOS run
-  that runs tests and is a UI run (`-testPlan UITests`, or an `-only-testing` selector naming a
-  `<Module>UITests` target: `MacUITestPreflight.applies`, ArmadorCore) `armador test` reads the Mac
+  that runs tests and is a UI run (the `UITests` or `OnRequest` plan, or an `-only-testing` selector naming
+  a `<Module>UITests` target: `MacUITestPreflight.applies`, ArmadorCore) `armador test` reads the Mac
   (`MacUITestConditionsReader`) and decides (`MacUITestPreflight.verdict(for:startsRun:)`), before the toolchain,
   the build or xcodebuild. It covers `test-uitests --macos`, its `--without-building` half and a direct
   `mise run test macos … -testPlan UITests`; a build-for-testing run, the other plans and the simulator
@@ -798,7 +799,7 @@ Behaviour worth knowing before running them:
   that shutdown leaves simulator daemon crash reports behind. armador never shuts a device down; clone
   runs stay xcodebuild's ([`../reference/gotchas.md`](../reference/gotchas.md) § *Simulator daemon*
   *crash reports (SIGTERM_TIMEOUT)*). A `-testPlan` run with no typed parallelism reads the plan it
-  names before the boot, in the same reading as the `UITests` capture-configuration check: a plan with
+  names before the boot, in the same reading as the capture-configuration check of a UI plan: a plan with
   a `parallelizable` target tests on clones and is not booted, a plan whose every target is explicitly
   serial is a direct run, and a plan that cannot be located or read (no gathered facts,
   `--without-building`, an unreadable file) or that leaves a target's setting out is booted as before,
@@ -1929,7 +1930,7 @@ idempotently.
 - **`armador sim-reset <platform> [--full | --light] [--scheme <s>] [--device <d>]`** prepares the
   worktree's device for a UI-test run, before `sim-prep`, and prints one line naming the reset and why
   (`▶ sim-reset: light reset (…) — the default for ios`, `… — forced by --full`). The light reset, the
-  default on iOS, boots the device if it is off, never shuts it down, and runs `SimulatorAppResetPlan`
+  default on iOS, watchOS and tvOS, boots the device if it is off, never shuts it down, and runs `SimulatorAppResetPlan`
   for the bundle identifiers the scheme installs on that platform's device (the default scheme unless
   `--scheme` names another; from `build/armador.json`,
   `GatheredFacts.installedBundleIdentifiers(ofScheme:platform:)`), the same in-place reset as
@@ -2120,8 +2121,8 @@ Xcode template header is replaced, and a note below it is kept. The year is the 
 year, else its *Created by … on d/m/yy* year, else the current one; a year already in a header is never
 updated. The owner is `COPYRIGHT_OWNER`, else `copyright_owner` in the app's table of the developer's
 armador file, else the project's `organizationName` (gathered), else `[general] copyright_owner`, with no
-default. With no owner, `code-style-headers` and `code-style-fix` stop with exit 1 and a message naming
-the three places, before any file is read or written, so no header is written or accepted with an empty
+default. With no owner, `code-style-headers`, `code-style-fix` and the header part of `code-style-check`
+fail with exit 1 and a message naming the three places, before any file is read or written, so no header is written or accepted with an empty
 or placeholder owner (ArmadorCore `CodeStyleCopyright`).
 
 The licence line follows the repository's own licence file, so a header cannot contradict the licence

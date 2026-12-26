@@ -121,3 +121,9 @@ over.
 - The app's Swift tooling migration roadmap — the direction note this executes, and its log.
 - [`0003-mise-swift-tooling-migration.md`](0003-mise-swift-tooling-migration.md) — armador as the single
   `xcodebuild` chokepoint, which this decision leans on and does not change.
+
+## Superseded in part
+
+The guard the record names, `TestPlanMembershipTests`, is now the command `armador check-test-plans`, which
+an app runs in its own checks. Two optional plans that are no lane, `Showcase` and `OnRequest`, stand beside
+the five ([`../specs/testing-strategy.md`](../specs/testing-strategy.md)).

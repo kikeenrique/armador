@@ -360,9 +360,8 @@ held back below armador. A `//` or `/* */` comment that names either is not read
 
 watchOS is a test-and-build platform: `armador test watchos <scheme>`, `armador build watchos <scheme>`
 and `sim-ensure`, `sim-reset`, `sim-erase` drive a watch simulator. It is never archived, exported,
-uploaded or run on its own, since a watch app ships inside its iOS app: `archive`, `export`, `validate`,
-`upload`, `status`, `run`, `shot`, `crashes`, `sim-logs` and `sim-prep` refuse it, and `release-all`'s
-`--platforms` refuses `watchos` and leaves it out of its default.
+uploaded or run on its own, since a watch app ships inside its iOS app: every other command refuses it
+([the table](commands.md#the-platforms-each-command-takes)), and `release-all` leaves it out of its default.
 
 - **The watch UI tests are a kind folder like any other.** They sit in the watch module's own
   `UITests` folder, one target per kind folder (`<WatchModule>UITests`, destination `.appleWatch`),
@@ -409,12 +408,10 @@ uploaded or run on its own, since a watch app ships inside its iOS app: `archive
 
 ### 3.2 A tvOS app
 
-armador builds, tests and releases a tvOS app: `armador test tvos [scheme]`, `armador build tvos [scheme]`
-and `sim-ensure`, `sim-prep`, `sim-reset`, `sim-erase` drive a named tvOS simulator of the checkout, as for
-visionOS, and the release commands take `tvos` (*Releasing it*, below). `armador run tvos` and
-`armador shot tvos` launch and picture the app on that simulator (*Running it*, below); `crashes` and
-`sim-logs` refuse `tvos`, and `showcase` offers no tvOS. Its snapshots are recorded with
-`snapshot-record --tvos` (*Its snapshots*, below).
+armador builds, tests, runs, pictures and releases a tvOS app, on a named tvOS simulator of the checkout, as
+for visionOS; which command takes `tvos` is in [the table](commands.md#the-platforms-each-command-takes).
+What the app provides for launching it, for its snapshots and for its release is below (*Running it*,
+*Its snapshots*, *Releasing it*).
 
 - **tvOS counts only when the app builds for it**: the default scheme or the tests scheme `<app>-Tests`
   has it among its platforms. An app without tvOS sets nothing, and `machine`, `test-matrix` and
@@ -888,63 +885,73 @@ These need no step:
 
 Moving the pin from `0.1.9` to the next release takes these steps, in the commit that bumps the pin:
 
-- **An app whose default scheme builds tvOS now releases it by default.** `release-all` and `upload-all`
-  without `--platforms` include `tvos`, which `0.1.9` left out. To go on without it, the app names the others:
+The app must:
+
+- **Pin SwiftFormat and SwiftLint at exactly the versions armador names**, no longer at those or later
+  ones: the two lines of § 1, *The lint and formatter pins*, in its `mise.toml`. One that has them already
+  changes nothing. Under another version `mise run machine` stops every test run and release, and
+  `code-style-fix` refuses to run. A CI job that installs only some of the tools and runs
+  `mise run machine` installs these two as well.
+- **Run `mise install`, then `mise run generate` once.** A facts file another armador version wrote is
+  refused, and the refreshed `.armador/` files and shared tasks go in the same commit.
+- **Move what its own style scripts did beyond the shared ones.** `mise/tasks/code-style-check` and
+  `mise/tasks/code-style-fix` become shared tasks (§ 1, *The style tasks*): `mise install` replaces the
+  app's two files with one call each, without a question; the diff shows what they held. A step
+  armador's check does not run (`commands-graph --check`, `manifest-check`, a workflow lint) moves to a
+  task of the app's own under another name, which its CI calls beside the shared one. The lists of paths
+  and of `--only-rule` go. Both tasks read the gathered facts, so `mise run generate` comes before them in
+  a fresh checkout and in a CI job.
+- **Fit its `.swiftlint.yml` and `.swift-format` to the four allowed differences** (§ 1,
+  *The lint settings* and *The formatter settings*). `armador swiftlint-config-check`, a part of the style
+  check, prints the allowed differences and names each refused one with the shared value. The app deletes
+  what it refuses: a shared or default rule under `disabled_rules`, a rule's option of its own, a
+  formatter option the shared file sets, any formatter `--disable`. It tightens a looser threshold or
+  deletes it, and repeats the shared options in a block it keeps. It narrows an `excluded:` entry, or
+  widens an `included:` list, that leaves out its own code.
+- **Rename a test plan under a name of its own**, or `check-test-plans` fails. The names are in § 4.1. A
+  plan of UI tests run only on request becomes `OnRequest` (§ 4.4), in its file name, in the manifest that
+  lists it and in the tasks that pass `-testPlan`; it then needs the tuning and the two capture
+  configurations of § 4.3. `mise run generate` and `armador test-matrix` follow, since the page now
+  mentions that plan in a note instead of the UI row.
+- **Enable or remove each target a plan disables**, or `check-test-plans` fails (§ 4.2). For each entry with
+  `"enabled" : false` the app enables the target, or removes the entry if the target is gone; a test held
+  back for a reason is skipped in its source, with the reason.
+- **With tvOS, regenerate its test-matrix page** with `armador test-matrix`, since the reference table gains
+  a tvOS column. An app without tvOS does nothing, and that table does not change.
+- **With tvOS on its default scheme, choose whether it is released.** `release-all` and `upload-all` without
+  `--platforms` now include `tvos`, which `0.1.9` left out. To go on without it, the app names the others:
   `mise run release-all --platforms ios,macos,visionos`, and the same list for `upload-all`. To release it,
-  § 3.2, *Releasing it*, says what the app provides and which trial comes first: no tvOS archive, export,
-  validation or upload has gone through armador yet. An app without tvOS on that scheme does nothing.
-- **`mise/tasks/code-style-check` and `mise/tasks/code-style-fix` become shared tasks** (§ 1,
-  *The style tasks*). `mise install` at the new pin replaces the app's two files with one call each,
-  without a question; the diff shows what they held. A step armador's check does not run (`commands-graph --check`,
-  `manifest-check`, a workflow lint) moves to a task of the app's own under another name, which its CI
-  calls beside the shared one. The lists of paths and of `--only-rule` go. `mise run generate` comes next,
-  since both tasks read the facts. The check now also fails on a stale test-matrix page, a board warning
-  and a hand-edited generated file, which an app's own task may not have looked at, and the fixer now
-  formats `tools`.
-- **The app's `.swiftlint.yml` and `.swift-format` differ from the shared files in four ways only**
-  (§ 1, *The lint settings* and *The formatter settings*). `armador swiftlint-config-check`, which the
-  app's `code-style-check` already runs, prints the allowed differences and names each refused one with
-  the shared value. The app deletes what it refuses: a shared or default rule under `disabled_rules`, a
-  rule's option of its own, a formatter option the shared file sets, any formatter `--disable`. It
-  tightens a looser threshold or deletes it, and repeats the shared options in a block it keeps. It
-  narrows an `excluded:` entry, or widens an `included:` list, that leaves out its own code.
-- **SwiftFormat and SwiftLint are pinned at exactly the versions armador names**, no longer at those or
-  later ones. The app writes the two lines of § 1, *The lint and formatter pins*, in its `mise.toml` in the
-  same commit; one that has them already changes nothing. Under another version `mise run machine` stops
-  every test run and release, and `code-style-fix` refuses to run. A CI job that installs only some of
-  the tools and runs `mise run machine` installs these two as well.
-- **The check now reads the gathered facts**, so `mise run generate` comes before it in a fresh checkout,
-  as it already does for the header check.
-- **A build made by hand is no longer uploaded or published.** `testflight` and `upload-all` refuse a staged
-  build that no release tag names, for one platform too. `testflight` no longer takes `--artifact`, so a task
-  that passes it drops it. `publish-release` refuses such a build as well, no longer creates a missing tag,
-  and refuses a typed tag that is not the last archive's. What goes to TestFlight starts with `release-tag`
-  and is built by `release-all`; that flow changes nothing, a later `upload-all` or `testflight <platform>`
-  after `--no-upload` included. `archive`, `export` and `validate` still take a build of their own
+  § 3.2, *Releasing it*, says what the app provides and which trial comes first.
+- **Send every build through a release tag.** `testflight` and `upload-all` refuse a staged build that no
+  release tag names, for one platform too. `testflight` no longer takes `--artifact`, so a task that passes
+  it drops it. `publish-release` refuses such a build as well, no longer creates a missing tag, and refuses
+  a typed tag that is not the last archive's. What goes to TestFlight starts with `release-tag` and is
+  built by `release-all`
   ([`testflight-delivery.md`](../specs/testflight-delivery.md) § Staged artifacts and their builds).
-- **A plan with a disabled target fails `check-test-plans`** (§ 4.2). For each entry with `"enabled" : false`
-  the app enables the target, or removes the entry if the target is gone; a test held back for a reason is
-  skipped in its source, with the reason. Until then a run without building leaves such a target out
+- **Pass `--bundle-id` for a scheme that builds several apps for one simulator platform**, in the tasks that
+  call `armador run` or `armador shot` with it, where `0.1.9` launched the first in silence. A scheme with
+  one app for each platform does nothing.
+- **Run `mise run code-style-check`** last. It now also fails on a stale test-matrix page, a board warning
+  and a hand-edited generated file, which the app's own task may not have looked at.
+
+The app may:
+
+- **Launch and picture its tvOS app** with `armador run tvos` and `armador shot tvos` (§ 3.2,
+  *Running it*).
+- **Record tvOS snapshots** with `armador snapshot-record <Module> --tvos` (§ 3.2, *Its snapshots*).
+- **Drop a board item kept open only to pass `armador roadmap`.** A board with nothing open now prints a
+  note that names the rotation, and the exit status is 0
+  ([`build-and-commands.md`](../specs/build-and-commands.md) § Style, docs, housekeeping).
+
+These need no step:
+
+- **The release flow by tag** changes nothing, a later `upload-all` or `testflight <platform>` after
+  `--no-upload` included; `archive`, `export` and `validate` still take a build made by hand.
+- **`code-style-fix` formats `tools`** and a target's source folder outside the modules folder too, so its
+  first run may change files there.
+- **A run without building** leaves out a target its plan disables and says so
   ([`build-and-commands.md`](../specs/build-and-commands.md) § Build once, test elsewhere).
-- **A test plan under a name of the app's own is renamed, or `check-test-plans` fails.** The names are in
-  § 4.1. A plan of UI tests run only on request becomes `OnRequest` (§ 4.4), in its file name, in the
-  manifest that lists it and in the tasks that pass `-testPlan`; it then needs the tuning and the two
-  capture configurations of § 4.3. `mise run generate` and `armador test-matrix` follow, since the page
-  now mentions that plan in a note instead of the UI row.
-
-- **An app that tests on tvOS regenerates its test-matrix page** with `armador test-matrix`, since the
-  reference table gains a tvOS column. The snapshot lane now takes tvOS (§ 3.2, *Its snapshots*), and the app
-  records such references when it wants them. An app without tvOS does nothing, and that table does not
-  change.
-- **A scheme that builds several apps for one simulator platform needs `--bundle-id`** in the tasks that
-  call `armador run` or `armador shot` with it, where `0.1.9` launched the first in silence. A scheme with one
-  app for each platform does nothing.
-
-This needs no step:
-
-- **`armador roadmap` no longer fails on a board with nothing open.** It prints a note that names the
-  rotation ([`build-and-commands.md`](../specs/build-and-commands.md) § Style, docs, housekeeping), so an
-  item kept open only to pass the command can go.
+- **The docs build** ends by naming `armador docs-serve`, a command every app has.
 
 ## 5. Files outside the manifests
 

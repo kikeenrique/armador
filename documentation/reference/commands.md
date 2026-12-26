@@ -23,30 +23,10 @@ current, the app's table of the developer's file applies; without them only `[ge
 `test-report` and `test-session`. The simulator models and `XCODE_VERSION`
 stay in `mise.toml` `[env]`; every variable, with its default, is in [`environment.md`](environment.md).
 
-The app's platforms are those of the scheme a command works on, the default scheme when none is given:
-the destinations of the targets that scheme builds. A platform the scheme does not build for is refused
-before any other work, naming the scheme, its platforms and that another scheme can be passed, with the
-usage error and exit code `release-all --platforms` gives: by `build`, `run`, `shot` and `crashes` (for
-the scheme they are given), and `test`, `archive`, `export`, `validate`, `upload`, `status` (when given one),
-`sim-prep` and `sim-logs` (its default `ios` included) for the default scheme, and `snapshot-record` (the iOS
-slice by default, `--visionos`, `--macos`, `--tvos`) for the `<app>-Tests` scheme, which it runs. `sim-ensure`, `sim-erase` and `sim-reset` accept the
-default scheme's platforms plus the `<app>-Tests` scheme's, the simulators the app tests on.
-watchOS is a test-and-build platform: `build`, `test`, `sim-ensure`, `sim-erase` and `sim-reset` take
-`watchos`; `archive`, `export`, `validate`, `upload`, `status`, `run`, `shot`, `crashes`, `sim-logs`,
-`sim-prep` and `release-all --platforms` refuse it first, with `watchos is a test-and-build platform;
-<command> does not support it (a watch app ships inside its iOS app)`
-([`app-conventions.md`](app-conventions.md) § 3.1).
-tvOS is built, tested, run and released: `build`, `test`, `run`, `shot`, `sim-ensure`, `sim-prep`,
-`sim-erase`, `sim-reset`, `archive`, `export`, `validate`, `upload`, `status` and `release-all --platforms`
-take `tvos`. Two commands refuse it first, each with its reason: `crashes does not support tvos (it needs a
-crash reader known to find a tvOS simulator's reports)` and `sim-logs does not support tvos (it needs to know
-the process name a tvOS app logs under)`. No tvOS app has been run or captured through armador yet
-([`app-conventions.md`](app-conventions.md) § 3.2).
-`test-parts` runs on iOS only, so an app without iOS has it refused; `showcase` refuses a named canvas on
-such a platform, while `all` leaves that platform's canvases out and names them in one line, never as
-failed.
+Which platforms each command takes is in the table that closes this introduction
+([The platforms each command takes](#the-platforms-each-command-takes)).
 
-An app runs armador through mise tasks, never by calling the binary from a shell. Thirteen of those tasks are
+An app runs armador through mise tasks, never by calling the binary from a shell. Fifteen of those tasks are
 shared: they are armador's support files (`Support/tasks/`), written into the app's `mise/tasks` by
 `armador support-write` from the app's `postinstall` hook
 (`postinstall = "armador xcode-pin && armador support-write"`), and never edited there. The rules for
@@ -73,6 +53,47 @@ per section of it into `documentation/reference/commands-graph/` (`--output`). I
 
 This page follows the same structure, but armador's own repository draws no graph, so its sections open
 without the image line.
+
+### The platforms each command takes
+
+The other pages link here instead of repeating the list.
+
+| Command | `ios` | `macos` | `visionos` | `watchos` | `tvos` |
+|---|---|---|---|---|---|
+| `build`, `test` | yes | yes | yes | yes | yes |
+| `build --generic-device` | yes | refused | yes | yes | yes |
+| `sim-ensure` | yes | nothing to do | yes | yes | yes |
+| `sim-erase`, `sim-reset` | yes | refused | yes | yes | yes |
+| `sim-prep` | yes | refused | yes | refused | yes |
+| `run` | yes | yes | yes | refused | yes |
+| `shot` | yes | refused | yes | refused | yes |
+| `crashes`, `sim-logs` | yes | yes | yes | refused | refused |
+| `snapshot-record` | the default | `--macos` | `--visionos` | no | `--tvos` |
+| `showcase` | iPhone, iPad and Duo canvases | the Mac canvas | no | no | no |
+| `test-parts` | yes | no | no | no | no |
+| `archive`, `export`, `validate`, `upload`, `status`, `upload-all`, `release-all` | yes | yes | yes | refused | yes |
+
+- **macOS has no simulator**, so the commands that only manage or picture one refuse it.
+- **watchOS is a test-and-build platform**, because a watch app ships inside its iOS app; the other commands
+  refuse it before any other check ([`app-conventions.md`](app-conventions.md) § 3.1).
+- **tvOS is refused by two commands**, before any other check and each with its reason: `crashes` needs a
+  crash reader known to find a tvOS simulator's reports, and `sim-logs` the process name a tvOS app logs
+  under. What has and has not run on tvOS in an app is in [`app-conventions.md`](app-conventions.md) § 3.2.
+
+**The scheme has to build for the platform too.** The app's platforms are those of the scheme a command
+works on: the destinations of the targets that scheme builds. A platform outside them is refused before any
+other work, naming the scheme, its platforms and that another scheme can be passed, with the usage error and
+exit code `release-all --platforms` gives. The scheme is:
+
+- for `build`, `test`, `run`, `shot` and `crashes`, the one they are given, else the default scheme;
+- for `archive`, `export`, `validate`, `upload`, `upload-all`, `release-all`, `status` (when given a platform)
+  and `sim-logs` (its default `ios` included), the default scheme;
+- for `sim-ensure`, `sim-erase` and `sim-reset`, the default scheme or `<app>-Tests`, the simulators the app
+  tests on; `sim-prep` accepts `tvos` by the same rule, and the other platforms by the default scheme alone;
+- for `snapshot-record`, `<app>-Tests`, which it runs.
+
+`test-parts` is refused in an app without iOS. `showcase` refuses a named canvas on a platform the app does
+not have, while `all` leaves that platform's canvases out and names them in one line, never as failed.
 
 ---
 

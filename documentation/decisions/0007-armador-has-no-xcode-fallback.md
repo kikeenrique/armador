@@ -70,3 +70,9 @@ any toolchain child without it.**
 - `Projects/tools/Armador/Sources/ArmadorCore/DeveloperDirectory.swift`, `ToolchainPinCheck.swift`,
   `MachineShape.swift`; `Projects/tools/Armador/Sources/armador/ToolchainEnvironment.swift`,
   `XcodePinCommand.swift`, `MachineCommand.swift`.
+
+## Superseded in part
+
+`machine` now checks the runtime of every simulator platform of the app, watchOS and tvOS against pins of
+their own, and not only iOS and visionOS
+([`../specs/testing-strategy.md`](../specs/testing-strategy.md) § Pin CI Xcode).

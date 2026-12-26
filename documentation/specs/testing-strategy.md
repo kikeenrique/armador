@@ -328,8 +328,8 @@ launch re-poses the hinge. On a physical Duo, opening a closed hinge from a test
 `XCUIHinge.h`), so tests that fold are written for the simulator. The reference lanes (Snapshot,
 Accessibility) use no iOS device but the canonical iPhone, since an iPad or Duo layout is a snapshot canvas
 rendered there; the visionOS, macOS and tvOS references of the Snapshot lane are each recorded on their own
-platform. No tvOS snapshot has been recorded or checked through armador yet, and whether an accessibility
-snapshot library supports tvOS is not known. A scoped loop on a device is the direct form
+platform. What has run on tvOS, and why the Accessibility plan leaves it out, is in
+[`../reference/app-conventions.md`](../reference/app-conventions.md) § 3.2. A scoped loop on a device is the direct form
 `armador test ios <app>-Tests --label UITests-iOS --device <device> -testPlan UITests
 -only-testing:<Target>/<Class>`, which does not erase the device.
 
@@ -945,7 +945,7 @@ regenerate through mise (a shell opened before the move still exports the old `D
 re-record the snapshot corpus. Miss a step and the tripwire says which at the first step of the next lane,
 rather than the references saying it later by drifting.
 
-**A toolchain move re-records every reference slice** (iOS, macOS, visionOS, accessibility): the drift
+**A toolchain move re-records every reference slice** (iOS, macOS, visionOS, tvOS, accessibility): the drift
 across one is anti-aliasing and text rasterization, plus any genuine OS behaviour change. A release
 candidate and its release can report the same `CFBundleShortVersionString`, which the pin check cannot
 tell apart — keep only the release installed. Before a bump, check that every runner offers the version:

@@ -135,5 +135,6 @@ Shipping iOS surfaced details that refine (not reverse) the decision:
 ## Superseded in part
 
 The release flow has since become tag-first: the release tag leads the flow instead of being created by
-`retain` after the archives, as facet (d) and its update describe. The current flow is described in
+`retain` after the archives, as facet (d) and its update describe. tvOS has joined the archives of facet
+(b) as a fourth. The current flow is described in
 [`../specs/testflight-delivery.md`](../specs/testflight-delivery.md).

@@ -27,12 +27,13 @@ default scheme (the workspace's name, else the project's), each scheme's targets
 id, the modules folder, the task names and the organisation name. Every other command reads that file.
 armador needs Tuist 4.217.0 or later; `generate` and `machine` check it. A repository that is a plain
 Swift package (a root `Package.swift`, no Tuist manifest) gets the commands that need no app (`generate`
-from `swift package dump-package`, headers, format, measures, the support files, `docs --check`); the rest stop with one
-line saying the repository is a Swift package.
+from `swift package dump-package`, the style check and its fixer, headers, measures, the support files,
+`docs --check`); the rest stop with one line saying the repository is a Swift package.
 
-The platforms are iOS, macOS and visionOS; tvOS, whose crashes and logs armador does not read; and watchOS
-for building and testing only, since a watch app ships inside its iOS app and no release command takes
-`watchos`. No tvOS app has been run, captured, archived, exported, validated or uploaded through armador yet.
+The platforms are iOS, macOS, visionOS, tvOS and watchOS; which command takes which is in
+[one table](documentation/reference/commands.md#the-platforms-each-command-takes). watchOS is built and
+tested only, since a watch app ships inside its iOS app. What has run on tvOS in an app is in
+[the conventions](documentation/reference/app-conventions.md#32-a-tvos-app).
 
 What the manifests do not say stays in the `[env]` table of `mise.toml`:
 
@@ -105,9 +106,9 @@ then builds exactly that pushed tag and does everything else.
 
 `release-all` chains the single steps — per platform `archive`, `export`, `validate`; then `retain`
 (the GitHub Release, before the upload, so the bytes are kept even if the upload fails) and
-`upload-all` — and each can be run by itself to redo one step. Every task takes the platform
-(`ios`/`macos`/`visionos`/`tvos`) as an argument; `release-all` and `upload-all` default to the default
-scheme's platforms and refuse a platform outside them.
+`upload-all` — and each can be run by itself to redo one step. `archive`, `export`, `validate` and
+`testflight` take the platform (`ios`/`macos`/`visionos`/`tvos`) as an argument; `release-all` and
+`upload-all` default to the default scheme's platforms and refuse a platform outside them.
 
 `release-all --trial` rehearses a release: the same archive, export and validation of every platform, from
 `HEAD` and with no tag. It tags, publishes and uploads nothing.

@@ -63,3 +63,10 @@ scheme, and the schemes are read from the `.xcscheme` files Tuist generated.**
   § *Tuist's generated schemes group tests by NAME, not by dependency*
 - [`../reference/commands.md`](../reference/commands.md), the platform refusal above its first section
 - [ADR-0010](0010-armador-declares-no-configuration.md)
+
+## Superseded in part
+
+The test matrix's baseline and the runtimes `machine` requires now also count watchOS and tvOS when only the
+tests scheme builds for them. `run`, `shot` and `showcase` take the bundle id of the app the scheme builds
+for their platform, since a scheme can build one app per platform
+([`../specs/build-and-commands.md`](../specs/build-and-commands.md) § Run, screenshot, inspect).

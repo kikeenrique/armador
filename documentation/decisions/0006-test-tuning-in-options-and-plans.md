@@ -76,3 +76,8 @@ are set. It does not change either of ADR-0004's rules.
 - [ADR-0004](0004-xcode-primitives-carry-the-test-strategy.md) — plans are the lanes, tags the selection.
 - `Projects/tools/Armador/Sources/ArmadorCore/TestProcessVariables.swift`, `TestInvocation.swift`,
   `WorkerCap.swift`; `Projects/tools/Armador/Sources/armador/TestCommand.swift`.
+
+## Superseded in part
+
+The guard the record names, `TestPlanTuningTests`, is now the command `armador check-test-plans`, which an
+app runs in its own checks ([`../specs/testing-strategy.md`](../specs/testing-strategy.md)).

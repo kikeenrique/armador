@@ -82,3 +82,9 @@ has its own default.** One enum carries it, `XcodebuildRoute` (ArmadorCore, raw 
 - [ADR-0003](0003-mise-swift-tooling-migration.md) — armador as the single `xcodebuild` chokepoint.
 - `Projects/tools/Armador/Sources/ArmadorCore/XcodebuildRoute.swift` and its `+Test`, `+TestLine`,
   `+Build`, `+Archive` facets; `XcodebuildOutputBoundary.swift`; `TestInvocation+Tuist.swift`.
+
+## Superseded in part
+
+In a test run xcsift now also reads, after xcodebuild's terminal marker, the result lines a parallel run
+prints for its clones; a build's boundary is as decided
+([`../specs/build-and-commands.md`](../specs/build-and-commands.md) § *On `armador test`*).

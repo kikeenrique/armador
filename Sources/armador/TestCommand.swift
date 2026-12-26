@@ -154,7 +154,8 @@ struct TestCommand: AsyncParsableCommand {
               """)
     var xcodebuildArguments: [String] = []
 
-    /// Refuses a platform outside the default scheme's first, before any build or simulator work.
+    /// Refuses a platform the scheme does not build for first, before any build or simulator work; with no
+    /// scheme given, the default scheme decides.
     ///
     /// Rejects a negative value on every numeric option before the run starts: a negative is a typo,
     /// and a typo must fail the run rather than disarm a bound. `0` keeps its documented meaning.

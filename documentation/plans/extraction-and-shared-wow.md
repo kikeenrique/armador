@@ -15,8 +15,8 @@
   its first release. Step 11 investigated and its
   default-platform question settled (first by `APP_PLATFORMS`, now by the default scheme's platforms);
   watchOS is built as a test-and-build platform and released in `v0.1.3`; tvOS is
-  built and tested, by a fourth app's report of its own runs, and its release is written with no run seen
-  (TASK-0013.86 on the board). What is open, and on whom it waits, is on the board
+  built and tested, by a fourth app's report of its own runs, and its release, snapshots, launch and
+  screenshots are written with no run seen. What is open, and on whom it waits, is on the board
   [`../roadmap/standalone-tool.md`](../roadmap/standalone-tool.md)
 - Authors: the human owner (decisions), laia-LLM (survey and drafting)
 
@@ -516,15 +516,16 @@ tvOS and watchOS simulators and their UI tests, and add what is missing.
     - tvOS counts only when the default scheme or the tests scheme builds for it, so an app without tvOS
       sees no new requirement.
 
-    Not seen: any tvOS build or test run through armador. That run is also to show whether the light
+    Since then a fourth app's session reports, from its own runs and not seen by armador, a tvOS build, a
+    unit plan and a UI class passing. Not seen: whether the light
     `sim-reset` works on a tvOS simulator and what `ScreenCapture` keeps there. The conventions hold what
     an app declares ([§ 3.2](../reference/app-conventions.md)).
 
 ## Not yet verified
 
-- A tvOS build or test run (step 11): the support is written and only its logic is tested. watchOS is
-  supported for building and testing.
-- An upload to App Store Connect for visionOS through the published armador. The sessions of the
+- Any tvOS release step, snapshot, launch or screenshot in an app (step 11): they are written and only
+  their logic is tested. A fourth app's session reports a tvOS build, a unit plan and a UI class passing.
+- An upload to App Store Connect for visionOS or tvOS through the published armador. The sessions of the
   second app and of a third app each report one for iOS and one for macOS, not seen by armador. What else
   has and has not run in an app is on the board.
 - That Gitleaks is in maintenance mode, as search results say; its own README was not read.

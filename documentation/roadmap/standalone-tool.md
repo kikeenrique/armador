@@ -15,112 +15,51 @@ since the last rotation stand at the end until the next close-out rotates them. 
 
 ## Open, in the order to do them
 
-### 1. Found by the second app's moves and by armador's own work
+### 1. Ready in armador
 
-Each item says whether armador saw it or a session reported it.
+Read in the code by laia-LLM; no app has reported one.
 
-- [ ] `blocked` **TASK-0013.59 — `armador test` did not end after xcodebuild refused the destination.**
-  Reported by the second app's session from a CI run of its watch UI tests, not seen by armador:
-  armador `0.1.6` on the hosted image with Xcode 27.3 booted a watchOS 27.0 simulator and its phone;
-  `xcodebuild test` answered "Unable to find a device matching the provided destination specifier" for
-  that watch, no line followed, and the step stayed alive until the run was cancelled after about an hour
-  and twenty minutes. The run's log is no longer on the service. Not known: which of two states it was
-  in. Either xcodebuild had exited and a process it left behind held the log pipe, which no longer keeps
-  the command alive (the fix is under *Released in `v0.1.7`*), or xcodebuild had not exited, and
-  armador waits on it without limit. Not matching either: the silent-run warning came after twenty
-  minutes, where the code warns after about ten of an unchanged log. Why xcodebuild did not see the watch
-  is not known, and nothing shows it is armador's doing: that session reports that the developer folder's
-  permissions were already right and that xcodebuild offered simulators of that runtime, so neither cause
-  it had tried holds. It also reports a later watch UI run on the same armador and Xcode, with a newer
-  watch runtime, where xcodebuild accepted the watch, the build failed for a reason of the app, and
-  armador ended with xcodebuild's exit code after about a minute: the wait did not come back. Decided by
-  the owner: armador does not end a run on xcodebuild's destination error, and the silent-run warning
-  stays as it is. Waits on a future run of this kind, settled by the list of live processes during the
-  silence; that list has to be taken while the test step still runs, since a later step finds its
-  processes already ended. That session also reports, not seen by armador, that the app's migration board
-  stays open by the owner's decision with no pending item, and that its CI runs on that image moved to
-  another board of that app.
-
-
-- [ ] `external` **TASK-0013.79, the version list — `mise ls-remote` ended one release behind.**
-  Reported by a third app's session from its own runs, not seen by armador: after the release of `0.1.9`
-  the list for armador still ended at `0.1.8`, also after `mise cache clear`, while `mise install` with
-  the pin fetched `0.1.9`. Why is not known, and nothing shows it is armador's. Waits on the list being
-  seen behind again at a release; done when its cause is known, or when a release shows it current.
-- [ ] `blocked` **TASK-0013.69, the warning's clause — It rests on one console's entry names.** The clause of
-  the disagreement warning that says how many failures are runners reads the entry names one app's console
-  showed, no result bundle having been read. Waits on a run in an app whose test runners fail, with its
-  result bundle kept; done when the names in that bundle match.
-- [ ] `ready` **TASK-0013.87 — Two small things in the release steps, read and not fixed.** Found by the
-  design read for TASK-0013.86 and confirmed in the code by laia-LLM; no app has reported one.
+- [ ] `ready` **TASK-0013.92 — Three small things the commands' help and `roadmap show` get wrong.**
+  Seen by laia-LLM while comparing each command's help with its page. `armador roadmap show --directory`
+  with a folder that does not exist prints an empty report and exits 0, and so does an absolute path to
+  the real folder. `armador sim-logs --help`, run where `build/armador.json` does not exist, prints an
+  error about that file before the help. Every command's help lists all five platforms as values, also
+  where the command refuses some of them. Done when each says what is true.
+- [ ] `ready` **TASK-0013.91, the crash reader's bundle ids — `crashes` passes them unfiltered by platform.**
+  `CrashesCommand.swift` asks for what the scheme
+  installs without naming the platform, so for a scheme with an app target per platform it gives manzanero
+  the bundle ids of every platform's app, where `sim-reset` gives its own platform's only. What that changes
+  in a receipt is not known. Done when the command passes its platform, with a test.
+- [ ] `ready` **TASK-0013.87 — Two small things in the release steps.**
   `ValidateCommand.swift` passes `--validate-app --file <path>`, while `altool --help` gives
-  `--validate-app <file>`; the form in use has validated the releases made. A further point, that no
-  line of a trial says its `validate` contacts App Store Connect, is closed by the owner: a trial goes
-  as far as that validation by design, and its summary says "validated". `ArchiveCommand.swift`: each lone `archive`
+  `--validate-app <file>`; the form in use has validated the releases made. And each lone `archive`
   rewrites the one version record, which the spec states, so after lone archives of two platforms the
   `export` of the first looks for its archive under the second's build and stops with "No archive at",
-  unless both had the same `--build`; TASK-0013.75 left that as it was, its checks being in `upload-all`
-  and `publish-release`. The third, messages that named commands that do not exist, is fixed under
-  TASK-0013.89. Next: decide the two.
-
-- [ ] `ready` **TASK-0013.90, the reference table — Two things read and not fixed.** Read in the code by
-  laia-LLM; no app has reported either. `ReferenceImageCorpus.swift` counts a reference whose slug it does
+  unless both had the same `--build`. Done when each is changed or kept by decision.
+- [ ] `ready` **TASK-0013.90, the reference table — Two things it says wrongly.**
+  `ReferenceImageCorpus.swift` counts a reference whose slug it does
   not know as an iOS device canvas and says nothing, so a misspelled slug, or `-tvos` in an app without
   tvOS, hides there. And the table prints its macOS and visionOS columns, and their counts, for an app
   without those platforms, while tvOS shows only in an app that tests on it. Fixing the second changes the
-  generated page of such an app, whose `test-matrix --check` then fails until it regenerates. Next: decide
-  both, together with a release that already asks the apps to regenerate the page.
-- [ ] `ready` **TASK-0013.91, the crash reader's bundle ids — `crashes` passes them unfiltered by platform.**
-  Read in the code by laia-LLM; no app has reported it. `CrashesCommand.swift` asks for what the scheme
-  installs without naming the platform, so for a scheme with an app target per platform it gives manzanero
-  the bundle ids of every platform's app, where `sim-reset` gives its own platform's only. What that changes
-  in a receipt is not known. Next: pass the platform, with a test.
+  generated page of such an app, whose `test-matrix --check` then fails until it regenerates. Done when
+  each is changed, with the upgrading step an app needs, or kept by decision.
+- [ ] `ready` **`sim-logs` and `crashes` on tvOS.** Each refuses `tvos` and says what it lacks: `sim-logs`
+  the process name a tvOS app logs under, and `crashes` whether the crash reader finds a tvOS simulator's
+  reports. No app has asked for either. Done when each does its work for a tvOS app.
+- [ ] `ready` **A tvOS canvas of `showcase`.** It has iPhone, iPad, Duo and Mac canvases only. No app has asked
+  for one. Done when `showcase` photographs a tvOS app, or the owner drops it.
 
-### 2. Seen in the app armador came from
-
-Read by laia-LLM in that app's recent commits, not run by armador. Nothing is open here now.
-
-### 3. The second app's UI runs
-
-- [ ] `blocked` **Two things of the watch slice no run has shown.** A cold boot of the pair by armador
-  (both devices were already running in every run seen), and `sim-reset watchos` on a phone an iOS UI
-  run left with a synced configuration. Wait on a run of the second app that meets them. Met there
-  instead, as that app's session reports: `sim-reset watchos` refused a watch paired with another
-  phone, naming both phones and saying armador never unpairs; pairing again by hand cleared it.
-
-### 4. UI tests written with Swift Testing, and xcsift
-
-- [ ] `blocked` **TASK-0013.10 — What remains of UI tests written with Swift Testing.** Seen in a run,
-  in an app: `testInteropMode: complete` made an `XCTFail` and an `XCTAssertEqual` inside a Swift
-  Testing test fail it (exit 65, with file and line), while an XCTest class in the same plan passed as
-  before; without the setting the run passed and armador listed the warnings, two of one test under a
-  `Runtime Warning` node named "Multiple Runtime Warnings". The second app reports its UI tests are now
-  Swift Testing suites, and its run on `v0.1.3` brought nothing new under `complete`. Reported by the
-  second app: a macOS UI run under `NoScreenCapture` passed, its raw log held
-  `-only-test-configuration NoScreenCapture`, and its result bundle held no screen recording. Never
-  seen in a run: a Swift Testing UI test failing under `complete`, `strict`, the runner-relaunch lines,
-  the stop on a UI-test runner an earlier run left, and the `-only-testing` line for a selector that
-  matched no test. A third app's session reports, from an agent's account alone, one Mac run with a
-  wrong selector where no test ran, in four seconds; what armador printed and its exit status were not
-  reported. Waits on the apps' UI runs that reach each
-  case. Upstream, to report to xcsift's maintainer: after a runner relaunch it counts the old
-  process's failures beside the reruns'; it loses an automation failure's message, file and line;
-  its summary says "warnings: 0" on a run whose bundle records a runtime warning. No longer to be
-  reported: the parallel run where it counted 0 failed tests and the result bundle recorded 2 Swift
-  Testing failures, now explained by armador's own cut of the log (TASK-0013.58). That is inferred from
-  the same signature, since that run's log was not kept.
-
-### 5. CI
+### 2. CI
 
 - [ ] `ci` **TASK-0013.77, in a run — the shared group has not met a tag push.** The change is under
-  *Committed and not released*, with TASK-0013.78, the release task's wait for its turn. Waits on the
-  next tag push. Done when a tag push shows the release workflow's first job running while CI's
+  *Committed and not released*, with TASK-0013.78, the release task's wait for its turn; no tag push has
+  met either. Done when a tag push shows the release workflow's first job running while CI's
   `build-test` is pending, or the reverse, and both get a runner; and when one where CI's job goes first
   shows `mise run release` name that job, wait past three minutes if the job lasts longer, and follow the
   release run without cancelling it. If the jobs starve again, the fallback is to skip CI's macOS job on
   the version's commit, whose tests the release workflow runs too.
 
-### 6. The owner's decisions
+### 3. The owner's decisions
 
 Each with laia-LLM's recommendation.
 
@@ -128,31 +67,31 @@ Each with laia-LLM's recommendation.
   ready to merge, as the shared rules set. Recommended: rotate then, continuing the existing chunk,
   after its facts have reached the specs.
 
-### 7. In the apps
+### 4. In the apps
+
+Proofs the apps owe, one item per change. What *Committed and not released* holds reaches an app with the
+next release; its steps are in [the conventions](../reference/app-conventions.md) § Upgrading from 0.1.9.
+What an app's session reports was not seen by armador.
 
 - [ ] `blocked` **TASK-0013.82, in the apps — Each app's pin bump passes the stricter check.** Waits on
-  the next release, whose `swiftlint-config-check` refuses more. The second app and a third app pass it today, by
+  each app's pin bump: `swiftlint-config-check` refuses more. The second app and a third app pass it today, by
   a trial of this checkout's build. The fourth app has not been tried: by its session's report it sets
   one rule's option, which the check refuses, and names one file out of a rule and four custom rules,
   which it allows; whether its `included:` list reaches all of its sources is not known. Done when
   `code-style-check` passes in each app at the new pin.
 - [ ] `blocked` **TASK-0013.84, in the apps — Each app's two style scripts become the shared tasks.** Waits
-  on the next release and each app's pin bump, where `mise install` replaces both files
-  ([the conventions](../reference/app-conventions.md) § Upgrading from 0.1.9). By a trial of this
+  on each app's pin bump, where `mise install` replaces both files. By a trial of this
   checkout's build, a third app then passes, and the second app first regenerates its test-matrix page,
   which its own script does not check and which the released `0.1.9` calls stale too. The fourth app has
   not been tried. Done when `code-style-check` passes in each app at the new pin, and each step an app's
   former script had beyond the shared one runs in a task of its own.
 - [ ] `blocked` **TASK-0013.85, in the apps — Each app pins the two style tools at the named versions.**
-  Waits on the next release and each app's pin bump
-  ([the conventions](../reference/app-conventions.md) § Upgrading from 0.1.9). By reading their
+  Waits on each app's pin bump. By reading their
   `mise.toml`, the second app and a third app pin both already; the fourth app's pins are not known. Done
   when `mise run machine` passes in each app at the new pin.
 - [ ] `blocked` **TASK-0013.81, in the fourth app — Its on-request plan becomes `OnRequest`.** By its
-  session's report the app has such a plan under a name of its own, which `check-test-plans` refuses from
-  the next release on. The rename and what the plan must hold are in
-  [the conventions](../reference/app-conventions.md) § Upgrading from 0.1.9. Waits on that release and
-  the app's pin bump. Done when `check-test-plans` and `test-matrix --check` pass there, and a run of the
+  session's report the app has such a plan under a name of its own, which `check-test-plans` now
+  refuses. Waits on the app's pin bump. Done when `check-test-plans` and `test-matrix --check` pass there, and a run of the
   plan prints the `▶ screen capture:` line, which no run has shown yet.
 - [ ] `blocked` **TASK-0013.86, in a run — No tvOS release step has run in an app.** Waits on the fourth
   app, at a pin that carries the change. Done when `mise run release-all --trial --platforms tvos` passes
@@ -209,19 +148,67 @@ Each with laia-LLM's recommendation.
   closing xcsift block counts the failure and armador prints no line saying that xcsift and the result
   bundle disagree. A third app's session reports failing Mac UI runs by its agents whose logs it did
   not read and whose result bundles are gone, so they settle nothing.
-- [ ] `blocked` **Two apps of one repository releasing separately** (a tag prefix): untried, until a
-  repository needs it.
+- [ ] `blocked` **Two things of the watch slice no run has shown.** A cold boot of the pair by armador
+  (both devices were already running in every run seen), and `sim-reset watchos` on a phone an iOS UI
+  run left with a synced configuration. Waits on a run of the second app that meets them. Met there
+  instead, as that app's session reports: `sim-reset watchos` refused a watch paired with another
+  phone, naming both phones and saying armador never unpairs; pairing again by hand cleared it. Done when
+  a run shows both.
+- [ ] `blocked` **TASK-0013.10 — What remains of UI tests written with Swift Testing.** Never
+  seen in a run: a Swift Testing UI test failing under `complete`, `strict`, the runner-relaunch lines,
+  the stop on a UI-test runner an earlier run left, and the `-only-testing` line for a selector that
+  matched no test. Waits on the apps' UI runs that reach each case. Seen in a run, in an app:
+  `testInteropMode: complete` made an `XCTFail` and an `XCTAssertEqual` inside a Swift
+  Testing test fail it (exit 65, with file and line), while an XCTest class in the same plan passed as
+  before; without the setting the run passed and armador listed the warnings, two of one test under a
+  `Runtime Warning` node named "Multiple Runtime Warnings". The second app's session reports that its UI
+  tests are Swift Testing suites, and that a macOS UI run under `NoScreenCapture` passed with no screen
+  recording in its result bundle. A third app's session reports, from an agent's account alone, one Mac
+  run with a wrong selector where no test ran, in four seconds; what armador printed and its exit status
+  were not reported. Upstream, to report to xcsift's maintainer: after a runner relaunch it counts the old
+  process's failures beside the reruns'; it loses an automation failure's message, file and line;
+  its summary says "warnings: 0" on a run whose bundle records a runtime warning. Done when each case is
+  seen and the three are reported.
+- [ ] `blocked` **TASK-0013.69, the warning's clause — It rests on one console's entry names.** The clause of
+  the disagreement warning that says how many failures are runners reads the entry names one app's console
+  showed, no result bundle having been read. Waits on a run in an app whose test runners fail, with its
+  result bundle kept; done when the names in that bundle match.
+- [ ] `blocked` **TASK-0013.59 — `armador test` did not end after xcodebuild refused the destination.**
+  Reported by the second app's session from a CI run of its watch UI tests, not seen by armador:
+  armador `0.1.6` on the hosted image with Xcode 27.3 booted a watchOS 27.0 simulator and its phone;
+  `xcodebuild test` answered "Unable to find a device matching the provided destination specifier" for
+  that watch, no line followed, and the step stayed alive until the run was cancelled after about an hour
+  and twenty minutes. The run's log is no longer on the service. Not known: which of two states it was
+  in. Either xcodebuild had exited and a process it left behind held the log pipe, which no longer keeps
+  the command alive (the fix is under *Released in `v0.1.7`*), or xcodebuild had not exited, and
+  armador waits on it without limit. Not matching either: the silent-run warning came after twenty
+  minutes, where the code warns after about ten of an unchanged log. Why xcodebuild did not see the watch
+  is not known, and nothing shows it is armador's doing: that session reports that the developer folder's
+  permissions were already right and that xcodebuild offered simulators of that runtime, so neither cause
+  it had tried holds. It also reports a later watch UI run on the same armador and Xcode, with a newer
+  watch runtime, where xcodebuild accepted the watch, the build failed for a reason of the app, and
+  armador ended with xcodebuild's exit code after about a minute: the wait did not come back. Decided by
+  the owner: armador does not end a run on xcodebuild's destination error, and the silent-run warning
+  stays as it is. Waits on a future run of this kind. Done when the list of live processes during the
+  silence says which state it is; that list has to be taken while the test step still runs, since a later
+  step finds its processes already ended.
 
-### 8. Later
+### 5. Waiting on something outside
 
-- [ ] `ready` **`sim-logs` and `crashes` on tvOS.** The two slices left after TASK-0013.91; each command
-  refuses `tvos` and says what it lacks. `sim-logs` needs the process name a tvOS app logs under, and
-  `crashes` needs to know whether the crash reader finds a tvOS simulator's reports. No app has asked for
-  either. A tvOS canvas of `showcase` is a possible later slice. Done when each does its work for a tvOS
-  app.
+- [ ] `blocked` **The Accessibility lane on tvOS.** The plan leaves tvOS out, since whether an accessibility
+  snapshot library supports it is not known. Waits on the fourth app, whose snapshot run settles it for its
+  library (TASK-0013.90, in a run). Done when an accessibility reference is recorded and verified on tvOS, or
+  when the conventions say the lane stays without it.
+- [ ] `external` **TASK-0013.79, the version list — `mise ls-remote` ended one release behind.**
+  Reported by a third app's session from its own runs, not seen by armador: after the release of `0.1.9`
+  the list for armador still ended at `0.1.8`, also after `mise cache clear`, while `mise install` with
+  the pin fetched `0.1.9`. Why is not known, and nothing shows it is armador's. Done when its cause is
+  known, or when the list is seen to end at the version last released.
 - [ ] `external` **CI's Linux tests on aarch64**, on an aarch64 Linux build of the pinned xcsift: until
   one is published, mise cannot install it on `ubuntu-26.04-arm`, so `build-test-linux` runs on x86_64
-  only. xcsift 1.7.6 publishes none.
+  only. xcsift 1.7.6 publishes none. Done when that job runs on both.
+- [ ] `blocked` **Two apps of one repository releasing separately** (a tag prefix). Waits on a repository
+  that needs it; none does. Done when one releases that way.
 
 ## Done since the last rotation
 
@@ -250,7 +237,7 @@ Each with laia-LLM's recommendation.
   of its first screen. That app's product is named as its scheme, so the run does not reach the case the
   name fix is for, nor a scheme with two apps for one platform. Not seen: a tvOS app run or captured, a
   product named unlike its scheme, and the stop that asks for `--bundle-id`. No test covers the `simctl`
-  lines. What is left is in sections 1, 7 and 8.
+  lines. What is left is in sections 1 and 4.
 - [x] **TASK-0013.90 — The snapshot lane takes tvOS.**
   Asked for by a fourth app's session: the app has four platforms, and its Snapshot plan leaves tvOS out by
   its own helper's choice. The owner gave the go. Read by laia-LLM: `armador test tvos` already ran a
@@ -268,7 +255,7 @@ Each with laia-LLM's recommendation.
   Seen: logic tests for the flags, the labels, the refusal of two flags, the slug, a platform on the tests
   scheme only, and the table with and without tvOS. Not seen: any tvOS snapshot recorded or checked, and the
   command itself in an app, whose use of the right scheme and whose stop on a refused command line no test
-  covers. What is left is in sections 1 and 7.
+  covers. What is left is in sections 1, 4 and 5.
 - [x] **TASK-0013.67 — One run of armador's own tests failed once; closed without a cause.**
   Seen by laia-LLM: one `mise run test` ended with "Some test targets reported failures:
   ReleaseCoreTests (Swift Testing)" while the other test target's run passed. The failing test's name
@@ -321,22 +308,21 @@ Each with laia-LLM's recommendation.
   named versions and failing with older copies of the tools, and `machine` with neither tool on `PATH`;
   this checkout's `machine` in the second app and a third app, where the new check passes. The generated
   files differ there, as they must before the pin moves. Not seen: the fourth app, and the check in a CI
-  run. The part left is in section 7.
+  run. The part left is in section 4.
 - [x] **TASK-0013.86 — tvOS joins the release set.**
   Asked for by a fourth app's session: the app has four platforms, and nothing released its tvOS app. The
   owner gave the go. The default chosen: tvOS is released whenever the default scheme builds it, as
   visionOS is, with no flag to opt in, and `--platforms` narrows a run. `archive`, `export`, `validate`,
   `testflight`, `upload-all`, `publish-release`, `status` and `release-all`, its trial included, now take
   `tvos`, with iOS's steps and export types and tvOS's destination and names. One rule used to decide the
-  release and the run commands together. They are two now, so `run`, `shot`, `crashes` and `sim-logs` still
-  refuse tvOS, in a line that no longer calls it a test-and-build platform; `snapshot-record` and
-  `showcase` offer no tvOS, and watchOS is refused where it was. An app with tvOS on its tests scheme only
+  release and the run commands together. They are two now; what the run and snapshot commands take on tvOS
+  is TASK-0013.90 and TASK-0013.91, above, and watchOS is refused where it was. An app with tvOS on its tests scheme only
   does not release it and keeps its test-matrix column, and a checkout with no facts is still asked for no
   tvOS runtime. What an app provides is in [the conventions](../reference/app-conventions.md) § 3.2. Seen:
   logic tests for the platform list, the destination, the export types, the default, the paths, the staged
   artifacts, the steps of a release and of a trial on four platforms, and the refusals. `altool --help`
   names `appletvos` among its platforms, and the App Store Connect library has a tvOS case, which `status`
-  now filters by. Not seen: any tvOS release step in an app (section 7).
+  now filters by. Not seen: any tvOS release step in an app (section 4).
 - [x] **TASK-0013.84 — armador runs the style check itself, and no app writes those lines.**
   TASK-0013.82 left open that each app's `code-style-check` is a script of its own, so nothing held it to
   the shared format file or to the folders its fixer formats. Decided by the owner: armador runs both
@@ -355,7 +341,7 @@ Each with laia-LLM's recommendation.
   read with this checkout's build, where SwiftFormat and SwiftLint agree with each app's own script. The
   generated files differ there, as they must before the pin moves. Not seen: the tasks written into an
   app, the fourth app, an app with a `.swift-format` of its own, and CI's new `generate` step. The part
-  left is in section 7.
+  left is in section 4.
 - [x] **TASK-0013.81 — UI tests run on request have a plan armador checks: `OnRequest`.**
   Reported by a fourth app's session from its own runs at pin `0.1.9`: a seventh plan under a name of the
   app's own passed `check-test-plans` unread, and `test-matrix` counted it in the UI row. Confirmed in
@@ -388,7 +374,7 @@ Each with laia-LLM's recommendation.
   fault. It is now a note that names the rotation, and the exit status is 0; an unknown `depends_on`, a
   cycle and a bad state tag still fail. Chosen by laia-LLM, open to the owner's revision. Seen: logic
   tests for the line, the note and the warnings. Not seen: either in an app. The version list of the
-  same report is in section 1.
+  same report is in section 5.
 - [x] **TASK-0013.69, two loose ends — A disabled target is left out, and an empty run blames no filter.**
   Read in the code by laia-LLM. A run without building selected a target its plan disables; it is now
   left out, and the `▶ test targets:` line marks it as disabled in the plan. A run that armador itself
@@ -400,11 +386,11 @@ Each with laia-LLM's recommendation.
   the former rules: after a lone `archive` and `export`, `upload-all` for one platform sent that build,
   and `publish-release <tag>` with the tag typed filed it under that tag. `upload-all` now sends only a
   build that a local release tag names, for one platform as for several, and refuses one that the version
-  record says was archived from another commit than the tag's; the message names `mise run release-all`,
-  and `mise run testflight <platform>` for a build made by hand. `publish-release` refuses a typed tag
+  record says was archived from another commit than the tag's; the message names `mise run release-all`.
+  `publish-release` refuses a typed tag
   that is not the recorded build's and names `mise run release-all <tag>`. Chosen by laia-LLM, open to the
   owner's revision: the tag decides and not a mark of which command made the archive, so no flag is
-  needed, and `testflight` checks nothing, which TASK-0013.89 changed. Still allowed: an `upload-all`
+  needed. `testflight` came under the same check with TASK-0013.89, above. Still allowed: an `upload-all`
   after `--no-upload`, one platform per run or together, also when `HEAD` or the version record has moved
   on; and a step redone by hand with the tag's own version at its commit, whose uncommitted changes no
   check sees. `release-all` and its trial keep their steps and their tests. Seen in logic tests: each
@@ -432,7 +418,7 @@ Each with laia-LLM's recommendation.
   tree passes, with its two custom rules and its paths listed; a scratch lint file with allowed and
   refused settings had each listed or refused as meant; the second app and a third app pass, each with
   its paths as the only line. Not seen: an app with a `.swift-format` of its own, and the fourth app's files. The
-  app's task file is TASK-0013.84, above; the part left is in section 7.
+  app's task file is TASK-0013.84, above; the part left is in section 4.
 - [x] **TASK-0013.78 — The release waits its turn for the macOS image.**
   Read by laia-LLM in `mise/tasks/release/_default`: the task gave the tag's run three minutes to have a
   job `in_progress` or `completed`, and a job that waits behind the group of TASK-0013.77 is neither. With
@@ -450,8 +436,7 @@ Each with laia-LLM's recommendation.
   followed; three minutes with nothing on the image end in today's line and the Mac's build; 40 polls
   behind CI's job print the waiting line once and then follow the run; an image held past 30 minutes ends
   in its own line and the Mac's build; failed calls in four polls do not stop the release. `bash -n`
-  passes on the script. Not seen: the step itself against GitHub; the next release is its first run
-  (section 5).
+  passes on the script. Not seen: the step itself against GitHub, since no tag push has met it (section 2).
 - [x] **TASK-0013.77 — The three macOS-image jobs take turns for a runner.**
   Read by laia-LLM in the runs' job lists: a release pushes `main` and the tag together, so CI's
   `build-test` and the release workflow's first job, both on the `xcode-27` image, are created within a
@@ -469,8 +454,8 @@ Each with laia-LLM's recommendation.
   `cancel-in-progress: true`, which the job's own block does not set. It does not say whether a pending
   job has already asked for a runner; the change rests on its not having done so. What a turn costs is
   in [`releasing.md`](../reference/releasing.md) § The group the macOS jobs share. Seen: both files
-  parse as YAML. Not seen: a tag push with the group; the next release settles whether the first job
-  starts while CI's waits (section 5).
+  parse as YAML. Not seen: a tag push with the group, so not whether the first job starts while CI's
+  waits (section 2).
 
 ### Released in `v0.1.9`
 
@@ -677,7 +662,7 @@ Each with laia-LLM's recommendation.
   runner, and the iOS side on the paired phone; a device already booted got no boot
   call; the shared formatter settings reformatted most of its sources in a commit of its own, after
   which its style check and its unit, snapshot, accessibility and iPhone UI suites pass. The refusal
-  of a watch paired with another phone was met later, in `sim-reset watchos` (section 3). Not reported
+  of a watch paired with another phone was met later, in `sim-reset watchos` (section 4). Not reported
   from a run there: the grouped runtime warnings in a watch run and the retry-flag refusal. The item
   waited only on the app armador came from, which the owner has taken off this board (above).
 
@@ -872,7 +857,7 @@ Each with laia-LLM's recommendation.
   shapes, picked out of that saved log by hand, give the whole log's 85. Tested: both forms line by
   line, and the pinned xcsift on a written log whose clone block is followed by a Tuist line shaped like
   an error: the test-run form counts the failure and no error, the build form counts 0. Not seen: a
-  parallel run that really fails, through `armador test`, in an app (section 7).
+  parallel run that really fails, through `armador test`, in an app (section 4).
 - [x] **TASK-0013.57 — armador's repository pins its Xcode and checks its own documentation.**
   The shared rules ask for `armador docs --check` before a documentation change is finished, and this
   repository could not run it as an app does: no `XCODE_VERSION`, nothing that loads `.env.local`, no
@@ -898,7 +883,7 @@ Each with laia-LLM's recommendation.
   folder. Read in the help of Tuist 4.217.0, the lowest supported, and 4.220.0: `tuist cache` is
   `tuist cache warm`, which takes `--path` and `--cache-profile`. Not seen: armador has run no Tuist with
   it, so neither a warm storing binaries that a generate then links nor the check against a really
-  emptied package cache (section 7). The steps for an app are in the conventions, § Upgrading from 0.1.6.
+  emptied package cache (section 4). The steps for an app are in the conventions, § Upgrading from 0.1.6.
 - [x] **TASK-0013.55 — The showcase's status bar shows a fixed day.** Ported from the app armador came
   from. The iPad's status bar shows the day beside the clock and `armador showcase` overrode only the
   clock, so two runs' pictures differed by the date alone. The override is now 09:41 on Tuesday

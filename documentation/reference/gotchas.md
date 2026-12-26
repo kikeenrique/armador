@@ -419,8 +419,6 @@ test names do not match the suite just run.
 diff for a failure the summary already reported. `xcrun xcresulttool get test-results tests` also lists
 the test names, which is the cheapest way to confirm the bundle belongs to the run.
 
----
-
 ### A cold build of package dependencies prints libtool "has no symbols" warnings — and `armador build` fails on a warning
 Reported by an app, not observed by armador: the second app's session saw it.
 
@@ -720,7 +718,8 @@ older Xcode.
 **The trap:** installing a newer simulator runtime makes snapshots fail deterministically locally while
 CI stays green — `OS=latest` resolves to the newest installed runtime, and references are bound to one.
 
-**The rule:** the runtime is one pin, `SIM_OS_VERSION` in `mise.toml` `[env]`, beside `XCODE_VERSION`.
+**The rule:** the runtime is a pin in `mise.toml` `[env]`, beside `XCODE_VERSION`: `SIM_OS_VERSION` for iOS
+and visionOS, `SIM_OS_VERSION_WATCHOS` and `SIM_OS_VERSION_TVOS` for the other two, with no fallback.
 armador resolves the device on that runtime (`SimulatorList` reads only its `-- <platform> <version> --`
 section) and composes a UDID destination (`platform=iOS Simulator,id=<udid>`, no `name=`/`OS=`). Bump the
 pin, and re-record, only when the canonical runtime moves; a one-off elsewhere is
@@ -862,8 +861,8 @@ build passes on a fresh device. It is accumulated simulator state, not a regress
 
 **The rule:** rerun after a full reset of the device (the source device clones inherit from) and
 `armador sim-prep`: an app's UI-test task runs `armador sim-reset <platform>`, the full reset on visionOS,
-and `armador sim-erase <platform>` or `sim-reset --full` gives it on another platform. The light reset,
-iOS's default, does not clear this state. A session never erases or resets a simulator by hand outside
+and `armador sim-erase <platform>` or `sim-reset --full` gives it on another platform. The light reset, the
+default off visionOS, does not clear this state. A session never erases or resets a simulator by hand outside
 that task; when the host graphics stack itself has stalled, erasing is not enough, and a person decides on
 `sim-restart-core`.
 
