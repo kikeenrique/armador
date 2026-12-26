@@ -10,8 +10,8 @@ import Foundation
 
 public extension TestPlanCheck {
     /// The `UITests` and `OnRequest` plans carry both configurations `armador test` selects
-    /// (``UITestCaptureConfiguration``), and `NoScreenCapture` keeps no capture; the Showcase plan's Mac
-    /// configuration keeps none either.
+    /// (``UITestCaptureConfiguration``), and `NoScreenCapture` keeps no capture; the Showcase plan's
+    /// `Window` configuration, the one the Mac's canvas selects, keeps none either.
     ///
     /// Without a configuration, a run that selects it stops on an xcodebuild error about an unknown
     /// configuration; without `keepNever`, a macOS run records the Mac's whole desktop and nothing says

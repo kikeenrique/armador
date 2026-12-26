@@ -16,7 +16,8 @@ public struct ShowcaseReadme: Equatable, Sendable {
     /// The iPhone Duo's pose, when the canvas has one (`cover display active, set by the flow with
     /// XCUIDevice.hinge`).
     public let pose: String?
-    /// The appearance the simulator was pinned to; nil on the host Mac, which keeps its own.
+    /// The appearance `--appearance` asked for; stated only for a canvas that is pinned to it
+    /// (``ShowcaseCanvas/pinsAppearance``).
     public let appearance: ShowcaseAppearance?
     /// Whether the pictures are the native captures rather than @1x.
     public let native: Bool
@@ -28,6 +29,9 @@ public struct ShowcaseReadme: Equatable, Sendable {
 
     /// The README's resolution line: where the other resolution is, and how to get it.
     public var resolution: String {
+        guard !capture.canvas.keepsNativePictures else {
+            return "native, with or without `--native`: armador does not know this display's scale, so it makes no 1x"
+        }
         let export = "`build/\(ShowcaseFlowInvocation.resultLabel(for: capture.canvas))-attachments/`"
         return native
             ? "native, written with `--native` (the default is 1x, to keep the repository small)"
@@ -56,10 +60,10 @@ public struct ShowcaseReadme: Equatable, Sendable {
             lines.append("- **Orientation:** \(orientation.rawValue), turned by the flow with `XCUIDevice` after each launch")
         }
         lines.append("- **Resolution:** \(resolution)")
-        if let appearance {
+        if capture.canvas.pinsAppearance, let appearance {
             lines.append("- **Appearance:** \(appearance.rawValue), pinned before launch")
         }
-        if capture.canvas.platform != .macOS {
+        if capture.canvas.overridesStatusBar {
             lines.append("- **Status bar:** overridden to 09:41 on Tuesday 9 January 2007, full battery, full signal")
         }
         lines += [

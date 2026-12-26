@@ -1198,8 +1198,8 @@ code assessment by organizing tests into test plans* names the setting but not t
 **What armador does:** xcodebuild has no flag for it, so an app's `UITests` plan, and its `OnRequest`
 plan when it has one, carries two configurations, `ScreenCapture` (default options) and
 `NoScreenCapture` (`keepNever`), and `armador test` selects one by platform with
-`-only-test-configuration` on every run of the plan; the Showcase plan's Mac configuration,
-`Window`, sets `keepNever` too ([testing strategy](../specs/testing-strategy.md) § *UI-test lane*,
+`-only-test-configuration` on every run of the plan; the Showcase plan's `Window`, which the Mac's canvas
+selects, sets `keepNever` too ([testing strategy](../specs/testing-strategy.md) § *UI-test lane*,
 which also lists what armador refuses). An explicit `XCTAttachment(screenshot:)` is a test's own attachment
 and is not governed by this option.
 

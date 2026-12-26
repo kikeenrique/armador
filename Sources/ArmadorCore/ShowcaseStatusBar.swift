@@ -8,8 +8,8 @@
 
 import Foundation
 
-/// The status bar `armador showcase` gives a simulator for the run: a fixed day and time, a full battery
-/// and full signal.
+/// The status bar `armador showcase` gives an iOS simulator for the run: a fixed day and time, a full
+/// battery and full signal. Which canvases get it is ``ShowcaseDisplay/overridesStatusBar``.
 public enum ShowcaseStatusBar {
     /// Tuesday 9 January 2007, 09:41 on the device's own clock: Apple's conventional marketing date. The
     /// iPad's status bar shows the day beside the clock, so a bare time would leave two runs differing by

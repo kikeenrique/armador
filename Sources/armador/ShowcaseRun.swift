@@ -17,7 +17,7 @@ import ReleaseCore
 struct ShowcaseRun {
     let canvas: ShowcaseCanvas
     let date: String
-    /// The simulator's system appearance for the run; the host Mac keeps its own.
+    /// The system appearance a canvas that is pinned gets for the run (`ShowcaseCanvas.pinsAppearance`).
     let appearance: ShowcaseAppearance
     /// Whether the run folder gets the native captures rather than @1x ones.
     let native: Bool
@@ -46,12 +46,7 @@ struct ShowcaseRun {
         // The flow sets the Duo's hinge itself, from the display `--device` names
         // (`ShowcaseFlowInvocation`); armador only records which one it asked for.
         let pose = canvas.duoDisplay.map { "\($0) display active, set by the flow with `XCUIDevice.hinge`" }
-        if canvas.platform == .macOS {
-            device = "this Mac, \(ProcessInfo.processInfo.operatingSystemVersionString)"
-            try await ShowcaseMacWarmUp.perform(route: route,
-                                                environment: environment,
-                                                developerDirectory: developerDirectory)
-        } else {
+        if canvas.runsOnSimulator {
             let booted = try await AppRunFlow.bootSimulator(platform: canvas.platform,
                                                             environment: environment,
                                                             developerDirectory: developerDirectory)
@@ -69,13 +64,22 @@ struct ShowcaseRun {
                                          environment: toolchain,
                                          echo: false)
             }
-            for call in ShowcaseStatusBar.overrideCalls(udid: booted) {
-                try await Shell.run("xcrun", ["simctl", "status_bar"] + call, environment: toolchain)
+            if canvas.overridesStatusBar {
+                for call in ShowcaseStatusBar.overrideCalls(udid: booted) {
+                    try await Shell.run("xcrun", ["simctl", "status_bar"] + call, environment: toolchain)
+                }
             }
             // A device keeps the appearance it was last given, so it is pinned every run, and left so.
-            try await Shell.run("xcrun",
-                                ["simctl", "ui"] + appearance.simctlUIArguments(udid: booted),
-                                environment: toolchain)
+            if canvas.pinsAppearance {
+                try await Shell.run("xcrun",
+                                    ["simctl", "ui"] + appearance.simctlUIArguments(udid: booted),
+                                    environment: toolchain)
+            }
+        } else {
+            device = "this Mac, \(ProcessInfo.processInfo.operatingSystemVersionString)"
+            try await ShowcaseMacWarmUp.perform(route: route,
+                                                environment: environment,
+                                                developerDirectory: developerDirectory)
         }
 
         // A red flow still leaves the states it reached in the bundle, so its failure is rethrown only
@@ -90,7 +94,7 @@ struct ShowcaseRun {
         } catch {
             flowFailure = error
         }
-        if let udid {
+        if let udid, canvas.overridesStatusBar {
             _ = try? await Shell.run("xcrun", ["simctl", "status_bar", udid, "clear"], environment: toolchain)
         }
 
@@ -105,14 +109,8 @@ struct ShowcaseRun {
         let screenshots = try await exportScreenshots(from: bundle, layout: layout, toolchain: toolchain)
         let capture = ShowcaseCapture(canvas: canvas, date: date)
         // The committed pictures are @1x unless `--native` asks otherwise; the export keeps the native.
-        var scale = 1
-        if !native {
-            if let deviceScale = canvas.screenScale {
-                scale = deviceScale
-            } else {
-                scale = await MainActor.run { ShowcaseImageScaler.hostBackingScale }
-            }
-        }
+        let hostScale = await MainActor.run { ShowcaseImageScaler.hostBackingScale }
+        let scale = canvas.pictureDivisor(native: native, hostScale: hostScale)
         try write(capture: capture,
                   screenshots: screenshots,
                   device: device,
@@ -206,7 +204,7 @@ struct ShowcaseRun {
         let readme = ShowcaseReadme(capture: capture,
                                     device: device,
                                     pose: pose,
-                                    appearance: canvas.platform == .macOS ? nil : appearance,
+                                    appearance: appearance,
                                     native: native,
                                     screenshots: screenshots)
         try readme.text.write(to: root.appendingPathComponent(capture.directory).appendingPathComponent("README.md"),

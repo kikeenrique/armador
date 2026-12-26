@@ -10,6 +10,7 @@
 ///
 /// A device keeps whatever appearance it was last given, so without the pin a showcase run would
 /// photograph light or dark by accident; light is the default and dark a deliberate `--appearance dark`.
+/// Which canvases are pinned is ``ShowcaseDisplay/pinsAppearance``.
 public enum ShowcaseAppearance: String, CaseIterable, Sendable {
     case light
     case dark

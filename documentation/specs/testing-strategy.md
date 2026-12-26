@@ -288,8 +288,9 @@ The plan owns the lane's tuning (§ *The plans carry the lane's tuning*):
   `64`, before anything runs: a caller's own `-only-test-configuration` / `-skip-test-configuration` on
   this plan, since a typed `ScreenCapture` on the Mac would record its desktop; a macOS UI run outside the
   `UITests`, `OnRequest` and `Showcase` plans, which no configuration covers; and a macOS `Showcase` run
-  that does not select `Window` alone (the Showcase plan's `Window`, the Mac's canvas, also sets `keepNever`;
-  `Portrait` and `Landscape` run on simulators only and keep the capture). `check-test-plans` fails a
+  that does not select `Window` alone (the Showcase plan's `Window`, which the Mac's canvas shares with the
+  tvOS and visionOS ones, also sets `keepNever`; `Portrait` and `Landscape` run on iOS simulators only and
+  keep the capture). `check-test-plans` fails a
   `UITests` plan without both configurations or whose `NoScreenCapture` lacks `keepNever`, and a
   Showcase plan whose `Window` lacks it; `armador test` reads the `UITests` plan where `check-test-plans`
   finds it and stops a run whose plan lacks the configuration it selects, before any device is created

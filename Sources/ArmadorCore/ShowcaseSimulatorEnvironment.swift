@@ -24,14 +24,15 @@ public enum ShowcaseSimulatorEnvironment {
         try overrides(forDisplay: canvas.display, environment: environment)
     }
 
-    /// The overrides for `display`; empty for the canonical iPhone (its device is already the one the
-    /// environment names) and for the host Mac (no simulator).
+    /// The overrides for `display`; empty for the canonical iPhone, Apple TV and Apple Vision Pro (each
+    /// platform's device is already the one the environment names) and for the host Mac (no simulator).
     ///
     /// - Throws: ``BuildDestinationError/missing(variable:)`` when the display's model variable or
     ///   `WORKTREE_TAG` is absent — the run is outside `mise run`.
     public static func overrides(forDisplay display: ShowcaseDisplay,
                                  environment: [String: String]) throws -> [String: String] {
-        guard display != .iPhone, let variable = display.deviceTypeVariable else {
+        // Only an iOS device other than the canonical iPhone stands in for it: the pair below is iOS's.
+        guard display.platform == .iOS, display != .iPhone, let variable = display.deviceTypeVariable else {
             return [:]
         }
         let deviceType = try require(variable, in: environment)

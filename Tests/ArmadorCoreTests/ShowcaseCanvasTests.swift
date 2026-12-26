@@ -17,24 +17,35 @@ import Testing
 struct ShowcaseCanvasTests {
     // MARK: - Display and orientation
 
-    @Test("each canvas is one display in one orientation, its name spelling both; the Mac in none",
+    @Test("each iOS canvas is one display in one orientation, its name spelling both; the others are a display in none",
           arguments: ShowcaseCanvas.allCases)
     func canvasIsDisplayAndOrientation(canvas: ShowcaseCanvas) {
         // Given: one canvas.
         // When: its display and orientation are read.
-        // Then: the name is `<display>-<orientation>` and the title ends in the orientation; the Mac's
-        // name is its display's and it has no orientation.
+        // Then: the name is `<display>-<orientation>` and the title ends in the orientation; without one,
+        // the name and the title are the display's, and the name is the platform's.
         if let orientation = canvas.orientation {
+            #expect(canvas.platform == .iOS)
             #expect(canvas.rawValue == "\(canvas.display.rawValue)-\(orientation.rawValue)")
             #expect(canvas.title.hasSuffix(", \(orientation.rawValue)"), "the README title must name the orientation")
         } else {
-            #expect(canvas == .macOS && canvas.display == .macOS, "only the Mac canvas has no orientation")
+            #expect(canvas.rawValue == canvas.platform.rawValue)
+            #expect(canvas.rawValue == canvas.display.rawValue)
+            #expect(canvas.title == canvas.display.title)
         }
+    }
+
+    @Test("having no orientation is apart from running on the host: only the Mac has no simulator",
+          arguments: ShowcaseCanvas.allCases)
+    func simulatorCanvases(canvas: ShowcaseCanvas) {
+        // Given/When/Then: every canvas but the Mac's boots a simulator, tvOS and visionOS included.
+        #expect(canvas.runsOnSimulator == (canvas != .macOS))
+        #expect((canvas.orientation == nil) == [.macOS, .tvOS, .visionOS].contains(canvas))
     }
 
     @Test("every display that can turn has a canvas in each orientation")
     func everyDisplayInBothOrientations() {
-        // Given: the displays with a default orientation (all but the Mac).
+        // Given: the displays with a default orientation (the iOS ones).
         let turnable = ShowcaseDisplay.allCases.filter { $0.defaultOrientation != nil }
 
         // When/Then: each has exactly one canvas per orientation.
@@ -45,15 +56,17 @@ struct ShowcaseCanvasTests {
         }
     }
 
-    @Test("the plan configuration carries the orientation; the Mac selects Window, which passes none")
+    @Test("the plan configuration carries the orientation; a canvas without one selects Window, which passes none")
     func planConfigurationPerCanvas() {
-        // Given/When/Then: one canvas per orientation and the Mac.
+        // Given/When/Then: one canvas per orientation and the three without one.
         #expect(ShowcaseCanvas.iPadLandscape.testPlanConfiguration == "Landscape")
         #expect(ShowcaseCanvas.duoInnerPortrait.testPlanConfiguration == "Portrait")
         #expect(ShowcaseCanvas.macOS.testPlanConfiguration == "Window")
+        #expect(ShowcaseCanvas.tvOS.testPlanConfiguration == "Window")
+        #expect(ShowcaseCanvas.visionOS.testPlanConfiguration == "Window")
     }
 
-    @Test("the 1x picture size is the display's points turned to the canvas's orientation; the Mac has none")
+    @Test("the 1x picture size is the display's points turned to the canvas's orientation; off iOS none is known")
     func pictureSizePerCanvas() {
         // Given/When/Then: each display in both orientations, the Duo inner natively landscape.
         #expect(ShowcaseCanvas.iPhonePortrait.pictureSize == ShowcasePictureSize(width: 402, height: 874))
@@ -65,6 +78,8 @@ struct ShowcaseCanvasTests {
         #expect(ShowcaseCanvas.duoInnerLandscape.pictureSize == ShowcasePictureSize(width: 951, height: 669))
         #expect(ShowcaseCanvas.duoInnerPortrait.pictureSize == ShowcasePictureSize(width: 669, height: 951))
         #expect(ShowcaseCanvas.macOS.pictureSize == nil)
+        #expect(ShowcaseCanvas.tvOS.pictureSize == nil, "without a known size a run checks no shape")
+        #expect(ShowcaseCanvas.visionOS.pictureSize == nil)
         for canvas in ShowcaseCanvas.allCases {
             #expect(canvas.pictureSize?.orientation == canvas.orientation, "\(canvas.rawValue)'s size has the wrong shape")
         }
@@ -95,8 +110,10 @@ struct ShowcaseCanvasTests {
         // Then: every canvas, that one, and none.
         #expect(ShowcaseCanvas.selection("all") == [
             .iPhonePortrait, .iPhoneLandscape, .iPadPortrait, .iPadLandscape,
-            .duoCoverPortrait, .duoCoverLandscape, .duoInnerLandscape, .duoInnerPortrait, .macOS
+            .duoCoverPortrait, .duoCoverLandscape, .duoInnerLandscape, .duoInnerPortrait, .macOS, .tvOS, .visionOS
         ])
+        #expect(ShowcaseCanvas.selection("tvos") == [.tvOS])
+        #expect(ShowcaseCanvas.selection("visionos") == [.visionOS])
         #expect(ShowcaseCanvas.selection("duo-inner-portrait") == [.duoInnerPortrait])
         #expect(ShowcaseCanvas.selection("ipad-pro").isEmpty)
     }
@@ -114,7 +131,9 @@ struct ShowcaseCanvasTests {
         // Then: it names its replacement, and selecting it runs exactly that canvas.
         #expect(ShowcaseCanvas.deprecatedAlias(alias) == canvas)
         #expect(ShowcaseCanvas.selection(alias) == [canvas])
-        #expect(ShowcaseCanvas.deprecatedAlias("macos") == nil, "macos is still a canvas, not an alias")
+        for name in ["macos", "tvos", "visionos"] {
+            #expect(ShowcaseCanvas.deprecatedAlias(name) == nil, "\(name) is a canvas, not an alias")
+        }
         #expect(ShowcaseCanvas.deprecatedAlias("ipad-portrait") == nil)
     }
 
@@ -138,6 +157,22 @@ struct ShowcaseCanvasTests {
         #expect(mac.contains("Window"))
         #expect(!iPad.contains("--device") && !mac.contains("--device"))
         #expect(ShowcaseFlowInvocation.resultLabel(for: .iPadLandscape) == "Showcase-ipad-landscape")
+    }
+
+    @Test("the tvOS and visionOS canvases run their platform with the Window configuration and no device",
+          arguments: [(ShowcaseCanvas.tvOS, "tvos"), (.visionOS, "visionos")])
+    func platformCanvasLine(canvas: ShowcaseCanvas, name: String) {
+        // Given: a canvas named by its platform.
+        // When: its `armador test` arguments and result label are assembled.
+        let arguments = ShowcaseFlowInvocation.testArguments(for: canvas, route: .direct)
+
+        // Then: the platform leads, no `--device` is passed, and the files carry the canvas's name alone.
+        #expect(arguments == [
+            name, "ExampleApp-Tests", "--label", "Showcase-\(name)", "--xcodebuild=direct",
+            "-testPlan", "Showcase", "-only-test-configuration", "Window",
+            "-only-testing:ApplicationUITests/ShowcaseUITests"
+        ])
+        #expect(ShowcaseFlowInvocation.resultLabel(for: canvas) == "Showcase-\(name)")
     }
 
     @Test("a Duo canvas passes its display as --device, so the flow sets the hinge, and its files take the suffix")

@@ -23,7 +23,8 @@ public extension TestPlanCheck {
     /// are exactly the canvases' (``ShowcaseCanvas/testPlanConfiguration``).
     ///
     /// A configuration's arguments REPLACE the plan's defaults, so each orientation repeats the capture
-    /// switch beside its own `-showcaseOrientation`; `Window` passes nothing and inherits the switch.
+    /// switch beside its own `-showcaseOrientation`; `Window`, which every canvas without an orientation
+    /// selects (the Mac, tvOS and visionOS), passes nothing and inherits the switch.
     static func showcaseProblems(showcase: TestPlanFile, otherPlans: [TestPlanFile]) -> [String] {
         var problems: [String] = []
         if showcase.targetNames != [showcaseTarget] {

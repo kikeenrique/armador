@@ -24,10 +24,10 @@ struct ShowcaseCommand: AsyncParsableCommand {
         abstract: "Run the Showcase UI flow on a canvas and write its screenshots to documentation/design/current/.",
         discussion: """
         Canvases: \(ShowcaseCanvas.allCases.map(\.rawValue).joined(separator: " | ")) | all. A simulator \
-        canvas is a display in one orientation: it boots this worktree's device of the canvas's model \
-        (mise.toml [env]) — for the iPhone Duo, the flow sets the display with `XCUIDevice.hinge` \
-        and every flow turns its device with `XCUIDevice.orientation` after launch — pins the system appearance \
-        (--appearance, light unless typed) and overrides the status bar for the run. `all` runs every \
+        canvas is a display, on iOS in one orientation: it boots this worktree's device of the canvas's model \
+        (mise.toml [env]). On iOS the flow turns the device with `XCUIDevice.orientation` after launch, for the \
+        iPhone Duo it also sets the display with `XCUIDevice.hinge`, and the status bar is overridden for the \
+        run. On iOS and tvOS the system appearance is pinned (--appearance, light unless typed). `all` runs every \
         canvas of a platform the default scheme builds for, in turn, and keeps going past a failed one; \
         it names the canvases it leaves out. The pre-orientation names iphone, duo-cover, \
         duo-inner and ipad are deprecated aliases: each prints its new name and runs it.
@@ -47,12 +47,18 @@ struct ShowcaseCommand: AsyncParsableCommand {
     /// The simulator's system appearance for the run; a device otherwise keeps whatever it was last given.
     @Option(
         name: .long,
-        help: "System appearance the simulator is pinned to: light | dark (default: light; macOS keeps the host's)."
+        help: """
+        System appearance an iOS or tvOS simulator is pinned to: light | dark (default: light; macOS keeps the \
+        host's, and visionOS has no dark appearance, so nothing is pinned there).
+        """
     )
     var appearance: ShowcaseAppearance = .light
 
     /// Native-resolution pictures in the run folder instead of @1x — for the App Store showcase.
-    @Flag(name: .long, help: "Write native-resolution pictures into the run folder instead of @1x (for the store).")
+    @Flag(
+        name: .long,
+        help: "Write native-resolution pictures into the run folder instead of @1x (for the store); tvOS and visionOS always do."
+    )
     var native = false
 
     /// How the test line reaches xcodebuild, as on `armador test`.

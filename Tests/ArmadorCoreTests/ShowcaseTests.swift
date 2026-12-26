@@ -84,7 +84,10 @@ struct ShowcaseTests {
         for device in TestDevice.allCases {
             #expect(device.display.testDevice == device, "\(device) and its display disagree")
         }
-        #expect(ShowcaseDisplay.macOS.testDevice == nil, "the Mac is a platform, not a device")
+        for display in [ShowcaseDisplay.macOS, .tvOS, .visionOS] {
+            #expect(display.testDevice == nil, "\(display.rawValue) is a platform, not a device")
+            #expect(display.duoDisplay == nil)
+        }
     }
 
     // MARK: - Appearance
