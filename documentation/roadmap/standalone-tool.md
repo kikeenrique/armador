@@ -41,16 +41,6 @@ Each item says whether armador saw it or a session reported it.
   stays open by the owner's decision with no pending item, and that its CI runs on that image moved to
   another board of that app.
 
-- [ ] `ready` **TASK-0013.67 — One run of armador's own tests failed, and the test is not known.**
-  The target was `ReleaseCoreTests`. Seen by laia-LLM: one `mise run test` ended with "Some test targets reported
-  failures: ReleaseCoreTests (Swift Testing)" while the other test target's run passed; the failing
-  test's name was not read from that run, and the next six runs passed with no change to the code. The
-  tree then held TASK-0013.66, which touches no file of that target. Not known: which test, and whether
-  the machine's load took part; another session was building on the same Mac. Not seen again since. laia-LLM then ran that target 30
-  times in a row, each beside a run of the other test target as load: all 30 passed, so that much load
-  does not bring it back.
-  Next: read the failing test from the output of a run that fails, starting with the tests that hold a
-  deadline.
 
 - [ ] `external` **TASK-0013.79, the version list — `mise ls-remote` ended one release behind.**
   Reported by a third app's session from its own runs, not seen by armador: after the release of `0.1.9`
@@ -212,6 +202,13 @@ Each with laia-LLM's recommendation.
 
 ### Committed and not released
 
+- [x] **TASK-0013.67 — One run of armador's own tests failed once; closed without a cause.**
+  Seen by laia-LLM: one `mise run test` ended with "Some test targets reported failures:
+  ReleaseCoreTests (Swift Testing)" while the other test target's run passed. The failing test's name
+  was not read from that run, and the next six runs passed with no change to the code; another session
+  was building on the same Mac. laia-LLM later ran that target 30 times in a row, each beside a run of
+  the other test target as load, and all 30 passed. Closed by the owner. Not known: which test failed.
+  If it happens again, the failing test is read from that run's output first.
 - [x] **TASK-0013.89 — `testflight` sends only a release's build, as `upload-all` does.**
   TASK-0013.75 left `testflight` sending any staged build, and the refusals and the pages named it as the way
   to send one made by hand. Decided by the owner: `testflight` is uniform with the others, and no armador
