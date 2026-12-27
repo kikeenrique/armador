@@ -225,8 +225,10 @@ change of TASK-0013.95, whose proof is open under *In the apps*.
   after a stop, it goes on with the same tag. `release-tag` and `release-all` stay as single steps. Seen:
   logic tests of the refusal, of the steps for a `HEAD` with no tag, with a tag not on GitHub and with one on
   GitHub, and of the lines of a failed push; the built command's help, which lists the options of both steps
-  and no `--trial`; and the task among the files an app receives and not among a package's. Not seen: the
-  command itself in any repository, so no tag was made or pushed by it.
+  and no `--trial`; and the task among the files an app receives and not among a package's. Seen since: the
+  built command, run with the variable an agent session sets in a repository with no remote, prints the
+  refusal alone and exits 1, before the check of the gathered facts. Not seen: the command past that
+  refusal in any repository, so no tag was made or pushed by it.
 - [x] **TASK-0013.96 — `sim-logs` and `crashes` take tvOS.**
   Decided by the owner. Each refused `tvos` for a fact it lacked, and laia-LLM read both on an Apple TV
   simulator that holds a tvOS app: the app's entries are in the simulator's log under its executable's

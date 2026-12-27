@@ -100,8 +100,9 @@ owner's own terminal. It takes the options of the steps it runs: `--build` and `
 `release-tag`; `--platforms`, `--xcodebuild`, `--skip-validate`, `--no-upload` and `--skip-upload-check`
 of `release-all`. A trial stays `release-all --trial`. In order (`OneCommandRelease`):
 
-1. **An agent session is refused** (exit 1) before anything is written: one where Claude Code's
-   `CLAUDECODE` variable is set and not empty.
+1. **An agent session is refused** (exit 1) before anything is written and before every other check, the
+   gathered facts among them: one where Claude Code's `CLAUDECODE` variable is set and not empty. The help
+   still prints there.
 2. **What needs neither the tag nor GitHub is checked**: the platforms, the pinned Xcode and the signing
    team, as `release-all` checks them, so none of them stops the release after its tag is pushed.
 3. **The tag.** A release tag that already points at `HEAD` is reused, and `--build` and `--micro` then

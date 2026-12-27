@@ -31,7 +31,8 @@ struct BuiltCommandLineTests {
     /// `tags` the repository has one commit, which carries them, and is the one armador's git reads.
     private static func armador(_ arguments: [String],
                                 files: [String: String] = [:],
-                                tags: [String] = []) async throws -> (output: String, exitCode: Int32) {
+                                tags: [String] = [],
+                                variables: [String: String] = [:]) async throws -> (output: String, exitCode: Int32) {
         let products = Bundle(for: Marker.self).bundleURL
         let candidates = [products, products.deletingLastPathComponent()].map { $0.appendingPathComponent("armador").path }
         let executable = try #require(candidates.first { FileManager.default.isExecutableFile(atPath: $0) },
@@ -48,7 +49,7 @@ struct BuiltCommandLineTests {
             // `roadmap rotate` lists the tracked files, which only a git repository can answer.
             try await Shell.run("git", ["-C", root.path, "init", "--quiet"], echo: false, stream: false)
         }
-        var environment = ["MISE_PROJECT_ROOT": root.path, "ARMADOR_FACTS": ""]
+        var environment = ["MISE_PROJECT_ROOT": root.path, "ARMADOR_FACTS": ""].merging(variables) { $1 }
         if !tags.isEmpty {
             // armador runs git in the working directory, which is the test process's own.
             environment["GIT_DIR"] = root.appendingPathComponent(".git").path
@@ -93,6 +94,28 @@ struct BuiltCommandLineTests {
         // Then: its own platforms, and not the values ArgumentParser would list for the whole type.
         #expect(help.contains(command.platforms.map(\.rawValue).joined(separator: " | ") + "."), "\(help)")
         #expect(!help.contains("(values: ios"), "\(help)")
+    }
+
+    @Test("release is refused in an agent session before any other check, and its help is not")
+    func releaseRefusesAnAgentSession() async throws {
+        // Given: a repository with no remote, no commit and no gathered facts, so nothing can be tagged or
+        // pushed, and the line an agent session is refused with.
+        let refusal = "Run the release from the owner's own terminal, not from an agent session."
+        let files = ["README.md": "An app.\n"]
+
+        // When: the built command runs with the variable an agent session sets, without it, and for its help.
+        let agent = try await Self.armador(["release"], files: files, variables: ["CLAUDECODE": "1"])
+        let owner = try await Self.armador(["release"], files: files, variables: ["CLAUDECODE": ""])
+        let help = try await Self.armador(["release", "--help"], files: files, variables: ["CLAUDECODE": "1"])
+
+        // Then: the agent session gets that line alone and exit 1; the owner's terminal gets past it to the
+        // next check, the missing facts; and the help prints.
+        #expect(agent.output.trimmingCharacters(in: .newlines) == refusal)
+        #expect(agent.exitCode == 1)
+        #expect(!owner.output.contains(refusal))
+        #expect(owner.exitCode == 1)
+        #expect(help.output.contains("USAGE: armador release"))
+        #expect(help.exitCode == 0)
     }
 
     @Test("release takes the options of tag and release-all, and neither a trial nor a tag")

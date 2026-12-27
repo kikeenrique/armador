@@ -13,12 +13,14 @@
 //
 
 import ArgumentParser
+import ArmadorCore
 import Foundation
 import ReleaseCore
 
 extension Armador {
     /// Replaces ArgumentParser's `main()` only to turn a broken pipe into a failed write (`BrokenPipe`),
-    /// line-buffer stdout, bootstrap logging, stop a command a Swift package cannot serve
+    /// line-buffer stdout, bootstrap logging, refuse `release` in an agent session
+    /// (`OneCommandRelease.agentSessionRefusal(environment:)`), stop a command a Swift package cannot serve
     /// (``FactsAccess/guardSwiftPackage(arguments:)``), check the gathered facts first and, for a command
     /// that reads them, install the signing team its `tuist` launches get (``TuistTeam``); parsing, dispatch
     /// and error exits are ArgumentParser's `main(_:)` unchanged.
@@ -31,6 +33,11 @@ extension Armador {
         FactsAccess.install()
         let arguments = Array(CommandLine.arguments.dropFirst())
         do {
+            // Before every other check, so an agent session is told why whatever the checkout holds.
+            if arguments.first == "release", !HelpRequest.isTyped(in: arguments),
+               let refusal = OneCommandRelease.agentSessionRefusal(environment: ProcessInfo.processInfo.environment) {
+                try CheckFailure.stop([refusal])
+            }
             try FactsAccess.guardSwiftPackage(arguments: arguments)
         } catch {
             exit(withError: error)
