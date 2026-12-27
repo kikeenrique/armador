@@ -50,22 +50,24 @@ What an app's session reports was not seen by armador.
   a trial of this checkout's build. The fourth app has not been tried: by its session's report it sets
   one rule's option, which the check refuses, and names one file out of a rule and four custom rules,
   which it allows; whether its `included:` list reaches all of its sources is not known. The second app
-  has since pinned the first version in the calendar shape, and by its session's report, not seen by
-  armador, `swiftlint-config-check` passes there with its `.swiftlint.yml` unchanged. Done when
+  and a third app have since pinned the first version in the calendar shape, and by each one's session's
+  report, not seen by armador, `code-style-check` passes there with its `.swiftlint.yml` unchanged. Left:
+  the fourth app, which pins that version too and has not reported this check. Done when
   `code-style-check` passes in each app at the new pin.
 - [ ] `blocked` **TASK-0013.84, in the apps — Each app's two style scripts become the shared tasks.** Waits
   on each app's pin bump, where `mise install` replaces both files. By a trial of this
   checkout's build, a third app then passes, and the second app first regenerates its test-matrix page,
   which its own script does not check and which the released `0.1.9` calls stale too. The fourth app has
-  not been tried. At its pin bump, by its session's report, the second app's two tasks were replaced
-  without loss, and `code-style-check` failed once on the stale test-matrix page and passed after
-  `armador test-matrix`, as the upgrade steps say. Done when `code-style-check` passes in each app at the
+  not been tried. At their pin bumps, by each one's session's report, the second app's and a third
+  app's two tasks were replaced without loss, and in both `code-style-check` failed once on the stale
+  test-matrix page and passed after `armador test-matrix`, as the upgrade steps say. Done when `code-style-check` passes in each app at the
   new pin, and each step an app's
   former script had beyond the shared one runs in a task of its own.
 - [ ] `blocked` **TASK-0013.85, in the apps — Each app pins the two style tools at the named versions.**
   Waits on each app's pin bump. By reading their
-  `mise.toml`, the second app and a third app pin both already; the fourth app's pins are not known. By its
-  session's report, `mise run machine` passes in the second app at the new pin. Done
+  `mise.toml`, the second app and a third app pin both already; the fourth app's pins are not known. By each
+  one's session's report, `mise run machine` passes in the second app and in a third app at the new pin.
+  Done
   when `mise run machine` passes in each app at the new pin.
 - [ ] `blocked` **TASK-0013.81, in the fourth app — Its on-request plan becomes `OnRequest`.** By its
   session's report the app has such a plan under a name of its own, which `check-test-plans` now
@@ -111,7 +113,9 @@ What an app's session reports was not seen by armador.
 - [ ] `blocked` **TASK-0013.95, in a run — No app has built with the trait-set line without a path let through.**
   Waits on the app that reported it, at a pin that carries the change. Done when its tvOS and its visionOS
   build for testing exit 0 on a catalog not yet compiled and print the line as let through. Not known
-  either: whether `armador build` on those platforms shows the line.
+  either: what `armador build` does with the line there. By that app's session's report, one
+  `armador build tvos` whose catalog compiled again exited 0 and the line never came, while its UI test
+  build for the TV printed it the same day.
 - [ ] `blocked` **A third app's migration**, after the second app's: it pins a published
   armador, runs `support-write`, adds the four test kinds, its test plans and `@.armador/wow.md` in its
   `AGENTS.md`. The app armador came from is out of this item by the owner's decision, recorded
