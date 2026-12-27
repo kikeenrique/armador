@@ -121,7 +121,7 @@ short rules; this file is the full surface. Test *strategy* (what to test, the r
   privileged default platform. Two rules decide the refusals, which come before any other:
   `Platform.isReleasable` for the release commands, false for watchOS alone, and
   `Platform.supports(_:)` for each `AppRunCommand` apart (`run`, `shot`, `crashes`, `sim-logs`,
-  `sim-prep`), false for watchOS in all of them, for tvOS in `crashes` and `sim-logs`, and for macOS in
+  `sim-prep`), false for watchOS in all of them and for macOS in
   `shot` and `sim-prep`
   ([`../reference/app-conventions.md`](../reference/app-conventions.md) § 3.1, § 3.2).
   `PlatformCommand` joins them into the platforms of each command, from which its help and its shell

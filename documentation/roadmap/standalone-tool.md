@@ -17,11 +17,7 @@ since the last rotation stand at the end until the next close-out rotates them. 
 
 ### 1. Ready in armador
 
-Read in the code by laia-LLM; no app has reported one.
-
-- [ ] `ready` **`sim-logs` and `crashes` on tvOS.** Each refuses `tvos` and says what it lacks: `sim-logs`
-  the process name a tvOS app logs under, and `crashes` whether the crash reader finds a tvOS simulator's
-  reports. No app has asked for either. Done when each does its work for a tvOS app.
+Nothing is ready: every open item waits on a run, on the owner or on something outside.
 
 ### 2. CI
 
@@ -109,6 +105,9 @@ What an app's session reports was not seen by armador.
   the room, is worth keeping as a showcase picture, where `armador shot visionos` shows the composite but
   reaches no state past the first screen by itself; and its size and scale. On both: whether the
   simulator accepts the status bar override, which is not sent there today.
+- [ ] `blocked` **TASK-0013.96, in a run — No tvOS crash has been read, and `sim-logs tvos` has not run.**
+  Waits on the fourth app, at a pin that carries the change. Done when `armador sim-logs tvos` writes that
+  app's entries there, and when `armador crashes tvos` reports a crash of a tvOS app that did crash.
 - [ ] `blocked` **TASK-0013.95, in a run — No app has built with the trait-set line without a path let through.**
   Waits on the app that reported it, at a pin that carries the change. Done when its tvOS and its visionOS
   build for testing exit 0 on a catalog not yet compiled and print the line as let through. Not known
@@ -207,5 +206,15 @@ What an app's session reports was not seen by armador.
 
 ### Committed and not released
 
-Nothing stands here: the rotation moved every done item to the archive. One of them is not released, the
+The rotation moved every earlier done item to the archive. One of those is not released either, the
 change of TASK-0013.95, whose proof is open under *In the apps*.
+
+- [x] **TASK-0013.96 — `sim-logs` and `crashes` take tvOS.**
+  Decided by the owner. Each refused `tvos` for a fact it lacked, and laia-LLM read both on an Apple TV
+  simulator that holds a tvOS app: the app's entries are in the simulator's log under its executable's
+  name, as on iOS, so the predicate `sim-logs` writes finds them; and the crash reader says in its help
+  that it reads a tvOS simulator's reports, and `armador crashes tvos`, run from this checkout's build in
+  that app, passed it the simulator and the app's bundle identifiers and got an answer for the platform
+  with no crash in it. So no run command refuses tvOS now, and the two refusal lines are gone. Seen: logic
+  tests of the platforms each command takes, and those two reads. Not seen: a tvOS crash, since none was
+  there to find, and `sim-logs tvos` itself in an app.

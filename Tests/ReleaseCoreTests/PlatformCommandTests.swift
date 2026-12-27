@@ -51,7 +51,7 @@ struct PlatformCommandTests {
         (PlatformCommand.build, "P: ios | macos | visionos | watchos | tvos."),
         (.simErase, "P: ios | visionos | watchos | tvos."),
         (.shot, "P: ios | visionos | tvos."),
-        (.simLogs, "P: ios | macos | visionos."),
+        (.simLogs, "P: ios | macos | visionos | tvos."),
         (.archive, "P: ios | macos | visionos | tvos.")
     ])
     func help(command: PlatformCommand, text: String) {
@@ -62,13 +62,13 @@ struct PlatformCommandTests {
 
     @Test("a name that is no platform is refused with the command's own list")
     func unknownName() {
-        // Given/When: a word that names no platform, typed for a command that refuses two.
+        // Given/When: a word that names no platform, typed for a command that refuses one.
         let error = #expect(throws: PlatformArgumentError.self) {
             try PlatformCommand.crashes.platform(named: "android")
         }
 
         // Then: the message lists what that command takes.
-        #expect(error?.description == "crashes takes ios, macos, visionos")
+        #expect(error?.description == "crashes takes ios, macos, visionos, tvos")
     }
 
     @Test("a platform the command refuses is still read, so the command can say why")

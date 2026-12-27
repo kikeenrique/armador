@@ -27,7 +27,7 @@ struct CrashesInvocationTests {
         #expect(arguments == ["crashes", "--mac", "--bundle", "com.example.app", "--bundle", "com.example.app.widget"])
     }
 
-    @Test("a simulator platform names the checkout's device by UDID", arguments: [Platform.iOS, .visionOS])
+    @Test("a simulator platform names the checkout's device by UDID", arguments: [Platform.iOS, .visionOS, .tvOS])
     func simulator(platform: Platform) throws {
         // Given: the checkout's device for the platform.
         let target = try #require(CrashesInvocation.target(platform: platform, simulatorUDID: "<udid>"))

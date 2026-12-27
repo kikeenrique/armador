@@ -84,11 +84,11 @@ public struct CrashesInvocation: Sendable, Equatable {
         case .macOS:
             .mac
         case .iOS,
-             .visionOS:
-            simulatorUDID.map { .simulator(udid: $0) }
-        case .watchOS,
+             .visionOS,
              .tvOS:
-            // `crashes` refuses watchOS and tvOS before it resolves a target.
+            simulatorUDID.map { .simulator(udid: $0) }
+        case .watchOS:
+            // `crashes` refuses watchOS before it resolves a target.
             nil
         }
     }

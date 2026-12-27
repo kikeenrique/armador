@@ -10,7 +10,7 @@ import Foundation
 import ReleaseCore
 import Testing
 
-@Suite("watchOS is not released or run; tvOS is, and its crashes and logs are not read")
+@Suite("watchOS is not released or run; tvOS is, and its crashes and logs are read")
 struct PlatformReleaseRefusalTests {
     @Test("the releasable platforms are every platform but watchOS")
     func releasable() {
@@ -25,8 +25,8 @@ struct PlatformReleaseRefusalTests {
         (AppRunCommand.run, [Platform.iOS, .macOS, .visionOS, .tvOS]),
         (.shot, [.iOS, .visionOS, .tvOS]),
         (.simPrep, [.iOS, .visionOS, .tvOS]),
-        (.crashes, [.iOS, .macOS, .visionOS]),
-        (.simLogs, [.iOS, .macOS, .visionOS])
+        (.crashes, [.iOS, .macOS, .visionOS, .tvOS]),
+        (.simLogs, [.iOS, .macOS, .visionOS, .tvOS])
     ])
     func runCommands(command: AppRunCommand, expected: [Platform]) throws {
         // Given/When: the platforms the command works on.
@@ -62,20 +62,10 @@ struct PlatformReleaseRefusalTests {
         try Platform.tvOS.requireReleasable(by: command)
     }
 
-    @Test("crashes and sim-logs refuse tvOS, each with what it would need", arguments: [
-        (AppRunCommand.crashes,
-         "crashes does not support tvos (it needs a crash reader known to find a tvOS simulator's reports)"),
-        (.simLogs,
-         "sim-logs does not support tvos (it needs to know the process name a tvOS app logs under)")
-    ])
-    func tvRefusalLine(command: AppRunCommand, line: String) {
-        // Given/When: the command asked for the TV.
-        let refusal = #expect(throws: PlatformSupportError.self) {
-            try Platform.tvOS.requireSupport(of: command)
-        }
-
-        // Then: the line names the command, the platform and that command's own reason.
-        #expect(refusal?.description == line)
+    @Test("every run command takes tvOS", arguments: AppRunCommand.allCases)
+    func tvIsRun(command: AppRunCommand) throws {
+        // Given/When/Then: the command asked for the TV refuses nothing.
+        try Platform.tvOS.requireSupport(of: command)
     }
 
     @Test("a release command and every run command refuse watchOS with one line naming the command",

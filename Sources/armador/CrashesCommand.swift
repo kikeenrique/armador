@@ -20,7 +20,7 @@ struct CrashesCommand: AsyncParsableCommand {
         commandName: "crashes",
         abstract: "The app's crashes on this Mac or the checkout's simulator, through manzanero crashes (JSON).",
         discussion: """
-        macos reads the Mac's own processes (manzanero crashes --mac); ios and visionos read the \
+        macos reads the Mac's own processes (manzanero crashes --mac); ios, visionos and tvos read the \
         checkout's simulator, which is not booted or touched. One --bundle per identifier of the scheme's \
         app and extensions. --since, --limit, --symbols and --fail-on-crash pass to manzanero as typed; it \
         validates them and owns their defaults. Exit 0 with or without crashes; 2 under --fail-on-crash when \

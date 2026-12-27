@@ -67,9 +67,8 @@ it. `--help` prints the help alone, also in a checkout whose facts are not gathe
 | `sim-ensure` | yes | nothing to do | yes | yes | yes |
 | `sim-erase`, `sim-reset` | yes | refused | yes | yes | yes |
 | `sim-prep` | yes | refused | yes | refused | yes |
-| `run` | yes | yes | yes | refused | yes |
+| `run`, `crashes`, `sim-logs` | yes | yes | yes | refused | yes |
 | `shot` | yes | refused | yes | refused | yes |
-| `crashes`, `sim-logs` | yes | yes | yes | refused | refused |
 | `snapshot-record` | the default | `--macos` | `--visionos` | no | `--tvos` |
 | `showcase` | iPhone, iPad and Duo canvases | the Mac canvas | the visionOS canvas | no | the tvOS canvas |
 | `test-parts` | yes | no | no | no | no |
@@ -79,9 +78,8 @@ it. `--help` prints the help alone, also in a checkout whose facts are not gathe
   anything.
 - **watchOS is a test-and-build platform**, because a watch app ships inside its iOS app; the other commands
   refuse it before any other check ([`app-conventions.md`](app-conventions.md) § 3.1).
-- **tvOS is refused by two commands**, before any other check and each with its reason: `crashes` needs a
-  crash reader known to find a tvOS simulator's reports, and `sim-logs` the process name a tvOS app logs
-  under. What has and has not run on tvOS in an app is in [`app-conventions.md`](app-conventions.md) § 3.2.
+- **tvOS is refused by none of these commands.** What has and has not run on tvOS in an app is in
+  [`app-conventions.md`](app-conventions.md) § 3.2.
 
 **The scheme has to build for the platform too.** The app's platforms are those of the scheme a command
 works on: the destinations of the targets that scheme builds. A platform outside them is refused before any

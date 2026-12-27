@@ -23,7 +23,7 @@ struct SimLogsCommand: AsyncParsableCommand {
         commandName: "sim-logs",
         abstract: "Archive the app's unified-log trace (full metadata): booted simulator, or this Mac.",
         discussion: """
-        ios | visionos reads the booted simulator into tmp/sim-logs/<datetime>.ndjson; macos reads this \
+        ios | visionos | tvos reads the booted simulator into tmp/sim-logs/<datetime>.ndjson; macos reads this \
         Mac's own unified log into tmp/host-logs/<datetime>.ndjson. All other options behave identically \
         on both arms.
 
@@ -76,7 +76,8 @@ struct SimLogsCommand: AsyncParsableCommand {
         let origin: String
         switch platform {
         case .iOS,
-             .visionOS:
+             .visionOS,
+             .tvOS:
             let device = try await resolveDevice()
             source = .simulator
             origin = "\(device.name) (\(device.runtime))"
@@ -98,9 +99,8 @@ struct SimLogsCommand: AsyncParsableCommand {
                                          echo: false,
                                          stream: false,
                                          mergeStandardError: false)
-        case .watchOS,
-             .tvOS:
-            // `validate()` refuses watchOS and tvOS first.
+        case .watchOS:
+            // `validate()` refuses watchOS first.
             throw ValidationError(PlatformSupportError(platform: platform, command: "sim-logs").description)
         }
 
