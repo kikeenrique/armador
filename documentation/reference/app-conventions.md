@@ -986,6 +986,9 @@ Moving the pin from `2026.12.100` to the next release takes these steps, in the 
   `release-all` stay as single steps. An app with a task of its own named `release` renames it first, since
   `mise install` replaces that file without a question and fails on a folder of that name. An app that keeps
   the commands graph lists the task on its commands page and draws the graph again.
+- **The app's own xcsift pin goes to `1.7.7`** in its `mise.toml`, the version armador is tested with. By
+  its release notes it counts the XCTest tests that failed where `1.7.6` counted their failures, so a UI
+  test that records several failures is one failed test.
 
 ## 5. Files outside the manifests
 

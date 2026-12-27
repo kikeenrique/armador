@@ -205,7 +205,8 @@ What an app's session reports was not seen by armador.
   known, or when the list is seen to end at the version last released.
 - [ ] `external` **CI's Linux tests on aarch64**, on an aarch64 Linux build of the pinned xcsift: until
   one is published, mise cannot install it on `ubuntu-26.04-arm`, so `build-test-linux` runs on x86_64
-  only. xcsift 1.7.6 publishes none. Done when that job runs on both.
+  only. xcsift 1.7.7, the version pinned now, publishes none either, by its release's list of files. Done
+  when that job runs on both.
 - [ ] `blocked` **Two apps of one repository releasing separately** (a tag prefix). Waits on a repository
   that needs it; none does. Done when one releases that way.
 
