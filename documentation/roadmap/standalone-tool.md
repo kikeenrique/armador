@@ -53,17 +53,23 @@ What an app's session reports was not seen by armador.
   each app's pin bump: `swiftlint-config-check` refuses more. The second app and a third app pass it today, by
   a trial of this checkout's build. The fourth app has not been tried: by its session's report it sets
   one rule's option, which the check refuses, and names one file out of a rule and four custom rules,
-  which it allows; whether its `included:` list reaches all of its sources is not known. Done when
+  which it allows; whether its `included:` list reaches all of its sources is not known. The second app
+  has since pinned the first version in the calendar shape, and by its session's report, not seen by
+  armador, `swiftlint-config-check` passes there with its `.swiftlint.yml` unchanged. Done when
   `code-style-check` passes in each app at the new pin.
 - [ ] `blocked` **TASK-0013.84, in the apps — Each app's two style scripts become the shared tasks.** Waits
   on each app's pin bump, where `mise install` replaces both files. By a trial of this
   checkout's build, a third app then passes, and the second app first regenerates its test-matrix page,
   which its own script does not check and which the released `0.1.9` calls stale too. The fourth app has
-  not been tried. Done when `code-style-check` passes in each app at the new pin, and each step an app's
+  not been tried. At its pin bump, by its session's report, the second app's two tasks were replaced
+  without loss, and `code-style-check` failed once on the stale test-matrix page and passed after
+  `armador test-matrix`, as the upgrade steps say. Done when `code-style-check` passes in each app at the
+  new pin, and each step an app's
   former script had beyond the shared one runs in a task of its own.
 - [ ] `blocked` **TASK-0013.85, in the apps — Each app pins the two style tools at the named versions.**
   Waits on each app's pin bump. By reading their
-  `mise.toml`, the second app and a third app pin both already; the fourth app's pins are not known. Done
+  `mise.toml`, the second app and a third app pin both already; the fourth app's pins are not known. By its
+  session's report, `mise run machine` passes in the second app at the new pin. Done
   when `mise run machine` passes in each app at the new pin.
 - [ ] `blocked` **TASK-0013.81, in the fourth app — Its on-request plan becomes `OnRequest`.** By its
   session's report the app has such a plan under a name of its own, which `check-test-plans` now
