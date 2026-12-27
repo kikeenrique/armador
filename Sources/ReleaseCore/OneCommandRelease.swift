@@ -1,0 +1,69 @@
+//
+//  OneCommandRelease.swift
+//  Armador · ReleaseCore
+//
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
+//
+
+/// What `armador release` decides: who may run it, which tag it releases and which steps are left.
+///
+/// Pure, so the rules are tested without git, GitHub or a push; the executable's `ReleaseCommand` reads
+/// the facts and runs the steps.
+public enum OneCommandRelease {
+    /// One step of `release`.
+    public enum Step: Equatable, Sendable {
+        /// Tags `HEAD`, as `armador tag` does.
+        case tagHead
+        /// Goes on with the release tag that already points at `HEAD`.
+        case reuseTag
+        /// Pushes the tag, and only the tag.
+        case pushTag
+        /// Runs what `release-all <tag>` runs.
+        case releaseAll
+    }
+
+    /// The line an agent session is refused with, or nil when `environment` is not one's: the command
+    /// pushes, and only the owner pushes. Claude Code sets `CLAUDECODE` in the commands a session runs.
+    public static func agentSessionRefusal(environment: [String: String]) -> String? {
+        guard (environment["CLAUDECODE"] ?? "").isEmpty else {
+            return "Run the release from the owner's own terminal, not from an agent session."
+        }
+        return nil
+    }
+
+    /// The release tag to go on with, out of those `atHead`; nil when `HEAD` has none and needs one. The
+    /// version record is not asked: the version it names may be one nobody tagged.
+    ///
+    /// - Throws: ``ReleaseTagError/severalAtHead(_:)`` when several point there.
+    public static func tagToReuse(atHead: [String]) throws(ReleaseTagError) -> ReleaseTag? {
+        guard !atHead.isEmpty else {
+            return nil
+        }
+        return try ReleaseTag.resolve(typed: nil, atHead: atHead, recorded: nil)
+    }
+
+    /// The steps left, in order, given whether a release tag is at `HEAD` and that tag's object on GitHub.
+    ///
+    /// A tag GitHub has is not pushed, even when it is another object than the local one: the release gate
+    /// (``ReleaseGate``) then stops the release and says that one of them was moved.
+    public static func steps(hasTagAtHead: Bool, remoteTagObject: String?) -> [Step] {
+        guard hasTagAtHead else {
+            return [.tagHead, .pushTag, .releaseAll]
+        }
+        return remoteTagObject == nil ? [.reuseTag, .pushTag, .releaseAll] : [.reuseTag, .releaseAll]
+    }
+
+    /// The arguments `git` pushes `tag` with: the full ref, so a branch of the same name is never meant.
+    public static func pushArguments(tag: String) -> [String] {
+        ["push", "origin", "refs/tags/\(tag)"]
+    }
+
+    /// The lines a failed push of `tag` stops with.
+    public static func pushFailureLines(tag: String, exitCode: Int32) -> [String] {
+        [
+            "✗ \(tag) was not pushed (git push exited \(exitCode)); nothing was built.",
+            "  The tag stays at HEAD: run the same `mise run release` again, and it goes on with that tag."
+        ]
+    }
+}

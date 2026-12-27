@@ -64,4 +64,12 @@ public enum ReleaseGate {
         }
         return problems
     }
+
+    /// What already stops a release from `tag` before the tag is pushed: every problem but the missing
+    /// push, so a tag that cannot be released is not published first.
+    public static func problemsBeforePush(tag: String, state: State) -> [String] {
+        var pushed = state
+        pushed.remoteTagObject = state.remoteTagObject ?? state.localTagObject
+        return problems(tag: tag, state: pushed)
+    }
 }

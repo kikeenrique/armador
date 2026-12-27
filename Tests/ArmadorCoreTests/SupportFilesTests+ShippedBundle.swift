@@ -35,6 +35,25 @@ extension SupportFilesTests {
         }
     }
 
+    @Test("an app receives the release task, which runs armador release alone; a package does not")
+    func releaseShim() throws {
+        // Given/When: what an app and a package receive from the shipped bundle.
+        let directory = SupportBundle.moduleResourceDirectory
+        let app = try SupportFiles.generatedFiles(supportDirectory: directory)
+        let package = try SupportFiles.generatedFiles(supportDirectory: directory, kind: .swiftPackage)
+        let path = "mise/tasks/release"
+
+        // Then: the app's is an executable task whose one command is `release`, listed before the single steps.
+        let shim = try #require(app.first { $0.relativePath == path })
+        #expect(shim.isExecutable)
+        #expect(shim.contents.split(separator: "\n").filter { $0.hasPrefix("armador ") } == ["armador release \"$@\""])
+        let listed = try SupportFiles.manifestPaths(#require(app.last).contents)
+        #expect(listed.filter { $0.hasPrefix(path) } == [path, "\(path)-all", "\(path)-tag"])
+
+        // Then: a package, armador's own repository among them, keeps the name for a task of its own.
+        #expect(!package.contains { $0.relativePath == path })
+    }
+
     @Test("a package receives exactly the shipped shims whose armador command the package guard lets run")
     func packageTasksFollowTheGuard() throws {
         // Given: every shipped shim and the armador command it runs.

@@ -98,6 +98,22 @@ enum ReleaseGit {
         ArmadorLog.output.info("✓ \(tag) is pushed and HEAD is its commit")
     }
 
+    /// Pushes `tag` alone to `origin`, once nothing but the missing push stops its release. The one push
+    /// armador makes, and only `release` calls it, which refuses an agent session; git asks for what it
+    /// needs on the owner's terminal.
+    static func push(tag: String) async throws {
+        let problems = try await ReleaseGate.problemsBeforePush(tag: tag, state: state(tag: tag))
+        guard problems.isEmpty else {
+            try CheckFailure.stop(["Can't release \(tag), so it was not pushed:"] + problems.map { "  • \($0)" })
+        }
+        do {
+            try await Shell.run("git", OneCommandRelease.pushArguments(tag: tag))
+        } catch let error as CommandError {
+            try CheckFailure.stop(OneCommandRelease.pushFailureLines(tag: tag, exitCode: error.exitCode))
+        }
+        ArmadorLog.output.info("✓ pushed \(tag)")
+    }
+
     private static func quiet(_ executable: String, _ arguments: [String]) async throws -> String {
         try await Shell.run(executable, arguments, echo: false, stream: false)
             .trimmingCharacters(in: .whitespacesAndNewlines)

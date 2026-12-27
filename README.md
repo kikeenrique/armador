@@ -90,10 +90,12 @@ more than documentation ([the workflows](documentation/reference/releasing.md#th
 ## Release: subcommands → mise tasks
 
 The tag comes first. `tag` names the version and tags `HEAD`; the owner pushes the tag; `release-all`
-then builds exactly that pushed tag and does everything else.
+then builds exactly that pushed tag and does everything else. `release` does the three in one command, run
+by the owner: it refuses an agent session.
 
 | Step | Subcommand | mise task |
 |---|---|---|
+| all of it | `release` | `release` |
 | — | `version` | (the CalVer version a tag would get) |
 | start | `tag` | `release-tag` |
 | everything after the push | `release-all [tag]` | `release-all` |

@@ -22,13 +22,11 @@ struct TagCommand: AsyncParsableCommand {
         abstract: "Start a release: tag HEAD v<marketing>_<build> and record the version (then push the tag)."
     )
 
-    @Option(name: .long, help: "Marketing MICRO counter (default \(ReleaseConfig.defaultMicro)).")
-    var micro: Int = ReleaseConfig.defaultMicro
+    @OptionGroup var options: TagOptions
 
-    @Option(name: .long, help: "Pin the build number (default: computed UTC YYMMDDHHMM).")
-    var build: String?
-
-    func run() async throws {
+    /// Tags `HEAD` with `version` and records it, refusing uncommitted changes and an existing tag.
+    /// Returns the line that says so.
+    static func tagHead(_ version: ReleaseVersion) async throws -> String {
         let uncommitted = try await ReleaseGit.uncommitted()
         guard uncommitted.isEmpty else {
             throw ValidationError(
@@ -36,7 +34,6 @@ struct TagCommand: AsyncParsableCommand {
                     + "the tag must be what gets built."
             )
         }
-        let version = ReleaseVersion.resolve(micro: micro, buildOverride: build)
         guard await ReleaseGit.tagCommit(version.tag) == nil else {
             throw ValidationError("Tag \(version.tag) already exists.")
         }
@@ -45,8 +42,14 @@ struct TagCommand: AsyncParsableCommand {
         let layout = ReleaseLayout.fromEnvironment()
         try FileManager.default.createDirectory(at: layout.buildDir, withIntermediateDirectories: true)
         try VersionState.write(version, commit: head, layout: layout)
+        return "✓ tagged \(version.tag) → \(head.prefix(12)) (\(version.marketing), build \(version.build))"
+    }
+
+    func run() async throws {
+        let version = options.version()
+        let tagged = try await Self.tagHead(version)
         ArmadorLog.output.info("""
-        ✓ tagged \(version.tag) → \(head.prefix(12)) (\(version.marketing), build \(version.build))
+        \(tagged)
           Next:
             git push origin \(version.tag)
             mise run release-all      # archive, export, validate, GitHub Release, upload

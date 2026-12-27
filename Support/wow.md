@@ -311,6 +311,8 @@ Work in small tasks that can each ship alone. A task is done when every step is 
 
 - **The tag comes first.** `mise run release-tag` tags `HEAD` and stops; the owner pushes the tag;
   `mise run release-all` builds exactly that tag, creates the GitHub Release and uploads.
+- **`mise run release` does those three steps in one command, and only the owner runs it.** It pushes the
+  tag, so it refuses an agent session.
 - **Release tasks take the platform as an argument.** No platform is the default.
 - **App Store Connect credentials stay outside the repository.**
 

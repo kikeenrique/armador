@@ -66,6 +66,21 @@ struct ReleaseGateTests {
         #expect(ReleaseGate.problems(tag: tag, state: state(remote: "other")).count == 1)
     }
 
+    @Test("before the push, only the missing push is no problem")
+    func beforeThePush() {
+        // Given: a tag not on GitHub at a clean HEAD, the same with a changed file, and one GitHub has as another object.
+        let ready = state(remote: nil)
+        let changed = state(uncommitted: [" M a.swift"], remote: nil)
+        let moved = state(remote: "other")
+
+        // When / Then: the first may be pushed; the others are stopped by the gate's own lines.
+        #expect(ReleaseGate.problemsBeforePush(tag: tag, state: ready).isEmpty)
+        #expect(ReleaseGate.problemsBeforePush(tag: tag, state: changed)
+            == ReleaseGate.problems(tag: tag, state: state(uncommitted: [" M a.swift"])))
+        #expect(ReleaseGate.problemsBeforePush(tag: tag, state: moved) == ReleaseGate.problems(tag: tag, state: moved))
+        #expect(ReleaseGate.problemsBeforePush(tag: tag, state: changed).count == 1)
+    }
+
     @Test("a tag names its version, and any other shape names none")
     func aTagNamesItsVersion() {
         #expect(ReleaseVersion(tag: tag) == ReleaseVersion(marketing: "2026.11.100", build: "2611071307"))

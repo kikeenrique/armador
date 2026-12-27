@@ -107,6 +107,9 @@ What an app's session reports was not seen by armador.
   the room, is worth keeping as a showcase picture, where `armador shot visionos` shows the composite but
   reaches no state past the first screen by itself; and its size and scale. On both: whether the
   simulator accepts the status bar override, which is not sent there today.
+- [ ] `blocked` **TASK-0013.97, in a run — No app has released with the one command.** Waits on an app's
+  release at a pin that carries the change, run by the owner. Done when one `mise run release` there tags,
+  pushes the tag and ends with the upload.
 - [ ] `blocked` **TASK-0013.96, in a run — No tvOS crash has been read, and `sim-logs tvos` has not run.**
   Waits on the fourth app, at a pin that carries the change. Done when `armador sim-logs tvos` writes that
   app's entries there, and when `armador crashes tvos` reports a crash of a tvOS app that did crash.
@@ -213,6 +216,16 @@ What an app's session reports was not seen by armador.
 The rotation moved every earlier done item to the archive. One of those is not released either, the
 change of TASK-0013.95, whose proof is open under *In the apps*.
 
+- [x] **TASK-0013.97 — An app releases with one command.**
+  Decided by the owner, who alone runs it. `mise run release` in an app (`armador release`, a new shared
+  task) tags `HEAD` or reuses the release tag there, pushes that tag and no branch, and runs what
+  `release-all <tag>` runs, with the options of both; it has no `--trial`. It refuses an agent session before
+  anything is written, and checks the platforms, the Xcode and the signing team before it tags. Run again
+  after a stop, it goes on with the same tag. `release-tag` and `release-all` stay as single steps. Seen:
+  logic tests of the refusal, of the steps for a `HEAD` with no tag, with a tag not on GitHub and with one on
+  GitHub, and of the lines of a failed push; the built command's help, which lists the options of both steps
+  and no `--trial`; and the task among the files an app receives and not among a package's. Not seen: the
+  command itself in any repository, so no tag was made or pushed by it.
 - [x] **TASK-0013.96 — `sim-logs` and `crashes` take tvOS.**
   Decided by the owner. Each refused `tvos` for a fact it lacked, and laia-LLM read both on an Apple TV
   simulator that holds a tvOS app: the app's entries are in the simulator's log under its executable's

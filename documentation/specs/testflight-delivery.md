@@ -95,13 +95,36 @@ not catch it, only a duplicate build number at upload does. The generated `Expor
 
 ## The pipeline
 
+**`mise run release`** (`armador release`) releases `HEAD` in one command, run by the owner from the
+owner's own terminal. It takes the options of the steps it runs: `--build` and `--micro` of
+`release-tag`; `--platforms`, `--xcodebuild`, `--skip-validate`, `--no-upload` and `--skip-upload-check`
+of `release-all`. A trial stays `release-all --trial`. In order (`OneCommandRelease`):
+
+1. **An agent session is refused** (exit 1) before anything is written: one where Claude Code's
+   `CLAUDECODE` variable is set and not empty.
+2. **What needs neither the tag nor GitHub is checked**: the platforms, the pinned Xcode and the signing
+   team, as `release-all` checks them, so none of them stops the release after its tag is pushed.
+3. **The tag.** A release tag that already points at `HEAD` is reused, and `--build` and `--micro` then
+   change nothing; with none, `HEAD` is tagged as `release-tag` does, with the same refusals. Several
+   release tags at `HEAD` are the usage error `release-all` gives.
+4. **The push of the tag, and only the tag**: `git push origin refs/tags/<tag>`, skipped when GitHub has
+   the tag. The branch is not pushed. The release gate below judges the tag before the push, the missing
+   push aside, so a tag that could not be released is not pushed. A failed push stops the command, says
+   that the tag stays at `HEAD` and that the same command goes on with it.
+5. **What `release-all <tag>` does**, its gate first. A tag that GitHub has as another object stops there.
+
+A run that stopped is continued by running it again: the tag at `HEAD` is found and, once on GitHub, not
+pushed again; the build starts over. For the same reason a second `release` at a commit already released
+releases the same tag again and makes no new one.
+
 The tag comes first. Every step after it builds exactly the pushed tag, so no step waits on a push
-halfway through.
+halfway through. The three steps the one command runs, each also run by itself:
 
 1. **`mise run release-tag [--build N] [--micro N]`** (`armador tag`) refuses uncommitted changes to
    tracked files and an existing tag; tags `HEAD` with an annotated `v<marketing>_<build>`; records the
    version and `HEAD` in `build/release-version.json`; and stops.
-2. **`git push origin <tag>`**, by the owner. Pushing is never a task.
+2. **`git push origin <tag>`**, by the owner. As a task, the tag's push is done by `release` alone, which
+   refuses an agent session; no other task pushes.
 3. **`mise run release-all [tag]`** (`armador release-all`) does everything else, below.
 
 `release-all` finds its tag in this order (`ReleaseTag.resolve`):
@@ -396,13 +419,13 @@ release lane would take it by name from the CI service's variables.
 
 The release logic is part of armador, built from this repository and installed in an app as a pinned
 prebuilt release. Its subcommands mirror the steps (`version`, `tag`, `archive`, `export`, `validate`,
-`retain`, `upload`, `status`) and the orchestrators `release-all` and `upload-all` chain them, so
-there is one implementation of each step.
+`retain`, `upload`, `status`) and the orchestrators `release`, `release-all` and `upload-all` chain them,
+so there is one implementation of each step.
 
 The pure, testable logic lives in the `ReleaseCore` library: version computation and parsing
 (`ReleaseVersion`), the version record (`VersionState`) and the build-commit resolution, the release
-gate (`ReleaseGate`), the steps of a release and of a trial (`ReleasePlan`), staged-artifact records
-(`StagedArtifact`), app hooks (`ReleaseHook`),
+gate (`ReleaseGate`), the steps of a release and of a trial (`ReleasePlan`), the one command's refusal
+and steps (`OneCommandRelease`), staged-artifact records (`StagedArtifact`), app hooks (`ReleaseHook`),
 `ExportOptions` templating, the manifest and checksums, credential resolution (`ASCCredentials`), the
 app-id route (`ASCAppResolution`), platform parsing, the `status` table and the on-disk layout
 (`ReleaseLayout`). It is covered by Swift Testing. The executable holds the argument-parsing commands

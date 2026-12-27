@@ -1,7 +1,7 @@
 # Commands — the full index
 
 > **Reference — every armador subcommand, grouped by activity, with its form, the flags that matter and
-> one line of purpose.** It also lists the fifteen mise tasks armador ships to every app and the tasks of
+> one line of purpose.** It also lists the sixteen mise tasks armador ships to every app and the tasks of
 > this repository. An app's other tasks are the app's own, and the app's own commands index lists them.
 > `armador <subcommand> --help` is the authoritative list of a subcommand's flags; when one is added or
 > changed, its line here changes in the same commit.
@@ -26,7 +26,7 @@ stay in `mise.toml` `[env]`; every variable, with its default, is in [`environme
 Which platforms each command takes is in the table that closes this introduction
 ([The platforms each command takes](#the-platforms-each-command-takes)).
 
-An app runs armador through mise tasks, never by calling the binary from a shell. Fifteen of those tasks are
+An app runs armador through mise tasks, never by calling the binary from a shell. Sixteen of those tasks are
 shared: they are armador's support files (`Support/tasks/`), written into the app's `mise/tasks` by
 `armador support-write` from the app's `postinstall` hook
 (`postinstall = "armador xcode-pin && armador support-write"`), and never edited there. The rules for
@@ -72,7 +72,7 @@ it. `--help` prints the help alone, also in a checkout whose facts are not gathe
 | `snapshot-record` | the default | `--macos` | `--visionos` | no | `--tvos` |
 | `showcase` | iPhone, iPad and Duo canvases | the Mac canvas | the visionOS canvas | no | the tvOS canvas |
 | `test-parts` | yes | no | no | no | no |
-| `archive`, `export`, `validate`, `upload`, `status`, `upload-all`, `release-all` | yes | yes | yes | refused | yes |
+| `archive`, `export`, `validate`, `upload`, `status`, `upload-all`, `release-all`, `release` | yes | yes | yes | refused | yes |
 
 - **macOS has no simulator**, so the commands that only manage or picture one refuse it, before they build
   anything.
@@ -87,8 +87,8 @@ other work, naming the scheme, its platforms and that another scheme can be pass
 exit code `release-all --platforms` gives. The scheme is:
 
 - for `build`, `test`, `run`, `shot` and `crashes`, the one they are given, else the default scheme;
-- for `archive`, `export`, `validate`, `upload`, `upload-all`, `release-all`, `status` (when given a platform)
-  and `sim-logs` (its default `ios` included), the default scheme;
+- for `archive`, `export`, `validate`, `upload`, `upload-all`, `release-all`, `release`, `status` (when given
+  a platform) and `sim-logs` (its default `ios` included), the default scheme;
 - for `sim-ensure`, `sim-erase` and `sim-reset`, the default scheme or `<app>-Tests`, the simulators the app
   tests on; `sim-prep` accepts `tvos` by the same rule, and the other platforms by the default scheme alone;
 - for `snapshot-record`, `<app>-Tests`, which it runs.
@@ -661,10 +661,11 @@ armador test-matrix [--check] [--document <page>] [--projects <dir>] [--manifest
 The tag comes first. A release needs the app's facts gathered and its workspace generated
 (`mise run generate`); every task takes the platform (`ios`, `macos`, `visionos`, `tvos`) as an argument,
 with no default platform where one is required. No tvOS archive, export, validation or upload has gone
-through armador yet. Nine of the shared tasks are the mise side; each is one line that runs its
+through armador yet. Ten of the shared tasks are the mise side; each is one line that runs its
 subcommand.
 
 ```bash
+mise run release [--platforms ios,macos] [--no-upload]   # shared task: armador release, run by the owner only
 mise run release-tag [--build N] [--micro N]           # shared task: armador tag
 mise run release-all [tag] [--platforms ios,macos] [--no-upload]   # shared task: armador release-all
 mise run release-all --trial [--platforms ios,macos]   # a trial: tags, publishes and uploads nothing
@@ -682,6 +683,8 @@ Every shared task passes its arguments through, so each takes every flag of its 
 ```bash
 armador version [--micro <n>] [--build-only | --marketing-only]   # the CalVer version a tag would get
 armador version --next [--declared <V>]       # the version to release next where tags are v<version>
+armador release [--micro <n>] [--build <N>] [--platforms <list>] [--xcodebuild via-tuist|direct] \
+  [--skip-validate] [--no-upload] [--skip-upload-check]   # tag HEAD, push the tag, then release-all
 armador tag [--micro <n>] [--build <N>]       # tag HEAD v<marketing>_<build>, record it, stop for the push
 armador release-all [tag] [--platforms <list>] [--xcodebuild via-tuist|direct] [--skip-validate] \
   [--no-upload] [--skip-upload-check]          # the whole release of the pushed tag
@@ -695,8 +698,12 @@ armador upload-all [--platforms <list>] [--skip-upload-check]   # every platform
 armador status [platform] [--build <N>] [--limit <K>]   # App Store Connect processing state
 ```
 
-- The order: `release-tag`, then the owner runs `git push origin <tag>`, then `release-all`, which
-  checks the tag, archives, exports and validates each platform, creates the GitHub Release through
+- `release` is the whole release in one command: it tags `HEAD`, or reuses the release tag already there,
+  pushes that tag and no branch, and runs `release-all` on it. A run that stopped is continued by running it
+  again. It refuses an agent session, is the only task an app gets that pushes, and has no `--trial`. In
+  armador's own repository `mise run release` is another task (§ Repository tasks).
+- The same by single steps: `release-tag`, then the owner runs `git push origin <tag>`, then `release-all`,
+  which checks the tag, archives, exports and validates each platform, creates the GitHub Release through
   `retain` and uploads through `upload-all`. Each step also runs by itself to redo it.
 - With no tag typed, `release-all` releases the release tag that points at `HEAD`, whatever version a lone
   `archive` recorded since; with several there, it lists them and asks for one to be typed.
@@ -719,9 +726,9 @@ armador status [platform] [--build <N>] [--limit <K>]   # App Store Connect proc
 - `archive`, alone or in `release-all`, prints the version and build it stamps and where they come from
   (the tag, the trial, the command line, or computed now); the manifests' own version settings are never
   the source.
-- Uncommitted changes to tracked files stop `release-tag` and `release-all`. Every other release task, and
-  `release-all --trial`, runs with them: `archive`, `export`, `validate`, `publish-release`, `testflight`,
-  `upload-all` and `status` do not look at the working tree. Untracked files are never counted.
+- Uncommitted changes to tracked files stop `release`, `release-tag` and `release-all`. Every other release
+  task, and `release-all --trial`, runs with them: `archive`, `export`, `validate`, `publish-release`,
+  `testflight`, `upload-all` and `status` do not look at the working tree. Untracked files are never counted.
 - `version --next` is for a repository tagged `v<version>`, with no build number, such as a Swift package;
   an app's tags never count. It prints one past the highest counter among this month's tags, or 100.
   `--declared`, the version the sources state, is printed instead while its release is unfinished: of this
@@ -731,14 +738,14 @@ armador status [platform] [--build <N>] [--limit <K>]   # App Store Connect proc
   platform outside them is refused.
   `--no-upload` stops after the GitHub Release; `--skip-validate` skips altool validation;
   `--skip-upload-check` skips the app's `release-upload-check` task.
-- `archive` and `release-all` take `--xcodebuild`: `via-tuist` (the default) runs
+- `archive`, `release-all` and `release` take `--xcodebuild`: `via-tuist` (the default) runs
   `tuist xcodebuild archive`, `direct` runs `xcodebuild archive` with the same arguments.
 - `archive`, `export` and `release-all` stop first when no signing team resolves (`DEVELOPMENT_TEAM`,
   else `team` in the developer's armador file); `release-all` checks it before the release gate and
-  before staged artifacts are cleared. Before that, with `XCODE_VERSION` set, they stop (exit 5, with
-  `machine`'s message) when the Xcode under `DEVELOPER_DIR` is another version. The echoed command line
-  shows the team as `DEVELOPMENT_TEAM=[REDACTED]`, altool's key and issuer ids as `[REDACTED]`, and the
-  home folder as `~`.
+  before staged artifacts are cleared, and `release` before it tags. Before that, with `XCODE_VERSION` set,
+  they stop (exit 5, with `machine`'s message) when the Xcode under `DEVELOPER_DIR` is another version. The
+  echoed command line shows the team as `DEVELOPMENT_TEAM=[REDACTED]`, altool's key and issuer ids as
+  `[REDACTED]`, and the home folder as `~`.
 - A failed upload check, a release the gate refuses and a version outside its limits print their
   message and exit 1, without the usage text.
 - `retain --skip-github` writes the manifest and the record and does not call `gh`;

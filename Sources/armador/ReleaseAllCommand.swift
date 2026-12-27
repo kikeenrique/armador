@@ -42,21 +42,7 @@ struct ReleaseAllCommand: AsyncParsableCommand {
     @Argument(help: "Release tag (default: the one that points at HEAD, else the recorded version's).")
     var tagOverride: String?
 
-    @Option(name: .long, help: "Comma-separated platforms (default: the default scheme's).")
-    var platforms: String?
-
-    /// How every platform's archive reaches xcodebuild — forwarded to each `armador archive` run.
-    @Option(name: .customLong("xcodebuild"), help: XcodebuildRoute.archiveHelp)
-    var route: XcodebuildRoute = .archiveDefault
-
-    @Flag(name: .long, help: "Skip altool validation (e.g. before the App Store Connect app record exists).")
-    var skipValidate = false
-
-    @Flag(name: .long, help: "Stop after the GitHub Release; upload later with `mise run upload-all`.")
-    var noUpload = false
-
-    @Flag(name: .long, help: UploadCheck.skipHelp)
-    var skipUploadCheck = false
+    @OptionGroup var options: ReleaseOptions
 
     @Flag(name: .long, help: """
     Try the release on HEAD, with no tag: archive, export and validate every platform under one version, \
@@ -78,19 +64,15 @@ struct ReleaseAllCommand: AsyncParsableCommand {
     }
 
     func validate() throws {
-        if trial, let refusal = ReleaseTrial.refusal(tag: tagOverride, noUpload: noUpload, skipUploadCheck: skipUploadCheck) {
+        if trial, let refusal = ReleaseTrial.refusal(tag: tagOverride,
+                                                     noUpload: options.noUpload,
+                                                     skipUploadCheck: options.skipUploadCheck) {
             throw ValidationError(refusal)
         }
     }
 
     func run() async throws {
-        let targets = try Self.parsePlatforms(platforms)
-        // Each archive and export checks the pinned Xcode too; checked here first so a mismatch stops
-        // the release before the gate asks GitHub anything.
-        try await XcodePinGate.require()
-        // Each archive and export checks the team too; checked here as well so a missing one stops the
-        // release before the gate asks GitHub anything and before staged artifacts are cleared.
-        _ = try ReleaseConfig.teamID()
+        let targets = try await checkRequirements()
         if trial {
             try await runTrial(targets)
         } else {
@@ -98,7 +80,21 @@ struct ReleaseAllCommand: AsyncParsableCommand {
         }
     }
 
-    private func runRelease(_ targets: [Platform]) async throws {
+    /// Checks what needs neither the tag nor GitHub, and returns the platforms to build. `release` calls
+    /// it before it tags and pushes.
+    func checkRequirements() async throws -> [Platform] {
+        let targets = try Self.parsePlatforms(options.platforms)
+        // Each archive and export checks the pinned Xcode too; checked here first so a mismatch stops
+        // the release before the gate asks GitHub anything.
+        try await XcodePinGate.require()
+        // Each archive and export checks the team too; checked here as well so a missing one stops the
+        // release before the gate asks GitHub anything and before staged artifacts are cleared.
+        _ = try ReleaseConfig.teamID()
+        return targets
+    }
+
+    /// Releases the pushed tag on `targets`, which ``checkRequirements()`` returned.
+    func runRelease(_ targets: [Platform]) async throws {
         let layout = ReleaseLayout.fromEnvironment()
         let release = try await releaseTag(layout)
         let tag = release.name
@@ -110,7 +106,7 @@ struct ReleaseAllCommand: AsyncParsableCommand {
         ArmadorLog.output.info("▶︎ release-all \(version.marketing) (\(version.build)) → \(run.platformList)")
         try await perform(run)
 
-        if noUpload {
+        if options.noUpload {
             ArmadorLog.output.info("""
 
             ✓ release-all \(tag): built and on GitHub, NOT uploaded.
@@ -145,12 +141,15 @@ struct ReleaseAllCommand: AsyncParsableCommand {
         ArmadorLog.output.info("▶︎ release-all --trial \(version.marketing) (\(version.build)) → \(run.platformList)")
         ArmadorLog.output.info("\(subject.openingLine)")
         try await perform(run)
-        ArmadorLog.output.info("\n\(subject.summary(platforms: targets, skipValidate: skipValidate))")
+        ArmadorLog.output.info("\n\(subject.summary(platforms: targets, skipValidate: options.skipValidate))")
     }
 
     /// Runs the plan's steps in order, through the same code for a real release and a trial.
     private func perform(_ run: Run) async throws {
-        let steps = ReleasePlan.steps(trial: trial, platforms: run.targets, skipValidate: skipValidate, noUpload: noUpload)
+        let steps = ReleasePlan.steps(trial: trial,
+                                      platforms: run.targets,
+                                      skipValidate: options.skipValidate,
+                                      noUpload: options.noUpload)
         for step in steps {
             try await perform(step, of: run)
         }
@@ -176,7 +175,7 @@ struct ReleaseAllCommand: AsyncParsableCommand {
                 platform.rawValue,
                 "--build", run.version.build,
                 "--marketing", run.version.marketing,
-                "--xcodebuild=\(route.rawValue)"
+                "--xcodebuild=\(options.route.rawValue)"
             ]
             try await ArchiveCommand.parse(archiveArguments).archive(stamping: run.origin, layout: run.layout)
         case let .auditArchive(platform):
@@ -192,7 +191,7 @@ struct ReleaseAllCommand: AsyncParsableCommand {
             try await RetainCommand.parse([run.version.tag]).run()
         case .upload:
             ArmadorLog.output.info("\n── upload ──")
-            let uploadArguments = ["--platforms", run.platformList] + (skipUploadCheck ? ["--skip-upload-check"] : [])
+            let uploadArguments = ["--platforms", run.platformList] + (options.skipUploadCheck ? ["--skip-upload-check"] : [])
             try await UploadAllCommand.parse(uploadArguments).run()
         }
     }

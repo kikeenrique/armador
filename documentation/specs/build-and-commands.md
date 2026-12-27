@@ -178,7 +178,7 @@ armador's `Support/` folder holds the files every app receives: `wow.md`, the sh
 behind the way of working: `positive_platform_conditions`, `logger_message_prefix`,
 `no_machine_local_paths`, `no_work_ids_in_comments`); `swift-format`, the
 shared SwiftFormat options; and `tasks/`, the shared
-mise task shims (`machine`, `generate`, `code-style-check`, `code-style-fix`, `release-tag`, `release-all`, `archive`,
+mise task shims (`machine`, `generate`, `code-style-check`, `code-style-fix`, `release`, `release-tag`, `release-all`, `archive`,
 `export`, `validate`, `publish-release`, `testflight`, `upload-all`, `status`, `crashes`,
 `result-uploads`). They are the resources of
 the `ArmadorSupport` target, so the bundle sits beside the executable in a local build and in the release
@@ -569,8 +569,8 @@ A command that needs an app stops through one guard, before any fact is read (Ar
 repository of no known kind is served as an app) and deliver to a package the three generated files
 under `.armador/` and only the shims whose armador command the guard lets run there: `generate`,
 `machine`, `code-style-check` and `code-style-fix`
-(`SupportFiles.packageTasks`, `SupportFiles.tasks(for:available:)`). The other eleven (`archive`,
-`export`, `validate`, `release-tag`, `release-all`, `publish-release`, `testflight`, `upload-all`,
+(`SupportFiles.packageTasks`, `SupportFiles.tasks(for:available:)`). The other twelve (`archive`,
+`export`, `validate`, `release`, `release-tag`, `release-all`, `publish-release`, `testflight`, `upload-all`,
 `status`, `result-uploads`, which sizes an app's CI result bundles, and `crashes`, which reads an app's
 crashes through manzanero) would only stop through the guard, so they are not written. `.armador/files` lists what was
 delivered, and a shim an earlier write listed and this kind no longer receives is removed by the same
@@ -2675,10 +2675,11 @@ first argument not starting with `-` names the module. Discovery and the argv ar
 
 The release flow is local-first ([ADR-0002](../decisions/0002-testflight-delivery-architecture.md))
 and **tag-first**: `armador tag` names the version and tags `HEAD`; the owner pushes the tag;
-`armador release-all` then builds exactly that pushed tag and does everything else. The mise tasks are
-shared support files (§ *The support files*):
+`armador release-all` then builds exactly that pushed tag and does everything else. `armador release` runs
+the three in one command, for the owner only. The mise tasks are shared support files (§ *The support files*):
 
 ```bash
+mise run release [--micro N --build N] [--platforms <platforms>] [--no-upload] [--skip-validate] [--skip-upload-check]   # the owner's one command
 mise run release-tag [--micro N --build N]                  # tag HEAD v<marketing>_<build>, record the version, stop
 mise run release-all [tag] [--platforms <platforms>] [--no-upload] [--skip-validate] [--skip-upload-check]
 mise run release-all --trial [--platforms <platforms>] [--skip-validate]   # HEAD, no tag, nothing published or uploaded
@@ -2691,6 +2692,9 @@ mise run upload-all [--platforms …] [--skip-upload-check]   # every requested 
 mise run status [platform] [--build N --limit K]            # App Store Connect processing state
 ```
 
+- **`armador release`** tags `HEAD` or reuses the release tag there, pushes that tag alone and runs
+  `release-all` on it. It refuses an agent session (`CLAUDECODE` set) before anything is written, and is the
+  only app command that pushes ([`testflight-delivery.md`](testflight-delivery.md) § The pipeline).
 - **`armador tag`** refuses uncommitted changes to tracked files (the tag must be what gets built) and
   an existing tag. It computes the CalVer marketing version and a UTC date-time build number
   (`armador version` prints them without tagging), tags `HEAD` `v<marketing>_<build>` with an annotated

@@ -1,0 +1,96 @@
+//
+//  OneCommandReleaseTests.swift
+//  Armador · ReleaseCoreTests
+//
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
+//
+
+import Testing
+@testable import ReleaseCore
+
+/// Who may run `armador release`, which tag it releases and which steps are left.
+@Suite("OneCommandRelease")
+struct OneCommandReleaseTests {
+    private let tag = "v2026.11.100_2611071307"
+
+    @Test("an agent session is refused, in one line that says where the release is run")
+    func agentSession() {
+        // Given: the environment Claude Code gives the commands of a session.
+        let environment = ["PATH": "/usr/bin", "CLAUDECODE": "1"]
+
+        // When / Then: the refusal is one line.
+        #expect(OneCommandRelease.agentSessionRefusal(environment: environment)
+            == "Run the release from the owner's own terminal, not from an agent session.")
+    }
+
+    @Test("the owner's terminal is not refused, with the variable unset or empty",
+          arguments: [["PATH": "/usr/bin"], ["CLAUDECODE": ""]])
+    func ownersTerminal(environment: [String: String]) {
+        // Given / When / Then: no agent session, no refusal.
+        #expect(OneCommandRelease.agentSessionRefusal(environment: environment) == nil)
+    }
+
+    @Test("a HEAD with no release tag is tagged, the tag is pushed, then the release runs")
+    func freshHead() throws {
+        // Given: no release tag at HEAD.
+        let reused = try OneCommandRelease.tagToReuse(atHead: [])
+
+        // When: the steps are planned.
+        let steps = OneCommandRelease.steps(hasTagAtHead: reused != nil, remoteTagObject: nil)
+
+        // Then: every step runs, in order.
+        #expect(reused == nil)
+        #expect(steps == [.tagHead, .pushTag, .releaseAll])
+    }
+
+    @Test("a tag at HEAD that GitHub does not have is reused and pushed")
+    func taggedNotPushed() throws {
+        // Given: a run that stopped at the push.
+        let reused = try OneCommandRelease.tagToReuse(atHead: [tag])
+
+        // When: it is run again.
+        let steps = OneCommandRelease.steps(hasTagAtHead: reused != nil, remoteTagObject: nil)
+
+        // Then: it goes on with that tag and makes no other.
+        #expect(reused?.name == tag)
+        #expect(steps == [.reuseTag, .pushTag, .releaseAll])
+    }
+
+    @Test("a tag at HEAD that GitHub has is not pushed again")
+    func taggedAndPushed() throws {
+        // Given: a run that stopped after the push.
+        let reused = try OneCommandRelease.tagToReuse(atHead: [tag])
+
+        // When: it is run again.
+        let steps = OneCommandRelease.steps(hasTagAtHead: reused != nil, remoteTagObject: "obj")
+
+        // Then: only the release is left.
+        #expect(steps == [.reuseTag, .releaseAll])
+    }
+
+    @Test("several release tags at HEAD are refused, naming the command that takes one")
+    func severalTags() {
+        // Given / When: two release tags at HEAD.
+        let error = #expect(throws: ReleaseTagError.self) {
+            try OneCommandRelease.tagToReuse(atHead: [tag, "v2026.11.100_2611071542"])
+        }
+
+        // Then: which one is meant is the person's to say.
+        #expect(error?.description.hasSuffix("type the one to release, `mise run release-all <tag>`.") == true)
+    }
+
+    @Test("the push names the tag's full ref and nothing else, and a failed one says what to run again")
+    func push() {
+        // Given / When: the push of a tag, and the lines of one that failed.
+        let arguments = OneCommandRelease.pushArguments(tag: tag)
+        let failure = OneCommandRelease.pushFailureLines(tag: tag, exitCode: 128)
+
+        // Then: no branch is pushed, and a rerun goes on with the tag.
+        #expect(arguments == ["push", "origin", "refs/tags/v2026.11.100_2611071307"])
+        #expect(failure == [
+            "✗ v2026.11.100_2611071307 was not pushed (git push exited 128); nothing was built.",
+            "  The tag stays at HEAD: run the same `mise run release` again, and it goes on with that tag."
+        ])
+    }
+}

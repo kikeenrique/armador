@@ -26,7 +26,8 @@ Homebrew install. What an app changes when it moves its pin is in the sections
 [Upgrading from 0.1.2](#upgrading-from-012), [Upgrading from 0.1.3](#upgrading-from-013),
 [Upgrading from 0.1.4](#upgrading-from-014), [Upgrading from 0.1.5](#upgrading-from-015),
 [Upgrading from 0.1.6](#upgrading-from-016), [Upgrading from 0.1.7](#upgrading-from-017),
-[Upgrading from 0.1.8](#upgrading-from-018) and [Upgrading from 0.1.9](#upgrading-from-019).
+[Upgrading from 0.1.8](#upgrading-from-018), [Upgrading from 0.1.9](#upgrading-from-019) and
+[Upgrading from 2026.12.100](#upgrading-from-202612100).
 
 ## Upgrading from 0.1.0
 
@@ -973,6 +974,19 @@ These need no step:
 - **`armador roadmap rotate --directory`** takes an absolute folder too, and exits 1, where it exited 2, on a
   folder that does not exist. The heading of `armador roadmap` names the folder it reads.
 
+## Upgrading from 2026.12.100
+
+Moving the pin from `2026.12.100` to the next release takes these steps, in the commit that bumps the pin:
+
+- **Run `mise install`, then `mise run generate` once.** A facts file another armador version wrote is
+  refused, and the refreshed `.armador/` files and shared tasks go in the same commit.
+- **A shared task arrives with `mise install`: `mise/tasks/release`**, the whole release in one command. The
+  owner runs it from a terminal; an agent session is refused
+  ([`testflight-delivery.md`](../specs/testflight-delivery.md) § The pipeline). `release-tag` and
+  `release-all` stay as single steps. An app with a task of its own named `release` renames it first, since
+  `mise install` replaces that file without a question and fails on a folder of that name. An app that keeps
+  the commands graph lists the task on its commands page and draws the graph again.
+
 ## 5. Files outside the manifests
 
 - **`mise.toml` at the repository root, read as text.** `test-matrix` reads `SIM_OS_VERSION`,
@@ -991,6 +1005,10 @@ These need no step:
 - **`documentation/reference/commands.md`** (`--document`) is the commands page `commands-graph` draws one
   diagram per `##` section of; each section lists its tasks on lines starting `mise run <task>`. The
   diagrams go to `documentation/reference/commands-graph/` (`--output`, a folder below the page's).
+- **The shared tasks are generated into `mise/tasks/`**, so their names are taken: `machine`, `generate`,
+  `code-style-check`, `code-style-fix`, `release`, `release-tag`, `release-all`, `archive`, `export`,
+  `validate`, `publish-release`, `testflight`, `upload-all`, `status`, `crashes` and `result-uploads`. `release`
+  is the owner's one-command release.
 - **`mise/tasks/`** (`--tasks`) holds one file per task; `commands-graph` reads tasks only from there, not
   from a `[tasks]` table in `mise.toml`. A task that runs `mise run <task>` or depends on one needs that
   task's file there.

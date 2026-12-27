@@ -371,7 +371,8 @@ archive), needs a change in the formula, so it is announced to the tap's maintai
 
 ## Releasing an app with armador
 
-An app's release is another flow, `release-tag`, the owner's push of the tag and `release-all`, described in
+An app's release is another flow, though its task has the same name: the owner's `mise run release` there runs
+`release-tag`, the push of the tag and `release-all`, described in
 [`../specs/testflight-delivery.md`](../specs/testflight-delivery.md) § The pipeline. Three things to know
 before it:
 
@@ -379,7 +380,7 @@ before it:
   and validates every platform under one version, and tags, publishes and uploads nothing. It shows
   signing, entitlement and icon problems while there is no tag to abandon. With no App Store Connect
   record for the app yet, add `--skip-validate`.
-- **A tree with changes.** `release-tag` and `release-all` refuse uncommitted changes to tracked files.
+- **A tree with changes.** `release`, `release-tag` and `release-all` refuse uncommitted changes to tracked files.
   `release-all --trial`, `archive`, `export`, `validate`, `publish-release`, `testflight`, `upload-all` and
   `status` do not: an archive made by hand from such a tree holds the changes, though the version record
   names only the commit. Untracked files are never counted: a source file not yet added to git stops

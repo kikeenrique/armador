@@ -95,6 +95,29 @@ struct BuiltCommandLineTests {
         #expect(!help.contains("(values: ios"), "\(help)")
     }
 
+    @Test("release takes the options of tag and release-all, and neither a trial nor a tag")
+    func releaseOptions() async throws {
+        // Given/When: the usage line of each command, its options read from it. An option a command does
+        // not declare is an error to ArgumentParser.
+        func usage(_ command: String) async throws -> (options: Set<String>, takesTag: Bool) {
+            let help = try await Self.armador([command, "--help"]).output
+            let start = try #require(help.range(of: "USAGE: "))
+            let end = try #require(help.range(of: "\n\n", range: start.upperBound ..< help.endIndex))
+            let line = help[start.upperBound ..< end.lowerBound]
+            return (Set(line.matches(of: /--[a-z-]+/).map { String($0.output) }), line.contains("tag-override"))
+        }
+        let release = try await usage("release")
+        let tag = try await usage("tag")
+        let releaseAll = try await usage("release-all")
+
+        // Then: release passes on every option of its steps but the trial, which stays release-all's.
+        #expect(releaseAll.options.contains("--trial"))
+        #expect(releaseAll.takesTag)
+        #expect(!release.options.contains("--trial"))
+        #expect(!release.takesTag)
+        #expect(release.options == tag.options.union(releaseAll.options).subtracting(["--trial"]))
+    }
+
     @Test("roadmap show fails on a folder that does not exist and names it")
     func missingRoadmap() async throws {
         // Given/When: a repository without the folder.

@@ -103,6 +103,6 @@ struct XcodebuildRouteArchiveTests {
         // own; release-all passes `--xcodebuild=<its route>` to every `ArchiveCommand.parse`.
         #expect(archive.contains("route.archiveCommand(for:"))
         #expect(!archive.contains("Shell.run(\"tuist\""))
-        #expect(releaseAll.contains("\"--xcodebuild=\\(route.rawValue)\""))
+        #expect(releaseAll.contains("\"--xcodebuild=\\(options.route.rawValue)\""))
     }
 }
