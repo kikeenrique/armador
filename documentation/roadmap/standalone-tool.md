@@ -213,6 +213,14 @@ What an app's session reports was not seen by armador.
 
 ## Done since the last rotation
 
+### Committed and not released
+
+- [x] **TASK-0013.99 — Scripts are written in Swift where Swift can do the job.**
+  Decided by the owner. The shared way of working says it beside the rule on where an app's tools live:
+  Python or shell is for what Swift cannot do, and such a script says why in its first comment. It reaches
+  an app with `mise install` at the next version's pin. No command checks it. Not looked at: which scripts
+  of the apps, or of this repository, the rule makes non-conforming.
+
 ### Released in `v2026.12.101`
 
 The rotation moved every earlier done item to the archive. One of those is released in this version too,

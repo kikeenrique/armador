@@ -235,6 +235,8 @@ mise owns every task and every tool pin (`mise.toml`); armador implements the ta
   that uses it, never in the docs tree.
 - **Tools are not documents.** An app's own scripts and tools live under `tools/` at the repository
   root.
+- **A script is written in Swift when Swift can do the job.** Python or shell is for what Swift cannot
+  do, and such a script says why in its first comment.
 - **The roadmap is two files per feature.** `<feature>.md` is the board: what is open, and nothing
   else. `<feature>.log.md` is the narrative of the work in flight: what was tried, what was measured,
   what failed and why.
