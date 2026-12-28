@@ -25,7 +25,8 @@ Nothing is ready: every open item waits on a run, on the owner or on something o
   released, with TASK-0013.78, the release task's wait for its turn; no tag push has met either as its
   item asks. At the tag push of the first version in the calendar shape, by the output the owner pasted,
   the release workflow's run stayed queued for three minutes with no runner, and the release task
-  cancelled it and ran `release:ci` on the Mac. Done when a tag push shows the release workflow's first job running while CI's
+  cancelled it and ran `release:ci` on the Mac. The tag push of `v2026.12.101` went the same way, by the
+  output the owner pasted. Done when a tag push shows the release workflow's first job running while CI's
   `build-test` is pending, or the reverse, and both get a runner; and when one where CI's job goes first
   shows `mise run release` name that job, wait past three minutes if the job lasts longer, and follow the
   release run without cancelling it. If the jobs starve again, the fallback is to skip CI's macOS job on
@@ -212,10 +213,11 @@ What an app's session reports was not seen by armador.
 
 ## Done since the last rotation
 
-### Committed and not released
+### Released in `v2026.12.101`
 
-The rotation moved every earlier done item to the archive. One of those is not released either, the
-change of TASK-0013.95, whose proof is open under *In the apps*.
+The rotation moved every earlier done item to the archive. One of those is released in this version too,
+the change of TASK-0013.95, whose proof is open under *In the apps*. The version also carries
+TASK-0013.98, the xcsift pin. No app is at this pin yet.
 
 - [x] **TASK-0013.97 — An app releases with one command.**
   Decided by the owner, who alone runs it. `mise run release` in an app (`armador release`, a new shared
