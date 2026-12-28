@@ -217,7 +217,15 @@ What an app's session reports was not seen by armador.
 
 The rotation moved every earlier done item to the archive. One of those is released in this version too,
 the change of TASK-0013.95, whose proof is open under *In the apps*. The version also carries
-TASK-0013.98, the xcsift pin. No app is at this pin yet.
+TASK-0013.98, the xcsift pin.
+
+The second app and a third app pin this version, by each one's session's report, not seen by armador. In
+both the upgrade steps went as written: `mise install` wrote the `release` task and the way of working,
+and `generate`, `machine` and `code-style-check` pass. A third app's tests pass on iOS; the second app's
+on iOS, macOS and watchOS, without UI tests, with `check-test-plans` and `docs --check`. Neither ran a
+release command, `sim-logs` or `crashes`, or looked for the trait-set line, so no proof under *In the
+apps* closes on these reports. The fourth app has not reported. What the two sessions saw of the Mac
+preflight is on [its own board](mac-preflight.md).
 
 - [x] **TASK-0013.97 — An app releases with one command.**
   Decided by the owner, who alone runs it. `mise run release` in an app (`armador release`, a new shared
