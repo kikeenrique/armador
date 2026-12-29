@@ -22,15 +22,26 @@ files in `Tests/ArmadorCoreTests/`.
   Mac's only display, `armador test-preflight` printed "ok — on the console, screen unlocked, 1 of 1
   display awake", and the macOS Snapshot plan then failed 7 and then 9 of 10 tests, its pictures at half
   the references' detail. The preflight guards UI plans, not the Snapshot plan, and reads no display
-  scale. Not known: whether the scale can be read where the preflight reads the displays, and whether a
-  snapshot run should be stopped, warned or left alone on such a Mac, which is the owner's to decide once
-  the first is known. Done when a Mac in that state gets a line that says so before a snapshot run, or
-  the owner decides it gets none, with a test of the decision either way.
+  scale. The scale can be read where the preflight reads the displays: the reader lists the online
+  displays (`MacUITestConditionsReader`), and for each of those a display mode gives its size in points
+  and in pixels, which on this Mac's built-in display read 2056 x 1329 and 4112 x 2658, a scale of 2.
+  Not seen: what those calls answer for a virtual display. Not known: whether a snapshot run should be
+  stopped, warned or left alone on a Mac whose main display has a scale of 1, which is the owner's to
+  decide, and what the failed snapshots printed, asked of that app's session. Done when a Mac in that
+  state gets a line that says so before a snapshot run, or the owner decides it gets none, with a test of
+  the decision either way.
 - [ ] `ready` **FIX-0014.2 — Whether a Mac UI run of another checkout should stop this one is not decided.**
   The preflight spares another checkout's runner on purpose: its tests hold that "another checkout's
   runner is not this run's concern". By a third app's session's report, the preflight said ok two minutes
   before a Mac UI run that overlapped the second app's. By the second app's session's report, a macOS UI
   run failed 3 of 9 tests on a busy Mac with other apps' windows over the test's, and passed 9 of 9
-  later; that session says the cause is not proven. Not known: whether the two reports are one event, and
-  whether two checkouts' Mac UI runs at once fail each other. Done when a run of two checkouts' Mac UI
+  later; that session says the cause is not proven. Asked again, it gave what its transcript kept, the
+  run's log and bundle being overwritten: the tests ran for about two and a half minutes; two failures
+  were a field that did not appear within 5 s and one a picture that did not start within 20 s; the test
+  log named windows of the fourth app and of a third app as present during the run, the first from the
+  first failing test on, and none at the three failing steps themselves; half a minute after the run
+  neither Mac app nor a test runner was in the process list, and the load average was in the hundreds.
+  Not observed there: whether those windows were test runs or apps opened by hand. Not known: whether
+  the reports are one event, which a third app's run times would show; whether the overlap or the load
+  failed the tests; and whether two checkouts' Mac UI runs at once fail each other. Done when a run of two checkouts' Mac UI
   tests at once shows whether they do, and the preflight then stops, warns or keeps sparing, with a test.

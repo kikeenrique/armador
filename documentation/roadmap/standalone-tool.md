@@ -26,7 +26,12 @@ Nothing is ready: every open item waits on a run, on the owner or on something o
   item asks. At the tag push of the first version in the calendar shape, by the output the owner pasted,
   the release workflow's run stayed queued for three minutes with no runner, and the release task
   cancelled it and ran `release:ci` on the Mac. The tag push of `v2026.12.101` went the same way, by the
-  output the owner pasted. Done when a tag push shows the release workflow's first job running while CI's
+  output the owner pasted. CI's own macOS job met the same on the pushes of that version's commit and of
+  the next one to `main`: GitHub cancelled it after a quarter of an hour with no step run and the
+  annotation "The job was not acquired by Runner of type hosted even after multiple attempts", while the
+  Linux job passed; run again, the second one got a runner within seconds and passed. So a job with
+  the label can go unserved with no other job of this repository holding the runner. Not known: why, which the
+  account's runner settings would show. Done when a tag push shows the release workflow's first job running while CI's
   `build-test` is pending, or the reverse, and both get a runner; and when one where CI's job goes first
   shows `mise run release` name that job, wait past three minutes if the job lasts longer, and follow the
   release run without cancelling it. If the jobs starve again, the fallback is to skip CI's macOS job on
@@ -42,8 +47,9 @@ Each with laia-LLM's recommendation.
 
 ### 4. In the apps
 
-Proofs the apps owe, one item per change. What a release holds reaches an app with its pin bump, and what is
-committed and not released with the next release; the steps are in [the conventions](../reference/app-conventions.md) § Upgrading from 0.1.9.
+Proofs the apps owe, one item per change. What a release holds reaches an app with its pin bump, and what
+is committed and not released with the next release; the steps are in
+[the conventions](../reference/app-conventions.md), in the section on upgrading from the version before.
 What an app's session reports was not seen by armador.
 
 - [ ] `blocked` **TASK-0013.82, in the apps — Each app's pin bump passes the stricter check.** Waits on
@@ -61,9 +67,9 @@ What an app's session reports was not seen by armador.
   which its own script does not check and which the released `0.1.9` calls stale too. The fourth app has
   not been tried. At their pin bumps, by each one's session's report, the second app's and a third
   app's two tasks were replaced without loss, and in both `code-style-check` failed once on the stale
-  test-matrix page and passed after `armador test-matrix`, as the upgrade steps say. Done when `code-style-check` passes in each app at the
-  new pin, and each step an app's
-  former script had beyond the shared one runs in a task of its own.
+  test-matrix page and passed after `armador test-matrix`, as the upgrade steps say. Done when
+  `code-style-check` passes in each app at the new pin, and each step an app's former script had beyond
+  the shared one runs in a task of its own.
 - [ ] `blocked` **TASK-0013.85, in the apps — Each app pins the two style tools at the named versions.**
   Waits on each app's pin bump. By reading their
   `mise.toml`, the second app and a third app pin both already; the fourth app's pins are not known. By each
