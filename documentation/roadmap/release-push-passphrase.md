@@ -1,0 +1,32 @@
+---
+feature: the one-command release's tag push cannot ask for the SSH key's passphrase
+branch: main
+---
+# The one-command release's tag push cannot ask for the key's passphrase
+
+The work's id is `FIX-0016`: one past the highest number spent, `FIX-0015`, found by reading this folder,
+its archive, the decision records and the branches of the one worktree.
+
+Reported by the fourth app's session, from the first run of `mise run release` in an app, at the pin
+`2026.12.101`; armador has not reproduced it.
+
+## Open
+
+- [ ] `ready` **FIX-0016.1 — The tag push fails with "Permission denied (publickey)" where a bare push asks.**
+  By that session's report: the owner ran `mise run release` in a terminal; it tagged `HEAD`, and its
+  `git push origin refs/tags/<tag>` exited 128 with the server's refusal of the key and no passphrase
+  prompt; nothing was built. The key has a passphrase and the agent held no key; a bare `git push` in the
+  same terminal asks for the passphrase; the agent's socket is the same inside and outside mise, and no
+  askpass variable is set. With a key already unlocked in the agent the fault would not show. The code's
+  promise is in the comment on `ReleaseGit.push(tag:)`: git asks for what it needs on the owner's
+  terminal. What armador read itself: the push is a child started by `Shell.run`, which sets no session
+  or process group of its own; and this repository's own release, a shell task under mise that calls git
+  directly, did print the passphrase prompt on the day of `v2026.12.101`, by the output the owner pasted,
+  so mise alone does not take the terminal from a task. Not known: whether the child `Shell.run` starts
+  can open the terminal, whether the push's output being read through a pipe matters, and whether
+  `armador release` typed without the mise task behaves the same. Done when the push asks for the
+  passphrase in the owner's terminal with an empty agent, and a test holds what made it so.
+- [ ] `ready` **FIX-0016.2 — A failed push does not say that pushing the tag by hand lets the release go on.**
+  The command already reuses a tag at `HEAD` that GitHub has and goes on with the release. Done when the
+  lines of a failed push say that `git push origin <tag>` by hand and then `mise run release` continues,
+  with a test of the lines.
