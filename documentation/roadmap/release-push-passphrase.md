@@ -35,7 +35,12 @@ Reported by the fourth app's session, from the first run of `mise run release` i
   an ssh origin; nothing of the kind in its mise configuration. So the checkout's configuration shows no
   cause either. It adds that the agent's socket belongs to the terminal program in use, that the
   program's process started after the last push that worked from that checkout, with no link proven,
-  and that whether a prompt showed on screen and was not copied is not known. Waits on the owner's next
+  and that whether a prompt showed on screen and was not copied is not known. The owner's paste of the
+  failed run, relayed by that session, has the push's line and git's refusal one second apart, so ssh
+  did not wait for anybody; the release's own lines carry no task prefix, so mise was not rewriting the
+  output. A verbose ssh reading that session took afterwards in batch mode, which forbids a prompt and
+  so proves nothing about one, shows the server accepting the public key and the login failing with no
+  key in the agent: the private key's passphrase is the step that was missing. Waits on the owner's next
   release in that app, run with ssh made verbose (`GIT_SSH_COMMAND='ssh -v'`). Done when the cause is named, and the
   push asks for the passphrase in the owner's terminal with an empty agent or the release says in one
   line why it cannot.
