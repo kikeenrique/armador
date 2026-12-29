@@ -90,7 +90,9 @@ struct OneCommandReleaseTests {
         #expect(arguments == ["push", "origin", "refs/tags/v2026.11.100_2611071307"])
         #expect(failure == [
             "✗ v2026.11.100_2611071307 was not pushed (git push exited 128); nothing was built.",
-            "  The tag stays at HEAD: run the same `mise run release` again, and it goes on with that tag."
+            "  The tag stays at HEAD: run the same `mise run release` again, and it goes on with that tag.",
+            "  Or push it by hand (`git push origin v2026.11.100_2611071307`), then run `mise run release`:"
+                + " it finds the tag on GitHub and goes on."
         ])
     }
 }

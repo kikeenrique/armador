@@ -12,7 +12,7 @@ Reported by the fourth app's session, from the first run of `mise run release` i
 
 ## Open
 
-- [ ] `ready` **FIX-0016.1 — The tag push fails with "Permission denied (publickey)" where a bare push asks.**
+- [ ] `owner` **FIX-0016.1 — The tag push fails with "Permission denied (publickey)" where a bare push asks.**
   By that session's report: the owner ran `mise run release` in a terminal; it tagged `HEAD`, and its
   `git push origin refs/tags/<tag>` exited 128 with the server's refusal of the key and no passphrase
   prompt; nothing was built. The key has a passphrase and the agent held no key; a bare `git push` in the
@@ -22,11 +22,22 @@ Reported by the fourth app's session, from the first run of `mise run release` i
   terminal. What armador read itself: the push is a child started by `Shell.run`, which sets no session
   or process group of its own; and this repository's own release, a shell task under mise that calls git
   directly, did print the passphrase prompt on the day of `v2026.12.101`, by the output the owner pasted,
-  so mise alone does not take the terminal from a task. Not known: whether the child `Shell.run` starts
-  can open the terminal, whether the push's output being read through a pipe matters, and whether
-  `armador release` typed without the mise task behaves the same. Done when the push asks for the
-  passphrase in the owner's terminal with an empty agent, and a test holds what made it so.
-- [ ] `ready` **FIX-0016.2 — A failed push does not say that pushing the tag by hand lets the release go on.**
-  The command already reuses a tag at `HEAD` that GitHub has and goes on with the release. Done when the
-  lines of a failed push say that `git push origin <tag>` by hand and then `mise run release` continues,
-  with a test of the lines.
+  so mise alone does not take the terminal from a task. A probe since, by the agent that ran it: under a
+  pseudo-terminal, a stand-in for git started by this checkout's build through `Shell.run`, with its
+  output piped as the push's is, opened the terminal, was in its foreground process group, showed a
+  prompt there and read a typed line; the same held through `mise exec` and through a mise task shaped
+  like the release task. The subprocess library sets no session and no process group unless asked, and
+  nothing in the release's code differs from the version the app pins. So the terminal is not lost in
+  armador, in the library or in mise as tried, and the cause is not known. Not tried, by rule: real git
+  starting ssh with a real key. Waits on the owner's terminal in that app: what `env` holds for `GIT_`
+  and `SSH_` names, which `git` and `ssh` come first, and `core.sshCommand`, each plainly and after
+  `mise exec --`; or the next release run with ssh made verbose. Done when the cause is named, and the
+  push asks for the passphrase in the owner's terminal with an empty agent or the release says in one
+  line why it cannot.
+
+## Done
+
+- [x] **FIX-0016.2 — A failed push says that pushing the tag by hand lets the release go on.**
+  The command already reused a tag at `HEAD` that GitHub has. Its failed-push lines now name the push by
+  hand, `git push origin <tag>`, and that `mise run release` then finds the tag on GitHub and goes on.
+  Seen: the logic test of the lines, red before the change.
