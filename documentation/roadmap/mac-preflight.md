@@ -27,7 +27,10 @@ files in `Tests/ArmadorCoreTests/`.
   and in pixels, which on this Mac's built-in display read 2056 x 1329 and 4112 x 2658, a scale of 2.
   Not seen: what those calls answer for a virtual display. Not known: whether a snapshot run should be
   stopped, warned or left alone on a Mac whose main display has a scale of 1, which is the owner's to
-  decide, and what the failed snapshots printed, asked of that app's session. Done when a Mac in that
+  decide. That app's session, asked, kept no failure message and no bundle: it saw the test's picture
+  blurred against the reference with the same content, its references are in 2x pixels, and the system
+  report gave the virtual display one resolution, 2016 x 1024, for both its pixels and its look. On the
+  built-in display the same plans pass, by its report. Done when a Mac in that
   state gets a line that says so before a snapshot run, or the owner decides it gets none, with a test of
   the decision either way.
 - [ ] `ready` **FIX-0014.2 — Whether a Mac UI run of another checkout should stop this one is not decided.**
@@ -41,7 +44,9 @@ files in `Tests/ArmadorCoreTests/`.
   log named windows of the fourth app and of a third app as present during the run, the first from the
   first failing test on, and none at the three failing steps themselves; half a minute after the run
   neither Mac app nor a test runner was in the process list, and the load average was in the hundreds.
-  Not observed there: whether those windows were test runs or apps opened by hand. Not known: whether
-  the reports are one event, which a third app's run times would show; whether the overlap or the load
-  failed the tests; and whether two checkouts' Mac UI runs at once fail each other. Done when a run of two checkouts' Mac UI
+  Not observed there: whether those windows were test runs or apps opened by hand. A third app's
+  session, asked, says its Mac UI run started within the three minutes before the second app's run
+  ended and was stopped by hand nine seconds after it, unfinished, so with no result of its own; the two
+  reports are therefore one event, by the two sessions' times. The fourth app's window is not explained.
+  Not known: whether the overlap or the load failed the tests, and whether two checkouts' Mac UI runs at once fail each other. Done when a run of two checkouts' Mac UI
   tests at once shows whether they do, and the preflight then stops, warns or keeps sparing, with a test.
