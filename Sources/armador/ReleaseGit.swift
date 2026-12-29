@@ -99,8 +99,9 @@ enum ReleaseGit {
     }
 
     /// Pushes `tag` alone to `origin`, once nothing but the missing push stops its release. The one push
-    /// armador makes, and only `release` calls it, which refuses an agent session; git asks for what it
-    /// needs on the owner's terminal.
+    /// armador makes, and only `release` calls it, which refuses an agent session. git and ssh ask for what
+    /// they need, a key's passphrase for one, on the run's controlling terminal; a run that has none gets no
+    /// question, only the failed push, so the failure says so.
     static func push(tag: String) async throws {
         let problems = try await ReleaseGate.problemsBeforePush(tag: tag, state: state(tag: tag))
         guard problems.isEmpty else {
@@ -109,9 +110,19 @@ enum ReleaseGit {
         do {
             try await Shell.run("git", OneCommandRelease.pushArguments(tag: tag))
         } catch let error as CommandError {
-            try CheckFailure.stop(OneCommandRelease.pushFailureLines(tag: tag, exitCode: error.exitCode))
+            try CheckFailure.stop(OneCommandRelease.pushFailureLines(tag: tag,
+                                                                     exitCode: error.exitCode,
+                                                                     hasTerminal: hasControllingTerminal()))
         }
         ArmadorLog.output.info("✓ pushed \(tag)")
+    }
+
+    /// Whether this process has a controlling terminal, by opening `/dev/tty` as ssh does to ask for a
+    /// passphrase: standard input and output may be redirected and say nothing about it.
+    private static func hasControllingTerminal() -> Bool {
+        let terminal = FileHandle(forUpdatingAtPath: "/dev/tty")
+        defer { try? terminal?.close() }
+        return terminal != nil
     }
 
     private static func quiet(_ executable: String, _ arguments: [String]) async throws -> String {

@@ -544,6 +544,25 @@ argument parser prints it, with no stamp, so the time between the last status li
 lost. **Rule:** run the task plain, as `.armador/wow.md` § Commands asks, and time the command when the
 duration of a failure matters.
 
+### A push over ssh fails at once with "Permission denied (publickey)" and no question — ssh had no terminal to ask on
+**The trap:** with a key that has a passphrase and an empty ssh agent, ssh asks for the passphrase on the
+process's controlling terminal. A run that has none gets no question and no hint: the push fails at once,
+and its output reads as a key the server does not know. In a background process group the push is
+suspended instead.
+
+**What armador saw in its own probe**, with a throwaway key that has a passphrase, an empty agent and an
+ssh server on the same Mac, real git started by armador's `Shell.run`:
+- on a pseudo-terminal, directly and inside a mise task, ssh asked "Enter passphrase for key", so neither
+  armador nor mise takes the terminal away;
+- with no controlling terminal the output was exactly "Permission denied (publickey)." and "fatal: Could
+  not read from remote repository."; only `ssh -v` said why: "read_passphrase: can't open /dev/tty: Device
+  not configured".
+
+**The rule:** unlock the key first (`ssh-add`), or push from a terminal. `armador release` cannot tell this
+failure from a refused key by git's output, so when its push fails in a run with no controlling terminal
+it adds that ssh could not ask (`OneCommandRelease.pushFailureLines`). To see ssh's own reason, push with
+`GIT_SSH_COMMAND='ssh -v'`.
+
 ### A debug `swift test` in armador's shared `.build` invalidates the release binary
 **The trap:** a release build of armador after a debug `swift test` in the same package pays a full
 rebuild with no source change — it looks like a flaky build. SwiftPM shares one scratch tree between the

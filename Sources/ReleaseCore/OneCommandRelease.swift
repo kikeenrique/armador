@@ -60,12 +60,26 @@ public enum OneCommandRelease {
     }
 
     /// The lines a failed push of `tag` stops with.
-    public static func pushFailureLines(tag: String, exitCode: Int32) -> [String] {
-        [
+    ///
+    /// - Parameters:
+    ///   - tag: The tag that was not pushed.
+    ///   - exitCode: git's exit status.
+    ///   - hasTerminal: Whether the run has a controlling terminal. Without one ssh cannot ask for a key's
+    ///     passphrase and its own output does not say so, so the lines do. They do not name it as the
+    ///     cause: git's output does not tell it from a key the server refuses.
+    public static func pushFailureLines(tag: String, exitCode: Int32, hasTerminal: Bool) -> [String] {
+        let lines = [
             "✗ \(tag) was not pushed (git push exited \(exitCode)); nothing was built.",
             "  The tag stays at HEAD: run the same `mise run release` again, and it goes on with that tag.",
             "  Or push it by hand (`git push origin \(tag)`), then run `mise run release`:"
                 + " it finds the tag on GitHub and goes on."
+        ]
+        guard !hasTerminal else {
+            return lines
+        }
+        return lines + [
+            "  This run has no terminal, so ssh could not ask for a key's passphrase: unlock the key first (`ssh-add`),",
+            "  or push the tag by hand, then run `mise run release`."
         ]
     }
 }

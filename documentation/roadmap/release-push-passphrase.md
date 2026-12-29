@@ -40,8 +40,19 @@ Reported by the fourth app's session, from the first run of `mise run release` i
   did not wait for anybody; the release's own lines carry no task prefix, so mise was not rewriting the
   output. A verbose ssh reading that session took afterwards in batch mode, which forbids a prompt and
   so proves nothing about one, shows the server accepting the public key and the login failing with no
-  key in the agent: the private key's passphrase is the step that was missing. Waits on the owner's next
-  release in that app, run with ssh made verbose (`GIT_SSH_COMMAND='ssh -v'`). Done when the cause is named, and the
+  key in the agent: the private key's passphrase is the step that was missing. Then armador tried the
+  real thing itself, with a throwaway key that has a passphrase, an empty agent and an ssh server on the
+  same Mac: real git pushing a tag, started by this checkout's build through `Shell.run`, printed "Enter
+  passphrase for key" on a pseudo-terminal and pushed once the passphrase was typed, both directly and
+  inside a mise task; the same push with no controlling terminal failed at once with the very lines of
+  the owner's paste and no prompt, ssh's verbose output saying it could not open the terminal; from a
+  background job it was suspended instead. So in the failed run ssh had no controlling terminal, and
+  armador and mise as tried here do not take it away. Not known: what left that run without one, the
+  terminal program being the part not tried. A failed push now
+  reads whether the run has a controlling terminal and, when it has none, says so with the way on: unlock
+  the key first or push the tag by hand. That line at the owner's next failed push would confirm the
+  finding in the place it happened. Waits on the owner's next release in that app at a pin that carries
+  the line, or run with ssh made verbose (`GIT_SSH_COMMAND='ssh -v'`). Done when the cause is named, and the
   push asks for the passphrase in the owner's terminal with an empty agent or the release says in one
   line why it cannot.
 

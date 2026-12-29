@@ -112,7 +112,8 @@ of `release-all`. A trial stays `release-all --trial`. In order (`OneCommandRele
    the tag. The branch is not pushed. The release gate below judges the tag before the push, the missing
    push aside, so a tag that could not be released is not pushed. A failed push stops the command, says
    that the tag stays at `HEAD` and that the same command goes on with it, also after the owner has pushed
-   the tag by hand.
+   the tag by hand; in a run with no controlling terminal it adds that ssh could not ask for a key's
+   passphrase, and to unlock the key first.
 5. **What `release-all <tag>` does**, its gate first. A tag that GitHub has as another object stops there.
 
 A run that stopped is continued by running it again: the tag at `HEAD` is found and, once on GitHub, not

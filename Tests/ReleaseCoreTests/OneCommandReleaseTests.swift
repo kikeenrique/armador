@@ -84,7 +84,7 @@ struct OneCommandReleaseTests {
     func push() {
         // Given / When: the push of a tag, and the lines of one that failed.
         let arguments = OneCommandRelease.pushArguments(tag: tag)
-        let failure = OneCommandRelease.pushFailureLines(tag: tag, exitCode: 128)
+        let failure = OneCommandRelease.pushFailureLines(tag: tag, exitCode: 128, hasTerminal: true)
 
         // Then: no branch is pushed, and a rerun goes on with the tag.
         #expect(arguments == ["push", "origin", "refs/tags/v2026.11.100_2611071307"])
@@ -93,6 +93,21 @@ struct OneCommandReleaseTests {
             "  The tag stays at HEAD: run the same `mise run release` again, and it goes on with that tag.",
             "  Or push it by hand (`git push origin v2026.11.100_2611071307`), then run `mise run release`:"
                 + " it finds the tag on GitHub and goes on."
+        ])
+    }
+
+    @Test("a push that failed with no terminal also says that ssh could not ask for a passphrase")
+    func pushWithoutTerminal() {
+        // Given: the lines of a push that failed in a run with a terminal.
+        let withTerminal = OneCommandRelease.pushFailureLines(tag: tag, exitCode: 128, hasTerminal: true)
+
+        // When: the same push fails in a run with none.
+        let failure = OneCommandRelease.pushFailureLines(tag: tag, exitCode: 128, hasTerminal: false)
+
+        // Then: the same lines, then what ssh could not do and the two ways on.
+        #expect(failure == withTerminal + [
+            "  This run has no terminal, so ssh could not ask for a key's passphrase: unlock the key first (`ssh-add`),",
+            "  or push the tag by hand, then run `mise run release`."
         ])
     }
 }
