@@ -25,7 +25,7 @@ struct TestMatrixCommand: ParsableCommand {
     @Flag(name: .long, help: "Write nothing; fail when the page's generated sections differ from a fresh measurement.")
     var check: Bool = false
 
-    @Option(name: .long, help: "The page whose generated sections are written, relative to the repo root.")
+    @Option(name: .long, help: "The page whose generated sections are written, relative to the repo root or absolute.")
     var document: String = "documentation/reference/test-matrix.md"
 
     @Option(name: .long, help: """
@@ -69,7 +69,7 @@ struct TestMatrixCommand: ParsableCommand {
             ArmadorLog.diagnostics.error("✗ test matrix: \(matrix.problems.count) problem(s) — nothing written")
             throw ExitCode(1)
         }
-        let url = root.appendingPathComponent(document)
+        let url = RepositoryPath.url(document, root: root)
         guard FileManager.default.fileExists(atPath: url.path) else {
             for line in TestMatrixDocument.missingPageLines(path: document) {
                 ArmadorLog.diagnostics.error("\(line)")

@@ -69,7 +69,7 @@ public struct TestMatrixDocument: Sendable {
         self.matrix = matrix
     }
 
-    /// The lines that stop the command when the page at the repository-relative `path` does not exist.
+    /// The lines that stop the command when the page at `path`, as typed, does not exist.
     public static func missingPageLines(path: String) -> [String] {
         [
             "✗ \(path) does not exist: test-matrix fills sections of a page the app writes by hand first, and "

@@ -19,14 +19,28 @@ Reported by the second app's session.
 - [ ] `ready` **FIX-0015.2 — The table of test targets by kind still shows one destination list per kind.**
   For a kind with two sets of targets it prints the destinations, the lowest system and the tested-on
   values that the manifests' text gives the kind, not each target's. Done when the table shows what each
-  target builds for, or the owner decides the kind's list is enough there.
-- [ ] `ready` **FIX-0015.3 — `test-matrix --document` says an absolute path does not exist.**
-  Given the absolute path of a page that is there, the command answered that it does not exist; the same
-  page by a path relative to the app was read and written. Not known: whether the option is meant to take
-  only a path inside the app. Done when an absolute path is read, or refused in a line that says a path
-  inside the app is wanted, with a test.
+  target builds for, or the owner decides the kind's list is enough there. Read since, by an agent, with
+  no change: the table is `TestMatrixDocument.targetsTable`, fed by the manifests' text for the kind and
+  by the simulator pins; the gathered facts hold each target's destinations, platforms and lowest
+  systems, and tested-on follows from the platform, so nothing more needs gathering. A shape that fits:
+  the same columns, one row per group of a kind's targets that share destinations and lowest system,
+  the largest group keeping the `<Module>…` pattern and the others naming their targets; a kind whose
+  targets agree keeps its one row. An app with mixed targets writes its page again once.
+- [ ] `ready` **FIX-0015.4 — Other options take a path only from the repository root.**
+  By an agent's reading of the code, not tried: `measures --doc`, `commands-graph --document`,
+  `--output`, `--tasks` and `--sources`, and `test-matrix --projects` and `--manifests` put the root in
+  front of an absolute path as `--document` did. The last two also use the typed text as the prefix of
+  source paths that may reach the page, so they need more than the resolver. Done when each takes an
+  absolute path or says in its help that it takes none, with tests.
 
 ## Done
+
+- [x] **FIX-0015.3 — `test-matrix --document` reads a page by its absolute path.**
+  The command put the repository's root in front of whatever was typed, so an absolute path named a file
+  that is not there. A typed path now resolves in one place (`RepositoryPath`): relative from the root,
+  absolute as it is. Seen: the logic tests, red before the change by the implementing agent's report; and
+  this checkout's build in the second app, where `test-matrix --check --document` with the page's
+  absolute path reads the page and judges it.
 
 - [x] **FIX-0015.1 — A test counts only on the platforms its own target builds for.**
   The matrix gave every test of a kind the one destination list the manifests' text holds for that kind,
