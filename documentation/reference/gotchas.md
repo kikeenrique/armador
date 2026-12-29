@@ -1635,7 +1635,7 @@ record missing, then open the image before committing. armador sets the library'
 `TEST_RUNNER_SNAPSHOT_TESTING_RECORD` from the flag; never export it.
 
 ### macOS snapshots fail in bulk on a Mac whose main display has a scale of 1
-**The trap:** a single-resolution main display (one pixel per point) makes Mac snapshots fail against
+**The trap:** a single-resolution main display (one pixel per point) can make Mac snapshots fail against
 references recorded in 2x pixels: the content is the same and the picture is blurred. It looks like a
 rendering regression or a font change; it is the display.
 
@@ -1646,12 +1646,16 @@ its tests; on the built-in display the same plan passed. armador has not reprodu
 pixels across, a scale of 2. What the same call answers for a virtual display has not been seen.
 
 **The rule:** `armador test` reads the main display's scale before a macOS snapshot run, recording runs
-included, and at a scale of 1 stops with exit 75 and a line that starts
-`❌ preflight: macOS snapshots cannot be compared on this Mac — the main display's scale is 1` and ends
-"nothing was built or run" (`MacSnapshotPreflight`). Connect a Retina display, or select a 2x resolution,
-and make it the main display; then run again. Never record on such a display: the blurred picture would
-become the reference. A scale that cannot be read is a `⚠︎ preflight:` warning and the run goes on. A UI
-run is not stopped, since it compares no pixels.
+included, and at a scale of 1 prints a warning that starts
+`⚠︎ preflight: the main display's scale is 1, one pixel per point — the run goes on` (`MacSnapshotPreflight`).
+When snapshots then fail in bulk, connect a Retina display, or select a 2x resolution, make it the main
+display and run again before reading the failures as a regression. Do not keep a reference recorded on such
+a display unless it was checked: a blurred picture would become the reference. A scale that cannot be read
+is a warning too. A UI run gets neither, since it compares no pixels.
+
+**Why it is a warning and not a stop:** the check rests on that one report from one virtual display; an app
+may draw its pictures at 2x whatever the display, and then nothing is blurred; and what a CI Mac's display
+reports is not known, so a stop could refuse a Mac where the snapshots pass.
 
 ### macOS snapshots drift by a few hundred px between the record host and a CI runner on IDENTICAL macOS+Xcode — `precision: 1` cannot survive it
 A macOS snapshot can fail on a CI runner while passing on the record host with the same macOS and Xcode

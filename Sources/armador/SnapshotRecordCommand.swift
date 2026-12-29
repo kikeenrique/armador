@@ -76,14 +76,7 @@ struct SnapshotRecordCommand: AsyncParsableCommand {
         // non-zero exit is expected, since swift-snapshot-testing reports a recorded reference as a
         // failure; the git status below is the real signal.
         let recordPass = try testPass(label: "Record", mode: .missing, plan: plan, slice: slice)
-        do {
-            try await recordPass.run()
-        } catch let exit as ExitCode where exit.rawValue == MacUITestPreflight.refusedExitCode {
-            // Refused for the Mac's state: nothing ran, so there is no change to report and nothing to verify.
-            throw exit
-        } catch {
-            // Expected, as said above.
-        }
+        try? await recordPass.run()
 
         ArmadorLog.output.info("\n▶︎ References changed by the record pass:")
         let changed = try await Shell.run("git",

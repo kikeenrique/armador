@@ -207,11 +207,11 @@ struct TestCommand: AsyncParsableCommand {
         let startedAt = Date()
         let layout = ReleaseLayout.fromEnvironment()
         // A macOS UI run on a locked or sleeping Mac, or beside a runner an earlier run left, would fail
-        // every test after its timeout, a macOS snapshot run on a display of scale 1 would compare blurred
-        // pictures, and a UITests plan without the configuration armador selects would fail after the
-        // device is booted, so all stop here, before anything is built or booted; a UI run that may start
-        // keeps the display awake until it ends. The plan is read once, for the configuration check and for
-        // the device boot below.
+        // every test after its timeout, and a UITests plan without the configuration armador selects would
+        // fail after the device is booted, so both stop here, before anything is built or booted; a UI run
+        // that may start keeps the display awake until it ends. A macOS snapshot run on a display of scale
+        // 1 is only warned about here. The plan is read once, for the configuration check and for the
+        // device boot below.
         let planFile = forwardedPlanFile(root: layout.root)
         let (mode, displayAssertion) = try await preflightedBuildMode(root: layout.root, planFile: planFile)
         defer { releaseDisplayAssertion(displayAssertion) }

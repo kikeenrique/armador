@@ -57,20 +57,19 @@ struct MacSnapshotPreflightTests {
 
     // MARK: - The verdict
 
-    @Test("a main display of scale 1 blocks the run, with the UI refusal's exit status and closing words")
-    func singleScaleBlocks() {
+    @Test("a main display of scale 1 is a warning and a run, with what to do and what not to keep")
+    func singleScaleWarns() {
         // Given: a main display that draws one pixel per point.
         let conditions = Self.conditions(scale: 1)
 
         // When: the verdict is taken.
         let verdict = MacSnapshotPreflight.verdict(for: conditions)
 
-        // Then: blocked, saying what was found, what to do and why.
-        #expect(verdict == .blocked("preflight: macOS snapshots cannot be compared on this Mac — the main display's scale is 1, "
-                + "one pixel per point (connect a Retina display, or select a 2x resolution, and make it the main display). "
-                + "Snapshots are compared at the display's scale, so pictures would not match references in 2x pixels; "
-                + "nothing was built or run"))
-        #expect(MacUITestPreflight.exitCode(for: [verdict]) == 75)
+        // Then: the run goes on, warned about what was found, what to do and what a recording is worth.
+        #expect(verdict == .readyWithWarning("preflight: the main display's scale is 1, one pixel per point — the run goes on, "
+                + "and pictures may come out blurred against references in 2x pixels (connect a Retina display, or select "
+                + "a 2x resolution, and make it the main display); do not keep a reference recorded here unless it was checked"))
+        #expect(MacUITestPreflight.exitCode(for: [verdict]) == 0)
     }
 
     @Test("a main display of scale 2 or more is ready", arguments: [2, 3] as [Double])
@@ -95,17 +94,17 @@ struct MacSnapshotPreflightTests {
 
     // MARK: - The standalone command
 
-    @Test("test-preflight names a snapshot run that would be refused, and what its exit status answers")
+    @Test("test-preflight names a snapshot run that would go on with a warning, and why")
     func standaloneNotice() {
         // Given/When: the notice for each scale.
         let single = MacSnapshotPreflight.standaloneNotice(for: Self.conditions(scale: 1))
         let unknown = MacSnapshotPreflight.standaloneNotice(for: Self.conditions(scale: nil))
         let retina = MacSnapshotPreflight.standaloneNotice(for: Self.conditions(scale: 2))
 
-        // Then: a refusal and an unknown are said, and a Retina display adds nothing.
-        #expect(single == "preflight: a macOS Snapshot run would be refused — the main display's scale is 1, "
-            + "one pixel per point (connect a Retina display, or select a 2x resolution, and make it the main display); "
-            + "the exit status answers for a UI run only")
+        // Then: a scale of 1 and an unknown one are said, and a Retina display adds nothing.
+        #expect(single == "preflight: the main display's scale is 1, one pixel per point, so a macOS Snapshot run would go on "
+            + "with a warning, and pictures may come out blurred against references in 2x pixels (connect a Retina display, "
+            + "or select a 2x resolution, and make it the main display)")
         #expect(unknown == "preflight: the main display's scale is unknown, so a macOS Snapshot run would go on with a warning")
         #expect(retina == nil)
     }

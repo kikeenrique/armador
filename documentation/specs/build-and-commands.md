@@ -726,26 +726,28 @@ Behaviour worth knowing before running them:
   stops with exit 1 as every command that needs an app does. On Linux, where `armador test macos` gets no
   verdict from the preflight and goes on, it prints a `⚠︎ preflight:` line saying that nothing was read,
   and exits 0. The shared way of working (`Support/wow.md` § Tests) says when it is asked and what a
-  refused run means. Its exit status answers for a UI run only: when the main display's scale would
-  refuse a Snapshot run (next bullet), or cannot be read, it prints one more `⚠︎ preflight:` line and the
-  status does not change (`MacSnapshotPreflight.standaloneNotice(for:)`).
+  refused run means. Its exit status answers for a UI run only: when the main display's scale is 1 or
+  cannot be read, on which a Snapshot run goes on with a warning (next bullet), it prints one more
+  `⚠︎ preflight:` line and the status does not change (`MacSnapshotPreflight.standaloneNotice(for:)`).
 - **The macOS Snapshot preflight.** macOS references hold 2x pixels
   ([ADR-0001](../decisions/0001-multiplatform-snapshot-testing.md)), and on a main display of scale 1 the
-  pictures come out blurred against them (gotchas § *macOS snapshots fail in bulk on a Mac whose main*
+  pictures may come out blurred against them (gotchas § *macOS snapshots fail in bulk on a Mac whose main*
   *display has a scale of 1*). So before a macOS run that runs tests and is a snapshot run (the `Snapshot`
   plan, or an `-only-testing` selector naming a `<Module>SnapshotTests` target:
-  `MacSnapshotPreflight.applies`, ArmadorCore) `armador test` reads the main display's scale and decides
-  (`MacSnapshotPreflight.verdict(for:)`), before the toolchain, the build or xcodebuild. The scale is the
-  pixels over the points of `CGDisplayCopyDisplayMode(CGMainDisplayID())`, read by the same
-  `MacUITestConditionsReader`. A scale of 1 stops the run with exit **75** and
-  `error: ❌ preflight: macOS snapshots cannot be compared on this Mac — the main display's scale is 1, one pixel per point (connect a Retina display, or select a 2x resolution, and make it the main display). Snapshots are compared at the display's scale, so pictures would not match references in 2x pixels; nothing was built or run`.
-  A greater one prints `▶ preflight: ok — the main display's scale is 2`, and one that cannot be read a
-  `⚠︎ preflight:` warning, and the run goes on. **A recording run is stopped too**, whatever its mode: it
-  would write the blurred picture as the reference. `snapshot-record --macos` ends with the same status
-  when its record pass is refused, before it reports changes or verifies. A build-for-testing run, the
-  other plans, a run with neither the plan nor such a selector, and the simulator platforms are never
-  stopped, and neither is a UI run, which compares no pixels. No option skips the check. The decision is
-  unit-tested with fakes (`MacSnapshotPreflightTests`).
+  `MacSnapshotPreflight.applies`, ArmadorCore) `armador test` reads the main display's scale and says what
+  it found (`MacSnapshotPreflight.verdict(for:)`), before the toolchain, the build or xcodebuild. The scale
+  is the pixels over the points of `CGDisplayCopyDisplayMode(CGMainDisplayID())`, read by the same
+  `MacUITestConditionsReader`. A scale of 1 prints
+  `⚠︎ preflight: the main display's scale is 1, one pixel per point — the run goes on`, and the line then says
+  that pictures may come out blurred against references in 2x pixels, what to do (a Retina display or a 2x
+  resolution as the main display), and not to keep a reference recorded there unless it was checked.
+  One that cannot be read prints a `⚠︎ preflight:` warning too, and a greater one
+  `▶ preflight: ok — the main display's scale is 2`. **The check never stops a run**, a recording one
+  included, and changes no exit status: it rests on one app's report from one virtual display, an app may
+  draw its pictures at 2x whatever the display, and what a CI Mac's display reports is not known. A
+  build-for-testing run, the other plans, a run with neither the plan nor such a selector, the simulator
+  platforms, and a UI run, which compares no pixels, print no such line. The decision is unit-tested with
+  fakes (`MacSnapshotPreflightTests`).
 - **`test-parts <group>` runs one group of a parts file, its parts at once, each on a simulator**
   (`armador test-parts <group> --file <parts file> --test-products <path>`). The file, at the
   repository root beside the test plans, names the scheme and groups of parts. A **part** is one of
@@ -1137,9 +1139,8 @@ policy is [`testing-strategy.md`](testing-strategy.md) § *Tuning flags, not env
 - **Exit codes:** the launched program's own first: xcodebuild's (`65` when tests failed), or under
   `--xcodebuild via-tuist` Tuist's, which is `1` for the same failure (§ *The xcodebuild route*); `3`
   when an `-only-testing` run matched 0 tests (the tripwire against a vacuous green); otherwise xcsift's
-  own exit code if xcsift itself failed. `75` comes before all of them, from the macOS UI preflight or
-  the macOS Snapshot one, with no summary written (§ Tests, *The macOS UI preflight* and *The macOS*
-  *Snapshot preflight*). The verdict is decided before the
+  own exit code if xcsift itself failed. `75` comes before all of them, from the macOS UI preflight,
+  with no summary written (§ Tests, *The macOS UI preflight*). The verdict is decided before the
   summary is written and thrown after it, so a red run publishes its summary too.
 
 ### Recording flags

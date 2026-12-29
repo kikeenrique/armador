@@ -21,9 +21,9 @@ struct TestPreflightCommand: AsyncParsableCommand {
         discussion: """
         Checks what armador test checks before a macOS UI run: the console user, the screen lock, the \
         displays and the UI-test runners an earlier run of this checkout left running. Exits 0 when a \
-        run would start, with a warning or not, and 75 when it would be refused. It also warns when a \
-        macOS Snapshot run would be refused because the main display's scale is 1, which does not change \
-        the exit status.
+        run would start, with a warning or not, and 75 when it would be refused. It also warns when the \
+        main display's scale is 1 or unknown, on which a macOS Snapshot run goes on with a warning; that \
+        does not change the exit status.
         """
     )
 

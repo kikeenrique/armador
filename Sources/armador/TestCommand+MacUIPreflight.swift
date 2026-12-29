@@ -11,36 +11,31 @@
 //  rather than private only because they live in their own file.
 //
 
-import ArgumentParser
 import ArmadorCore
 import Foundation
 import ReleaseCore
 
 extension TestCommand {
     /// The run's build mode (``resolvedBuildMode(root:)``), after
-    /// ``stopOnMissingCaptureConfiguration(planFile:)``, ``macSnapshotPreflight(mode:)`` and
-    /// ``macUIPreflight(mode:root:)`` have passed it, with the display assertion the caller releases when
-    /// the run ends.
+    /// ``stopOnMissingCaptureConfiguration(planFile:)`` and ``macUIPreflight(mode:root:)`` have passed it
+    /// and ``macSnapshotPreflight(mode:)`` has said its line, with the display assertion the caller
+    /// releases when the run ends.
     func preflightedBuildMode(root: URL, planFile: TestPlanFile?) async throws -> (TestBuildMode, DisplaySleepAssertion?) {
         try stopOnMissingCaptureConfiguration(planFile: planFile)
         let mode = resolvedBuildMode(root: root)
-        try macSnapshotPreflight(mode: mode)
+        macSnapshotPreflight(mode: mode)
         return try await (mode, macUIPreflight(mode: mode, root: root))
     }
 
-    /// For a macOS snapshot run, recording or verifying: stops it when the main display's scale is 1, and
-    /// otherwise prints the ready or warning line (`MacSnapshotPreflight`). Any other run, and a platform
+    /// For a macOS snapshot run, recording or verifying: prints the ready or warning line on the main
+    /// display's scale (`MacSnapshotPreflight`), which never stops the run. Any other run, and a platform
     /// where no conditions are read, does nothing.
-    func macSnapshotPreflight(mode: TestBuildMode) throws {
+    func macSnapshotPreflight(mode: TestBuildMode) {
         guard MacSnapshotPreflight.applies(platform: platform, runsTests: mode.runsTests, arguments: xcodebuildArguments),
               let conditions = MacUITestConditionsReader.read() else {
             return
         }
         let verdict = MacSnapshotPreflight.verdict(for: conditions)
-        guard verdict.proceeds else {
-            ArmadorLog.diagnostics.error("❌ \(verdict.line)")
-            throw ExitCode(MacUITestPreflight.exitCode(for: [verdict]))
-        }
         ArmadorLog.diagnostics.log(level: verdict.isWarning ? .warning : .info,
                                    "\(verdict.isWarning ? "⚠︎" : "▶") \(verdict.line)")
     }

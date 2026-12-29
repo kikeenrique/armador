@@ -365,8 +365,8 @@ armador snapshot-record <Module> [--suite <Suite>[/<case>]] [--visionos | --maco
   truly needs a clean device, and prints a warning first; `false`, the default, leaves the device as it is.
 - `test-preflight` makes the check `test` makes before a macOS UI run (below) and prints the same lines.
   It exits 0 when a run would start, a `⚠︎ preflight:` warning included, and 75 when it would be
-  refused. That status answers for a UI run only: when a macOS Snapshot run would be refused (below), or
-  the main display's scale cannot be read, a further `⚠︎ preflight:` line says so and the status stays.
+  refused. That status answers for a UI run only: when the main display's scale is 1 or cannot be read, on
+  which a macOS Snapshot run warns (below), a further `⚠︎ preflight:` line says so and the status stays.
   Like `test-cleanup` it needs the gathered facts, for the app's name, and stops with exit 1
   without them or in a Swift package.
 - `test-cleanup` sends SIGTERM, waits up to 5 s, then SIGKILLs what is left, touching nothing outside
@@ -389,9 +389,8 @@ armador snapshot-record <Module> [--suite <Suite>[/<case>]] [--visionos | --maco
   It prints one `✗` line per broken rule and exits 1, or one `✓` line and exits 0. A target a plan
   disables (`"enabled" : false`) breaks one, in every plan.
 - `snapshot-record` never overwrites a reference that was not deleted; to update one, delete the image
-  first. Both of its passes run as `armador test` does, `--xcodebuild` default `direct`; with `--macos`, a
-  record pass refused for the main display's scale (below) ends the command with exit `75`. No tvOS snapshot has
-  been recorded or checked through it yet.
+  first. Both of its passes run as `armador test` does, `--xcodebuild` default `direct`; with `--macos`, each
+  warns about a main display of scale 1 (below). No tvOS snapshot has been recorded or checked through it yet.
 - Every run of `test` ends on the result bundle's figures, after xcsift's TOON block and the summary
   paths, and so does each run of `test-parts`, `showcase` and `snapshot-record`. These are the counts to
   quote, not the TOON block's (`build-and-commands.md` § After every run):
@@ -473,9 +472,9 @@ anything is built, with exit `75`; the line names the runners by name and pid an
 display-sleep assertion until it ends.
 
 A macOS run that runs snapshot tests (`-testPlan Snapshot`, or an `-only-testing` selector naming a
-`…SnapshotTests` target), recording or verifying, is stopped the same way, with exit `75`, when the main
-display's scale is 1: snapshots are compared at the display's scale, and the references are in 2x pixels.
-A scale that cannot be read is a warning, and the run goes on.
+`…SnapshotTests` target), recording or verifying, goes on with a `⚠︎ preflight:` warning when the main
+display's scale is 1: its pictures may come out blurred against references in 2x pixels, and a reference
+recorded there is not kept unless it was checked. A scale that cannot be read is a warning too.
 
 Every run of `-testPlan UITests` or `-testPlan OnRequest` (the UI tests run only on request,
 [the conventions](app-conventions.md) § 4.4), in every build mode, gains
