@@ -650,7 +650,8 @@ armador test-matrix [--check] [--document <page>] [--projects <dir>] [--manifest
   the test targets of the modules folder (the gathered one, the same module rule as
   `check-test-plans`; `--projects` names another), the test plans in the Tuist folder, and the Tuist
   helpers with their subfolders (`ProjectDescriptionHelpers` in the `Tuist/` folder found from the
-  gathered Tuist folder upward; `--manifests` names another), over the default scheme's platforms;
+  gathered Tuist folder upward; `--manifests` names another), over the default scheme's platforms; a test
+  counts only on the platforms its own target builds for, by the gathered facts;
   `--check` fails when one drifts. A missing modules folder is named, with the remedy; a missing page
   too, with the headings to write in it. The rest of that page is hand-written.
 - mmdr, behind `diagrams` and `commands-graph`, panics on `rect rgb()` blocks and deeply nested

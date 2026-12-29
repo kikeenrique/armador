@@ -2453,8 +2453,8 @@ that holds `Sources/` as for `check-test-plans`, the modules folder being the ga
 names another), every `*.swift` file under the helpers folder, by default
 `ProjectDescriptionHelpers` in the `Tuist/` folder found from the gathered Tuist folder upward
 (`--manifests` names another; subfolders included), every test plan a generated scheme names, where
-the scheme points, plus any other `*.xctestplan` file in the Tuist folder, and `mise.toml`), never a test
-run, so its numbers are exact and the same on every machine. The logic is pure ArmadorCore,
+the scheme points, plus any other `*.xctestplan` file in the Tuist folder, and `mise.toml`) and the
+gathered facts, never a test run, so its numbers are exact and the same on every machine. The logic is pure ArmadorCore,
 unit-tested in `ArmadorCoreTests`; the command reads the files and writes the page. The shapes it needs
 in those files are gathered for an adopter in
 [`../reference/app-conventions.md`](../reference/app-conventions.md).
@@ -2466,8 +2466,16 @@ in those files are gathered for an adopter in
   of being guessed).
 - **Manifests** (`TestKindManifest`): for each kind, the `target(name: <kind>TestsTargetName, …)`
   call's `destinations:` and `deploymentTargets:` (or the defaults of `func target(name:…)`), followed
-  through a property to its literal; the call and the signature are found across line breaks. **Plans**
-  (`TestPlanFile`): the targets and the selected / skipped tags. The `OnRequest` plan is named in no row,
+  through a property to its literal; the call and the signature are found across line breaks. They fill
+  the table of targets by kind and decide whether the kind needs a scope comment.
+- **Targets** (`TestMatrix.platforms(of:module:)`): a test counts on the platforms its own target builds
+  for, which are the destinations the gathered facts hold for `<Module><kind folder>`. Two targets of one
+  kind may build for different platforms: a watch module's unit tests count on watchOS alone, and another
+  module's unit tests not at all there, as in a run, where xcodebuild skips a target that does not support the
+  platform. A target the facts do not hold counts on its kind's destinations. In the table of tests that
+  don't run on every platform, a target whose platforms are not its kind's has the class `—` and the reason
+  *the target's own destinations*, since the kind's comment does not explain them.
+- **Plans** (`TestPlanFile`): the targets and the selected / skipped tags. The `OnRequest` plan is named in no row,
   since it gates nothing: a note under *What runs where* says what it lists, and that the UI row counts
   its tests, which the sources do not tell apart. **Pins** (`SimulatorPins`): `SIM_OS_VERSION` and the
   device types as `mise.toml` writes them, never the environment, and only those the app's

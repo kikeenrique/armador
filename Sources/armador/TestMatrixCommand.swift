@@ -60,7 +60,8 @@ struct TestMatrixCommand: ParsableCommand {
                                     miseToml: String(contentsOf: root.appendingPathComponent("mise.toml"), encoding: .utf8),
                                     referenceImages: sources.images,
                                     modulesDirectory: projects,
-                                    platforms: platforms)
+                                    platforms: platforms,
+                                    targets: FactsAccess.facts().allTargets)
         guard matrix.problems.isEmpty else {
             for problem in matrix.problems {
                 ArmadorLog.diagnostics.error("✗ \(problem)")

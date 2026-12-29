@@ -238,7 +238,10 @@ Without the references the stamp silently does nothing, and no armador command n
 
 `test-matrix` does not evaluate the manifests: it reads the text of every Swift file under
 `Tuist/ProjectDescriptionHelpers/` (subfolders included; `--manifests` names another folder) and looks for
-fixed call shapes. A helper reshaped away from them fails the measurement; it is never guessed.
+fixed call shapes. A helper reshaped away from them fails the measurement; it is never guessed. That text
+gives one destination list per kind; the platforms a test counts on are its own target's, from the gathered
+facts, so two targets of one kind may build for different platforms (run `mise run generate` after changing
+a target's destinations).
 
 **One `target(name: <property>, …)` call per kind.** For each of the four kinds there must be a call
 written `target(name: <property>,` — `name:` first, the property name, then a comma, with any spaces or
@@ -989,6 +992,18 @@ Moving the pin from `2026.12.100` to `2026.12.101` takes these steps, in the com
 - **The app's own xcsift pin goes to `1.7.7`** in its `mise.toml`, the version armador is tested with. By
   its release notes it counts the XCTest tests that failed where `1.7.6` counted their failures, so a UI
   test that records several failures is one failed test.
+
+## Upgrading from 2026.12.101
+
+Moving the pin from `2026.12.101` to the next release takes these steps, in the commit that bumps the pin:
+
+- **Run `mise install`, then `mise run generate` once.** A facts file another armador version wrote is
+  refused, and the refreshed `.armador/` files go in the same commit.
+- **An app with test targets of one kind on different platforms runs `armador test-matrix`.** A test now
+  counts only on the platforms its own target builds for, so `test-matrix --check` refuses the page until
+  it is written again, and a sentence written by hand about a count being too high comes out.
+- **A new script is written in Swift where Swift can do the job**, by the way of working that arrives with
+  `mise install`. Nothing checks it, and no existing script has to change in the commit that bumps the pin.
 
 ## 5. Files outside the manifests
 

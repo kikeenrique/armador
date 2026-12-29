@@ -9,11 +9,12 @@
 import ReleaseCore
 
 /// § *Tests that don't run on every platform*: one row per test whose own guard narrows it below its
-/// target's platforms (or per file when the guard covers all of it), and one per target whose kind
-/// leaves a platform out, counting only the tests no guard narrows further. Each test is in one row,
-/// which ticks its effective platforms: its target's destinations narrowed by its own guard. The class
-/// and reason are the scoping comment's own (``PlatformScope``), so the page cannot drift from the
-/// code. A guard that scopes no test is counted under the table, not listed.
+/// target's platforms (or per file when the guard covers all of it), and one per target that leaves a
+/// platform out, counting only the tests no guard narrows further. Each test is in one row, which ticks
+/// its effective platforms: its target's destinations narrowed by its own guard. The class and reason
+/// are the scoping comment's own (``PlatformScope``), so the page cannot drift from the code; a target
+/// whose platforms are not its kind's has no such comment, and its row says that. A guard that scopes no
+/// test is counted under the table, not listed.
 extension TestMatrixDocument {
     /// One row of the scoped-tests table, before rendering.
     struct ScopedRow {
@@ -21,9 +22,11 @@ extension TestMatrixDocument {
         let module: String
         let test: String
         let platforms: Set<Platform>
-        let scope: PlatformScope?
+        var scope: PlatformScope?
         let path: String
         let line: Int
+        /// The class and reason printed when there is no `scope`.
+        var unscoped = (kind: "?", why: "no Platform scope comment")
     }
 
     /// The scoped-tests table and its count line.
@@ -35,7 +38,7 @@ extension TestMatrixDocument {
         }
         for row in sorted {
             let marks = matrix.platforms.map { Self.mark(row.platforms.contains($0)) }
-            let scope = [row.scope?.kind.rawValue ?? "?", Self.cell(row.scope?.why ?? "no Platform scope comment")]
+            let scope = [row.scope?.kind.rawValue ?? row.unscoped.kind, Self.cell(row.scope?.why ?? row.unscoped.why)]
             lines.append(Self.row([row.kind.title, row.module, row.test] + marks + scope))
         }
         let guards = matrix.scans.flatMap(\.guards)
@@ -55,7 +58,7 @@ extension TestMatrixDocument {
                 continue
             }
             let suite = String(scan.path.split(separator: "/").last?.dropLast(".swift".count) ?? "")
-            let scoped = scan.declarations.filter { narrowsTarget($0.platforms, kind: kind) }
+            let scoped = scan.declarations.filter { narrowsTarget($0.platforms, kind: kind, module: module) }
             let groups = Dictionary(grouping: scoped) { "\($0.scopingGuardLine ?? 0)/\($0.scopingBranch ?? 0)" }
             for group in groups.values {
                 guard let first = group.first else {
@@ -69,7 +72,7 @@ extension TestMatrixDocument {
                         kind: kind,
                         module: module,
                         test: wholeFile ? "`\(suite)` (\(Self.tests(group.count)))" : "`\(suite)/\(declaration.name)`",
-                        platforms: effectivePlatforms(declaration.platforms, kind: kind),
+                        platforms: declaration.platforms.intersection(matrix.platforms(of: kind, module: module)),
                         scope: scope,
                         path: scan.path,
                         line: declaration.line
@@ -80,35 +83,10 @@ extension TestMatrixDocument {
         return rows
     }
 
-    /// The rows a kind's destinations make: one per target of a kind that leaves a platform out.
+    /// The rows the targets' destinations make: one per target that leaves a platform out.
     var targetRows: [ScopedRow] {
-        TestKind.allCases.flatMap { kind -> [ScopedRow] in
-            let app = Set(matrix.platforms)
-            guard let manifest = matrix.manifests[kind], manifest.platforms.intersection(app) != app else {
-                return []
-            }
-            let scope: PlatformScope? = if case let .scope(scope) = manifest.reading {
-                scope
-            } else {
-                nil
-            }
-            return (matrix.modules[kind] ?? []).compactMap { module in
-                let count = matrix.tests.count { test in
-                    test.kind == kind && test.module == module && !narrowsTarget(test.declaration.platforms, kind: kind)
-                }
-                guard count > 0 else {
-                    return nil
-                }
-                return ScopedRow(
-                    kind: kind,
-                    module: module,
-                    test: "`\(module)\(kind.directory)` (\(Self.tests(count)))",
-                    platforms: manifest.platforms,
-                    scope: scope,
-                    path: "",
-                    line: 0
-                )
-            }
+        TestKind.allCases.flatMap { kind in
+            (matrix.modules[kind] ?? []).compactMap { targetRow(kind: kind, module: $0) }
         }
     }
 
@@ -117,21 +95,41 @@ extension TestMatrixDocument {
         count == 1 ? "1 test" : "\(count) tests"
     }
 
-    /// The app's platforms a `kind` target builds for: all of them when its manifest could not be read.
-    func targetPlatforms(of kind: TestKind) -> Set<Platform> {
+    /// The row of `module`'s target of `kind`; nil when it builds for every platform of the app, or when
+    /// every test in it has a row of its own.
+    private func targetRow(kind: TestKind, module: String) -> ScopedRow? {
         let app = Set(matrix.platforms)
-        return matrix.manifests[kind].map { $0.platforms.intersection(app) } ?? app
-    }
-
-    /// The platforms a test whose guards compile it for `compiled` runs on: its target's, narrowed by
-    /// its own guards.
-    func effectivePlatforms(_ compiled: Set<Platform>, kind: TestKind) -> Set<Platform> {
-        compiled.intersection(targetPlatforms(of: kind))
+        let platforms = matrix.platforms(of: kind, module: module)
+        let count = matrix.tests.count { test in
+            test.kind == kind && test.module == module
+                && !narrowsTarget(test.declaration.platforms, kind: kind, module: module)
+        }
+        guard platforms != app, count > 0 else {
+            return nil
+        }
+        var row = ScopedRow(
+            kind: kind,
+            module: module,
+            test: "`\(module)\(kind.directory)` (\(Self.tests(count)))",
+            platforms: platforms,
+            scope: nil,
+            path: "",
+            line: 0
+        )
+        // The comment above the kind's destinations explains those destinations and no others.
+        guard let manifest = matrix.manifests[kind], manifest.platforms.intersection(app) == platforms else {
+            row.unscoped = (kind: "—", why: "the target's own destinations")
+            return row
+        }
+        if case let .scope(scope) = manifest.reading {
+            row.scope = scope
+        }
+        return row
     }
 
     /// Whether a test's own guards leave out a platform its target builds for, so it needs a row of its
     /// own rather than its target's.
-    func narrowsTarget(_ compiled: Set<Platform>, kind: TestKind) -> Bool {
-        effectivePlatforms(compiled, kind: kind) != targetPlatforms(of: kind)
+    func narrowsTarget(_ compiled: Set<Platform>, kind: TestKind, module: String) -> Bool {
+        !matrix.platforms(of: kind, module: module).isSubset(of: compiled)
     }
 }

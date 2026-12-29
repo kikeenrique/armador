@@ -9,10 +9,10 @@
 import ReleaseCore
 
 /// Every declared test of the repository, with where it compiles and what runs it — the measurement
-/// behind `reference/test-matrix.md`, from the tree alone, never a test run.
+/// behind `reference/test-matrix.md`, from the tree and the gathered facts, never a test run.
 ///
-/// A test runs on a platform when its guards compile it there (``TestSourceScan``), its kind's targets
-/// build for it (``TestKindManifest``), and a plan lists its target without skipping it by tag
+/// A test runs on a platform when its guards compile it there (``TestSourceScan``), its own target
+/// builds for it (``platforms(of:module:)``), and a plan lists its target without skipping it by tag
 /// (``TestPlanFile``); the plans name no destination. The rows partition the tests: a test a
 /// tag-selecting plan picks is that plan's row, every other test its kind's.
 public struct TestMatrix: Sendable {
@@ -68,21 +68,26 @@ public struct TestMatrix: Sendable {
     /// The app's platforms (the default scheme's), in `Platform` order: the baseline a kind's destinations
     /// and a guard must cover or explain, and the page's platform columns.
     public let platforms: [Platform]
+    /// The platforms each gathered target builds for, by target name.
+    let gatheredPlatforms: [String: Set<Platform>]
 
     /// Measure the matrix. `sources` maps each test source's path (`<modulesDirectory>/<Module>/<kind
     /// directory>/…swift`) to its text, `manifests` each `Tuist/ProjectDescriptionHelpers` file's path
     /// to its text, `plans` each test plan's name to its JSON, `miseToml` is `mise.toml`, and
-    /// `referenceImages` lists the paths of the committed `.png` references, and `platforms` are the
-    /// app's.
+    /// `referenceImages` lists the paths of the committed `.png` references, `platforms` are the app's,
+    /// and `targets` are the gathered ones, whose destinations are those of each target on its own.
     public init(sources: [String: String],
                 manifests: [String: String],
                 plans: [String: String],
                 miseToml: String,
                 referenceImages: [String],
                 modulesDirectory: String = ModulesLocation.directory,
-                platforms: [Platform] = AppPlatforms.declared) {
+                platforms: [Platform] = AppPlatforms.declared,
+                targets: [GatheredTarget] = []) {
         self.modulesDirectory = modulesDirectory
         self.platforms = platforms
+        let gatheredPlatforms = Self.gatheredPlatforms(targets)
+        self.gatheredPlatforms = gatheredPlatforms
         var problems: [TestMatrixProblem] = []
         scans = sources.keys.sorted().map { TestSourceScan(path: $0, text: sources[$0] ?? "", platforms: platforms) }
         problems += scans.flatMap(\.problems)
@@ -123,9 +128,19 @@ public struct TestMatrix: Sendable {
             }
         }
         self.modules = modules.mapValues { $0.sorted() }
-        tests = Self.tests(scans: scans, manifests: kindManifests, plans: parsedPlans, modulesDirectory: modulesDirectory)
+        tests = Self.tests(scans: scans, plans: parsedPlans, modulesDirectory: modulesDirectory) { target, kind in
+            gatheredPlatforms[target] ?? kindManifests[kind]?.platforms ?? PlatformCondition.all
+        }
         corpus = ReferenceImageCorpus(paths: referenceImages, modulesDirectory: modulesDirectory, platforms: platforms)
         self.problems = problems
+    }
+
+    /// The platforms of each of `targets` that lists a destination, by target name.
+    private static func gatheredPlatforms(_ targets: [GatheredTarget]) -> [String: Set<Platform>] {
+        let listed = targets.filter { !$0.destinations.isEmpty }
+        return Dictionary(listed.map { ($0.name, Set($0.platforms.compactMap(Platform.init(rawValue:)))) }) {
+            $0.union($1)
+        }
     }
 
     /// The kind and module of a test source path, `<modulesDirectory>/<Module>/<kind directory>/…`.
@@ -190,11 +205,12 @@ public struct TestMatrix: Sendable {
         }
     }
 
-    /// Every declared test, placed in its row, with the platforms it runs on.
+    /// Every declared test, placed in its row, with the platforms it runs on; `built` gives the platforms
+    /// a target, named with its kind, builds for.
     static func tests(scans: [TestSourceScan],
-                      manifests: [TestKind: TestKindManifest],
                       plans: [TestPlanFile],
-                      modulesDirectory: String = ModulesLocation.directory) -> [Test] {
+                      modulesDirectory: String = ModulesLocation.directory,
+                      built: (_ target: String, _ kind: TestKind) -> Set<Platform>) -> [Test] {
         let tagNames = Set(plans.flatMap { $0.entries.flatMap { $0.selectedTags + $0.skippedTags } })
         var tests: [Test] = []
         for scan in scans {
@@ -203,7 +219,7 @@ public struct TestMatrix: Sendable {
             }
             let target = module + kind.directory
             let suiteTags = tags(in: scan.suiteAttributes.joined(separator: " "), known: tagNames)
-            let built = manifests[kind]?.platforms ?? PlatformCondition.all
+            let built = built(target, kind)
             for declaration in scan.declarations {
                 let tags = suiteTags.union(Self.tags(in: declaration.attribute, known: tagNames))
                 let entries = plans.flatMap { plan in
@@ -241,5 +257,15 @@ public struct TestMatrix: Sendable {
             }
             return false
         }
+    }
+
+    /// The app's platforms `module`'s target of `kind` builds for: the gathered target's own, else its
+    /// kind's, else all of them when the kind's manifest could not be read.
+    ///
+    /// The manifests' text gives one destination list per kind, so only the gathered facts tell apart two
+    /// targets of a kind that build for different platforms.
+    public func platforms(of kind: TestKind, module: String) -> Set<Platform> {
+        let app = Set(platforms)
+        return (gatheredPlatforms[module + kind.directory] ?? manifests[kind]?.platforms ?? app).intersection(app)
     }
 }

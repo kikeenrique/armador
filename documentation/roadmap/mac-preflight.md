@@ -48,5 +48,6 @@ files in `Tests/ArmadorCoreTests/`.
   session, asked, says its Mac UI run started within the three minutes before the second app's run
   ended and was stopped by hand nine seconds after it, unfinished, so with no result of its own; the two
   reports are therefore one event, by the two sessions' times. The fourth app's window is not explained.
-  Not known: whether the overlap or the load failed the tests, and whether two checkouts' Mac UI runs at once fail each other. Done when a run of two checkouts' Mac UI
-  tests at once shows whether they do, and the preflight then stops, warns or keeps sparing, with a test.
+  Not known: whether the overlap or the load failed the tests, and whether two checkouts' Mac UI runs at
+  once fail each other. Done when a run of two checkouts' Mac UI tests at once shows
+  whether they do, and the preflight then stops, warns or keeps sparing, with a test.
