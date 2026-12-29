@@ -8,8 +8,9 @@
 
 import Foundation
 
-/// What this Mac's console and displays look like before a macOS UI-test run: the input of
-/// ``MacUITestPreflight/verdict(for:startsRun:)``, read by armador's macOS-only reader.
+/// What this Mac's console and displays look like before a macOS UI-test or snapshot run: the input of
+/// ``MacUITestPreflight/verdict(for:startsRun:)`` and ``MacSnapshotPreflight/verdict(for:)``, read by
+/// armador's macOS-only reader.
 ///
 /// An optional is a value the reader could not get, which the verdict treats as unknown rather than
 /// as a failure (specs/build-and-commands.md § Tests, *The macOS UI preflight*).
@@ -39,13 +40,19 @@ public struct MacUITestConditions: Equatable, Sendable {
     /// Online displays that are not asleep (`CGDisplayIsAsleep`).
     public var awakeDisplays: Int
 
+    /// The main display's scale, its mode's pixels over its points (``displayScale(points:pixels:)``);
+    /// `nil` when the display or its mode could not be read. Only ``MacSnapshotPreflight`` judges it: a
+    /// UI run compares no pixels.
+    public var mainDisplayScale: Double?
+
     public init(userName: String,
                 consoleUserName: String?,
                 hasGUISession: Bool,
                 sessionOnConsole: Bool?,
                 screenLocked: Bool?,
                 onlineDisplays: Int,
-                awakeDisplays: Int) {
+                awakeDisplays: Int,
+                mainDisplayScale: Double?) {
         self.userName = userName
         self.consoleUserName = consoleUserName
         self.hasGUISession = hasGUISession
@@ -53,5 +60,15 @@ public struct MacUITestConditions: Equatable, Sendable {
         self.screenLocked = screenLocked
         self.onlineDisplays = onlineDisplays
         self.awakeDisplays = awakeDisplays
+        self.mainDisplayScale = mainDisplayScale
+    }
+
+    /// The scale of a display mode `points` wide that draws `pixels` across; `nil` when either is not
+    /// positive, which describes no mode.
+    public static func displayScale(points: Int, pixels: Int) -> Double? {
+        guard points > 0, pixels > 0 else {
+            return nil
+        }
+        return Double(pixels) / Double(points)
     }
 }

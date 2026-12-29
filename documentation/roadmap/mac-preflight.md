@@ -17,7 +17,28 @@ files in `Tests/ArmadorCoreTests/`.
 
 ## Open
 
-- [ ] `ready` **FIX-0014.1 — The preflight says ok when the Mac's only display has a single-resolution scale.**
+- [ ] `owner` **FIX-0014.3 — Whether the stop at a scale of 1 holds on a CI Mac is not known.**
+  The stop of FIX-0014.1 is committed and not released. It rests on one app's report from one virtual
+  display. Against it: both apps read draw their Mac pictures into a bitmap of twice the view's points
+  whatever the display, so the blur that app saw is in how the view is drawn, not in the picture's size,
+  and an app whose helper draws at 2x on any display would be stopped for nothing; and the gotchas page
+  holds Mac snapshots that ran on a CI runner and differed from the record host by a few hundred pixels
+  only, on a display whose scale nobody recorded. Not known: the main display's scale on the CI Macs the
+  apps use, and whether Mac snapshots pass there today. Done when one CI run of a Mac Snapshot plan at a
+  pin that carries the change shows its `preflight:` line, and the owner then keeps the stop or turns it
+  into a warning.
+
+- [x] **FIX-0014.1, the stop — A macOS snapshot run is stopped on a main display of scale 1.**
+  Decided by the owner. Before anything is built, `armador test` reads the main display's scale for a
+  macOS run of the Snapshot plan or of a snapshot target, a recording run included, and at 1 exits 75 with
+  a line that says what was found and what to do; a scale it cannot read is a warning, and a UI run is not
+  stopped. `snapshot-record` now ends on that refusal where it went on to verify, and `test-preflight`
+  adds a line about snapshots without changing its exit status. Seen: logic tests of the decision, which
+  failed against a stub that guards nothing, by the implementing agent's report; and `test-preflight` from
+  this checkout's build in the second app on a display of scale 2, which adds no line. Not seen: the stop
+  on a real display of scale 1, and the wiring in a run. A run with no plan and no selector is not
+  guarded, as for UI runs. The facts behind it are in the item below.
+- [ ] `blocked` **FIX-0014.1, in a run — The stop has not met a display of scale 1.**
   By a third app's session's report: with a virtual display of 2016 x 1024 at single resolution as the
   Mac's only display, `armador test-preflight` printed "ok — on the console, screen unlocked, 1 of 1
   display awake", and the macOS Snapshot plan then failed 7 and then 9 of 10 tests, its pictures at half
@@ -30,9 +51,8 @@ files in `Tests/ArmadorCoreTests/`.
   decide. That app's session, asked, kept no failure message and no bundle: it saw the test's picture
   blurred against the reference with the same content, its references are in 2x pixels, and the system
   report gave the virtual display one resolution, 2016 x 1024, for both its pixels and its look. On the
-  built-in display the same plans pass, by its report. Done when a Mac in that
-  state gets a line that says so before a snapshot run, or the owner decides it gets none, with a test of
-  the decision either way.
+  built-in display the same plans pass, by its report. Waits on an app at a pin that carries
+  the stop, on a Mac in that state. Done when a macOS Snapshot run there prints the refusal and exits 75.
 - [ ] `ready` **FIX-0014.2 — Whether a Mac UI run of another checkout should stop this one is not decided.**
   The preflight spares another checkout's runner on purpose: its tests hold that "another checkout's
   runner is not this run's concern". By a third app's session's report, the preflight said ok two minutes

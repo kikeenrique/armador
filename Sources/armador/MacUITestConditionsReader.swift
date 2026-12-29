@@ -36,7 +36,8 @@ enum MacUITestConditionsReader {
                                        sessionOnConsole: session?[kCGSessionOnConsoleKey] as? Bool,
                                        screenLocked: session?[screenLockedKey] as? Bool,
                                        onlineDisplays: displays.count,
-                                       awakeDisplays: displays.filter { CGDisplayIsAsleep($0) == 0 }.count)
+                                       awakeDisplays: displays.filter { CGDisplayIsAsleep($0) == 0 }.count,
+                                       mainDisplayScale: mainDisplayScale())
         #else
             return nil
         #endif
@@ -54,6 +55,13 @@ enum MacUITestConditionsReader {
                 return []
             }
             return Array(displays.prefix(Int(count)))
+        }
+
+        /// The main display's scale in its current mode, or `nil` when it has no mode to read.
+        static func mainDisplayScale() -> Double? {
+            CGDisplayCopyDisplayMode(CGMainDisplayID()).flatMap {
+                MacUITestConditions.displayScale(points: $0.width, pixels: $0.pixelWidth)
+            }
         }
     #endif
 }

@@ -1615,6 +1615,25 @@ references and verifies the rest. To update an existing reference on purpose, de
 record missing, then open the image before committing. armador sets the library's
 `TEST_RUNNER_SNAPSHOT_TESTING_RECORD` from the flag; never export it.
 
+### macOS snapshots fail in bulk on a Mac whose main display has a scale of 1
+**The trap:** a single-resolution main display (one pixel per point) makes Mac snapshots fail against
+references recorded in 2x pixels: the content is the same and the picture is blurred. It looks like a
+rendering regression or a font change; it is the display.
+
+**What was reported, by an app's session:** with a virtual display of 2016 x 1024 at single resolution as
+the Mac's only display, `armador test-preflight` said ok and the macOS Snapshot plan then failed most of
+its tests; on the built-in display the same plan passed. armador has not reproduced it. **What armador**
+**read itself:** a built-in Retina display's mode (`CGDisplayCopyDisplayMode`) gives 2056 points and 4112
+pixels across, a scale of 2. What the same call answers for a virtual display has not been seen.
+
+**The rule:** `armador test` reads the main display's scale before a macOS snapshot run, recording runs
+included, and at a scale of 1 stops with exit 75 and a line that starts
+`❌ preflight: macOS snapshots cannot be compared on this Mac — the main display's scale is 1` and ends
+"nothing was built or run" (`MacSnapshotPreflight`). Connect a Retina display, or select a 2x resolution,
+and make it the main display; then run again. Never record on such a display: the blurred picture would
+become the reference. A scale that cannot be read is a `⚠︎ preflight:` warning and the run goes on. A UI
+run is not stopped, since it compares no pixels.
+
 ### macOS snapshots drift by a few hundred px between the record host and a CI runner on IDENTICAL macOS+Xcode — `precision: 1` cannot survive it
 A macOS snapshot can fail on a CI runner while passing on the record host with the same macOS and Xcode
 builds and a byte-identical reference (attachment PNG hashes differ only by re-encoding — never conclude

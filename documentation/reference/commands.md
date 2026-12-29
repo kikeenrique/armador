@@ -365,7 +365,9 @@ armador snapshot-record <Module> [--suite <Suite>[/<case>]] [--visionos | --maco
   truly needs a clean device, and prints a warning first; `false`, the default, leaves the device as it is.
 - `test-preflight` makes the check `test` makes before a macOS UI run (below) and prints the same lines.
   It exits 0 when a run would start, a `⚠︎ preflight:` warning included, and 75 when it would be
-  refused. Like `test-cleanup` it needs the gathered facts, for the app's name, and stops with exit 1
+  refused. That status answers for a UI run only: when a macOS Snapshot run would be refused (below), or
+  the main display's scale cannot be read, a further `⚠︎ preflight:` line says so and the status stays.
+  Like `test-cleanup` it needs the gathered facts, for the app's name, and stops with exit 1
   without them or in a Swift package.
 - `test-cleanup` sends SIGTERM, waits up to 5 s, then SIGKILLs what is left, touching nothing outside
   this checkout. It exits 0 once it has run and 1 only when the process list cannot be read.
@@ -387,7 +389,8 @@ armador snapshot-record <Module> [--suite <Suite>[/<case>]] [--visionos | --maco
   It prints one `✗` line per broken rule and exits 1, or one `✓` line and exits 0. A target a plan
   disables (`"enabled" : false`) breaks one, in every plan.
 - `snapshot-record` never overwrites a reference that was not deleted; to update one, delete the image
-  first. Both of its passes run as `armador test` does, `--xcodebuild` default `direct`. No tvOS snapshot has
+  first. Both of its passes run as `armador test` does, `--xcodebuild` default `direct`; with `--macos`, a
+  record pass refused for the main display's scale (below) ends the command with exit `75`. No tvOS snapshot has
   been recorded or checked through it yet.
 - Every run of `test` ends on the result bundle's figures, after xcsift's TOON block and the summary
   paths, and so does each run of `test-parts`, `showcase` and `snapshot-record`. These are the counts to
@@ -468,6 +471,11 @@ display asleep, or a UI-test runner an earlier run of this checkout left running
 anything is built, with exit `75`; the line names the runners by name and pid and says to run
 `armador test-cleanup`, since `armador test` itself ends nothing. A run that starts holds a
 display-sleep assertion until it ends.
+
+A macOS run that runs snapshot tests (`-testPlan Snapshot`, or an `-only-testing` selector naming a
+`…SnapshotTests` target), recording or verifying, is stopped the same way, with exit `75`, when the main
+display's scale is 1: snapshots are compared at the display's scale, and the references are in 2x pixels.
+A scale that cannot be read is a warning, and the run goes on.
 
 Every run of `-testPlan UITests` or `-testPlan OnRequest` (the UI tests run only on request,
 [the conventions](app-conventions.md) § 4.4), in every build mode, gains

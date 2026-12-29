@@ -20,7 +20,8 @@ struct MacUITestPreflightTests {
                                                    sessionOnConsole: true,
                                                    screenLocked: false,
                                                    onlineDisplays: 1,
-                                                   awakeDisplays: 1)
+                                                   awakeDisplays: 1,
+                                                   mainDisplayScale: 2)
 
     // MARK: - Which runs it guards
 
@@ -194,6 +195,16 @@ struct MacUITestPreflightTests {
         #expect(verdict.proceeds)
         #expect(verdict.isWarning)
         #expect(verdict.line.contains("the screen lock is unknown"), "got: \(verdict.line)")
+    }
+
+    @Test("the main display's scale never changes the UI verdict", arguments: [1, nil] as [Double?])
+    func displayScaleDoesNotStopUIRuns(scale: Double?) {
+        // Given: a ready Mac whose main display has a scale of 1, or one that could not be read.
+        var conditions = Self.ready
+        conditions.mainDisplayScale = scale
+
+        // When/Then: a UI run compares no pixels, so the verdict is the ready Mac's.
+        #expect(MacUITestPreflight.verdict(for: conditions) == MacUITestPreflight.verdict(for: Self.ready))
     }
 
     @Test("no window-server session or no online display fails open with a warning")

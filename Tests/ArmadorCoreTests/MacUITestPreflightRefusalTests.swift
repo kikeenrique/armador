@@ -50,7 +50,8 @@ struct MacUITestPreflightRefusalTests {
                                         sessionOnConsole: true,
                                         screenLocked: nil,
                                         onlineDisplays: 1,
-                                        awakeDisplays: 1)
+                                        awakeDisplays: 1,
+                                        mainDisplayScale: 2)
         var locked = ready
         locked.screenLocked = true
         var unread = ready
