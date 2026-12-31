@@ -26,20 +26,17 @@ struct GameCenterPictureCheck {
         var uses = 1
     }
 
+    /// The one size App Store Connect's help pages of achievements and of leaderboards give for a picture.
+    static let pixelSize = GameCenterPixelSize(width: 1024, height: 1024)
+
     /// The bytes of the file at a path inside the bundle; nil when there is no such file.
     private let data: (String) -> Data?
     private var files: [String: File] = [:]
     private var faults: [Finding] = []
-    private var cautions: [Finding] = []
 
     /// The files that cannot be sent, one line each.
     var problems: [String] {
         faults.map { "\($0.text): used by \($0.uses) localization(s), the first \($0.first)" }
-    }
-
-    /// The pictures of a size Apple's guidelines do not give, one line each.
-    var notes: [String] {
-        cautions.map { "\($0.text) (\($0.uses) localization(s))" }
     }
 
     init(data: @escaping (String) -> Data?) {
@@ -55,21 +52,20 @@ struct GameCenterPictureCheck {
     }
 
     /// The picture at `path`, which the picture key `key` names; nil when it is one of the ``problems``.
-    mutating func picture(at path: String, key: String, kind: GameCenterKind) -> GameCenterPicture? {
+    mutating func picture(at path: String, key: String) -> GameCenterPicture? {
         switch file(at: path) {
         case .missing:
             Self.add("the picture \(path) does not exist", key: key, to: &faults)
             return nil
         case .unreadable:
-            Self.add("the picture \(path) is no PNG, JPEG or TIFF file", key: key, to: &faults)
+            Self.add("the picture \(path) is no PNG or JPEG file", key: key, to: &faults)
             return nil
         case let .picture(picture, pixelSize):
-            if !kind.pictureSizes.contains(pixelSize) {
-                let article = kind == .achievement ? "an" : "a"
-                let sizes = kind.pictureSizes.map(\.description).joined(separator: ", ")
-                let text = "the picture \(path) is \(pixelSize) pixels, not a size Apple's guidelines give for "
-                    + "\(article) \(kind.rawValue): \(sizes)"
-                Self.add(text, key: key, to: &cautions)
+            guard pixelSize == Self.pixelSize else {
+                Self.add("the picture \(path) is \(pixelSize) pixels, and App Store Connect takes \(Self.pixelSize)",
+                         key: key,
+                         to: &faults)
+                return nil
             }
             return picture
         }
@@ -95,9 +91,11 @@ struct GameCenterPictureCheck {
         guard let bytes else {
             return .missing
         }
-        guard let size = GameCenterPictureHeader(bytes)?.pixelSize else {
+        // A TIFF is read as a picture and refused all the same: the help pages take a PNG or a JPEG alone.
+        guard let header = GameCenterPictureHeader(bytes), header.format != .tiff else {
             return .unreadable
         }
+        let size = header.pixelSize
         return .picture(GameCenterPicture(path: file, fileSize: bytes.count, pixelSize: size), size)
     }
 }

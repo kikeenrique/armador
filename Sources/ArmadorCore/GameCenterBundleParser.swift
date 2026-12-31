@@ -48,7 +48,7 @@ struct GameCenterBundleParser {
         guard problems.isEmpty else {
             throw GameCenterBundleError(problems: problems)
         }
-        return GameCenterBundle(entries: entries, notes: parser.notes.sorted() + parser.pictureCheck.notes)
+        return GameCenterBundle(entries: entries, notes: parser.notes.sorted())
     }
 
     /// Names whatever the file holds beside achievements and leaderboards.
@@ -144,7 +144,8 @@ struct GameCenterBundleParser {
                 }
                 let attributes = attributes(of: fields, kind: kind, isLocalization: true, name: name)
                 let picture = pictures.removeValue(forKey: "\(identifier)-\(locale)")
-                if picture == nil {
+                // The help page of leaderboards calls a leaderboard's picture optional; an achievement's is not.
+                if picture == nil, kind == .achievement {
                     problems.append("\(name): it has no picture")
                 }
                 result[identifier, default: []].append(GameCenterLocalization(locale: locale,
@@ -180,7 +181,7 @@ struct GameCenterBundleParser {
                 problems.append("\(name): the picture \(path) is outside the bundle")
                 continue
             }
-            result.updateValue(pictureCheck.picture(at: path, key: name, kind: kind), forKey: key)
+            result.updateValue(pictureCheck.picture(at: path, key: name), forKey: key)
         }
         return result
     }

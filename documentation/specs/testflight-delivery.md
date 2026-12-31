@@ -378,10 +378,12 @@ gathered fact lists an app's resources. The walk skips hidden folders, `build`, 
 - `meta.version` is one armador knows; another version stops alone, since its shape is not known;
 - the file holds no kind but achievements and leaderboards: activities, challenges, leaderboard sets and
   anything unknown are named, never skipped;
-- each picture file exists inside the bundle and is a PNG, a JPEG or a TIFF, the formats Apple's Human Interface
-  Guidelines name (`hig://general/game-center`), read from its first bytes and not from its name
-  (`GameCenterPictureHeader`). One file may serve several languages: it is read once, and a fault of it is one
-  line that says how many localizations use it (`GameCenterPictureCheck`);
+- each picture file exists inside the bundle and is a PNG or a JPEG of 1024 × 1024 pixels, read from its first
+  bytes and not from its name (`GameCenterPictureHeader`). The App Store Connect help pages of achievements and of
+  leaderboards say a picture "must be a .jpeg, .jpg, or .png file that's 1024 x 1024 pixels"; Apple's Human
+  Interface Guidelines (`hig://general/game-center`) also name TIF and smaller sizes, as guidance for artwork,
+  and armador holds the help pages' rule. One file may serve several languages: it is read once, and a fault of
+  it is one line that says how many localizations use it (`GameCenterPictureCheck`);
 - an achievement gives at most 100 points, a whole number, and all of them together, archived ones included, at
   most 1000 (`apple-docs://gamekit/rewarding-players-with-achievements`);
 - each entry has a localization, and each entry and localization has the fields App Store Connect refuses to
@@ -402,7 +404,8 @@ gathered fact lists an app's resources. The walk skips hidden folders, `build`, 
 - a recurring leaderboard has its start date, duration and rule together. The help page on managing leaderboards
   gives it as a step of creating one, "Complete the Start Date and Time, Duration, and Restarts Interval fields",
   and the GameKit page `apple-docs://gamekit/creating-recurring-leaderboards` asks for the same three;
-- each localization has its picture;
+- each localization of an achievement has its picture; a leaderboard's may go without, since the help page of
+  leaderboards calls its picture optional;
 - no localization or picture is keyed to an entry or a language that is not there;
 - no text holds a narrow no-break space (U+202F), which App Store Connect refuses as an "invalid whitespace
   character"; another space that is not the plain one is a note, since which others it refuses is not known.
@@ -418,11 +421,7 @@ gathered fact lists an app's resources. The walk skips hidden folders, `build`, 
   (`developer.apple.com/documentation/appstoreconnectapi/managing-metadata-in-your-app-by-using-locale-shortcodes`;
   the offline copy lacks the table). It is a note because Apple's description of the request that creates a Game
   Center localization refers to that page for its `locale` in the first version of the interface only; the
-  second version's description, the one armador writes with, is empty;
-- a picture whose size in pixels is not one the same guidelines give, at either scale: 1024 × 1024 or 512 × 512;
-  for tvOS 640 × 640 or 320 × 320 for an achievement, and 1318 × 742 or 659 × 371 for a leaderboard. This is
-  armador's caution: the guidelines say how to make the artwork, while the help pages of achievements and of
-  leaderboards name 1024 × 1024 alone, and PNG and JPEG alone.
+  second version's description, the one armador writes with, is empty.
 
 **Not checked**, with the reason:
 

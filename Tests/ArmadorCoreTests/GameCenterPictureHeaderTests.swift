@@ -20,7 +20,7 @@ struct GameCenterPictureHeaderTests {
     ]
 
     /// TIFFs of 300 by 200 pixels, one in each byte order: the width as a long, the height as a short.
-    private static let littleTIFF: [UInt8] = [
+    static let littleTIFF: [UInt8] = [
         0x49, 0x49, 42, 0, 8, 0, 0, 0, 2, 0,
         0x00, 0x01, 4, 0, 1, 0, 0, 0, 0x2C, 0x01, 0, 0,
         0x01, 0x01, 3, 0, 1, 0, 0, 0, 0xC8, 0, 0, 0

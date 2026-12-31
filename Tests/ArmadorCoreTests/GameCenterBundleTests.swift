@@ -87,35 +87,49 @@ struct GameCenterBundleTests {
 
         // Then: the file is one line.
         #expect(problems == [
-            "the picture en-GB/first.png is no PNG, JPEG or TIFF file: used by 2 localization(s), the first "
+            "the picture en-GB/first.png is no PNG or JPEG file: used by 2 localization(s), the first "
                 + "achievementImages \(Fixture.first)-en-GB"
         ])
     }
 
-    @Test("a picture of a size Apple's guidelines do not give is a note with its pixels", arguments: [
-        ("en-GB/first.png", 100, 100, "2 localization(s)", "an achievement: 1024 × 1024, 512 × 512, 640 × 640, 320 × 320"),
-        ("en-GB/best.png", 1024, 512, "1 localization(s)", "a leaderboard: 1024 × 1024, 512 × 512, 1318 × 742, 659 × 371")
-    ])
-    func unusualSize(path: String, width: Int, height: Int, uses: String, sizes: String) throws {
-        // Given/When: one picture of that size.
-        let bundle = try Fixture.bundle { $0 == path ? Fixture.png(width: width, height: height) : Fixture.picture($0) }
+    @Test("a TIFF is refused as no PNG or JPEG")
+    func tiff() throws {
+        // Given/When: a TIFF under a picture's name.
+        let problems = try Fixture.problems { path in
+            path == "en-GB/best.png" ? Data(GameCenterPictureHeaderTests.littleTIFF) : Fixture.picture(path)
+        }
 
-        // Then: the file is valid, and one note tells the size.
-        #expect(bundle.notes == [
-            "the picture \(path) is \(width) × \(height) pixels, not a size Apple's guidelines give for \(sizes) (\(uses))"
+        // Then: the file is one line.
+        #expect(problems == [
+            "the picture en-GB/best.png is no PNG or JPEG file: used by 1 localization(s), the first "
+                + "leaderboardImages \(Fixture.board)-en-GB"
         ])
     }
 
-    @Test("a size Apple's guidelines give for tvOS is no note")
-    func televisionSize() throws {
-        // Given/When: a leaderboard's picture in the size of a television.
-        let bundle = try Fixture.bundle { path in
-            path == "en-GB/best.png" ? Fixture.png(width: 1318, height: 742) : Fixture.picture(path)
-        }
+    @Test("a picture that is not 1024 by 1024 pixels is a problem with its pixels", arguments: [
+        ("en-GB/first.png", 512, 512, "used by 2 localization(s), the first achievementImages \(Fixture.first)-en-GB"),
+        ("en-GB/best.png", 1318, 742, "used by 1 localization(s), the first leaderboardImages \(Fixture.board)-en-GB")
+    ])
+    func otherSize(path: String, width: Int, height: Int, uses: String) throws {
+        // Given/When: one picture of that size, which Apple's design guidelines give and its help pages do not.
+        let problems = try Fixture.problems { $0 == path ? Fixture.png(width: width, height: height) : Fixture.picture($0) }
 
-        // Then: nothing is noted, and the size is kept.
+        // Then: one line tells the size and the one App Store Connect takes.
+        #expect(problems == [
+            "the picture \(path) is \(width) × \(height) pixels, and App Store Connect takes 1024 × 1024: \(uses)"
+        ])
+    }
+
+    @Test("a leaderboard localization without a picture is valid")
+    func leaderboardWithoutPicture() throws {
+        // Given/When: the leaderboard's only picture taken out of the file.
+        let bundle = try Fixture.bundle([
+            "\"\(Fixture.board)-en-GB\" : [ { \"localID\" : \"d\", \"url\" : \"en-GB\\/best.png\" } ]": ""
+        ])
+
+        // Then: the localization is there without one, and nothing is noted.
+        #expect(bundle.entries[2].localizations[0].picture == nil)
         #expect(bundle.notes.isEmpty)
-        #expect(bundle.entries[2].localizations[0].picture?.pixelSize == GameCenterPixelSize(width: 1318, height: 742))
     }
 
     @Test("a picture file is read once, however many languages use it")

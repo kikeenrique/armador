@@ -250,7 +250,7 @@ struct BuiltCommandLineTests {
         #expect(goodByPath.exitCode == 0)
     }
 
-    @Test("game-center --offline refuses a text named as a picture, and lets a small picture through with a note")
+    @Test("game-center --offline refuses a text named as a picture, and a small picture")
     func gameCenterPictures() async throws {
         // Given: a bundle whose first picture, which two languages share, is a text, and one where it is small.
         let folder = "Resources/Game.gamekit"
@@ -266,12 +266,12 @@ struct BuiltCommandLineTests {
         let refused = try await Self.armador(["game-center", "--offline"], files: files, pictures: text)
         let noted = try await Self.armador(["game-center", "--offline"], files: files, pictures: small)
 
-        // Then: the text is one problem, and the small picture a note.
-        #expect(refused.output.contains("✗ the picture en-GB/first.png is no PNG, JPEG or TIFF file"), "\(refused.output)")
+        // Then: each is one problem.
+        #expect(refused.output.contains("✗ the picture en-GB/first.png is no PNG or JPEG file"), "\(refused.output)")
         #expect(refused.output.contains("1 problem(s)"))
         #expect(refused.exitCode == 1)
-        #expect(noted.output.contains("note: the picture en-GB/first.png is 100 × 100 pixels"), "\(noted.output)")
-        #expect(noted.exitCode == 0)
+        #expect(noted.output.contains("✗ the picture en-GB/first.png is 100 × 100 pixels"), "\(noted.output)")
+        #expect(noted.exitCode == 1)
     }
 
     @Test("roadmap rotate fails on a folder that does not exist and names it")

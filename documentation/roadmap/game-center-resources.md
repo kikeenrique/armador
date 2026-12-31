@@ -16,26 +16,32 @@ is designed or built: the owner sees a design first.
   Held by tests through a fake store only. Not known: what App Store Connect answers to a second
   "uploaded" change of a picture whose first copy arrived; a refusal would stop the run as before.
   Waits on a run of `--apply` or of the comparison that meets a timeout.
-- [ ] `owner` **TASK-0017.9 — Apple's help pages and armador disagree on a picture.**
-  By an agent's reading of the App Store Connect help pages of achievements and of leaderboards: a
-  picture "must be a .jpeg, .jpg, or .png file that's 1024 x 1024 pixels", and a leaderboard's picture
-  is optional. armador takes a TIFF and only notes another size, after Apple's design guidelines, which
-  name TIF and smaller sizes; and it stops on any localization without a picture, as the owner decided
-  before these pages were read. Seen for real: 1024 by 1024 PNG pictures taken, nothing else tried.
-  Waits on the owner: whether the help pages' rule becomes the check, and whether a leaderboard
-  localization may go without a picture.
-- [ ] `blocked` **TASK-0017.5 — Two rules of the writing form rest on a choice, not on a fact.**
+- [ ] `blocked` **TASK-0017.9, in a run — No leaderboard localization has been written without a picture.**
+  The check lets one through on the help page's word; the plan then sends no picture for it. Held by
+  tests only. Waits on an app whose leaderboard has a language without a picture.
+
+## Done
+
+- [x] **TASK-0017.9 — A picture is a PNG or a JPEG of 1024 by 1024 pixels, and a leaderboard's is optional.**
+  Decided by the owner, on an agent's reading of the App Store Connect help pages of achievements and
+  of leaderboards: a picture "must be a .jpeg, .jpg, or .png file that's 1024 x 1024 pixels", and a
+  leaderboard's picture is optional. armador took a TIFF and only noted another size, after Apple's
+  design guidelines, and stopped on any localization without a picture. Now a TIFF and a picture of
+  another size are problems of the file, one line per file, and only an achievement's localization
+  needs its picture. Seen: tests, red first; the fourth app's bundle, whose pictures are PNG of that
+  size, passes, and that is the only kind App Store Connect has been seen to take.
+
+- [x] **TASK-0017.5 — Two rules of the writing form rest on a choice, not on a fact: closed as built.**
   Only a version in preparation counts as one that can be written; a rejected one is skipped as a
   live one is. Archived achievements count towards the 1000 points. Decided by the owner: both stay as
   built, the strict side, since a rule too strict stops before anything is written and one too loose
-  fails after writing has begun. Waits on evidence: an entry of any app that is rejected and then
-  changed, an app with archived achievements near the limit, or a page of Apple's that states either
-  rule. Done when each is confirmed or changed by what that shows. Decided by the owner since, and built with tests that were
-  red first: a picture is never replaced. Apple's page on uploading says one already sent is deleted
-  before another is made, and armador deletes nothing, so a picture whose size differs from the file's
-  is named with both sizes and skipped, and the run ends non-zero.
-
-## Done
+  fails after writing has begun. The first real run showed neither, having only new entries, none
+  rejected and none archived; decided by the owner then: closed without evidence. An app that meets a
+  rejected entry or archived achievements near the limit opens it again as a defect. Decided by the
+  owner in between, and built with tests that were red first: a picture is never replaced. Apple's page
+  on uploading says one already sent is deleted before another is made, and armador deletes nothing,
+  so a picture whose size differs from the file's is named with both sizes and skipped, and the run
+  ends non-zero.
 
 - [x] **TASK-0017.8 — A request that times out is sent again where that makes nothing twice.**
   The owner's second real run stopped at a picture on a request that timed out. Now a read, a change

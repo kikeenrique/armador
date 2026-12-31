@@ -114,18 +114,6 @@ public enum GameCenterKind: String, CaseIterable, Sendable {
         }
     }
 
-    /// The pixel sizes Apple's Human Interface Guidelines give for the picture, at both scales, first those of
-    /// iOS and macOS and then tvOS's: guidance, and no statement of what App Store Connect refuses.
-    public var pictureSizes: [GameCenterPixelSize] {
-        let shared = [GameCenterPixelSize(width: 1024, height: 1024), GameCenterPixelSize(width: 512, height: 512)]
-        return switch self {
-        case .achievement:
-            shared + [GameCenterPixelSize(width: 640, height: 640), GameCenterPixelSize(width: 320, height: 320)]
-        case .leaderboard:
-            shared + [GameCenterPixelSize(width: 1318, height: 742), GameCenterPixelSize(width: 659, height: 371)]
-        }
-    }
-
     /// The attributes App Store Connect refuses a new localization without, beside its locale.
     public var requiredLocalizationAttributes: Set<String> {
         switch self {
