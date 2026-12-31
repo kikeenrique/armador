@@ -12,13 +12,10 @@ is designed or built: the owner sees a design first.
 
 ## Open
 
-- [ ] `ready` **TASK-0017.8 — A request that times out stops a run of `--apply`.**
-  By the fourth app's session's report, the owner's second run stopped at a picture with "the answer of
-  App Store Connect could not be read (The request timed out.)"; the run after resumed that picture. A
-  stop there costs a run by hand where a repeat of the one request might do. Not known: which of the
-  picture's three requests timed out, and whether repeating a write that timed out can make it twice.
-  Done when a request that timed out is repeated where that is safe, or the stop says why it is not,
-  with a test.
+- [ ] `blocked` **TASK-0017.8, in a run — No real request has timed out since the repeats exist.**
+  Held by tests through a fake store only. Not known: what App Store Connect answers to a second
+  "uploaded" change of a picture whose first copy arrived; a refusal would stop the run as before.
+  Waits on a run of `--apply` or of the comparison that meets a timeout.
 - [ ] `owner` **TASK-0017.9 — Apple's help pages and armador disagree on a picture.**
   By an agent's reading of the App Store Connect help pages of achievements and of leaderboards: a
   picture "must be a .jpeg, .jpg, or .png file that's 1024 x 1024 pixels", and a leaderboard's picture
@@ -39,6 +36,17 @@ is designed or built: the owner sees a design first.
   is named with both sizes and skipped, and the run ends non-zero.
 
 ## Done
+
+- [x] **TASK-0017.8 — A request that times out is sent again where that makes nothing twice.**
+  The owner's second real run stopped at a picture on a request that timed out. Now a read, a change
+  and a picture's bytes that time out or lose their connection are sent again up to three times, after
+  5, 15 and 30 seconds, each with a line, with `--apply` and without. A creation is never sent again,
+  since it may have happened: the run stops and says so, and that the next run compares first and
+  creates only what is missing. That holds for the four kinds of creation, by tests in which the fake
+  store makes the thing and loses the answer: the Game Center record, an entry whose version was never
+  received, a localization, a picture. It assumes App Store Connect lists the new thing by the next
+  run. No connection at all, a host not found and a refused connection stop at once. Seen: tests, red
+  first by the implementing agent's report; the comparison in the fourth app still answers.
 
 - [x] **TASK-0017.7 — The check holds the rules Apple's pages state, and says which it found none for.**
   Read by an agent in the offline copy of Apple's pages and on its public help and interface pages; each

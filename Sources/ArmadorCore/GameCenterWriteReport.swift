@@ -40,8 +40,22 @@ public enum GameCenterWriteReport {
     }
 
     /// What a run that stopped at a step ends with: the step, the reason, what was done and how to go on.
-    public static func stopped(at step: GameCenterWriteStep, reason: String, done: [GameCenterWriteStep]) -> [String] {
-        ["✗ game-center: stopped at \(step): \(reason)."]
+    ///
+    /// - Parameters:
+    ///   - step: The step that failed.
+    ///   - reason: Why.
+    ///   - unconfirmed: The creation left without an answer, when that is what stopped the run.
+    ///   - done: The steps finished before it.
+    public static func stopped(at step: GameCenterWriteStep,
+                               reason: String,
+                               unconfirmed: NamedRequest? = nil,
+                               done: [GameCenterWriteStep]) -> [String] {
+        let doubt = unconfirmed.map { creation in
+            "The creation (\(creation)) may or may not have reached App Store Connect, so it was not sent again: the next run "
+                + "compares first and creates only what is missing, and a picture left waiting is resumed as the same picture."
+        }
+        return ["✗ game-center: stopped at \(step): \(reason)."]
+            + [doubt].compactMap(\.self)
             + (done.isEmpty ? ["No step was finished."] : ["Done before that:"] + counts(of: done))
             + ["Run it again to go on: it compares again and writes only what is missing."]
     }

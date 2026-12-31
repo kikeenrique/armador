@@ -9,6 +9,9 @@
 import Foundation
 import Testing
 @testable import ArmadorCore
+#if canImport(FoundationNetworking)
+    import FoundationNetworking
+#endif
 
 /// Plans carried out against an App Store Connect in memory; nothing here reaches the network.
 @Suite("Carrying out what game-center --apply writes")
@@ -41,6 +44,27 @@ struct GameCenterPlanExecutorTests {
 
         func wait(_ seconds: Int) {
             lock.withLock { waited.append(seconds) }
+        }
+    }
+
+    /// Loses its first answer to the time limit.
+    private actor ForgetfulReader: GameCenterRemoteReader {
+        private var asked = 0
+
+        func detail() throws -> GameCenterRemoteDetail? {
+            asked += 1
+            guard asked > 1 else {
+                throw URLError(.timedOut)
+            }
+            return GameCenterRemoteDetail(id: "detail")
+        }
+
+        func entries(of _: GameCenterKind, detailID _: String) -> [GameCenterEntry] {
+            []
+        }
+
+        func localizations(of _: GameCenterKind, versionID _: String) -> [GameCenterLocalization] {
+            []
         }
     }
 
@@ -156,9 +180,123 @@ struct GameCenterPlanExecutorTests {
 
         // When/Then: the error comes out in the end.
         await #expect(throws: RequestLimitError.self) {
-            try await recorder.patience.run { throw RequestLimitError(retryAfterHeader: "3000") }
+            try await recorder.patience.run(NamedRequest(.post, "a thing")) { throw RequestLimitError(retryAfterHeader: "3000") }
         }
         #expect(recorder.waits == [3000, 600])
+    }
+
+    @Test("a change that times out twice is sent again, and the run finishes")
+    func changeTimesOut() async throws {
+        // Given: an App Store Connect that does not answer twice when the first picture is marked as sent.
+        let store = GameCenterFakeStore(refusals: [12: URLError(.timedOut), 13: URLError(.networkConnectionLost)])
+        let recorder = Recorder()
+
+        // When: the plan is carried out.
+        let outcome = try await Self.run(store, recorder: recorder)
+
+        // Then: each repeat has its line and its longer pause, and everything is there.
+        #expect(outcome.stop == nil)
+        #expect(recorder.waits == [5, 15])
+        #expect(recorder.lines.filter { $0.hasPrefix("…") } == [
+            "… PATCH the picture of achievement \(Fixture.first), en-GB timed out: sending it again in 5 s (repeat 1 of 3)",
+            "… PATCH the picture of achievement \(Fixture.first), en-GB lost its connection: sending it again in 15 s "
+                + "(repeat 2 of 3)"
+        ])
+        #expect(await store.calls.dropFirst(10).prefix(4) == ["send 40 bytes", "mark sent", "mark sent", "mark sent"])
+        #expect(try await Self.comparison(store).isSettled)
+    }
+
+    @Test("a picture's bytes that never get through stop the run after three repeats, and the next run resumes the picture")
+    func bytesTimeOut() async throws {
+        // Given: a host that never answers for the first part of the first picture.
+        let store = GameCenterFakeStore(refusals: Dictionary(uniqueKeysWithValues: (10 ... 13).map { ($0, URLError(.timedOut)) }))
+        let recorder = Recorder()
+
+        // When: the plan is carried out.
+        let outcome = try await Self.run(store, recorder: recorder)
+
+        // Then: the bytes went out four times and nothing after them, and the failure is the network's own.
+        #expect(recorder.waits == [5, 15, 30])
+        #expect(outcome.stop?.step.kind == .sendPicture)
+        #expect((outcome.stop?.error as? URLError)?.code == .timedOut)
+        #expect(await store.calls.dropFirst(9) == ["send 60 bytes", "send 60 bytes", "send 60 bytes", "send 60 bytes"])
+
+        // And: the next run sends them to that same picture.
+        let second = try await Self.run(store)
+        #expect(second.done.count { $0.kind == .resumePicture } == 1)
+        #expect(await store.calls.count { $0 == "create picture first.png" } == 2)
+        #expect(try await Self.comparison(store).isSettled)
+    }
+
+    @Test("a creation that times out is not sent again, and the next run finds what it made", arguments: [
+        (1, "enable Game Center", "the app's Game Center record"),
+        (2, "create entry: achievement \(GameCenterFixture.first)", "achievement \(GameCenterFixture.first)"),
+        (5, "create localization: achievement \(GameCenterFixture.first), en-GB",
+         "the localization of achievement \(GameCenterFixture.first), en-GB"),
+        (9, "send picture: achievement \(GameCenterFixture.first), en-GB",
+         "the picture of achievement \(GameCenterFixture.first), en-GB")
+    ])
+    func creationTimesOut(call: Int, step: String, subject: String) async throws {
+        // Given: an App Store Connect that makes the thing and whose answer is lost.
+        let store = GameCenterFakeStore(lostAnswers: [call: URLError(.timedOut)])
+        let recorder = Recorder()
+
+        // When: the plan is carried out.
+        let outcome = try await Self.run(store, recorder: recorder)
+
+        // Then: it stopped with no repeat, and the stop says that the creation may have happened.
+        #expect(await store.calls.count == call)
+        #expect(recorder.waits.isEmpty)
+        let stop = try #require(outcome.stop)
+        let unconfirmed = try #require(stop.error as? UnconfirmedCreationError)
+        let lines = GameCenterWriteReport.stopped(at: stop.step, reason: "why", unconfirmed: unconfirmed.request, done: [])
+        #expect(lines == [
+            "✗ game-center: stopped at \(step): why.",
+            "The creation (POST \(subject)) may or may not have reached App Store Connect, so it was not sent again: the "
+                + "next run compares first and creates only what is missing, and a picture left waiting is resumed as the "
+                + "same picture.",
+            "No step was finished.",
+            "Run it again to go on: it compares again and writes only what is missing."
+        ])
+
+        // And: the next run makes nothing twice and ends with everything there.
+        #expect(try await Self.run(store).stop == nil)
+        let creations = await store.calls.filter { $0 == "enable" || $0.hasPrefix("create ") }
+        #expect(creations.count == 12)
+        #expect(try await Self.comparison(store).isSettled)
+    }
+
+    @Test("a creation that times out before it arrives is made by the next run")
+    func creationNeverArrives() async throws {
+        // Given: an App Store Connect that never got the first entry.
+        let store = GameCenterFakeStore(refusals: [2: URLError(.timedOut)])
+
+        // When: the plan is carried out twice.
+        let first = try await Self.run(store)
+        let second = try await Self.run(store)
+
+        // Then: the first run stopped and the second made it.
+        #expect(first.stop?.error is UnconfirmedCreationError)
+        #expect(second.stop == nil)
+        #expect(await store.calls.count { $0 == "create achievement \(Fixture.first)" } == 2)
+        #expect(try await Self.comparison(store).isSettled)
+    }
+
+    @Test("a read that times out is repeated")
+    func readTimesOut() async throws {
+        // Given: a reader whose first answer is lost.
+        let recorder = Recorder()
+        let reader = PatientGameCenterReader(reader: ForgetfulReader(), patience: recorder.patience)
+
+        // When: it is asked.
+        let detail = try await reader.detail()
+
+        // Then: the second answer is given, after one pause that is told.
+        #expect(detail?.id == "detail")
+        #expect(recorder.waits == [5])
+        #expect(recorder.lines == [
+            "… GET the app's Game Center record timed out: sending it again in 5 s (repeat 1 of 3)"
+        ])
     }
 
     @Test("a picture file that changed since the check stops the run before a picture is created")

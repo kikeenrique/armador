@@ -46,15 +46,19 @@ actor GameCenterFakeStore: GameCenterRemoteReader, GameCenterRemoteWriter {
     private var lastID = 0
     /// The errors to answer with, by the number of the call, the first being 1.
     private let refusals: [Int: any Error]
+    /// The errors that take the place of the answer to a creation that is stored, by the number of the call.
+    private let lostAnswers: [Int: any Error]
     /// Whether creating an entry answers without the version's id.
     private let hidesVersion: Bool
     /// The state a picture takes once it is marked as sent.
     private let stateAfterSending: String
 
     init(refusals: [Int: any Error] = [:],
+         lostAnswers: [Int: any Error] = [:],
          hidesVersion: Bool = false,
          stateAfterSending: String = GameCenterPicture.processedState) {
         self.refusals = refusals
+        self.lostAnswers = lostAnswers
         self.hidesVersion = hidesVersion
         self.stateAfterSending = stateAfterSending
     }
@@ -91,6 +95,7 @@ actor GameCenterFakeStore: GameCenterRemoteReader, GameCenterRemoteWriter {
     func enableGameCenter() throws -> String {
         try record("enable")
         detailID = "detail"
+        try loseAnswer()
         return "detail"
     }
 
@@ -104,6 +109,7 @@ actor GameCenterFakeStore: GameCenterRemoteReader, GameCenterRemoteWriter {
         let id = nextID()
         let version = GameCenterEntryVersion(id: nextID(), number: 1, state: "PREPARE_FOR_SUBMISSION")
         stored.append(Entry(id: id, place: entry, attributes: attributes, version: version))
+        try loseAnswer()
         return GameCenterCreatedEntry(id: id, versionID: hidesVersion ? nil : version.id)
     }
 
@@ -130,6 +136,7 @@ actor GameCenterFakeStore: GameCenterRemoteReader, GameCenterRemoteWriter {
         }
         let id = nextID()
         stored[index].localizations.append(Localization(id: id, locale: locale, attributes: attributes))
+        try loseAnswer()
         return id
     }
 
@@ -144,6 +151,7 @@ actor GameCenterFakeStore: GameCenterRemoteReader, GameCenterRemoteWriter {
         try record("create picture \(file.name)")
         let id = nextID()
         change(localization: localizationID) { $0.picture = Picture(id: id, size: file.size) }
+        try loseAnswer()
         return try upload(id: id, size: file.size)
     }
 
@@ -169,6 +177,12 @@ actor GameCenterFakeStore: GameCenterRemoteReader, GameCenterRemoteWriter {
     private func record(_ call: String) throws {
         calls.append(call)
         if let error = refusals[calls.count] {
+            throw error
+        }
+    }
+
+    private func loseAnswer() throws {
+        if let error = lostAnswers[calls.count] {
             throw error
         }
     }

@@ -54,6 +54,8 @@ struct GameCenterApply {
             error.localizedDescription
         case let error as CocoaError:
             error.localizedDescription
+        case let error as UnconfirmedCreationError:
+            detail(of: error.reason)
         case is RequestLimitError:
             nil
         default:
@@ -91,7 +93,10 @@ struct GameCenterApply {
         if let stop = outcome.stop {
             let reason = await reason(for: stop.error, isWrite: true)
             await printRequests()
-            try CheckFailure.stop(GameCenterWriteReport.stopped(at: stop.step, reason: reason, done: outcome.done))
+            try CheckFailure.stop(GameCenterWriteReport.stopped(at: stop.step,
+                                                                reason: reason,
+                                                                unconfirmed: (stop.error as? UnconfirmedCreationError)?.request,
+                                                                done: outcome.done))
         }
         try await finish(plan: plan, first: comparison, done: outcome.done, service: service, appID: appID)
     }
@@ -129,7 +134,9 @@ struct GameCenterApply {
     private func firstComparison(service: BagbutikService,
                                  keyID: String) async throws -> (appID: String, comparison: GameCenterComparison) {
         do {
-            let appID = try await patience.run { try await AppStoreConnect.resolveAppID(service: service, keyID: keyID) }
+            let appID = try await patience.run(NamedRequest(.get, "the app's id")) {
+                try await AppStoreConnect.resolveAppID(service: service, keyID: keyID)
+            }
             return try await (appID, compare(service: service, appID: appID))
         } catch let error as ASCAppIDError {
             throw error

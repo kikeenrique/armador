@@ -561,6 +561,8 @@ has not been seen.
 **The rule:** the check of `armador game-center` refuses a text with U+202F before anything is asked, and
 tells any other space that is not the plain one as a note. A run that stopped is run again: it writes only
 what is missing, and the comparison says of a waiting picture that the next `--apply` sends its bytes.
+A request that times out is sent again by the run itself, up to three times, unless it is a creation, which may
+have happened: that stops the run, and the next one looks before it creates.
 
 ### A push over ssh fails at once with "Permission denied (publickey)" and no question — ssh had no terminal to ask on
 **The trap:** with a key that has a passphrase and an empty ssh agent, ssh asks for the passphrase on the

@@ -156,7 +156,8 @@ struct GameCenterCommand: AsyncParsableCommand {
         }
     }
 
-    /// What App Store Connect holds. There is no retry: a failed read ends the command with one line.
+    /// What App Store Connect holds. A read the network left without an answer is repeated; any other failed
+    /// one, an answer 429 among them, ends the command with one line.
     private func readRemote(comparing bundle: GameCenterBundle,
                             log: ReadOnlyRequestLog) async throws -> GameCenterRemoteState {
         let credentials = try ASCCredentials.load()
@@ -166,9 +167,14 @@ struct GameCenterCommand: AsyncParsableCommand {
             await log.answered(status: (answer.1 as? HTTPURLResponse)?.statusCode)
             return answer
         }
+        let patience = RequestPatience(sleep: { try await Task.sleep(for: .seconds($0)) },
+                                       say: { ArmadorLogStream.write(.standardOutput, $0 + "\n") })
         do {
-            let appID = try await AppStoreConnect.resolveAppID(service: service, keyID: credentials.keyID)
-            let reader = AppStoreConnectGameCenterReader(service: service, appID: appID)
+            let appID = try await patience.run(NamedRequest(.get, "the app's id")) {
+                try await AppStoreConnect.resolveAppID(service: service, keyID: credentials.keyID)
+            }
+            let reader = PatientGameCenterReader(reader: AppStoreConnectGameCenterReader(service: service, appID: appID),
+                                                 patience: patience)
             return try await GameCenterRemoteState.read(from: reader, comparing: bundle)
         } catch let error as ServiceError {
             try await stop(log, detail: error.errorResponse?.errors?.first?.detail)
