@@ -41,7 +41,8 @@ a new activity arrives with a first version, as an achievement does.
   and adds the missing links last. Nothing is deleted, no link is taken away, and the request guard
   admits one relationship, an activity's leaderboards, by POST. A leaderboard that App Store Connect
   links to another activity is skipped with a line, since the interface gives a leaderboard one activity.
-  A file without an activity asks nothing about activities. Seen: the build, the tests and the style
-  check on the finished tree; by the implementing agent's report, most new tests red before or against
+  A file without an activity asks nothing about activities, so an activity App Store Connect alone holds
+  is not told for it: decided by the owner. Seen: the build, the tests and the style check on the
+  finished tree; by the implementing agent's report, most new tests red before or against
   the code, and the Linux build. Not seen: any request sent to App Store Connect. What only a run can
   show is in [the spec](../specs/testflight-delivery.md).
