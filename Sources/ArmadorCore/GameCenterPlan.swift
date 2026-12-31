@@ -123,8 +123,11 @@ extension GameCenterPlan {
             case .new:
                 steps.append(.sendPicture(place, picture))
             case .changed:
-                // A waiting picture was created for the old size, so the new bytes cannot be sent to it.
-                steps.append(.replacePicture(place, picture))
+                // Apple's page on uploading says a picture already sent is deleted before another is made, and
+                // a waiting one was created for the old size, so the file's bytes cannot go to either.
+                let stored = localization.stored?.picture?.fileSize.map { "\($0) bytes, " } ?? ""
+                skipped.append("\(place): its picture has another size (\(stored)the file's \(size)) and armador "
+                    + "deletes nothing: delete it in App Store Connect and run this again, skipped")
             case .unchanged,
                  .notCompared:
                 if localization.pictureProblem == GameCenterPicture.waitingState {

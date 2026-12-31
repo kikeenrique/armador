@@ -256,8 +256,7 @@ extension AppStoreConnectGameCenterWriter {
             }
         case .enableGameCenter,
              .sendPicture,
-             .resumePicture,
-             .replacePicture:
+             .resumePicture:
             break
         }
     }

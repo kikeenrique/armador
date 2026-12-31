@@ -100,7 +100,7 @@ struct GameCenterPlanTests {
         ])
     }
 
-    @Test("a changed attribute, a changed text, a new language and another picture are one step each, the replacement last")
+    @Test("a changed attribute, a changed text and a new language are one step each, and another picture is skipped")
     func changes() throws {
         // Given: other points, another name and a picture of another size, and an entry without a language.
         var entries = try Self.changingEnglish(of: Self.stored(),
@@ -116,7 +116,7 @@ struct GameCenterPlanTests {
         // When: the plan is made.
         let plan = try Self.plan(entries)
 
-        // Then: only what differs is in it, and the picture that is there already comes after the new one.
+        // Then: only what differs is in it, and the picture that is there already is named and left.
         let entry = GameCenterPlace(kind: .achievement, vendorIdentifier: Fixture.first)
         let english = GameCenterPlace(kind: .achievement, vendorIdentifier: Fixture.first, locale: "en-GB")
         let spanish = GameCenterPlace(kind: .achievement, vendorIdentifier: Fixture.first, locale: "es-ES")
@@ -128,10 +128,12 @@ struct GameCenterPlanTests {
                 "afterEarnedDescription": .text("Ganaste una partida")
             ]),
             .updateLocalization(english, ["name": .text("First win")]),
-            .sendPicture(spanish, file),
-            .replacePicture(english, file)
+            .sendPicture(spanish, file)
         ])
-        #expect(plan.skipped.isEmpty)
+        #expect(plan.skipped == [
+            "achievement \(Fixture.first), en-GB: its picture has another size (90 bytes, the file's 100) and armador "
+                + "deletes nothing: delete it in App Store Connect and run this again, skipped"
+        ])
     }
 
     @Test("an entry whose newest version is not in preparation is skipped whole, its languages and pictures too",
@@ -162,13 +164,17 @@ struct GameCenterPlanTests {
         #expect(plan.steps.map(\.kind) == [.resumePicture])
     }
 
-    @Test("a waiting picture of another size cannot take the file's bytes, so another is created")
+    @Test("a waiting picture of another size cannot take the file's bytes, so it is skipped too")
     func waitingPictureOfAnotherSize() throws {
         // Given: a picture that waits for 90 bytes where the file has 100.
         let entries = try Self.changingEnglish(of: Self.stored(), picture: Self.picture(size: 90, "AWAITING_UPLOAD"))
 
-        // When/Then: it is replaced.
-        #expect(try Self.plan(entries).steps.map(\.kind) == [.replacePicture])
+        // When: the plan is made.
+        let plan = try Self.plan(entries)
+
+        // Then: nothing is written for it, and one line says what to do.
+        #expect(plan.steps.isEmpty)
+        #expect(plan.skipped.count == 1)
     }
 
     @Test("a picture that failed processing is named and left, since only deleting it would help")

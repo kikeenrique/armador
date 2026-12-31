@@ -65,8 +65,7 @@ public struct GameCenterPlanExecutor<Writer: GameCenterRemoteWriter>: Sendable {
         case let .updateLocalization(place, attributes):
             let id = try GameCenterKnownIDs.id(ids.localizations, place)
             try await patience.run { try await writer.updateLocalization(of: place.kind, id: id, attributes: attributes) }
-        case let .sendPicture(place, file),
-             let .replacePicture(place, file):
+        case let .sendPicture(place, file):
             // Read first: a file that is gone or has changed must not leave an empty picture behind.
             let data = try data(of: file)
             let localizationID = try GameCenterKnownIDs.id(ids.localizations, place)

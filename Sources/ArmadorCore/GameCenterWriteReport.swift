@@ -27,10 +27,6 @@ public enum GameCenterWriteReport {
         if plan.steps.isEmpty {
             lines.append("  nothing to write")
         }
-        if plan.count(of: .replacePicture) > 0 {
-            lines.append("note: App Store Connect may refuse to replace a picture that was already sent: Apple's page says to "
-                + "delete it first, and armador deletes nothing.")
-        }
         return lines + plan.skipped.map { "✗ \($0)" }
     }
 

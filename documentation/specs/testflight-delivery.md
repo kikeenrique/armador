@@ -441,7 +441,6 @@ request.
 | create each new localization, then change those that differ | `POST /v2/gameCenterAchievementLocalizations`, `…LeaderboardLocalizations`; `PATCH …/{id}` |
 | send each new picture: create it with its name and size, send the bytes, mark it as sent | `POST /v2/gameCenterAchievementImages`, `…LeaderboardImages`; one `PUT` per part to the address the answer gives; `PATCH …/{id}` |
 | send the bytes of each picture that still waits for them | `GET …Images/{id}`, then as above without the creation |
-| replace each picture of another size | as for a new one |
 
 Then it reads everything back, again after 10, 20, 40 and then every 60 seconds while pictures are processed, for
 at most `--processing-timeout` seconds of waiting (600 by default), and prints the comparison again.
@@ -467,8 +466,9 @@ method and kind of resource, and the picture transfers, which go to other hosts 
 
 What only App Store Connect has is printed, left, and no reason to fail.
 
-**Replacing a picture may be refused.** The same page says that a picture already sent is deleted before another is
-made. armador creates the new one without deleting, after everything else, and the plan says so.
+**A picture is never replaced.** The same page says that a picture already sent is deleted before another is
+made, and armador deletes nothing. A picture whose size differs from the file's is named with both sizes and
+skipped, with the word to delete it in App Store Connect and run again; the run then ends non-zero.
 
 **There is no state file.** A run that stopped is run again: it compares again and writes only what is missing. A
 picture that was created and never marked as sent is in the state `AWAITING_UPLOAD`; its bytes are sent to that
