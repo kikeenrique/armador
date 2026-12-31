@@ -221,12 +221,6 @@ What an app's session reports was not seen by armador.
 
 ### Committed and not released
 
-- [x] **TASK-0013.99 — Scripts are written in Swift where Swift can do the job.**
-  Decided by the owner. The shared way of working says it beside the rule on where an app's tools live:
-  Python or shell is for what Swift cannot do, and such a script says why in its first comment. It reaches
-  an app with `mise install` at the next version's pin. No command checks it. Not looked at: which scripts
-  of the apps, or of this repository, the rule makes non-conforming.
-
 ### Released in `v2026.12.101`
 
 The rotation moved every earlier done item to the archive. One of those is released in this version too,
@@ -240,25 +234,3 @@ on iOS, macOS and watchOS, without UI tests, with `check-test-plans` and `docs -
 release command, `sim-logs` or `crashes`, or looked for the trait-set line, so no proof under *In the
 apps* closes on these reports. The fourth app has not reported. What the two sessions saw of the Mac
 preflight is on [its own board](mac-preflight.md).
-
-- [x] **TASK-0013.97 — An app releases with one command.**
-  Decided by the owner, who alone runs it. `mise run release` in an app (`armador release`, a new shared
-  task) tags `HEAD` or reuses the release tag there, pushes that tag and no branch, and runs what
-  `release-all <tag>` runs, with the options of both; it has no `--trial`. It refuses an agent session before
-  anything is written, and checks the platforms, the Xcode and the signing team before it tags. Run again
-  after a stop, it goes on with the same tag. `release-tag` and `release-all` stay as single steps. Seen:
-  logic tests of the refusal, of the steps for a `HEAD` with no tag, with a tag not on GitHub and with one on
-  GitHub, and of the lines of a failed push; the built command's help, which lists the options of both steps
-  and no `--trial`; and the task among the files an app receives and not among a package's. Seen since: the
-  built command, run with the variable an agent session sets in a repository with no remote, prints the
-  refusal alone and exits 1, before the check of the gathered facts. Not seen: the command past that
-  refusal in any repository, so no tag was made or pushed by it.
-- [x] **TASK-0013.96 — `sim-logs` and `crashes` take tvOS.**
-  Decided by the owner. Each refused `tvos` for a fact it lacked, and laia-LLM read both on an Apple TV
-  simulator that holds a tvOS app: the app's entries are in the simulator's log under its executable's
-  name, as on iOS, so the predicate `sim-logs` writes finds them; and the crash reader says in its help
-  that it reads a tvOS simulator's reports, and `armador crashes tvos`, run from this checkout's build in
-  that app, passed it the simulator and the app's bundle identifiers and got an answer for the platform
-  with no crash in it. So no run command refuses tvOS now, and the two refusal lines are gone. Seen: logic
-  tests of the platforms each command takes, and those two reads. Not seen: a tvOS crash, since none was
-  there to find, and `sim-logs tvos` itself in an app.
