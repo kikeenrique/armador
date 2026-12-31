@@ -1012,6 +1012,9 @@ Moving the pin from `2026.12.101` to `2026.12.102` takes these steps, in the com
 - **An app with Game Center resources can run `armador game-center`.** It compares the app's `.gamekit`
   bundle with App Store Connect and writes nothing; `--offline` checks the file alone, and `--apply`,
   which only the owner runs, writes what differs ([`commands.md`](commands.md)).
+- **An app that keeps the commands graph draws it again.** It lists `armador game-center` on its commands
+  page first, whether or not it has Game Center resources: until then `commands-graph --check` fails,
+  with the new command drawn under Other.
 
 ## 5. Files outside the manifests
 

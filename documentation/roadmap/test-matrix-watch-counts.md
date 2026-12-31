@@ -11,13 +11,22 @@ Reported by the second app's session.
 
 ## Open
 
-- [ ] `blocked` **FIX-0015.1, in the app — The second app's page does not hold the watch's own count yet.**
-  Waits on that app's pin of a version that carries the change, which is committed and not released. Done
-  when `armador test-matrix` there writes the page and `test-matrix --check` passes on it. At that pin the
-  check fails until the page is written again, and the sentence the app added by hand about the count
-  being too high no longer holds.
+Nothing is open.
 
 ## Done
+
+- [x] **FIX-0015.6 — The upgrade notes say that the commands graph is drawn again for the new command.**
+  Reported by the second app's session after its pin of `2026.12.102`: `commands-graph --check` failed
+  there, with `armador game-center` drawn under Other, until the app's commands page listed the command
+  and the diagrams were drawn again. The notes named the command only for an app with Game Center
+  resources; the step now stands in *Upgrading from 2026.12.101* for every app that keeps the graph.
+  Not seen by this repository's session: the failing check itself.
+- [x] **FIX-0015.1, in the app — The second app's page holds the watch's own count.**
+  By that app's session's report, at its pin of `2026.12.102`: `test-matrix` counts 17 of 144 unit tests
+  on watchOS, where the version before counted 136 of 144, and the watch's Logic run on the simulator
+  passed 17 tests with none failed; iOS at 124 of 144 and the Mac at 122 of 144 match their runs too. The
+  table of targets by kind has two rows for the unit kind and three for the UI kind, and
+  `test-matrix --check` passes inside the app's style gate. Not seen by this repository's session.
 
 - [x] **FIX-0015.5 — `markdown-check` reads an absolute path inside the repository like a relative one.**
   Seen before the change: the command given this repository's README by its absolute path called 15
