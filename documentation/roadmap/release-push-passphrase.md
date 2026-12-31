@@ -51,8 +51,12 @@ Reported by the fourth app's session, from the first run of `mise run release` i
   terminal program being the part not tried. A failed push now
   reads whether the run has a controlling terminal and, when it has none, says so with the way on: unlock
   the key first or push the tag by hand. That line at the owner's next failed push would confirm the
-  finding in the place it happened. Waits on the owner's next release in that app at a pin that carries
-  the line, or run with ssh made verbose (`GIT_SSH_COMMAND='ssh -v'`). Done when the cause is named, and the
+  finding in the place it happened. It did: at that app's next release, by the output the owner pasted,
+  the push was refused within a second again and the release printed "This run has no terminal, so ssh
+  could not ask for a key's passphrase", with the two ways on. So that run had no controlling terminal,
+  read in the place it happened. Not known still: what leaves a release in that app without one, when
+  this repository's own release, run by the owner on the same day, was asked for the passphrase. Waits
+  on the owner's word of where that run was started. Done when the cause is named, and the
   push asks for the passphrase in the owner's terminal with an empty agent or the release says in one
   line why it cannot.
 
