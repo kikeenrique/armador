@@ -493,6 +493,15 @@ signing in its install step. **The fix** is the same signature, as a `postinstal
 pre-release build of AXe; manzanero's release asset is signed and needs none
 (`specs/build-and-commands.md` § *manzanero is a mise pin too*).
 
+### `mise ls-remote` leaves out a release younger than `minimum_release_age`
+**The trap:** right after a release, `mise ls-remote github:<owner>/<tool>` ends one version behind, also
+after `mise cache clear`, while `mise install` with the new version pinned fetches it. The list is not
+stale: mise hides a release younger than its `minimum_release_age` setting, and says so in one line on
+standard error, `1 newer github:<owner>/<tool> release hidden by minimum_release_age`, which a pipe or a
+filter that keeps standard output alone drops. Observed on the day of an armador release, whose version
+the list left out with that line. Not checked: where the setting's value came from on that Mac, and
+whether `mise outdated` and `mise upgrade` hide the release the same way.
+
 ### A fail-at-end zsh task needs a renamed loop variable and a trailing `exit 0` — `status` is read-only
 **The trap:** a zsh task that collects per-step exit codes exits 1 although every step passed — and
 `zsh -n` accepts both causes:

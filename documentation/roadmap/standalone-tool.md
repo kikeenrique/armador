@@ -205,11 +205,6 @@ What an app's session reports was not seen by armador.
   snapshot library supports it is not known. Waits on the fourth app, whose snapshot run settles it for its
   library (TASK-0013.90, in a run). Done when an accessibility reference is recorded and verified on tvOS, or
   when the conventions say the lane stays without it.
-- [ ] `external` **TASK-0013.79, the version list — `mise ls-remote` ended one release behind.**
-  Reported by a third app's session from its own runs, not seen by armador: after the release of `0.1.9`
-  the list for armador still ended at `0.1.8`, also after `mise cache clear`, while `mise install` with
-  the pin fetched `0.1.9`. Why is not known, and nothing shows it is armador's. Done when its cause is
-  known, or when the list is seen to end at the version last released.
 - [ ] `external` **CI's Linux tests on aarch64**, on an aarch64 Linux build of the pinned xcsift: until
   one is published, mise cannot install it on `ubuntu-26.04-arm`, so `build-test-linux` runs on x86_64
   only. xcsift 1.7.7, the version pinned now, publishes none either, by its release's list of files. Done
@@ -221,6 +216,13 @@ What an app's session reports was not seen by armador.
 
 ### Committed and not released
 
+- [x] **TASK-0013.79, the version list — `mise ls-remote` leaves out a release younger than a setting.**
+  A third app's session had seen the list for armador end one release behind, also after
+  `mise cache clear`, while `mise install` with the pin fetched the new one. Seen on the day of a
+  release: the list ends one version behind and mise prints, on standard error, that one newer release
+  is hidden by `minimum_release_age`. So the cause is mise's setting and nothing of armador's; the fact
+  is on [the gotchas page](../reference/gotchas.md). Not seen: that the earlier report was this same
+  line, which its session did not quote.
 ### Released in `v2026.12.101`
 
 The rotation moved every earlier done item to the archive. One of those is released in this version too,
