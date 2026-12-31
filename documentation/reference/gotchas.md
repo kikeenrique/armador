@@ -502,6 +502,20 @@ filter that keeps standard output alone drops. Observed on the day of an armador
 the list left out with that line. Not checked: where the setting's value came from on that Mac, and
 whether `mise outdated` and `mise upgrade` hide the release the same way.
 
+### An env file loaded with `redact = true` takes the terminal away from every mise task
+**The trap:** a task that has to ask something on the terminal gets no answer and no question. ssh inside
+`git push` fails at once with `Permission denied (publickey)` in place of "Enter passphrase for key",
+although the same push typed in the same terminal asks. With `_.file = [{ path = ".env", redact = true }]`
+in `mise.toml`, mise reads the task's output itself to replace the values, and starts the task in a
+session of its own with none of the terminal: standard input, output and error are not the terminal,
+`/dev/tty` cannot be opened, and `ps` shows `??` for the task. A project without a redacted value keeps
+the terminal, which is why the same task works in one repository and not in another. The sign in a log is
+mise's `[redacted]` in a line the task printed. Measured with mise 2026.12.19 under a pseudo-terminal,
+mise started by a shell: no redaction, the task has the terminal; redaction, it has none; redaction with
+`mise run --raw`, or with `#MISE raw=true` or `#MISE interactive=true` in the task's header, it has the
+terminal again and **nothing is redacted**, the value is printed as it is. Unlocking the key first
+(`ssh-add`) needs no terminal in the task.
+
 ### A fail-at-end zsh task needs a renamed loop variable and a trailing `exit 0` — `status` is read-only
 **The trap:** a zsh task that collects per-step exit codes exits 1 although every step passed — and
 `zsh -n` accepts both causes:

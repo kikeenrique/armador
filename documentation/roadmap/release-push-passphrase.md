@@ -54,9 +54,18 @@ Reported by the fourth app's session, from the first run of `mise run release` i
   finding in the place it happened. It did: at that app's next release, by the output the owner pasted,
   the push was refused within a second again and the release printed "This run has no terminal, so ssh
   could not ask for a key's passphrase", with the two ways on. So that run had no controlling terminal,
-  read in the place it happened. Not known still: what leaves a release in that app without one, when
-  this repository's own release, run by the owner on the same day, was asked for the passphrase. Waits
-  on the owner's word of where that run was started. Done when the cause is named, and the
+  read in the place it happened. **The cause, found then:** the app's `mise.toml` loads its env files
+  with `redact = true`, and mise, to replace those values in a task's output, starts the task in a session
+  of its own with none of the terminal. This repository redacts nothing, so its release keeps the
+  terminal. The failed run's log has mise's `[redacted]` in a line the release printed, and the
+  terminal's own record of that run shows `mise run release` typed at a prompt, with no question. Measured
+  under a pseudo-terminal with a throwaway project, mise started by a shell: without redaction the task
+  has the terminal; with it, none; with it and `raw=true` or `interactive=true` in the task's header, the
+  terminal is back and nothing is redacted. And in that app's own chain, typed in a terminal with the
+  output sent elsewhere, the children of the pinned armador had no terminal. [The gotchas
+  page](../reference/gotchas.md) holds it. Waits on the owner's choice of the fix: the release task
+  running raw, which gives up mise's redaction in that task's output, or a way to ask that needs no
+  terminal. Done when the cause is named, and the
   push asks for the passphrase in the owner's terminal with an empty agent or the release says in one
   line why it cannot.
 
