@@ -11,6 +11,8 @@
 public struct GameCenterComparison: Equatable, Sendable {
     /// Whether the app has Game Center enabled in App Store Connect; without it everything is new.
     public let isEnabled: Bool
+    /// App Store Connect's id of the app's Game Center record.
+    let detailID: String?
     /// The file's entries in its order, then, by kind and identifier, those only App Store Connect has.
     public let entries: [GameCenterEntryComparison]
     /// What was not compared, one line each.
@@ -28,8 +30,31 @@ public struct GameCenterComparison: Equatable, Sendable {
         }
     }
 
+    /// Whether App Store Connect holds everything the file does, every picture processed. What only App Store
+    /// Connect has does not count: nothing armador may do would change it.
+    public var isSettled: Bool {
+        isEnabled && entries.filter { $0.difference != .onlyRemote }.allSatisfy { entry in
+            entry.difference == .unchanged
+                && entry.localizations.filter { $0.difference != .onlyRemote }.allSatisfy(\.isUnchanged)
+        }
+    }
+
+    /// How many of the file's pictures App Store Connect is still processing. One that still reads as
+    /// waiting counts on a version armador writes to: a list may lag behind the write.
+    public var picturesInProcessing: Int {
+        entries.flatMap { entry in
+            entry.localizations.filter { localization in
+                localization.file != nil
+                    && (localization.pictureProblem == GameCenterPicture.processingState
+                        || (localization.pictureProblem == GameCenterPicture.waitingState && entry.version?.isEditable == true))
+            }
+        }
+        .count
+    }
+
     public init(bundle: GameCenterBundle, remote: GameCenterRemoteState) {
         isEnabled = remote.isEnabled
+        detailID = remote.detailID
         notes = bundle.notes + remote.notes
         var entries = bundle.entries.map { entry in
             let match = remote.entries.first { $0.kind == entry.kind && $0.vendorIdentifier == entry.vendorIdentifier }
@@ -62,9 +87,13 @@ public struct GameCenterComparison: Equatable, Sendable {
         guard let old, let new else {
             return []
         }
-        return new.sorted { $0.key < $1.key }.compactMap { key, value in
-            let stored = old[key] ?? .none
-            return stored.matches(value) ? nil : "\(key): \(stored.shown) → \(value.shown)"
+        return differing(from: old, to: new).sorted { $0.key < $1.key }.map { key, value in
+            "\(key): \((old[key] ?? .none).shown) → \(value.shown)"
         }
+    }
+
+    /// The attributes of `new` that `old` holds otherwise.
+    static func differing(from old: [String: GameCenterValue], to new: [String: GameCenterValue]) -> [String: GameCenterValue] {
+        new.filter { !(old[$0.key] ?? .none).matches($0.value) }
     }
 }

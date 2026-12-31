@@ -112,17 +112,9 @@ enum ReleaseGit {
         } catch let error as CommandError {
             try CheckFailure.stop(OneCommandRelease.pushFailureLines(tag: tag,
                                                                      exitCode: error.exitCode,
-                                                                     hasTerminal: hasControllingTerminal()))
+                                                                     hasTerminal: ControllingTerminal.isPresent))
         }
         ArmadorLog.output.info("✓ pushed \(tag)")
-    }
-
-    /// Whether this process has a controlling terminal, by opening `/dev/tty` as ssh does to ask for a
-    /// passphrase: standard input and output may be redirected and say nothing about it.
-    private static func hasControllingTerminal() -> Bool {
-        let terminal = FileHandle(forUpdatingAtPath: "/dev/tty")
-        defer { try? terminal?.close() }
-        return terminal != nil
     }
 
     private static func quiet(_ executable: String, _ arguments: [String]) async throws -> String {

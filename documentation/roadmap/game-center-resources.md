@@ -12,18 +12,39 @@ is designed or built: the owner sees a design first.
 
 ## Open
 
-- [ ] `owner` **TASK-0017.3 — The form that writes is not designed, and waits on the owner's go.**
-  The comparing form exists (TASK-0017.2). Known for the writing form: enabling Game Center for the app
-  is the first write where the app has no record; the second version of Apple's interface puts an
-  entry's localizations under a version of the entry and a picture under a localization, and the
-  library's call that creates an entry wants a version with it. Not known: the role the key needs to
-  write, whether one picture file is taken for several locales, the rate a first run of some hundreds of
-  writes meets, and how an entry made from Xcode shows in the comparison, since none has been seen. To
-  decide with it: whether archived achievements count towards the 1000 points. Decided by the owner
-  since, and built with a test that was red first: a localization without a picture stops the command
-  at the check, as a problem of the file.
+- [ ] `owner` **TASK-0017.4 — `game-center --apply` has never met App Store Connect.**
+  Only the owner runs it, so the first real run is the owner's: for the fourth app it would enable Game
+  Center for the app and then send some 950 writes and 230 pictures, which armador cannot undo. What
+  that run tests, the most fragile first, each an assumption today: that the version made with a new
+  entry is accepted as written and starts in preparation, or a second run would skip its own entries;
+  that the key's role may write; that a picture left waiting still gives its upload instructions; that
+  a refusal for rate says how long to wait; that what is read back equals what was sent; that the lists
+  show a write soon after it. Done when a run has ended with App Store Connect holding everything the
+  file does, and what it taught is on the gotchas page.
+- [ ] `owner` **TASK-0017.5 — Three rules of the writing form rest on a choice, not on a fact.**
+  A picture of another size is sent as a second picture, though Apple's page on uploading says one
+  already sent must be deleted first and armador never deletes; it may be refused, so those steps come
+  last. Only a version in preparation counts as one that can be written; a rejected one is skipped as a
+  live one is. Archived achievements count towards the 1000 points. Done when each is decided by the
+  owner or settled by what a real run shows.
 
 ## Done
+
+- [x] **TASK-0017.3 — `armador game-center --apply` writes what the comparison says is new or changed.**
+  Decided by the owner, from a design shown first. It is refused in an agent session before anything
+  else; it compares, prints the plan with the app's id, asks on the terminal unless `--yes`, and writes
+  in order: Game Center for the app when it has no record, new entries with their first version,
+  changed attributes, localizations, pictures; then it reads back, waits for the pictures and compares
+  again, ending 0 only when App Store Connect holds everything the file does. Every request goes
+  through a log that lets through reads and a fixed list of creates and changes of Game Center
+  resources, so a deletion, a submission and a release cannot be sent. An entry whose newest version is
+  not in preparation is listed as needing a new version and skipped; what only App Store Connect has is
+  left; a failed picture is skipped with the word to delete it there. A run that stopped is run again,
+  with no state kept: a picture left waiting is sent again as the same picture. A refusal for rate
+  waits and repeats that request. Seen: logic tests over a fake store and canned answers, some shown
+  red by breaking four rules on purpose, by the implementing agent's report; the comparing form run
+  again in the fourth app with the same answer as before; the Linux compile, by that agent's run. Not
+  seen: any write, the question on a terminal, and the refusal in a real agent session.
 
 - [x] **TASK-0017.2 — `armador game-center` compares the file with App Store Connect and writes nothing.**
   Decided by the owner: the comparing form first. The command finds the app's one `.gamekit` bundle or

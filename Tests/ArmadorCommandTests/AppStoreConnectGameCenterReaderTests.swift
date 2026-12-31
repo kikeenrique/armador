@@ -163,7 +163,8 @@ struct AppStoreConnectGameCenterReaderTests {
         #expect(entry.version == GameCenterEntryVersion(id: "v1", number: 1, state: nil))
         #expect(localizations.map(\.locale) == ["it"])
         #expect(localizations[0].attributes["name"] == .text("Migliore"))
-        #expect(localizations[0].picture == GameCenterPicture(fileSize: 7, deliveryState: "FAILED"))
+        #expect(localizations[0].picture == GameCenterPicture(id: "i", fileSize: 7, deliveryState: "FAILED"))
+        #expect([entry.id, localizations[0].id] == ["l", "t"])
         let requests = await server.requests
         #expect(requests.map(\.httpMethod) == ["GET", "GET"])
         #expect(requests.map(\.url?.path) == [listPath, localizationsPath])
@@ -186,7 +187,8 @@ struct AppStoreConnectGameCenterReaderTests {
         #expect(localizations.map(\.attributes) == [[
             "name": .text("First"), "beforeEarnedDescription": .text("Win"), "afterEarnedDescription": .text("Won")
         ]])
-        #expect(localizations[0].picture == GameCenterPicture(fileSize: nil))
+        #expect(localizations[0].picture == GameCenterPicture(id: "i", fileSize: nil))
+        #expect(localizations[0].id == "t")
     }
 
     @Test("a refused request is a failure, never an empty list")

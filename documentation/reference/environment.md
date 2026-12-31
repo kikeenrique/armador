@@ -156,7 +156,7 @@ armador never sets these. A run counts as a CI run for its session id when `GITH
 | `MISE_PROJECT_ROOT` | The repository root every `build/` path and artifact hangs from | the working directory | `ReleaseLayout.fromEnvironment` (most commands), `clean-scratch` | B&C § Style, docs, housekeeping |
 | `MISE_CONFIG_ROOT` | `clean-scratch`'s root when `--root` and `MISE_PROJECT_ROOT` are absent | the working directory | `clean-scratch` | B&C § Style, docs, housekeeping |
 | `PATH` | Where `mmdr` and `tuist` are looked up before use, and where every child program is found | the process's own | `diagrams`, `manifest-check`, `Shell` | B&C § armador's `Shell`; DocC § Tasks |
-| `CLAUDECODE` | Set by Claude Code in the commands an agent session runs; when set and not empty, `release` refuses to run | unset | `OneCommandRelease` (`release`) | TF § The pipeline |
+| `CLAUDECODE` | Set by Claude Code in the commands an agent session runs; when set and not empty, `release` and `game-center --apply` refuse to run | unset | `OneCommandRelease` (`release`, `game-center`) | TF § The pipeline |
 | `PORT` | The local port `docs-serve` listens on | `8000` | `DocsServeInvocation` (`docs-serve`) | DocC § Tasks |
 
 ## Set by armador itself, for the programs it starts

@@ -22,6 +22,10 @@ struct OneCommandReleaseTests {
         // When / Then: the refusal is one line.
         #expect(OneCommandRelease.agentSessionRefusal(environment: environment)
             == "Run the release from the owner's own terminal, not from an agent session.")
+
+        // And: another command only the owner runs is refused by the same rule, under its own name.
+        #expect(OneCommandRelease.agentSessionRefusal(environment: environment, subject: "`game-center --apply`")
+            == "Run `game-center --apply` from the owner's own terminal, not from an agent session.")
     }
 
     @Test("the owner's terminal is not refused, with the variable unset or empty",

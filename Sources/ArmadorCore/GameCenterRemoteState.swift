@@ -13,6 +13,8 @@ public struct GameCenterRemoteState: Equatable, Sendable {
 
     /// Whether the app has a Game Center record.
     public let isEnabled: Bool
+    /// App Store Connect's id of that record.
+    public let detailID: String?
     public let entries: [GameCenterEntry]
     /// The vendor identifiers that only the first version of Apple's interface lists, so whose attributes
     /// are not known.
@@ -21,10 +23,12 @@ public struct GameCenterRemoteState: Equatable, Sendable {
     public let notes: [String]
 
     public init(isEnabled: Bool,
+                detailID: String? = nil,
                 entries: [GameCenterEntry],
                 unreadIdentifiers: [GameCenterKind: Set<String>] = [:],
                 notes: [String] = []) {
         self.isEnabled = isEnabled
+        self.detailID = detailID
         self.entries = entries
         self.unreadIdentifiers = unreadIdentifiers
         self.notes = notes
@@ -53,6 +57,6 @@ public struct GameCenterRemoteState: Equatable, Sendable {
         let notes = detail.isInGroup
             ? ["the app is in a Game Center group; the group's own achievements and leaderboards are not read"]
             : []
-        return Self(isEnabled: true, entries: entries, unreadIdentifiers: unread, notes: notes)
+        return Self(isEnabled: true, detailID: detail.id, entries: entries, unreadIdentifiers: unread, notes: notes)
     }
 }

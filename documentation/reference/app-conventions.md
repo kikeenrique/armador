@@ -1010,8 +1010,8 @@ Moving the pin from `2026.12.101` to the next release takes these steps, in the 
   hand as a way on, and says when the run had no terminal for ssh to ask on; the options that name a file
   or a folder of the repository take an absolute path too.
 - **An app with Game Center resources can run `armador game-center`.** It compares the app's `.gamekit`
-  bundle with App Store Connect and writes nothing; `--offline` checks the file alone
-  ([`commands.md`](commands.md)).
+  bundle with App Store Connect and writes nothing; `--offline` checks the file alone, and `--apply`,
+  which only the owner runs, writes what differs ([`commands.md`](commands.md)).
 
 ## 5. Files outside the manifests
 

@@ -200,7 +200,7 @@ armador's own release (not an app's) is one task the owner runs, `mise run relea
 [`documentation/reference/releasing.md`](documentation/reference/releasing.md).
 
 Both library targets are unit-tested with Swift Testing (`Tests/ReleaseCoreTests`,
-`Tests/ArmadorCoreTests`), and the executable's App Store Connect reader against canned answers
+`Tests/ArmadorCoreTests`), and the executable's App Store Connect reader and writer against canned answers
 (`Tests/ArmadorCommandTests`). No suite reaches App Store Connect, and no suite reads an app's files: an app checks its own test plans, test-parts
 file and Tuist manifests with `armador check-test-plans`. The suites that run the real xcsift run only
 when it is on PATH, and are skipped otherwise. What the executable does by launching `tuist`,

@@ -8,12 +8,18 @@
 
 /// The texts and the picture of a Game Center entry in one language.
 public struct GameCenterLocalization: Equatable, Sendable {
+    /// App Store Connect's id of the localization; nil for one of the file.
+    public let id: String?
     public let locale: String
     /// The attributes by name; one the resources file does not hold is absent.
     public let attributes: [String: GameCenterValue]
     public let picture: GameCenterPicture?
 
-    public init(locale: String, attributes: [String: GameCenterValue], picture: GameCenterPicture? = nil) {
+    public init(id: String? = nil,
+                locale: String,
+                attributes: [String: GameCenterValue],
+                picture: GameCenterPicture? = nil) {
+        self.id = id
         self.locale = locale
         self.attributes = attributes
         self.picture = picture

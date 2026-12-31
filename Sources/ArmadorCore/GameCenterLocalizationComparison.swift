@@ -19,6 +19,10 @@ public struct GameCenterLocalizationComparison: Equatable, Sendable {
     public let pictureChange: String?
     /// The state of a picture App Store Connect has taken and not finished processing.
     public let pictureProblem: String?
+    /// The file's localization; nil when only App Store Connect has it.
+    let file: GameCenterLocalization?
+    /// App Store Connect's localization; nil when only the file has it.
+    let stored: GameCenterLocalization?
 
     /// Whether anything is to be told about it.
     public var isUnchanged: Bool {
@@ -28,6 +32,8 @@ public struct GameCenterLocalizationComparison: Equatable, Sendable {
     /// Compares one locale, which at least one side has.
     init(locale: String, bundle: GameCenterLocalization?, remote: GameCenterLocalization?) {
         self.locale = locale
+        file = bundle
+        stored = remote
         changes = GameCenterComparison.changes(from: remote?.attributes, to: bundle?.attributes)
         switch (bundle, remote) {
         case (_, nil):

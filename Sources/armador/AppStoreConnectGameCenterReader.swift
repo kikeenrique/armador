@@ -106,7 +106,8 @@ struct AppStoreConnectGameCenterReader: GameCenterRemoteReader {
                                            number: $0.attributes?.version ?? 0,
                                            state: $0.attributes?.state?.rawValue)
                 }
-                return GameCenterEntry(kind: .achievement,
+                return GameCenterEntry(id: achievement.id,
+                                       kind: .achievement,
                                        vendorIdentifier: identifier,
                                        attributes: [
                                            "activityProperties": Self.properties(attributes.activityProperties),
@@ -146,7 +147,8 @@ struct AppStoreConnectGameCenterReader: GameCenterRemoteReader {
                                            number: $0.attributes?.version ?? 0,
                                            state: $0.attributes?.state?.rawValue)
                 }
-                return GameCenterEntry(kind: .leaderboard,
+                return GameCenterEntry(id: leaderboard.id,
+                                       kind: .leaderboard,
                                        vendorIdentifier: identifier,
                                        attributes: Self.values(of: attributes),
                                        version: versions.max { $0.number < $1.number })
@@ -171,10 +173,12 @@ struct AppStoreConnectGameCenterReader: GameCenterRemoteReader {
                     return nil
                 }
                 let picture = page.getImage(for: localization).map {
-                    GameCenterPicture(fileSize: $0.attributes?.fileSize,
+                    GameCenterPicture(id: $0.id,
+                                      fileSize: $0.attributes?.fileSize,
                                       deliveryState: $0.attributes?.assetDeliveryState?.state?.rawValue)
                 }
-                return GameCenterLocalization(locale: locale,
+                return GameCenterLocalization(id: localization.id,
+                                              locale: locale,
                                               attributes: [
                                                   "afterEarnedDescription": Self.text(attributes.afterEarnedDescription),
                                                   "beforeEarnedDescription": Self.text(attributes.beforeEarnedDescription),
@@ -204,10 +208,12 @@ struct AppStoreConnectGameCenterReader: GameCenterRemoteReader {
                     return nil
                 }
                 let picture = page.getImage(for: localization).map {
-                    GameCenterPicture(fileSize: $0.attributes?.fileSize,
+                    GameCenterPicture(id: $0.id,
+                                      fileSize: $0.attributes?.fileSize,
                                       deliveryState: $0.attributes?.assetDeliveryState?.state?.rawValue)
                 }
-                return GameCenterLocalization(locale: locale,
+                return GameCenterLocalization(id: localization.id,
+                                              locale: locale,
                                               attributes: [
                                                   "description": Self.text(attributes.description),
                                                   "formatterOverride": Self.text(attributes.formatterOverride?.rawValue),

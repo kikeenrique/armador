@@ -1,0 +1,154 @@
+//
+//  GameCenterPlan.swift
+//  Armador · ArmadorCore
+//
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
+//
+
+/// What `armador game-center --apply` writes, in order: exactly what a comparison calls new or changed, less
+/// what armador may not or cannot write, which it names.
+public struct GameCenterPlan: Equatable, Sendable {
+    /// The steps, each after those that make what it needs.
+    public let steps: [GameCenterWriteStep]
+    /// What differs and is left alone, one line each with the reason.
+    public let skipped: [String]
+    /// The ids the comparison read.
+    let ids: GameCenterKnownIDs
+
+    public init(comparison: GameCenterComparison) {
+        var draft = Draft(ids: GameCenterKnownIDs(detail: comparison.detailID))
+        if !comparison.isEnabled {
+            draft.steps.append(.enableGameCenter)
+        }
+        for entry in comparison.entries {
+            draft.add(entry)
+        }
+        steps = GameCenterWriteStep.Kind.allCases.flatMap { kind in draft.steps.filter { $0.kind == kind } }
+        skipped = draft.skipped
+        ids = draft.ids
+    }
+
+    /// How many steps of `kind` there are.
+    public func count(of kind: GameCenterWriteStep.Kind) -> Int {
+        steps.count { $0.kind == kind }
+    }
+}
+
+extension GameCenterPlan {
+    /// The plan while the entries are gone through, its steps still in the entries' order.
+    private struct Draft {
+        var steps: [GameCenterWriteStep] = []
+        var skipped: [String] = []
+        var ids: GameCenterKnownIDs
+
+        init(ids: GameCenterKnownIDs) {
+            self.ids = ids
+        }
+
+        mutating func add(_ entry: GameCenterEntryComparison) {
+            let place = GameCenterPlace(kind: entry.kind, vendorIdentifier: entry.vendorIdentifier)
+            guard entry.difference != .notCompared else {
+                skipped.append("\(place): present in App Store Connect and not compared, skipped")
+                return
+            }
+            guard let file = entry.file else {
+                return
+            }
+            // Its content is thrown away as a whole when the version turns out not to be editable.
+            var draft = Self(ids: ids)
+            if let stored = entry.stored {
+                draft.addChanges(from: stored, to: file, place: place)
+            } else if file.attributes["archived"] == .flag(true) {
+                skipped.append("\(place): new and archived in the file, and armador archives nothing, skipped")
+                return
+            } else {
+                draft.steps.append(.createEntry(place, file.attributes.filter { $0.key != "archived" && !$0.value.isEmpty }))
+            }
+            for localization in entry.localizations {
+                draft.add(localization, of: place)
+            }
+            guard !draft.steps.isEmpty || !draft.skipped.isEmpty else {
+                return
+            }
+            guard entry.stored == nil || entry.version?.isEditable == true else {
+                let state = entry.version.map { "version \($0.number) is \($0.state ?? "in no known state")" } ?? "it has no version"
+                skipped.append("\(place): needs a new version, skipped (\(state))")
+                return
+            }
+            steps += draft.steps
+            skipped += draft.skipped
+            ids = draft.ids
+        }
+
+        private mutating func addChanges(from stored: GameCenterEntry, to file: GameCenterEntry, place: GameCenterPlace) {
+            ids.entries[place] = stored.id
+            ids.versions[place] = stored.version?.id
+            var changes = GameCenterComparison.differing(from: stored.attributes, to: file.attributes)
+            if changes.removeValue(forKey: "archived") != nil {
+                skipped.append("\(place): archived differs, and armador changes it in neither direction, skipped")
+            }
+            let writable = writable(changes, place: place)
+            if !writable.isEmpty {
+                steps.append(.updateEntry(place, writable))
+            }
+        }
+
+        private mutating func add(_ localization: GameCenterLocalizationComparison, of entry: GameCenterPlace) {
+            guard let file = localization.file else {
+                return
+            }
+            let place = GameCenterPlace(kind: entry.kind, vendorIdentifier: entry.vendorIdentifier, locale: localization.locale)
+            if let stored = localization.stored {
+                ids.localizations[place] = stored.id
+                ids.pictures[place] = stored.picture?.id
+                let changes = writable(GameCenterComparison.differing(from: stored.attributes, to: file.attributes), place: place)
+                if !changes.isEmpty {
+                    steps.append(.updateLocalization(place, changes))
+                }
+            } else {
+                steps.append(.createLocalization(place, file.attributes.filter { !$0.value.isEmpty }))
+            }
+            addPicture(localization, file: file.picture, place: place)
+        }
+
+        private mutating func addPicture(_ localization: GameCenterLocalizationComparison,
+                                         file: GameCenterPicture?,
+                                         place: GameCenterPlace) {
+            guard let path = file?.path, let size = file?.fileSize else {
+                return
+            }
+            let picture = GameCenterPictureFile(path: path, size: size)
+            switch localization.picture {
+            case .new:
+                steps.append(.sendPicture(place, picture))
+            case .changed:
+                // A waiting picture was created for the old size, so the new bytes cannot be sent to it.
+                steps.append(.replacePicture(place, picture))
+            case .unchanged,
+                 .notCompared:
+                if localization.pictureProblem == GameCenterPicture.waitingState {
+                    steps.append(.resumePicture(place, picture))
+                } else if localization.pictureProblem == GameCenterPicture.failedState {
+                    skipped.append("\(place): its picture is \(GameCenterPicture.failedState) and armador deletes nothing: "
+                        + "delete it in App Store Connect and run this again, skipped")
+                }
+            case .onlyRemote,
+                 nil:
+                break
+            }
+        }
+
+        /// The `changes` that set a value. The library's update requests leave out an attribute without one,
+        /// so a value App Store Connect holds and the file has emptied cannot be cleared.
+        private mutating func writable(_ changes: [String: GameCenterValue],
+                                       place: GameCenterPlace) -> [String: GameCenterValue] {
+            let emptied = changes.filter(\.value.isEmpty).keys.sorted()
+            if !emptied.isEmpty {
+                skipped.append("\(place): \(emptied.joined(separator: ", ")) is empty in the file, and armador cannot clear "
+                    + "a value, skipped")
+            }
+            return changes.filter { !$0.value.isEmpty }
+        }
+    }
+}

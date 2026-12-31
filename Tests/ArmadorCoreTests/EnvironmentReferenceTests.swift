@@ -37,11 +37,14 @@ struct EnvironmentReferenceTests {
     /// setting, a plist key or an output marker that comes to match goes here, so the rule stays honest
     /// instead of the page growing a false row.
     private static let notEnvironmentVariables: [String: String] = [
+        "AWAITING_UPLOAD": "a state App Store Connect gives a picture (GameCenterPicture)",
         "BUILD_DIR": "a build setting `armador build` refuses after `--` (BuildSettingArguments)",
         "BUILD_ROOT": "a build setting `armador build` refuses after `--` (BuildSettingArguments)",
         "BUILT_PRODUCTS_DIR": "a build setting read from `-showBuildSettings` output (AppLocator)",
         "CONFIGURATION_BUILD_DIR": "a build setting `armador build` refuses after `--` (BuildSettingArguments)",
-        "FULL_PRODUCT_NAME": "a build setting read from `-showBuildSettings` output (AppLocator)"
+        "FULL_PRODUCT_NAME": "a build setting read from `-showBuildSettings` output (AppLocator)",
+        "PREPARE_FOR_SUBMISSION": "a state App Store Connect gives a version (GameCenterEntryVersion)",
+        "UPLOAD_COMPLETE": "a state App Store Connect gives a picture (GameCenterPicture)"
     ]
 
     /// The heading after which the page lists variables no Swift source names.

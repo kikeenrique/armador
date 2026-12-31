@@ -23,11 +23,15 @@ public enum OneCommandRelease {
         case releaseAll
     }
 
-    /// The line an agent session is refused with, or nil when `environment` is not one's: the command
+    /// The line an agent session is refused with, or nil when `environment` is not one's: the release
     /// pushes, and only the owner pushes. Claude Code sets `CLAUDECODE` in the commands a session runs.
-    public static func agentSessionRefusal(environment: [String: String]) -> String? {
+    ///
+    /// - Parameters:
+    ///   - environment: The process's environment.
+    ///   - subject: What the line names; another command that only the owner runs gives its own name.
+    public static func agentSessionRefusal(environment: [String: String], subject: String = "the release") -> String? {
         guard (environment["CLAUDECODE"] ?? "").isEmpty else {
-            return "Run the release from the owner's own terminal, not from an agent session."
+            return "Run \(subject) from the owner's own terminal, not from an agent session."
         }
         return nil
     }

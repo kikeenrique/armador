@@ -18,6 +18,10 @@ public struct GameCenterEntryComparison: Equatable, Sendable {
     public let version: GameCenterEntryVersion?
     /// The localizations, by locale; empty when the entry is only in App Store Connect or was not read.
     public let localizations: [GameCenterLocalizationComparison]
+    /// The file's entry; nil when only App Store Connect has it or it was not read there.
+    let file: GameCenterEntry?
+    /// App Store Connect's entry; nil when it has none or it was not compared.
+    let stored: GameCenterEntry?
 
     /// Whether nothing of the entry, its localizations and its pictures is to be told.
     public var isUnchanged: Bool {
@@ -29,7 +33,11 @@ public struct GameCenterEntryComparison: Equatable, Sendable {
          difference: GameCenterDifference,
          changes: [String] = [],
          version: GameCenterEntryVersion? = nil,
-         localizations: [GameCenterLocalizationComparison] = []) {
+         localizations: [GameCenterLocalizationComparison] = [],
+         file: GameCenterEntry? = nil,
+         stored: GameCenterEntry? = nil) {
+        self.file = file
+        self.stored = stored
         self.kind = kind
         self.vendorIdentifier = vendorIdentifier
         self.difference = difference
@@ -50,6 +58,8 @@ public struct GameCenterEntryComparison: Equatable, Sendable {
                   version: remote?.version,
                   localizations: Set(inBundle.keys).union(inRemote.keys).sorted().map { locale in
                       GameCenterLocalizationComparison(locale: locale, bundle: inBundle[locale], remote: inRemote[locale])
-                  })
+                  },
+                  file: bundle,
+                  stored: remote)
     }
 }

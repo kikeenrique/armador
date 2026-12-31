@@ -363,9 +363,10 @@ the app.
 ## Game Center resources
 
 `armador game-center` compares the app's Game Center resources file with App Store Connect and writes
-nothing. The form that would send the file does not exist. Reading, checking, comparing and wording are
-ArmadorCore's `GameCenter…` types, unit-tested; the executable holds the command and the reader
-(`AppStoreConnectGameCenterReader`), which is tested against canned answers.
+nothing; with `--apply` it then writes what differs (§ The writing form, below). Reading, checking, comparing,
+planning and wording are ArmadorCore's `GameCenter…` types, unit-tested; the executable holds the command, the
+reader (`AppStoreConnectGameCenterReader`) and the writer (`AppStoreConnectGameCenterWriter`), both tested
+against canned answers.
 
 **The file** is the `.gamekit` folder Xcode's Game Center editor writes: `gameCenterResources.json` and the
 pictures in folders beside it. Without `--bundle`, `GameCenterBundleLocator` walks the repository, because no
@@ -386,8 +387,8 @@ gathered fact lists an app's resources. The walk skips hidden folders, `build`, 
 
 An attribute armador does not know is printed as a note.
 
-**Asked of App Store Connect**, GET requests alone; `ReadOnlyRequestLog` refuses any other method and counts
-them, and the last line prints the count:
+**Asked of App Store Connect** to compare, GET requests alone; without `--apply`, `ReadOnlyRequestLog` refuses any
+other method and counts them, and the last line prints the count:
 
 | Request | Gives |
 |---|---|
@@ -414,9 +415,72 @@ reported in one line, without its localizations. Pictures are compared by size, 
 checksum: an equal size is reported as such, not as equal content. A picture App Store Connect has not
 finished processing, or failed to, is a problem line of the summary.
 
-**Exit status:** 0 when the comparison ran, whatever it found, and with a failed picture too; 1 for a bundle
-with a problem or a failed read; 64 for a wrong command line, no bundle or several. A failed read is not
-retried: one line names the HTTP status and says that nothing was written.
+**Exit status without `--apply`:** 0 when the comparison ran, whatever it found, and with a failed picture too; 1
+for a bundle with a problem or a failed read; 64 for a wrong command line, no bundle or several. A failed read
+is not retried: one line names the HTTP status and says that nothing was written.
+
+### The writing form
+
+`armador game-center --apply` (`GameCenterApply`) writes what the comparison calls new or changed, and nothing
+else. **Only the owner runs it:** an agent session is refused before any request, by the rule `release` has
+(`OneCommandRelease.agentSessionRefusal`). **A run is not undone by armador**, since armador deletes nothing.
+
+It checks and compares as above, prints both, makes the plan from that comparison (`GameCenterPlan`, a pure
+function) and prints the count of each kind of step with the app's id and bundle id. A value App Store Connect's
+interface does not know stops it there. Then it asks on the controlling terminal; anything but `yes` stops it
+with nothing written. `--yes` skips the question. With neither a terminal nor `--yes` it exits 64 before any
+request.
+
+**The order**, each kind finished before the next, one request at a time:
+
+| Step | Requests |
+|---|---|
+| enable Game Center, only for an app without a record | `POST /v1/gameCenterDetails` |
+| create each new entry with its first version | `POST /v2/gameCenterAchievements`, `…Leaderboards`; `GET /v2/gameCenterAchievements/{id}/versions`, `…Leaderboards/{id}/versions` when the answer does not name the version |
+| change the attributes that differ | `PATCH /v2/gameCenterAchievements/{id}`, `…Leaderboards/{id}` |
+| create each new localization, then change those that differ | `POST /v2/gameCenterAchievementLocalizations`, `…LeaderboardLocalizations`; `PATCH …/{id}` |
+| send each new picture: create it with its name and size, send the bytes, mark it as sent | `POST /v2/gameCenterAchievementImages`, `…LeaderboardImages`; one `PUT` per part to the address the answer gives; `PATCH …/{id}` |
+| send the bytes of each picture that still waits for them | `GET …Images/{id}`, then as above without the creation |
+| replace each picture of another size | as for a new one |
+
+Then it reads everything back, again after 10, 20, 40 and then every 60 seconds while pictures are processed, for
+at most `--processing-timeout` seconds of waiting (600 by default), and prints the comparison again.
+
+**Each localization has a picture of its own.** A picture file that serves ten languages is created and sent ten
+times. The interface takes no checksum with these pictures; App Store Connect compares the bytes it got with the
+size the picture was created with.
+
+**Never sent:** `WritingRequestLog` lets through GET requests and the writes above, by method and kind of resource,
+and refuses everything else, so no DELETE, no submission for review and no release. It counts the requests by
+method and kind of resource, and the picture transfers, which go to other hosts and carry no token, apart.
+
+**Skipped, each with a line in the plan**, and the run then ends with 1:
+
+- an entry that differs and whose newest version is in any state but `PREPARE_FOR_SUBMISSION`, with its
+  localizations and pictures: it needs a new version, and what a new version starts with is not known. Apple's
+  page lists the states and does not say which can be edited, so only that one is written to;
+- `archived`, in both directions, and a new entry the file has archived;
+- a value the file has emptied: the library's requests leave an empty value out, so it cannot be cleared;
+- a picture whose processing `FAILED`: Apple's page on uploading says to delete it and start again, which is
+  done in App Store Connect;
+- an entry that could not be compared.
+
+What only App Store Connect has is printed, left, and no reason to fail.
+
+**Replacing a picture may be refused.** The same page says that a picture already sent is deleted before another is
+made. armador creates the new one without deleting, after everything else, and the plan says so.
+
+**There is no state file.** A run that stopped is run again: it compares again and writes only what is missing. A
+picture that was created and never marked as sent is in the state `AWAITING_UPLOAD`; its bytes are sent to that
+same picture, unless its size is not the file's.
+
+**An answer 429** (`RequestPatience`) is waited out for the seconds of its `Retry-After` header, or 60 when it has
+none, with a printed line, and the same request is sent again; after an hour of waiting for one request the run
+stops. Apple documents a header with the requests left in the hour and none with a time. **Any other failed
+write** stops the run with the step, the reason, what was done by kind and that it is to be run again.
+
+**Exit status with `--apply`:** 0 only when nothing of the file differs, nothing was skipped and every picture was
+processed; 1 for a stop, a question not answered `yes` or anything left; 64 as above.
 
 ## Authentication
 

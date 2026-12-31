@@ -8,6 +8,8 @@
 
 /// An achievement or a leaderboard, in the resources file or in App Store Connect.
 public struct GameCenterEntry: Equatable, Sendable {
+    /// App Store Connect's id of the entry; nil for an entry of the file.
+    public let id: String?
     public let kind: GameCenterKind
     /// The identifier the app reports progress and scores to, the same on both sides.
     public let vendorIdentifier: String
@@ -17,11 +19,13 @@ public struct GameCenterEntry: Equatable, Sendable {
     /// The newest version App Store Connect holds; nil for an entry of the file.
     public let version: GameCenterEntryVersion?
 
-    public init(kind: GameCenterKind,
+    public init(id: String? = nil,
+                kind: GameCenterKind,
                 vendorIdentifier: String,
                 attributes: [String: GameCenterValue],
                 localizations: [GameCenterLocalization] = [],
                 version: GameCenterEntryVersion? = nil) {
+        self.id = id
         self.kind = kind
         self.vendorIdentifier = vendorIdentifier
         self.attributes = attributes
@@ -31,7 +35,8 @@ public struct GameCenterEntry: Equatable, Sendable {
 
     /// The same entry with `localizations`.
     public func with(localizations: [GameCenterLocalization]) -> Self {
-        Self(kind: kind,
+        Self(id: id,
+             kind: kind,
              vendorIdentifier: vendorIdentifier,
              attributes: attributes,
              localizations: localizations,

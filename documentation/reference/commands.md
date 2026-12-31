@@ -771,19 +771,31 @@ App Store Connect key.
 
 ```bash
 armador game-center [--bundle <path>] [--offline] [--verbose]   # the .gamekit bundle against App Store Connect
+armador game-center --apply [--yes] [--processing-timeout <seconds>] [--bundle <path>] [--verbose]   # writes what differs; the owner only
 ```
 
 - `game-center` compares the app's Game Center resources file, the `.gamekit` bundle Xcode's Game Center editor
   writes, with App Store Connect, and tells which achievements, leaderboards, localizations and pictures are
   new, changed, unchanged or only in App Store Connect. No shared task runs it.
-- **It only reads.** The form that would send the file does not exist.
+- **Without `--apply` it only reads.**
+- **`--apply` writes what the comparison calls new or changed, and only the owner runs it**: an agent session is
+  refused before any request, as `release` refuses one. It prints the comparison and the plan with the app's id
+  and bundle id, and asks on the terminal before the first write; only `yes` goes on. `--yes` skips the question;
+  with neither a terminal nor `--yes` it exits 64. It does not go with `--offline`.
+- `--apply` never deletes, archives, submits for review or releases, and armador cannot undo what it wrote. An
+  entry whose newest version is not in preparation (`PREPARE_FOR_SUBMISSION`) and differs is named and skipped.
+- A run with `--apply` that stopped is run again: it compares again and writes only what is missing.
+- `--processing-timeout` is the most seconds `--apply` waits for App Store Connect to process the pictures
+  (default 600; 0 looks once).
 - `--bundle` names the bundle, from the repository root or by its absolute path. Without it, the command takes
   the one `.gamekit` folder in the repository; with none or several it lists what it found and exits 64.
 - The bundle is checked before anything is asked, and every problem is printed together. `--offline` stops
   there, and needs neither the gathered facts nor a key.
 - `--verbose` also shows what is unchanged, and each localization of a new entry.
-- Exit status: 0 when the comparison ran, whatever it found, since a difference is not a failure; 1 for a
-  bundle with a problem or a failed read; 64 for a wrong command line, no bundle or several.
+- Exit status: 0 when the comparison ran, whatever it found, since a difference is not a failure; with `--apply`,
+  0 only when App Store Connect then holds everything the file does; 1 for a bundle with a problem, a failed
+  request, a question not answered `yes`, or a run with `--apply` that skipped something or left a difference;
+  64 for a wrong command line, no bundle or several.
 
 → [`../specs/testflight-delivery.md`](../specs/testflight-delivery.md) § Game Center resources: what is
-checked, what is compared and what is asked.
+checked, what is compared, what is asked, and what `--apply` writes and in which order.

@@ -171,11 +171,12 @@ struct GameCenterBundleParser {
                 continue
             }
             // The field is a relative URL, in which a space may be written `%20`.
-            guard let size = pictureSize(path) ?? path.removingPercentEncoding.flatMap(pictureSize) else {
+            let file = pictureSize(path) == nil ? path.removingPercentEncoding ?? path : path
+            guard let size = pictureSize(file) else {
                 problems.append("\(name): the picture \(path) does not exist")
                 continue
             }
-            result.updateValue(GameCenterPicture(fileSize: size), forKey: key)
+            result.updateValue(GameCenterPicture(path: file, fileSize: size), forKey: key)
         }
         return result
     }
