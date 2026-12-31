@@ -23,6 +23,10 @@ public enum OneCommandRelease {
         case releaseAll
     }
 
+    /// Why a release typed in a terminal has none: to replace redacted values in a task's output mise
+    /// reads the output itself and starts the task in a session of its own.
+    public static let redactionCause =
+        "  Cause: mise.toml loads an env file with `redact = true`, and mise then starts every task with no terminal."
     /// The line an agent session is refused with, or nil when `environment` is not one's: the release
     /// pushes, and only the owner pushes. Claude Code sets `CLAUDECODE` in the commands a session runs.
     ///
@@ -71,7 +75,12 @@ public enum OneCommandRelease {
     ///   - hasTerminal: Whether the run has a controlling terminal. Without one ssh cannot ask for a key's
     ///     passphrase and its own output does not say so, so the lines do. They do not name it as the
     ///     cause: git's output does not tell it from a key the server refuses.
-    public static func pushFailureLines(tag: String, exitCode: Int32, hasTerminal: Bool) -> [String] {
+    ///   - redactsEnvFiles: Whether the mise configuration redacts a value, which is why a run started in a
+    ///     terminal has none (``redactionCause``).
+    public static func pushFailureLines(tag: String,
+                                        exitCode: Int32,
+                                        hasTerminal: Bool,
+                                        redactsEnvFiles: Bool = false) -> [String] {
         let lines = [
             "✗ \(tag) was not pushed (git push exited \(exitCode)); nothing was built.",
             "  The tag stays at HEAD: run the same `mise run release` again, and it goes on with that tag.",
@@ -84,6 +93,27 @@ public enum OneCommandRelease {
         return lines + [
             "  This run has no terminal, so ssh could not ask for a key's passphrase: unlock the key first (`ssh-add`),",
             "  or push the tag by hand, then run `mise run release`."
+        ] + (redactsEnvFiles ? [redactionCause] : [])
+    }
+
+    /// Whether the text of a mise configuration asks for a value to be redacted: `redact = true` on a line,
+    /// outside a comment.
+    public static func redactsEnvFiles(miseConfiguration: String) -> Bool {
+        miseConfiguration.split(separator: "\n").contains { line in
+            let code = line.split(separator: "#", maxSplits: 1, omittingEmptySubsequences: false).first ?? ""
+            return code.replacing(" ", with: "").contains("redact=true")
+        }
+    }
+
+    /// The lines a run with no terminal starts with, before anything is tagged: what cannot happen at the
+    /// push, why, and what to do first. A warning, since a key the agent holds needs no question.
+    public static func noTerminalLines(redactsEnvFiles: Bool) -> [String] {
+        [
+            "⚠︎ This run has no terminal, so ssh cannot ask for a key's passphrase when the tag is pushed.",
+            redactsEnvFiles
+                ? redactionCause
+                : "  Cause: not mise's redaction, which mise.toml does not ask for; the run was started with no terminal.",
+            "  Unlock the key first (`ssh-add`); with a key that needs no question the push goes through."
         ]
     }
 }

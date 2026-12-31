@@ -112,9 +112,28 @@ enum ReleaseGit {
         } catch let error as CommandError {
             try CheckFailure.stop(OneCommandRelease.pushFailureLines(tag: tag,
                                                                      exitCode: error.exitCode,
-                                                                     hasTerminal: ControllingTerminal.isPresent))
+                                                                     hasTerminal: ControllingTerminal.isPresent,
+                                                                     redactsEnvFiles: redactsEnvFiles()))
         }
         ArmadorLog.output.info("✓ pushed \(tag)")
+    }
+
+    /// Whether the checkout's `mise.toml` redacts a value (`OneCommandRelease.redactsEnvFiles`); false when
+    /// there is none to read. The release runs from the checkout's root, where mise starts its task.
+    static func redactsEnvFiles() -> Bool {
+        let configuration = (try? String(contentsOfFile: "mise.toml", encoding: .utf8)) ?? ""
+        return OneCommandRelease.redactsEnvFiles(miseConfiguration: configuration)
+    }
+
+    /// Says at once, before anything is tagged, that the run has no terminal and why, so the log of a push
+    /// that then fails already holds the cause.
+    static func warnWithoutTerminal() {
+        guard !ControllingTerminal.isPresent else {
+            return
+        }
+        for line in OneCommandRelease.noTerminalLines(redactsEnvFiles: redactsEnvFiles()) {
+            ArmadorLog.output.warning("\(line)")
+        }
     }
 
     private static func quiet(_ executable: String, _ arguments: [String]) async throws -> String {

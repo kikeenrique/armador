@@ -114,6 +114,15 @@ of `release-all`. A trial stays `release-all --trial`. In order (`OneCommandRele
    that the tag stays at `HEAD` and that the same command goes on with it, also after the owner has pushed
    the tag by hand; in a run with no controlling terminal it adds that ssh could not ask for a key's
    passphrase, and to unlock the key first.
+
+   **A run with no controlling terminal is told so first**, before anything is tagged, so the log of a
+   push that then fails already holds the cause. The warning says that ssh cannot ask for a passphrase and
+   to unlock the key first (`ssh-add`). When the checkout's `mise.toml` has `redact = true` on a line that
+   is not a comment, it names that as the cause: to replace redacted values in a task's output mise reads
+   the output itself and starts the task with none of the terminal
+   ([`gotchas.md`](../reference/gotchas.md)). Otherwise it says the run was started with no terminal. It
+   does not stop the release: a key the agent already holds needs no question. A failed push repeats the
+   cause.
 5. **What `release-all <tag>` does**, its gate first. A tag that GitHub has as another object stops there.
 
 A run that stopped is continued by running it again: the tag at `HEAD` is found and, once on GitHub, not

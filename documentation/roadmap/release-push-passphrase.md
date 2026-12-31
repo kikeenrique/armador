@@ -71,6 +71,14 @@ Reported by the fourth app's session, from the first run of `mise run release` i
 
 ## Done
 
+- [x] **FIX-0016.3 — A release with no terminal says so, and why, before it tags.** Asked for by the
+  owner, so that the cause is in the log at once. The release reads whether it has a controlling
+  terminal before anything else; with none it warns that ssh cannot ask for a key's passphrase at the
+  push and to unlock the key first, and names mise's redaction as the cause when the checkout's
+  `mise.toml` sets `redact = true` on a line that is not a comment. It does not stop: a key the agent
+  holds needs no question. A failed push repeats the cause. Seen: the logic tests of the lines and of the
+  reading of `mise.toml`, which did not compile before the change. Not seen: the warning in an app's run.
+
 - [x] **FIX-0016.2 — A failed push says that pushing the tag by hand lets the release go on.**
   The command already reused a tag at `HEAD` that GitHub has. Its failed-push lines now name the push by
   hand, `git push origin <tag>`, and that `mise run release` then finds the tag on GitHub and goes on.

@@ -37,6 +37,7 @@ struct ReleaseCommand: AsyncParsableCommand {
         if let refusal = OneCommandRelease.agentSessionRefusal(environment: ProcessInfo.processInfo.environment) {
             try CheckFailure.stop([refusal])
         }
+        ReleaseGit.warnWithoutTerminal()
         var releaseAll = try ReleaseAllCommand.parse([])
         releaseAll.options = releaseOptions
         // Checked before the tag exists, so a mistyped platform or a missing team leaves nothing pushed.

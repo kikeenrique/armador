@@ -114,4 +114,51 @@ struct OneCommandReleaseTests {
             "  or push the tag by hand, then run `mise run release`."
         ])
     }
+
+    @Test("a push that failed with no terminal names mise's redaction when the configuration has it")
+    func pushWithoutTerminalUnderRedaction() {
+        // Given: the lines of a push that failed in a run with no terminal.
+        let plain = OneCommandRelease.pushFailureLines(tag: tag, exitCode: 128, hasTerminal: false)
+
+        // When: the same push fails where mise redacts an env file.
+        let failure = OneCommandRelease.pushFailureLines(tag: tag, exitCode: 128, hasTerminal: false, redactsEnvFiles: true)
+
+        // Then: the same lines, then the cause.
+        #expect(failure == plain + [OneCommandRelease.redactionCause])
+    }
+
+    @Test("a run with no terminal is told so before anything is tagged, with the cause when it is mise's redaction")
+    func noTerminalAtStart() {
+        // Given / When: the lines for a run with no terminal, with and without a redacted env file.
+        let redacted = OneCommandRelease.noTerminalLines(redactsEnvFiles: true)
+        let other = OneCommandRelease.noTerminalLines(redactsEnvFiles: false)
+
+        // Then: both say what cannot happen and what to do first, and each names its cause.
+        #expect(redacted == [
+            "⚠︎ This run has no terminal, so ssh cannot ask for a key's passphrase when the tag is pushed.",
+            OneCommandRelease.redactionCause,
+            "  Unlock the key first (`ssh-add`); with a key that needs no question the push goes through."
+        ])
+        #expect(other == [
+            "⚠︎ This run has no terminal, so ssh cannot ask for a key's passphrase when the tag is pushed.",
+            "  Cause: not mise's redaction, which mise.toml does not ask for; the run was started with no terminal.",
+            "  Unlock the key first (`ssh-add`); with a key that needs no question the push goes through."
+        ])
+        #expect(OneCommandRelease.redactionCause
+            == "  Cause: mise.toml loads an env file with `redact = true`, and mise then starts every task with no terminal.")
+    }
+
+    @Test("a mise configuration redacts when a line that is not a comment sets redact to true",
+          arguments: [
+              ("_.file = [{ path = \".env\", redact = true }]", true),
+              ("[env]\nTOKEN = { value = \"x\", redact=true }", true),
+              ("_.file = [{ path = \".env\", redact = false }]", false),
+              ("# _.file = [{ path = \".env\", redact = true }]", false),
+              ("_.file = \".env\"  # redact = true would take the terminal", false),
+              ("", false)
+          ])
+    func redaction(configuration: String, expected: Bool) {
+        // Given / When / Then: the text of a mise.toml and whether it redacts.
+        #expect(OneCommandRelease.redactsEnvFiles(miseConfiguration: configuration) == expected)
+    }
 }
