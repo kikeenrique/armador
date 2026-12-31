@@ -51,6 +51,18 @@ struct AppStoreConnectGameCenterWriterTests {
     private static let achievement = GameCenterPlace(kind: .achievement, vendorIdentifier: "com.example.game.first")
     private static let leaderboard = GameCenterPlace(kind: .leaderboard, vendorIdentifier: "com.example.game.best")
 
+    /// What the names of the interface's resources of `kind` start with, and its version.
+    private static func names(_ kind: GameCenterKind) -> (prefix: String, version: String) {
+        switch kind {
+        case .achievement:
+            ("gameCenterAchievement", "v2")
+        case .leaderboard:
+            ("gameCenterLeaderboard", "v2")
+        case .activity:
+            ("gameCenterActivity", "v1")
+        }
+    }
+
     /// An answer holding one resource, with nothing but its id and `attributes`.
     private static func answer(_ type: String, attributes: String = "{}") -> String {
         #"{"data":{"type":"\#(type)","id":"new","attributes":\#(attributes)},\#(links)}"#
@@ -141,7 +153,9 @@ struct AppStoreConnectGameCenterWriterTests {
     @Test("the newest version of an entry is asked for", arguments: GameCenterKind.allCases)
     func newestVersion(kind: GameCenterKind) async throws {
         // Given: two versions, the newer one second.
-        let type = kind == .achievement ? "gameCenterAchievementVersions" : "gameCenterLeaderboardVersions"
+        let (prefix, version) = Self.names(kind)
+        let entries = kind == .activity ? "gameCenterActivities" : "\(prefix)s"
+        let type = "\(prefix)Versions"
         let server = FakeServer("""
         {"data":[{"type":"\(type)","id":"v1","attributes":{"version":1}},
         {"type":"\(type)","id":"v2","attributes":{"version":2}}],\(Self.links)}
@@ -150,9 +164,7 @@ struct AppStoreConnectGameCenterWriterTests {
         // When/Then: the newer one is taken, in one GET.
         #expect(try await Self.writer(server).newestVersionID(of: kind, entryID: "entry") == "v2")
         let line = try await Self.sent(server).line
-        #expect(line == (kind == .achievement
-                ? "GET /v2/gameCenterAchievements/entry/versions"
-                : "GET /v2/gameCenterLeaderboards/entry/versions"))
+        #expect(line == "GET /\(version)/\(entries)/entry/versions")
     }
 
     @Test("a change sends the attributes given and no other", arguments: [
@@ -160,10 +172,16 @@ struct AppStoreConnectGameCenterWriterTests {
          #"PATCH /v2/gameCenterAchievements/x {"points":7} gameCenterAchievements"#),
         (.leaderboard, false, "scoreRangeStart", .number(7),
          #"PATCH /v2/gameCenterLeaderboards/x {"scoreRangeStart":"7"} gameCenterLeaderboards"#),
+        (.leaderboard, false, "activityProperties", .properties(["mode": "level"]),
+         #"PATCH /v2/gameCenterLeaderboards/x {"activityProperties":{"mode":"level"}} gameCenterLeaderboards"#),
         (.achievement, true, "name", .text("N"),
          #"PATCH /v2/gameCenterAchievementLocalizations/x {"name":"N"} gameCenterAchievementLocalizations"#),
         (.leaderboard, true, "formatterSuffix", .text("pt"),
-         #"PATCH /v2/gameCenterLeaderboardLocalizations/x {"formatterSuffix":"pt"} gameCenterLeaderboardLocalizations"#)
+         #"PATCH /v2/gameCenterLeaderboardLocalizations/x {"formatterSuffix":"pt"} gameCenterLeaderboardLocalizations"#),
+        (.activity, false, "playStyle", .text("SYNCHRONOUS"),
+         #"PATCH /v1/gameCenterActivities/x {"playStyle":"SYNCHRONOUS"} gameCenterActivities"#),
+        (.activity, true, "description", .text("D"),
+         #"PATCH /v1/gameCenterActivityLocalizations/x {"description":"D"} gameCenterActivityLocalizations"#)
     ])
     func update(kind: GameCenterKind, isLocalization: Bool, name: String, value: GameCenterValue, expected: String) async throws {
         // Given: an App Store Connect that agrees.
@@ -186,7 +204,7 @@ struct AppStoreConnectGameCenterWriterTests {
     @Test("a localization is created under the version", arguments: GameCenterKind.allCases)
     func createLocalization(kind: GameCenterKind) async throws {
         // Given: an App Store Connect that agrees.
-        let prefix = kind == .achievement ? "gameCenterAchievement" : "gameCenterLeaderboard"
+        let (prefix, version) = Self.names(kind)
         let server = FakeServer(Self.answer("\(prefix)Localizations"))
 
         // When: a language is created.
@@ -199,7 +217,7 @@ struct AppStoreConnectGameCenterWriterTests {
         // Then: its id comes back, and the request names the locale and the version.
         #expect(id == "new")
         let (line, body) = try await Self.sent(server)
-        #expect(line == "POST /v2/\(prefix)Localizations")
+        #expect(line == "POST /\(version)/\(prefix)Localizations")
         #expect(body.contains(#""locale":"en-GB""#))
         #expect(body.contains(#""relationships":{"version":{"data":{"id":"v1","type":"\#(prefix)Versions"}}}"#))
     }
@@ -207,7 +225,7 @@ struct AppStoreConnectGameCenterWriterTests {
     @Test("a picture is created with its name and size, and the answer says how to send it", arguments: GameCenterKind.allCases)
     func createPicture(kind: GameCenterKind) async throws {
         // Given: an answer in the shape of Apple's page on uploading.
-        let prefix = kind == .achievement ? "gameCenterAchievement" : "gameCenterLeaderboard"
+        let (prefix, version) = Self.names(kind)
         let server = FakeServer(Self.answer("\(prefix)Images", attributes: """
         {"fileSize":10,"assetDeliveryState":{"state":"AWAITING_UPLOAD"},"uploadOperations":[{"method":"PUT",
         "url":"https://upload.example.com/a?part=1","length":10,"offset":0,
@@ -221,7 +239,7 @@ struct AppStoreConnectGameCenterWriterTests {
         let waiting = try await Self.writer(server).pictureUpload(of: kind, id: "new")
 
         // Then: the request, and the same instructions both times.
-        #expect(line == "POST /v2/\(prefix)Images")
+        #expect(line == "POST /\(version)/\(prefix)Images")
         #expect(body.contains(#""attributes":{"fileName":"first.png","fileSize":10}"#))
         #expect(body.contains(#""localization":{"data":{"id":"text","type":"\#(prefix)Localizations"}}"#))
         let url = try #require(URL(string: "https://upload.example.com/a?part=1"))
@@ -230,7 +248,7 @@ struct AppStoreConnectGameCenterWriterTests {
         ]))
         #expect(waiting == created)
         #expect(await server.requests.last?.httpMethod == "GET")
-        #expect(await server.requests.last?.url?.path == "/v2/\(prefix)Images/new")
+        #expect(await server.requests.last?.url?.path == "/\(version)/\(prefix)Images/new")
     }
 
     @Test("the bytes go to the address given, with its headers and without the token")
@@ -273,7 +291,8 @@ struct AppStoreConnectGameCenterWriterTests {
     @Test("a picture is marked as sent", arguments: GameCenterKind.allCases)
     func markSent(kind: GameCenterKind) async throws {
         // Given: an App Store Connect that agrees.
-        let type = kind == .achievement ? "gameCenterAchievementImages" : "gameCenterLeaderboardImages"
+        let (prefix, version) = Self.names(kind)
+        let type = "\(prefix)Images"
         let server = FakeServer(Self.answer(type))
 
         // When: it is marked.
@@ -281,7 +300,7 @@ struct AppStoreConnectGameCenterWriterTests {
 
         // Then: the request says that and nothing else: the interface takes no checksum here.
         let (line, body) = try await Self.sent(server)
-        #expect(line == "PATCH /v2/\(type)/x")
+        #expect(line == "PATCH /\(version)/\(type)/x")
         #expect(body == #"{"data":{"attributes":{"uploaded":true},"id":"x","type":"\#(type)"}}"#)
     }
 
@@ -331,5 +350,84 @@ struct AppStoreConnectGameCenterWriterTests {
             GameCenterPicture.processingState, GameCenterPicture.failedState
         ]
         #expect(Set(pictureStates) == Set(AppMediaAssetState.State.allCases.map(\.rawValue)))
+    }
+}
+
+extension AppStoreConnectGameCenterWriterTests {
+    @Test("an activity is created together with a first version, both naming each other")
+    func createActivity() async throws {
+        // Given: an answer that names the version.
+        let server = FakeServer("""
+        {"data":{"type":"gameCenterActivities","id":"new","relationships":{"versions":{"data":[
+        {"type":"gameCenterActivityVersions","id":"v1"}]}}},\(Self.links)}
+        """)
+
+        // When: it is created.
+        let attributes: [String: GameCenterValue] = [
+            "referenceName": .text("Play"), "supportsPartyCode": .flag(false), "maximumPlayersCount": .number(4),
+            "properties": .properties(["mode": "level"])
+        ]
+        let place = GameCenterPlace(kind: .activity, vendorIdentifier: "com.example.game.play")
+        let created = try await Self.writer(server).createEntry(place, attributes: attributes, detailID: "detail")
+
+        // Then: both ids, and the whole request.
+        #expect(created == GameCenterCreatedEntry(id: "new", versionID: "v1"))
+        let (line, body) = try await Self.sent(server)
+        #expect(line == "POST /v1/gameCenterActivities")
+        #expect(body == #"{"data":{"attributes":{"maximumPlayersCount":4,"properties":{"mode":"level"},"#
+            + #""referenceName":"Play","supportsPartyCode":false,"vendorIdentifier":"com.example.game.play"},"#
+            + #""relationships":{"gameCenterDetail":{"data":{"id":"detail","type":"gameCenterDetails"}},"#
+            + #""versions":{"data":[{"id":"${version}","type":"gameCenterActivityVersions"}]}},"#
+            + #""type":"gameCenterActivities"},"included":[{"id":"${version}","type":"gameCenterActivityVersions"}]}"#)
+    }
+
+    @Test("a version is created under an activity that has none")
+    func createActivityVersion() async throws {
+        // Given: an App Store Connect that agrees.
+        let server = FakeServer(Self.answer("gameCenterActivityVersions"))
+
+        // When: the version is created.
+        let id = try await Self.writer(server).createActivityVersion(activityID: "play")
+
+        // Then: its id comes back, and the request names the activity.
+        #expect(id == "new")
+        let (line, body) = try await Self.sent(server)
+        #expect(line == "POST /v1/gameCenterActivityVersions")
+        #expect(body == #"{"data":{"relationships":{"activity":{"data":{"id":"play","type":"gameCenterActivities"}}},"#
+            + #""type":"gameCenterActivityVersions"}}"#)
+    }
+
+    @Test("the links of an activity are added by one POST on the relationship, answered without a body")
+    func link() async throws {
+        // Given: an App Store Connect that answers 204.
+        let server = FakeServer("", status: 204)
+
+        // When: two leaderboards are linked.
+        try await Self.writer(server).link(activityID: "play", leaderboardIDs: ["l1", "l2"])
+
+        // Then: the request names both.
+        let (line, body) = try await Self.sent(server)
+        #expect(line == "POST /v1/gameCenterActivities/play/relationships/leaderboardsV2")
+        #expect(body == #"{"data":[{"id":"l1","type":"gameCenterLeaderboards"},{"id":"l2","type":"gameCenterLeaderboards"}]}"#)
+    }
+
+    @Test("the default picture of an activity is created under its version")
+    func createDefaultPicture() async throws {
+        // Given: an answer that says how to send it.
+        let server = FakeServer(Self.answer("gameCenterActivityImages", attributes: """
+        {"uploadOperations":[{"method":"PUT","url":"https://upload.example.com/a","length":10,"offset":0}]}
+        """))
+
+        // When: it is created.
+        let file = GameCenterPictureFile(path: "play.png", size: 10)
+        let upload = try await Self.writer(server).createDefaultPicture(file: file, versionID: "v1")
+
+        // Then: the request names the version and no localization.
+        #expect(upload.id == "new")
+        #expect(upload.parts.count == 1)
+        let (line, body) = try await Self.sent(server)
+        #expect(line == "POST /v1/gameCenterActivityImages")
+        #expect(body == #"{"data":{"attributes":{"fileName":"play.png","fileSize":10},"relationships":{"version":"#
+            + #"{"data":{"id":"v1","type":"gameCenterActivityVersions"}}},"type":"gameCenterActivityImages"}}"#)
     }
 }

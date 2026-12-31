@@ -376,7 +376,7 @@ gathered fact lists an app's resources. The walk skips hidden folders, `build`, 
 **Checked before any request**, every problem printed together (`GameCenterBundleParser`):
 
 - `meta.version` is one armador knows; another version stops alone, since its shape is not known;
-- the file holds no kind but achievements and leaderboards: activities, challenges, leaderboard sets and
+- the file holds no kind but achievements, leaderboards and activities: challenges, leaderboard sets and
   anything unknown are named, never skipped;
 - each picture file exists inside the bundle and is a PNG or a JPEG of 1024 × 1024 pixels, read from its first
   bytes and not from its name (`GameCenterPictureHeader`). The App Store Connect help pages of achievements and of
@@ -410,12 +410,28 @@ gathered fact lists an app's resources. The walk skips hidden folders, `build`, 
 - no text holds a narrow no-break space (U+202F), which App Store Connect refuses as an "invalid whitespace
   character"; another space that is not the plain one is a note, since which others it refuses is not known.
 
+**Activities** are read from the keys Xcode's editor writes: `gameActivities`, `gameActivityLocalizations`,
+`gameActivityDefaultImages` (one picture per activity, at the bundle's root) and
+`gameActivityAssociatedResources` (`GameCenterActivityLinks`), a list that alternates a kind's word and an object
+of activity identifier to entry identifiers. The checks above on identifiers, texts, required fields and
+localizations hold for them too, `playStyle` is one of the values the interface names, and:
+
+- an activity has its default picture, since Xcode's editor adds none without one; the file exists inside the
+  bundle and is a PNG or a JPEG;
+- no default picture and no link is of an activity the file does not hold, and no link leads to a leaderboard the
+  file does not hold;
+- the word of the links is `Leaderboard`, the only one seen; another is named, since armador sends leaderboard
+  links only;
+- `gameActivityImages` (a picture per language) and `gameActivityFallbackURLs` are empty or absent. Xcode's
+  framework names both keys, and armador does not send what they hold.
+
 **Printed as a note**, which stops nothing:
 
 - an attribute armador does not know;
 - 101 to 500 leaderboards: Apple's help page allows more than 100 only with leaderboard sets, which the file
   cannot show, since armador refuses a file that holds sets and an app may have them in App Store Connect alone;
 - a score range whose start is over its end: the help page asks only that the two differ;
+- a leaderboard linked to two activities: the interface's model of a leaderboard holds one;
 - a locale that is not one of the fifty in Apple's table (`GameCenterLocales`), on the page "Managing metadata in
   your app by using locale shortcodes"
   (`developer.apple.com/documentation/appstoreconnectapi/managing-metadata-in-your-app-by-using-locale-shortcodes`;
@@ -437,7 +453,9 @@ gathered fact lists an app's resources. The walk skips hidden folders, `build`, 
 - the length of a recurrence. The help page on managing leaderboards says "a minimum recurrence of five minutes, a
   maximum recurrence of 30 days", and the GameKit page that the restart interval is not shorter than the
   duration; no page found gives the form of `recurrenceRule`, which would have to be read for it;
-- a picture past its header: a file cut short after it passes.
+- a picture past its header: a file cut short after it passes;
+- the pixels of an activity's default picture, and how many activities an app may have: no page found gives
+  either. `--verbose` prints the pixels.
 
 **Asked of App Store Connect** to compare, GET requests alone; without `--apply`, `ReadOnlyRequestLog` refuses any
 other method and counts them, and the last line prints the count:
@@ -450,9 +468,18 @@ other method and counts them, and the last line prints the count:
 | `GET /v1/gameCenterDetails/{id}/gameCenterLeaderboardsV2` | the leaderboards and their versions |
 | `GET /v2/gameCenterAchievementVersions/{id}/localizations` | one achievement's texts and pictures |
 | `GET /v2/gameCenterLeaderboardVersions/{id}/localizations` | one leaderboard's texts and pictures |
+| `GET /v1/gameCenterDetails/{id}/gameCenterActivities` | the activities, their versions and their links to leaderboards |
+| `GET /v1/gameCenterActivityVersions/{id}/localizations` | one activity's texts |
+| `GET /v1/gameCenterActivityVersions/{id}` | one activity's default picture |
 
-The last two run once per entry that both sides have. Lists are read 200 to a page, all pages. An entry's
-newest version is the one compared, and the report names it with its state.
+The requests for localizations and for a default picture run once per entry that both sides have. Lists are read
+200 to a page, all pages. An entry's newest version is the one compared, and the report names it with its state.
+
+**The three requests for activities are sent only when the file holds an activity**, so an activity App Store
+Connect alone has is not told for a file without any. Bagbutik has no request that lists an activity's links:
+they come included with the activities, at most 50 for each. When App Store Connect counts more than it gave, a
+link of the file that is not among them is reported as not compared, and is not sent. A picture an activity has in
+one language is not read.
 
 The lists are those of the second version of Apple's interface, where localizations and pictures belong to a
 version of the entry; Bagbutik marks the first version's lists as deprecated. Apple's pages do not say that the
@@ -463,7 +490,8 @@ read, and a note says so.
 
 **Compared** by vendor identifier, then by locale (`GameCenterComparison`). An attribute the file does not hold
 is not compared; an empty value and an absent one are the same. An entry only App Store Connect has is
-reported in one line, without its localizations. Pictures are compared by size, since the interface gives no
+reported in one line, without its localizations. A link of an activity to a leaderboard is new, unchanged or
+only in App Store Connect. Pictures are compared by size, since the interface gives no
 checksum: an equal size is reported as such, not as equal content. A picture App Store Connect has not
 finished processing, or failed to, is a problem line of the summary.
 
@@ -490,28 +518,34 @@ request.
 | Step | Requests |
 |---|---|
 | enable Game Center, only for an app without a record | `POST /v1/gameCenterDetails` |
-| create each new entry with its first version | `POST /v2/gameCenterAchievements`, `…Leaderboards`; `GET /v2/gameCenterAchievements/{id}/versions`, `…Leaderboards/{id}/versions` when the answer does not name the version |
-| change the attributes that differ | `PATCH /v2/gameCenterAchievements/{id}`, `…Leaderboards/{id}` |
-| create each new localization, then change those that differ | `POST /v2/gameCenterAchievementLocalizations`, `…LeaderboardLocalizations`; `PATCH …/{id}` |
-| send each new picture: create it with its name and size, send the bytes, mark it as sent | `POST /v2/gameCenterAchievementImages`, `…LeaderboardImages`; one `PUT` per part to the address the answer gives; `PATCH …/{id}` |
+| create each new entry with its first version, the activities last | `POST /v2/gameCenterAchievements`, `…Leaderboards`, `POST /v1/gameCenterActivities`; `GET …/{id}/versions` when the answer does not name the version; `POST /v1/gameCenterActivityVersions` when a new activity has none |
+| change the attributes that differ | `PATCH /v2/gameCenterAchievements/{id}`, `…Leaderboards/{id}`, `PATCH /v1/gameCenterActivities/{id}` |
+| create each new localization, then change those that differ | `POST /v2/gameCenterAchievementLocalizations`, `…LeaderboardLocalizations`, `POST /v1/gameCenterActivityLocalizations`; `PATCH …/{id}` |
+| send each new picture: create it with its name and size, send the bytes, mark it as sent | `POST /v2/gameCenterAchievementImages`, `…LeaderboardImages`, `POST /v1/gameCenterActivityImages`; one `PUT` per part to the address the answer gives; `PATCH …/{id}` |
 | send the bytes of each picture that still waits for them | `GET …Images/{id}`, then as above without the creation |
+| link each activity to the leaderboards it lacks, one request per activity | `POST /v1/gameCenterActivities/{id}/relationships/leaderboardsV2` |
 
 Then it reads everything back, again after 10, 20, 40 and then every 60 seconds while pictures are processed, for
 at most `--processing-timeout` seconds of waiting (600 by default), and prints the comparison again.
 
 **Each localization has a picture of its own.** A picture file that serves ten languages is created and sent ten
-times. The interface takes no checksum with these pictures; App Store Connect compares the bytes it got with the
-size the picture was created with.
+times. An activity has one default picture, which belongs to its version. The interface takes no checksum with
+these pictures; App Store Connect compares the bytes it got with the size the picture was created with.
 
 **Never sent:** `WritingRequestLog` lets through GET requests and the writes above, by method and kind of resource,
-and refuses everything else, so no DELETE, no submission for review and no release. It counts the requests by
-method and kind of resource, and the picture transfers, which go to other hosts and carry no token, apart.
+and refuses everything else, so no DELETE, no submission for review and no release. The one relationship it lets
+a write go to is an activity's links to leaderboards, by POST, which adds links and takes none away. It counts the
+requests by method and kind of resource, and the picture transfers, which go to other hosts and carry no token, apart.
 
 **Skipped, each with a line in the plan**, and the run then ends with 1:
 
 - an entry that differs and whose newest version is in any state but `PREPARE_FOR_SUBMISSION`, with its
-  localizations and pictures: it needs a new version, and what a new version starts with is not known. Apple's
-  page lists the states and does not say which can be edited, so only that one is written to;
+  localizations, pictures and links: it needs a new version, and what a new version starts with is not known.
+  Apple's page lists the states and does not say which can be edited, so only that one is written to. The state of
+  a leaderboard does not keep an activity from being linked to it;
+- a link to a leaderboard that App Store Connect links to another activity: the interface gives a leaderboard one
+  activity, so the new link could take it from the other. It is removed there first;
+- a link to a leaderboard that is itself skipped and not there;
 - `archived`, in both directions, and a new entry the file has archived;
 - a value the file has emptied: the library's requests leave an empty value out, so it cannot be cleared;
 - a picture whose processing `FAILED`: Apple's page on uploading says to delete it and start again, which is
@@ -555,10 +589,21 @@ with a test of each against the store in memory:
 - an entry is found by its vendor identifier, and its version, created in the same request, is read with it, so its
   localizations go to that version though its id was never received;
 - a localization is found by its locale under the version;
-- a picture is found under its localization, waiting, and its bytes are sent to that same picture.
+- a picture is found under its localization, or an activity's under its version, waiting, and its bytes are sent to
+  that same picture;
+- the links of an activity are read with it, and only those missing are sent.
 
 It rests on App Store Connect listing what it created by the time of the next run. An entry listed without a version
 would be named in the plan as needing one and skipped, never created again.
+
+**Not known until a run has written an activity.** The requests for activities are tested against canned answers and
+a store in memory; none has been sent to App Store Connect. A run would show:
+
+- in which states an activity's version may be changed. armador takes the one it takes for the other kinds,
+  `PREPARE_FOR_SUBMISSION`;
+- which picture App Store Connect takes for an activity, in pixels and in shape;
+- whether a new activity arrives with the first version its request names. When the answer names none, armador asks
+  for it, and creates one when there is none.
 
 **Any other failed write** stops the run with the step, the reason, what was done by kind and that it is to be run
 again.

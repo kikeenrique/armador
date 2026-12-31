@@ -35,7 +35,7 @@ public struct GameCenterRemoteState: Equatable, Sendable {
     }
 
     /// Reads what comparing `bundle` needs. The localizations cost a request per entry, so they are read
-    /// only for an entry the bundle holds too.
+    /// only for an entry the bundle holds too. Activities are not asked for when the bundle holds none.
     public static func read(from reader: some GameCenterRemoteReader, comparing bundle: GameCenterBundle) async throws -> Self {
         guard let detail = try await reader.detail() else {
             return .disabled
@@ -44,13 +44,19 @@ public struct GameCenterRemoteState: Equatable, Sendable {
         var unread: [GameCenterKind: Set<String>] = [:]
         for kind in GameCenterKind.allCases {
             let wanted = Set(bundle.entries.filter { $0.kind == kind }.map(\.vendorIdentifier))
+            guard kind != .activity || !wanted.isEmpty else {
+                continue
+            }
             let remote = try await reader.entries(of: kind, detailID: detail.id)
             for entry in remote {
                 guard let version = entry.version, wanted.contains(entry.vendorIdentifier) else {
                     entries.append(entry)
                     continue
                 }
-                try await entries.append(entry.with(localizations: reader.localizations(of: kind, versionID: version.id)))
+                let whole = try await entry.with(localizations: reader.localizations(of: kind, versionID: version.id))
+                try await entries.append(kind == .activity
+                    ? whole.with(picture: reader.defaultPicture(versionID: version.id))
+                    : whole)
             }
             unread[kind] = detail.firstInterfaceIdentifiers[kind, default: []].subtracting(remote.map(\.vendorIdentifier))
         }

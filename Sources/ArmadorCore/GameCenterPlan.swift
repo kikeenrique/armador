@@ -21,7 +21,11 @@ public struct GameCenterPlan: Equatable, Sendable {
         if !comparison.isEnabled {
             draft.steps.append(.enableGameCenter)
         }
-        for entry in comparison.entries {
+        // The activities last: a link needs to know which leaderboards there are or will be.
+        for entry in comparison.entries where entry.kind != .activity {
+            draft.add(entry)
+        }
+        for entry in comparison.entries where entry.kind == .activity {
             draft.add(entry)
         }
         steps = GameCenterWriteStep.Kind.allCases.flatMap { kind in draft.steps.filter { $0.kind == kind } }
@@ -41,6 +45,8 @@ extension GameCenterPlan {
         var steps: [GameCenterWriteStep] = []
         var skipped: [String] = []
         var ids: GameCenterKnownIDs
+        /// The leaderboards of the file that App Store Connect has or that a step creates.
+        private var linkable: Set<String> = []
 
         init(ids: GameCenterKnownIDs) {
             self.ids = ids
@@ -55,8 +61,14 @@ extension GameCenterPlan {
             guard let file = entry.file else {
                 return
             }
+            // A link goes to a leaderboard whatever state its version is in.
+            if entry.kind == .leaderboard, let id = entry.stored?.id {
+                ids.entries[place] = id
+                linkable.insert(entry.vendorIdentifier)
+            }
             // Its content is thrown away as a whole when the version turns out not to be editable.
             var draft = Self(ids: ids)
+            draft.linkable = linkable
             if let stored = entry.stored {
                 draft.addChanges(from: stored, to: file, place: place)
             } else if file.attributes["archived"] == .flag(true) {
@@ -64,10 +76,16 @@ extension GameCenterPlan {
                 return
             } else {
                 draft.steps.append(.createEntry(place, file.writtenAttributes))
+                if entry.kind == .leaderboard {
+                    linkable.insert(entry.vendorIdentifier)
+                }
             }
             for localization in entry.localizations {
                 draft.add(localization, of: place)
             }
+            draft.ids.pictures[place] = entry.stored?.picture?.id
+            draft.addPicture(entry.picture, place: place)
+            draft.addLinks(entry.links, place: place)
             guard !draft.steps.isEmpty || !draft.skipped.isEmpty else {
                 return
             }
@@ -109,30 +127,57 @@ extension GameCenterPlan {
             } else {
                 steps.append(.createLocalization(place, file.writtenAttributes))
             }
-            addPicture(localization, file: file.picture, place: place)
+            addPicture(localization.pictures, place: place)
         }
 
-        private mutating func addPicture(_ localization: GameCenterLocalizationComparison,
-                                         file: GameCenterPicture?,
-                                         place: GameCenterPlace) {
-            guard let path = file?.path, let size = file?.fileSize else {
+        /// One step links all the leaderboards an activity lacks: a request takes a list of them.
+        private mutating func addLinks(_ links: [GameCenterLinkComparison], place: GameCenterPlace) {
+            var missing: [String] = []
+            for link in links {
+                switch link.difference {
+                case .new:
+                    if let other = link.otherActivity {
+                        skipped.append("\(place): leaderboard \(link.leaderboard) is linked to activity \(other) in App Store "
+                            + "Connect, whose interface gives a leaderboard one activity, and armador takes no link away: "
+                            + "remove it there and run this again, skipped")
+                    } else if linkable.contains(link.leaderboard) {
+                        missing.append(link.leaderboard)
+                    } else {
+                        skipped.append("\(place): leaderboard \(link.leaderboard) is not written, so it is not linked, skipped")
+                    }
+                case .notCompared:
+                    skipped.append("\(place): App Store Connect gave only some of its links, and leaderboard "
+                        + "\(link.leaderboard) is not among them, skipped")
+                case .changed,
+                     .unchanged,
+                     .onlyRemote:
+                    break
+                }
+            }
+            if !missing.isEmpty {
+                steps.append(.linkLeaderboards(place, missing))
+            }
+        }
+
+        private mutating func addPicture(_ comparison: GameCenterPictureComparison, place: GameCenterPlace) {
+            guard let path = comparison.file?.path, let size = comparison.file?.fileSize else {
                 return
             }
             let picture = GameCenterPictureFile(path: path, size: size)
-            switch localization.picture {
+            switch comparison.difference {
             case .new:
                 steps.append(.sendPicture(place, picture))
             case .changed:
                 // Apple's page on uploading says a picture already sent is deleted before another is made, and
                 // a waiting one was created for the old size, so the file's bytes cannot go to either.
-                let stored = localization.stored?.picture?.fileSize.map { "\($0) bytes, " } ?? ""
+                let stored = comparison.stored?.fileSize.map { "\($0) bytes, " } ?? ""
                 skipped.append("\(place): its picture has another size (\(stored)the file's \(size)) and armador "
                     + "deletes nothing: delete it in App Store Connect and run this again, skipped")
             case .unchanged,
                  .notCompared:
-                if localization.pictureProblem == GameCenterPicture.waitingState {
+                if comparison.problem == GameCenterPicture.waitingState {
                     steps.append(.resumePicture(place, picture))
-                } else if localization.pictureProblem == GameCenterPicture.failedState {
+                } else if comparison.problem == GameCenterPicture.failedState {
                     skipped.append("\(place): its picture is \(GameCenterPicture.failedState) and armador deletes nothing: "
                         + "delete it in App Store Connect and run this again, skipped")
                 }

@@ -19,7 +19,7 @@ import Foundation
 #endif
 
 /// Writes an app's Game Center resources through Bagbutik, in the second version of Apple's interface, where
-/// localizations and pictures belong to a version of an entry.
+/// localizations and pictures belong to a version of an entry; activities have the first version alone.
 struct AppStoreConnectGameCenterWriter: GameCenterRemoteWriter {
     /// What a request calls the version it creates with an entry: the entry's relationship and the version
     /// beside it name each other by it. Apple's example for a matchmaking rule set test writes such a local
@@ -75,7 +75,31 @@ struct AppStoreConnectGameCenterWriter: GameCenterRemoteWriter {
             )))
             return GameCenterCreatedEntry(id: response.data.id,
                                           versionID: response.data.relationships?.versions?.data?.first?.id)
+        case .activity:
+            let response = try await service.request(.createGameCenterActivityV1(requestBody: .init(
+                data: .init(attributes: Self.newActivity(entry.vendorIdentifier, attributes),
+                            relationships: .init(gameCenterDetail: .init(data: .init(id: detailID)),
+                                                 versions: .init(data: [.init(id: Self.inlineVersionID)]))),
+                included: [.init(id: Self.inlineVersionID)]
+            )))
+            return GameCenterCreatedEntry(id: response.data.id,
+                                          versionID: response.data.relationships?.versions?.data?.first?.id)
         }
+    }
+
+    func createActivityVersion(activityID: String) async throws -> String {
+        try await service.request(.createGameCenterActivityVersionV1(requestBody: .init(
+            data: .init(relationships: .init(activity: .init(data: .init(id: activityID))))
+        )))
+        .data
+        .id
+    }
+
+    func link(activityID: String, leaderboardIDs: [String]) async throws {
+        _ = try await service.request(.createLeaderboardsV2ForGameCenterActivityV1(
+            id: activityID,
+            requestBody: .init(data: leaderboardIDs.map { .init(id: $0) })
+        ))
     }
 
     func newestVersionID(of kind: GameCenterKind, entryID: String) async throws -> String? {
@@ -98,6 +122,15 @@ struct AppStoreConnectGameCenterWriter: GameCenterRemoteWriter {
             .data
             .max { ($0.attributes?.version ?? 0) < ($1.attributes?.version ?? 0) }?
             .id
+        case .activity:
+            try await service.request(.listVersionsForGameCenterActivityV1(
+                id: entryID,
+                fields: [.gameCenterActivityVersions([.version])],
+                limits: [.limit(Self.pageLimit)]
+            ))
+            .data
+            .max { ($0.attributes?.version ?? 0) < ($1.attributes?.version ?? 0) }?
+            .id
         }
     }
 
@@ -112,6 +145,11 @@ struct AppStoreConnectGameCenterWriter: GameCenterRemoteWriter {
             _ = try await service.request(.updateGameCenterLeaderboardsV2(
                 id: id,
                 requestBody: .init(data: .init(id: id, attributes: Self.changedLeaderboard(attributes)))
+            ))
+        case .activity:
+            _ = try await service.request(.updateGameCenterActivityV1(
+                id: id,
+                requestBody: .init(data: .init(id: id, attributes: Self.changedActivity(attributes)))
             ))
         }
     }
@@ -135,6 +173,13 @@ struct AppStoreConnectGameCenterWriter: GameCenterRemoteWriter {
             ))))
             .data
             .id
+        case .activity:
+            try await service.request(.createGameCenterActivityLocalizationV1(requestBody: .init(data: .init(
+                attributes: Self.newActivityLocalization(locale, attributes),
+                relationships: .init(version: .init(data: .init(id: versionID)))
+            ))))
+            .data
+            .id
         }
     }
 
@@ -149,6 +194,11 @@ struct AppStoreConnectGameCenterWriter: GameCenterRemoteWriter {
             _ = try await service.request(.updateGameCenterLeaderboardLocalizationsV2(
                 id: id,
                 requestBody: .init(data: .init(id: id, attributes: Self.changedLeaderboardLocalization(attributes)))
+            ))
+        case .activity:
+            _ = try await service.request(.updateGameCenterActivityLocalizationV1(
+                id: id,
+                requestBody: .init(data: .init(id: id, attributes: Self.changedActivityLocalization(attributes)))
             ))
         }
     }
@@ -171,7 +221,16 @@ struct AppStoreConnectGameCenterWriter: GameCenterRemoteWriter {
             ))))
             .data
             return try Self.upload(id: picture.id, operations: picture.attributes?.uploadOperations ?? [])
+        case .activity:
+            return try await createActivityPicture(
+                file,
+                relationships: .init(localization: .init(data: .init(id: localizationID)))
+            )
         }
+    }
+
+    func createDefaultPicture(file: GameCenterPictureFile, versionID: String) async throws -> GameCenterPictureUpload {
+        try await createActivityPicture(file, relationships: .init(version: .init(data: .init(id: versionID))))
     }
 
     func pictureUpload(of kind: GameCenterKind, id: String) async throws -> GameCenterPictureUpload {
@@ -187,6 +246,13 @@ struct AppStoreConnectGameCenterWriter: GameCenterRemoteWriter {
             let picture = try await service.request(.getGameCenterLeaderboardImagesV2(
                 id: id,
                 fields: [.gameCenterLeaderboardImages([.uploadOperations])]
+            ))
+            .data
+            return try Self.upload(id: picture.id, operations: picture.attributes?.uploadOperations ?? [])
+        case .activity:
+            let picture = try await service.request(.getGameCenterActivityImageV1(
+                id: id,
+                fields: [.gameCenterActivityImages([.uploadOperations])]
             ))
             .data
             return try Self.upload(id: picture.id, operations: picture.attributes?.uploadOperations ?? [])
@@ -218,7 +284,26 @@ struct AppStoreConnectGameCenterWriter: GameCenterRemoteWriter {
                 id: id,
                 requestBody: .init(data: .init(id: id, attributes: .init(uploaded: true)))
             ))
+        case .activity:
+            _ = try await service.request(.updateGameCenterActivityImageV1(
+                id: id,
+                requestBody: .init(data: .init(id: id, attributes: .init(uploaded: true)))
+            ))
         }
+    }
+}
+
+extension AppStoreConnectGameCenterWriter {
+    /// Creates a picture of an activity under a version or a localization.
+    private func createActivityPicture(_ file: GameCenterPictureFile,
+                                       relationships: GameCenterActivityImageCreateRequest.Data
+                                           .Relationships) async throws -> GameCenterPictureUpload {
+        let picture = try await service.request(.createGameCenterActivityImageV1(requestBody: .init(data: .init(
+            attributes: .init(fileName: file.name, fileSize: file.size),
+            relationships: relationships
+        ))))
+        .data
+        return try Self.upload(id: picture.id, operations: picture.attributes?.uploadOperations ?? [])
     }
 }
 
@@ -232,6 +317,8 @@ extension AppStoreConnectGameCenterWriter {
                 _ = try newAchievement(place.vendorIdentifier, attributes)
             case .leaderboard:
                 _ = try newLeaderboard(place.vendorIdentifier, attributes)
+            case .activity:
+                _ = try newActivity(place.vendorIdentifier, attributes)
             }
         case let .updateEntry(place, attributes):
             switch place.kind {
@@ -239,13 +326,31 @@ extension AppStoreConnectGameCenterWriter {
                 _ = try changedAchievement(attributes)
             case .leaderboard:
                 _ = try changedLeaderboard(attributes)
+            case .activity:
+                _ = try changedActivity(attributes)
             }
+        case .createLocalization,
+             .updateLocalization:
+            try checkLocalization(step)
+        case .enableGameCenter,
+             .sendPicture,
+             .resumePicture,
+             .linkLeaderboards:
+            break
+        }
+    }
+
+    /// The same for a step that writes a localization.
+    private static func checkLocalization(_ step: GameCenterWriteStep) throws {
+        switch step {
         case let .createLocalization(place, attributes):
             switch place.kind {
             case .achievement:
                 _ = try newAchievementLocalization(place.locale ?? "", attributes)
             case .leaderboard:
                 _ = try newLeaderboardLocalization(place.locale ?? "", attributes)
+            case .activity:
+                _ = try newActivityLocalization(place.locale ?? "", attributes)
             }
         case let .updateLocalization(place, attributes):
             switch place.kind {
@@ -253,10 +358,15 @@ extension AppStoreConnectGameCenterWriter {
                 _ = try changedAchievementLocalization(attributes)
             case .leaderboard:
                 _ = try changedLeaderboardLocalization(attributes)
+            case .activity:
+                _ = try changedActivityLocalization(attributes)
             }
         case .enableGameCenter,
+             .createEntry,
+             .updateEntry,
              .sendPicture,
-             .resumePicture:
+             .resumePicture,
+             .linkLeaderboards:
             break
         }
     }
@@ -317,6 +427,45 @@ extension AppStoreConnectGameCenterWriter {
                          scoreSortType: values.choice("scoreSortType"),
                          submissionType: values.choice("submissionType"),
                          visibility: values.choice("visibility"))
+    }
+
+    private static func newActivity(_ vendorIdentifier: String,
+                                    _ attributes: [String: GameCenterValue]) throws -> GameCenterActivityCreateRequest
+        .Data.Attributes {
+        let values = GameCenterRequestValues(attributes: attributes)
+        return try .init(maximumPlayersCount: values.integer("maximumPlayersCount"),
+                         minimumPlayersCount: values.integer("minimumPlayersCount"),
+                         playStyle: values.choice("playStyle"),
+                         properties: values.properties("properties"),
+                         referenceName: values.required("referenceName", values.text),
+                         supportsPartyCode: values.flag("supportsPartyCode"),
+                         vendorIdentifier: vendorIdentifier)
+    }
+
+    /// Without `archived`, which armador never changes.
+    private static func changedActivity(_ attributes: [String: GameCenterValue]) throws -> GameCenterActivityUpdateRequest
+        .Data.Attributes {
+        let values = GameCenterRequestValues(attributes: attributes)
+        return try .init(maximumPlayersCount: values.integer("maximumPlayersCount"),
+                         minimumPlayersCount: values.integer("minimumPlayersCount"),
+                         playStyle: values.choice("playStyle"),
+                         properties: values.properties("properties"),
+                         referenceName: values.text("referenceName"),
+                         supportsPartyCode: values.flag("supportsPartyCode"))
+    }
+
+    private static func newActivityLocalization(_ locale: String, _ attributes: [String: GameCenterValue]) throws
+        -> GameCenterActivityLocalizationCreateRequest.Data.Attributes {
+        let values = GameCenterRequestValues(attributes: attributes)
+        return try .init(description: values.text("description"),
+                         locale: locale,
+                         name: values.required("name", values.text))
+    }
+
+    private static func changedActivityLocalization(_ attributes: [String: GameCenterValue]) throws
+        -> GameCenterActivityLocalizationUpdateRequest.Data.Attributes {
+        let values = GameCenterRequestValues(attributes: attributes)
+        return try .init(description: values.text("description"), name: values.text("name"))
     }
 
     private static func newAchievementLocalization(_ locale: String,

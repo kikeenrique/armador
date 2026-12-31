@@ -776,15 +776,17 @@ armador game-center --apply [--yes] [--processing-timeout <seconds>] [--bundle <
 ```
 
 - `game-center` compares the app's Game Center resources file, the `.gamekit` bundle Xcode's Game Center editor
-  writes, with App Store Connect, and tells which achievements, leaderboards, localizations and pictures are
-  new, changed, unchanged or only in App Store Connect. No shared task runs it.
+  writes, with App Store Connect, and tells which achievements, leaderboards, activities, localizations, pictures
+  and links of an activity to leaderboards are new, changed, unchanged or only in App Store Connect. App Store
+  Connect is asked about activities only when the bundle holds one. No shared task runs it.
 - **Without `--apply` it only reads.**
 - **`--apply` writes what the comparison calls new or changed, and only the owner runs it**: an agent session is
   refused before any request, as `release` refuses one. It prints the comparison and the plan with the app's id
   and bundle id, and asks on the terminal before the first write; only `yes` goes on. `--yes` skips the question;
   with neither a terminal nor `--yes` it exits 64. It does not go with `--offline`.
-- `--apply` never deletes, archives, submits for review or releases, and armador cannot undo what it wrote. An
-  entry whose newest version is not in preparation (`PREPARE_FOR_SUBMISSION`) and differs is named and skipped.
+- `--apply` never deletes, archives, submits for review or releases, takes no link away, and armador cannot undo
+  what it wrote. An entry whose newest version is not in preparation (`PREPARE_FOR_SUBMISSION`) and differs is
+  named and skipped.
 - A run with `--apply` that stopped is run again: it compares again and writes only what is missing.
 - A request that times out or loses its connection is sent again up to three times, after 5, 15 and 30 seconds, each
   with a line, with `--apply` and without. A creation is not: the run stops and says that it may or may not have
@@ -797,7 +799,9 @@ armador game-center --apply [--yes] [--processing-timeout <seconds>] [--bundle <
   file that is missing or is no PNG or JPEG of 1024 × 1024 pixels, one line per file with how many localizations
   use it, and a value App Store Connect does not know, such as a formatter, with those it does; and what breaks
   a limit Apple states, such as more than 100 achievements or an identifier over 100 characters. A localization
-  of an achievement needs its picture; a leaderboard's may go without. `--offline` stops there, and needs
+  of an achievement needs its picture; a leaderboard's may go without. An activity needs one default picture, a PNG
+  or a JPEG of any size, and links only to leaderboards of the bundle; a picture per language and a fallback
+  address of an activity are refused, since armador does not send them. `--offline` stops there, and needs
   neither the gathered facts nor a key.
 - `--verbose` also shows what is unchanged, and every value a new entry and a new localization would be written
   with, one per line, a long text cut, and each new picture's file with its size in pixels. The question of

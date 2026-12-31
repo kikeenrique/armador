@@ -18,6 +18,8 @@ struct GameCenterBundleParser {
     /// The fields of an entry or a localization that name it, compared as its key and not as attributes.
     private static let keyFields: Set<String> = ["vendorIdentifier", "locale", "localID"]
     private static let narrowNoBreakSpace: Unicode.Scalar = "\u{202F}"
+    /// The keys of an activity that Xcode's framework names and armador has no request for.
+    private static let unsentKeys: Set<String> = ["gameActivityFallbackURLs", "gameActivityImages"]
 
     private let resources: [String: TuistJSONValue]
     private var pictureCheck: GameCenterPictureCheck
@@ -43,7 +45,7 @@ struct GameCenterBundleParser {
         }
         var parser = Self(resources: resources, pictureCheck: GameCenterPictureCheck(data: pictureData))
         parser.checkKinds(document: document)
-        let entries = GameCenterKind.allCases.flatMap { parser.entries(of: $0) }
+        let entries = parser.linked(GameCenterKind.allCases.flatMap { parser.entries(of: $0) })
         let problems = parser.problems + parser.pictureCheck.problems
         guard problems.isEmpty else {
             throw GameCenterBundleError(problems: problems)
@@ -51,9 +53,14 @@ struct GameCenterBundleParser {
         return GameCenterBundle(entries: entries, notes: parser.notes.sorted())
     }
 
-    /// Names whatever the file holds beside achievements and leaderboards.
+    /// Names whatever the file holds that armador does not read.
     private mutating func checkKinds(document: [String: TuistJSONValue]) {
+        for key in Self.unsentKeys.sorted() where resources[key].map(Self.isEmpty) == false {
+            problems.append("\(key): armador does not send it yet")
+        }
         let known = Set(GameCenterKind.allCases.flatMap { [$0.entriesKey, $0.localizationsKey, $0.imagesKey] })
+            .union(Self.unsentKeys)
+            .union([GameCenterActivityLinks.key])
         let unknown = resources.filter { !known.contains($0.key) }
             .merging(document.filter { !["meta", "resources"].contains($0.key) }) { first, _ in first }
         for (key, value) in unknown.sorted(by: { $0.key < $1.key }) where !Self.isEmpty(value) {
@@ -61,8 +68,24 @@ struct GameCenterBundleParser {
         }
     }
 
+    /// The entries, each activity with its links to leaderboards.
+    private mutating func linked(_ entries: [GameCenterEntry]) -> [GameCenterEntry] {
+        let identifiers = Dictionary(grouping: entries, by: \.kind).mapValues { Set($0.map(\.vendorIdentifier)) }
+        let links = GameCenterActivityLinks(resources[GameCenterActivityLinks.key],
+                                            activities: identifiers[.activity] ?? [],
+                                            leaderboards: identifiers[.leaderboard] ?? [])
+        problems += links.problems
+        let uses = Dictionary(grouping: links.leaderboards.values.flatMap(\.self)) { $0 }.filter { $0.value.count > 1 }
+        for (leaderboard, activities) in uses {
+            notes.insert("leaderboard \(leaderboard): linked to \(activities.count) activities; App Store Connect's interface "
+                + "gives a leaderboard one")
+        }
+        return entries.map { $0.kind == .activity ? $0.with(links: links.leaderboards[$0.vendorIdentifier] ?? []) : $0 }
+    }
+
     private mutating func entries(of kind: GameCenterKind) -> [GameCenterEntry] {
         let localizations = localizations(of: kind)
+        var defaultPictures = kind == .activity ? defaultPictures(of: kind) : [:]
         var entries: [GameCenterEntry] = []
         var identifiers: Set<String> = []
         for (index, fields) in objects(resources[kind.entriesKey], at: kind.entriesKey).enumerated() {
@@ -79,10 +102,16 @@ struct GameCenterBundleParser {
             if localizations[identifier, default: []].isEmpty {
                 problems.append("\(name): it has no localization")
             }
+            let picture = defaultPictures.removeValue(forKey: identifier)
+            // Xcode's editor adds no activity without one.
+            if picture == nil, kind == .activity {
+                problems.append("\(name): it has no default picture")
+            }
             let entry = GameCenterEntry(kind: kind,
                                         vendorIdentifier: identifier,
                                         attributes: attributes,
-                                        localizations: localizations[identifier] ?? [])
+                                        localizations: localizations[identifier] ?? [],
+                                        picture: picture.flatMap(\.self))
             problems += GameCenterEntryRules.problems(of: entry).map { "\(name): \($0)" }
             notes.formUnion(GameCenterEntryRules.notes(of: entry).map { "\(name): \($0)" })
             entries.append(entry)
@@ -95,6 +124,9 @@ struct GameCenterBundleParser {
         }
         for identifier in localizations.keys.sorted() where !identifiers.contains(identifier) {
             problems.append("\(kind.localizationsKey): no \(kind.rawValue) has the vendorIdentifier \(identifier)")
+        }
+        for identifier in defaultPictures.keys.sorted() where !identifiers.contains(identifier) {
+            problems.append("\(kind.imagesKey): no \(kind.rawValue) has the vendorIdentifier \(identifier)")
         }
         if kind == .achievement {
             checkPoints(entries)
@@ -123,7 +155,7 @@ struct GameCenterBundleParser {
 
     /// The localizations by the vendor identifier they are keyed to, each with its picture.
     private mutating func localizations(of kind: GameCenterKind) -> [String: [GameCenterLocalization]] {
-        var pictures = pictures(of: kind)
+        var pictures = kind == .activity ? [:] : pictures(of: kind)
         var result: [String: [GameCenterLocalization]] = [:]
         for (identifier, value) in keyed(kind.localizationsKey) {
             var locales: Set<String> = []
@@ -173,19 +205,46 @@ struct GameCenterBundleParser {
                 problems.append("\(name): \(files.count) pictures, where one is expected")
                 continue
             }
-            guard case let .string(path)? = files[0]["url"], !path.isEmpty else {
-                problems.append("\(name): it names no picture file")
-                continue
+            if let path = picturePath(in: files[0], name: name) {
+                result.updateValue(pictureCheck.picture(at: path, key: name), forKey: key)
             }
-            guard !path.hasPrefix("/"), !path.split(separator: "/").contains("..") else {
-                problems.append("\(name): the picture \(path) is outside the bundle")
-                continue
-            }
-            result.updateValue(pictureCheck.picture(at: path, key: name), forKey: key)
         }
         return result
     }
 
+    /// The default picture by the vendor identifier of its entry, one object each; nil for one already told as a
+    /// problem.
+    private mutating func defaultPictures(of kind: GameCenterKind) -> [String: GameCenterPicture?] {
+        var result: [String: GameCenterPicture?] = [:]
+        for (identifier, value) in keyed(kind.imagesKey) where !Self.isEmpty(value) {
+            let name = "\(kind.imagesKey) \(identifier)"
+            result.updateValue(nil, forKey: identifier)
+            guard case let .object(fields) = value else {
+                problems.append("\(name): an object is expected")
+                continue
+            }
+            if let path = picturePath(in: fields, name: name) {
+                result.updateValue(pictureCheck.defaultPicture(at: path, key: name), forKey: identifier)
+            }
+        }
+        return result
+    }
+
+    /// The path inside the bundle a picture's `fields` name; nil for one that is told as a problem.
+    private mutating func picturePath(in fields: [String: TuistJSONValue], name: String) -> String? {
+        guard case let .string(path)? = fields["url"], !path.isEmpty else {
+            problems.append("\(name): it names no picture file")
+            return nil
+        }
+        guard !path.hasPrefix("/"), !path.split(separator: "/").contains("..") else {
+            problems.append("\(name): the picture \(path) is outside the bundle")
+            return nil
+        }
+        return path
+    }
+}
+
+extension GameCenterBundleParser {
     /// Tells a space in `text` that is not the plain one. App Store Connect refuses a text with "invalid
     /// whitespace characters" and names none: the narrow no-break space is one, so it is a problem, and any
     /// other is a note.

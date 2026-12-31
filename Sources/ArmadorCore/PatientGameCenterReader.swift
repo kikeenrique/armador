@@ -32,4 +32,10 @@ public struct PatientGameCenterReader<Reader: GameCenterRemoteReader>: GameCente
             try await reader.localizations(of: kind, versionID: versionID)
         }
     }
+
+    public func defaultPicture(versionID: String) async throws -> GameCenterPicture? {
+        try await patience.run(NamedRequest(.get, "the default picture of activity version \(versionID)")) {
+            try await reader.defaultPicture(versionID: versionID)
+        }
+    }
 }

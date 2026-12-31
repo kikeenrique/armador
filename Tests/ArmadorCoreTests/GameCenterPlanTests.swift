@@ -228,6 +228,24 @@ struct GameCenterPlanTests {
         ])
     }
 
+    @Test("other activity properties of a leaderboard in preparation are told and written")
+    func activityProperties() throws {
+        // Given: a file whose leaderboard gives the activity a mode, which App Store Connect does not hold.
+        let old = "\"activityProperties\" : { }, \"archived\" : false, \"defaultFormatter\""
+        let bundle = try Fixture.bundle([old: old.replacingOccurrences(of: "{ }", with: "{ \"mode\" : \"level\" }")])
+        let entries = try Self.stored()
+
+        // When: the two are compared and the plan is made.
+        let comparison = GameCenterComparison(bundle: bundle, remote: GameCenterRemoteState(isEnabled: true, entries: entries))
+        let plan = GameCenterPlan(comparison: comparison)
+
+        // Then: the difference is shown, and it is the one thing written.
+        let board = GameCenterPlace(kind: .leaderboard, vendorIdentifier: Fixture.board)
+        #expect(comparison.entries[2].changes == ["activityProperties: none → {mode: level}"])
+        #expect(plan.steps == [.updateEntry(board, ["activityProperties": .properties(["mode": "level"])])])
+        #expect(plan.skipped.isEmpty)
+    }
+
     @Test("what only App Store Connect has is not in the plan, and does not keep the result from being complete")
     func onlyRemote() throws {
         // Given: an entry and a language the file does not hold.

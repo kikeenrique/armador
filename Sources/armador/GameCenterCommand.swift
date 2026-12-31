@@ -29,9 +29,9 @@ struct GameCenterCommand: AsyncParsableCommand {
         abstract: "Compare the app's Game Center resources file with App Store Connect; --apply writes what differs.",
         discussion: """
         Reads the .gamekit bundle Xcode's Game Center editor writes, checks it, and tells which \
-        achievements, leaderboards, localizations and pictures are new, changed, unchanged or only in App \
-        Store Connect. Activities, challenges and leaderboard sets are not supported: a bundle that holds \
-        one is refused.
+        achievements, leaderboards, activities, localizations, pictures and links of an activity to \
+        leaderboards are new, changed, unchanged or only in App Store Connect. Challenges and leaderboard \
+        sets are not supported: a bundle that holds one is refused.
 
         Without --apply it only compares and writes nothing. With --apply it compares, prints what it will \
         write, asks, writes what is new or changed, waits for the pictures to be processed and compares \
@@ -100,12 +100,7 @@ struct GameCenterCommand: AsyncParsableCommand {
             try FactsAccess.require()
         }
         let (path, bundle) = try readBundle()
-        let achievements = bundle.entries.count { $0.kind == .achievement }
-        let localizations = bundle.entries.map(\.localizations.count).reduce(0, +)
-        ArmadorLog.output.info("""
-        ✓ \(path): \(achievements) achievements, \(bundle.entries.count - achievements) leaderboards, \
-        \(localizations) localizations
-        """)
+        ArmadorLog.output.info("✓ \(path): \(GameCenterReport.contents(of: bundle))")
         guard !offline else {
             print(lines: bundle.notes.map { "note: \($0)" } + ["App Store Connect was not asked (--offline)."])
             return

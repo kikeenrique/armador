@@ -28,12 +28,20 @@ a new activity arrives with a first version, as an achievement does.
 
 ## Open
 
-- [ ] `ready` **TASK-0019.1 — The command reads, checks, compares and writes activities.** The bundle's
-  five keys are read and checked offline; the comparison reads activities, their newest version, its
-  localizations and default picture, and their links, with GET requests only; `--apply` creates and
-  changes what differs and makes the missing links. As for the other kinds, nothing is deleted, no
-  picture is replaced, nothing is released, and what only App Store Connect holds is told and left.
 - [ ] `blocked` **TASK-0019.2, in a run — No activity has been written to App Store Connect.** Waits on
-  TASK-0019.1 and on the owner, who alone runs `--apply`, in the fourth app. Done when a run there has
-  sent the activity, its localizations, its picture and its two links, and a comparison after it is
+  the fourth app's pin carrying TASK-0019.1 and on the owner, who alone runs `--apply`. Done when a run
+  there has sent the activity, its localizations, its picture and its two links, and a comparison after it is
   unchanged; what the run shows of the three things not known goes into the spec.
+
+## Done
+
+- [x] **TASK-0019.1 — The command reads, checks, compares and writes activities.** Activities are a third
+  kind: the offline check reads the five keys, the comparison reads activities with their newest version,
+  localizations, default picture and links by GET alone, and `--apply` creates and changes what differs
+  and adds the missing links last. Nothing is deleted, no link is taken away, and the request guard
+  admits one relationship, an activity's leaderboards, by POST. A leaderboard that App Store Connect
+  links to another activity is skipped with a line, since the interface gives a leaderboard one activity.
+  A file without an activity asks nothing about activities. Seen: the build, the tests and the style
+  check on the finished tree; by the implementing agent's report, most new tests red before or against
+  the code, and the Linux build. Not seen: any request sent to App Store Connect. What only a run can
+  show is in [the spec](../specs/testflight-delivery.md).

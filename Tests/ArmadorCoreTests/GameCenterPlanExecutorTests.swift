@@ -66,11 +66,10 @@ struct GameCenterPlanExecutorTests {
         func localizations(of _: GameCenterKind, versionID _: String) -> [GameCenterLocalization] {
             []
         }
-    }
 
-    private static func comparison(_ store: GameCenterFakeStore) async throws -> GameCenterComparison {
-        let bundle = try Fixture.bundle()
-        return try await GameCenterComparison(bundle: bundle, remote: .read(from: store, comparing: bundle))
+        func defaultPicture(versionID _: String) -> GameCenterPicture? {
+            nil
+        }
     }
 
     /// Compares and writes, as one run of the command does.
@@ -368,5 +367,12 @@ struct GameCenterPlanExecutorTests {
         // When/Then: the end is clean without a skipped thing and not with one.
         #expect(GameCenterWriteReport.problems(result, skipped: []).isEmpty)
         #expect(GameCenterWriteReport.problems(result, skipped: ["one"]).count == 1)
+    }
+}
+
+extension GameCenterPlanExecutorTests {
+    private static func comparison(_ store: GameCenterFakeStore) async throws -> GameCenterComparison {
+        let bundle = try Fixture.bundle()
+        return try await GameCenterComparison(bundle: bundle, remote: .read(from: store, comparing: bundle))
     }
 }

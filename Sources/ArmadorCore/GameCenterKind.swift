@@ -11,6 +11,8 @@
 public enum GameCenterKind: String, CaseIterable, Sendable {
     case achievement
     case leaderboard
+    /// After the leaderboards, which an activity is linked to.
+    case activity
 
     /// The formats a leaderboard's scores may be shown in.
     private static let formatters = [
@@ -23,22 +25,47 @@ public enum GameCenterKind: String, CaseIterable, Sendable {
 
     /// The name of several.
     public var plural: String {
-        rawValue + "s"
+        switch self {
+        case .achievement,
+             .leaderboard:
+            rawValue + "s"
+        case .activity:
+            "activities"
+        }
     }
 
     /// The key of the entries under the file's `resources`.
     public var entriesKey: String {
-        plural
+        switch self {
+        case .achievement,
+             .leaderboard:
+            plural
+        case .activity:
+            "gameActivities"
+        }
     }
 
     /// The key of the localizations under the file's `resources`.
     public var localizationsKey: String {
-        rawValue + "Localizations"
+        switch self {
+        case .achievement,
+             .leaderboard:
+            rawValue + "Localizations"
+        case .activity:
+            "gameActivityLocalizations"
+        }
     }
 
-    /// The key of the pictures under the file's `resources`.
+    /// The key of the pictures under the file's `resources`: one per localization, and for an activity one per
+    /// entry.
     public var imagesKey: String {
-        rawValue + "Images"
+        switch self {
+        case .achievement,
+             .leaderboard:
+            rawValue + "Images"
+        case .activity:
+            "gameActivityDefaultImages"
+        }
     }
 
     /// Every attribute of an entry that is compared, with the shape of its value.
@@ -68,6 +95,16 @@ public enum GameCenterKind: String, CaseIterable, Sendable {
                 "submissionType": .text,
                 "visibility": .text
             ]
+        case .activity:
+            [
+                "archived": .flag,
+                "maximumPlayersCount": .number,
+                "minimumPlayersCount": .number,
+                "playStyle": .text,
+                "properties": .properties,
+                "referenceName": .text,
+                "supportsPartyCode": .flag
+            ]
         }
     }
 
@@ -78,6 +115,8 @@ public enum GameCenterKind: String, CaseIterable, Sendable {
             ["points", "referenceName", "repeatable", "showBeforeEarned"]
         case .leaderboard:
             ["defaultFormatter", "referenceName", "scoreSortType", "submissionType"]
+        case .activity:
+            ["referenceName"]
         }
     }
 
@@ -94,6 +133,8 @@ public enum GameCenterKind: String, CaseIterable, Sendable {
                 "formatterSuffixSingular": .text,
                 "name": .text
             ]
+        case .activity:
+            ["description": .text, "name": .text]
         }
     }
 
@@ -111,6 +152,8 @@ public enum GameCenterKind: String, CaseIterable, Sendable {
                 "submissionType": ["BEST_SCORE", "MOST_RECENT_SCORE"],
                 "visibility": ["SHOW_FOR_ALL", "HIDE_FOR_ALL"]
             ]
+        case .activity:
+            ["playStyle": ["ASYNCHRONOUS", "SYNCHRONOUS"]]
         }
     }
 
@@ -119,7 +162,8 @@ public enum GameCenterKind: String, CaseIterable, Sendable {
         switch self {
         case .achievement:
             ["afterEarnedDescription", "beforeEarnedDescription", "name"]
-        case .leaderboard:
+        case .leaderboard,
+             .activity:
             ["name"]
         }
     }

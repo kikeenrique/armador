@@ -59,14 +59,19 @@ enum GameCenterEntryRules {
 
     /// The line for more entries of `kind` than an app may have, archived ones included; nil within the limit.
     static func countProblem(_ count: Int, of kind: GameCenterKind) -> String? {
-        let limit = switch kind {
+        let limit: Int? = switch kind {
         case .achievement:
             100
         case .leaderboard:
             // With leaderboard sets, which may be in App Store Connect and never in the file.
             500
+        case .activity:
+            // No page read gives one.
+            nil
         }
-        return count > limit ? "\(kind.plural): \(count) in the file, over the limit of \(limit) for an app" : nil
+        return limit.flatMap { limit in
+            count > limit ? "\(kind.plural): \(count) in the file, over the limit of \(limit) for an app" : nil
+        }
     }
 
     /// The line for a number of entries that only some apps may have; nil for one any app may.

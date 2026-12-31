@@ -21,10 +21,12 @@ public struct GameCenterComparison: Equatable, Sendable {
     /// The pictures App Store Connect has taken and not finished processing, one line each.
     public var problems: [String] {
         entries.flatMap { entry in
-            entry.localizations.compactMap { localization in
-                localization.pictureProblem.map { state in
-                    "\(entry.kind.rawValue) \(entry.vendorIdentifier), \(localization.locale): the picture in "
-                        + "App Store Connect is \(state), not \(GameCenterPicture.processedState)"
+            let name = "\(entry.kind.rawValue) \(entry.vendorIdentifier)"
+            let states = [(place: name, state: entry.picture.problem)]
+                + entry.localizations.map { (place: "\(name), \($0.locale)", state: $0.pictureProblem) }
+            return states.compactMap { place, state in
+                state.map { state in
+                    "\(place): the picture in App Store Connect is \(state), not \(GameCenterPicture.processedState)"
                         + (Self.pictureAdvice(state: state).map { ": \($0)" } ?? "")
                 }
             }
@@ -34,23 +36,18 @@ public struct GameCenterComparison: Equatable, Sendable {
     /// Whether App Store Connect holds everything the file does, every picture processed. What only App Store
     /// Connect has does not count: nothing armador may do would change it.
     public var isSettled: Bool {
-        isEnabled && entries.filter { $0.difference != .onlyRemote }.allSatisfy { entry in
-            entry.difference == .unchanged
-                && entry.localizations.filter { $0.difference != .onlyRemote }.allSatisfy(\.isUnchanged)
-        }
+        isEnabled && entries.filter { $0.difference != .onlyRemote }.allSatisfy(\.isSettled)
     }
 
     /// How many of the file's pictures App Store Connect is still processing. One that still reads as
     /// waiting counts on a version armador writes to: a list may lag behind the write.
     public var picturesInProcessing: Int {
-        entries.flatMap { entry in
-            entry.localizations.filter { localization in
-                localization.file != nil
-                    && (localization.pictureProblem == GameCenterPicture.processingState
-                        || (localization.pictureProblem == GameCenterPicture.waitingState && entry.version?.isEditable == true))
-            }
+        entries.map { entry in
+            let pictures = entry.localizations.filter { $0.file != nil }.map(\.pictures)
+                + (entry.file == nil ? [] : [entry.picture])
+            return pictures.count { $0.isInProcessing(under: entry.version) }
         }
-        .count
+        .reduce(0, +)
     }
 
     public init(bundle: GameCenterBundle, remote: GameCenterRemoteState) {
@@ -60,7 +57,12 @@ public struct GameCenterComparison: Equatable, Sendable {
         var entries = bundle.entries.map { entry in
             let match = remote.entries.first { $0.kind == entry.kind && $0.vendorIdentifier == entry.vendorIdentifier }
             guard match == nil, remote.unreadIdentifiers[entry.kind, default: []].contains(entry.vendorIdentifier) else {
-                return GameCenterEntryComparison(bundle: entry, remote: match)
+                let others = remote.entries
+                    .filter { $0.vendorIdentifier != entry.vendorIdentifier }
+                    .flatMap { other in other.links.map { ($0, other.vendorIdentifier) } }
+                return GameCenterEntryComparison(bundle: entry,
+                                                 remote: match,
+                                                 linkedElsewhere: Dictionary(others) { first, _ in first })
             }
             return GameCenterEntryComparison(kind: entry.kind,
                                              vendorIdentifier: entry.vendorIdentifier,

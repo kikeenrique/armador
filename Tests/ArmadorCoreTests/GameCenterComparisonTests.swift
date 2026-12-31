@@ -37,6 +37,10 @@ struct GameCenterComparisonTests {
             askedVersions.append(versionID)
             return stored.first { $0.kind == kind && $0.version?.id == versionID }?.localizations ?? []
         }
+
+        func defaultPicture(versionID: String) -> GameCenterPicture? {
+            stored.first { $0.version?.id == versionID }?.picture
+        }
     }
 
     private func comparison(bundle: GameCenterBundle? = nil,

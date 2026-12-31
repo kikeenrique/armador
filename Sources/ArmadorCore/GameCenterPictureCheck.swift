@@ -33,10 +33,12 @@ struct GameCenterPictureCheck {
     private let data: (String) -> Data?
     private var files: [String: File] = [:]
     private var faults: [Finding] = []
+    /// The default pictures that cannot be sent, one line each.
+    private var defaultFaults: [String] = []
 
     /// The files that cannot be sent, one line each.
     var problems: [String] {
-        faults.map { "\($0.text): used by \($0.uses) localization(s), the first \($0.first)" }
+        faults.map { "\($0.text): used by \($0.uses) localization(s), the first \($0.first)" } + defaultFaults
     }
 
     init(data: @escaping (String) -> Data?) {
@@ -67,6 +69,21 @@ struct GameCenterPictureCheck {
                          to: &faults)
                 return nil
             }
+            return picture
+        }
+    }
+
+    /// The default picture of an activity at `path`, which the picture key `key` names; nil when it is one of the
+    /// ``problems``. Its pixels are not judged: no page read says which App Store Connect takes.
+    mutating func defaultPicture(at path: String, key: String) -> GameCenterPicture? {
+        switch file(at: path) {
+        case .missing:
+            defaultFaults.append("\(key): the picture \(path) does not exist")
+            return nil
+        case .unreadable:
+            defaultFaults.append("\(key): the picture \(path) is no PNG or JPEG file")
+            return nil
+        case let .picture(picture, _):
             return picture
         }
     }

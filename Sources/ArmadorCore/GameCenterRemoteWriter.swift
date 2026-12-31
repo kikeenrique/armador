@@ -24,6 +24,12 @@ public protocol GameCenterRemoteWriter: Sendable {
     /// The id of an entry's newest version, asked when creating the entry did not give it.
     func newestVersionID(of kind: GameCenterKind, entryID: String) async throws -> String?
 
+    /// Creates a version of an activity that has none and returns its id.
+    func createActivityVersion(activityID: String) async throws -> String
+
+    /// Links an activity to leaderboards, beside those it is linked to.
+    func link(activityID: String, leaderboardIDs: [String]) async throws
+
     /// Sets the attributes given of an entry.
     func updateEntry(of kind: GameCenterKind, id: String, attributes: [String: GameCenterValue]) async throws
 
@@ -40,6 +46,9 @@ public protocol GameCenterRemoteWriter: Sendable {
     func createPicture(of kind: GameCenterKind,
                        file: GameCenterPictureFile,
                        localizationID: String) async throws -> GameCenterPictureUpload
+
+    /// Creates the default picture of a version of an activity, without its bytes.
+    func createDefaultPicture(file: GameCenterPictureFile, versionID: String) async throws -> GameCenterPictureUpload
 
     /// How the bytes of a picture that still waits for them are to be sent.
     func pictureUpload(of kind: GameCenterKind, id: String) async throws -> GameCenterPictureUpload

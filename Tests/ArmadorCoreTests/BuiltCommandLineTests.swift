@@ -274,6 +274,36 @@ struct BuiltCommandLineTests {
         #expect(noted.exitCode == 1)
     }
 
+    @Test("game-center --offline takes a bundle with an activity, and refuses one with a bad link")
+    func gameCenterActivities() async throws {
+        // Given: a bundle with an activity linked to its leaderboards, and one whose link leads nowhere.
+        let folder = "Resources/Game.gamekit"
+        let document = "\(folder)/\(GameCenterBundle.documentName)"
+        let bad = GameCenterActivityFixture.replacing([
+            (GameCenterActivityFixture.links,
+             "[ \"Leaderboard\", { \"\(GameCenterActivityFixture.play)\" : [ \"com.example.game.gone\" ] } ]")
+        ], in: GameCenterActivityFixture.json)
+        let pictures = GameCenterActivityFixture.pictures.keys.reduce(into: [String: Data]()) { files, picture in
+            files["\(folder)/\(picture)"] = GameCenterActivityFixture.picture(picture)
+        }
+
+        // When: each is checked.
+        let good = try await Self.armador(["game-center", "--offline"],
+                                          files: [document: GameCenterActivityFixture.json],
+                                          pictures: pictures)
+        let refused = try await Self.armador(["game-center", "--offline"], files: [document: bad], pictures: pictures)
+
+        // Then: the first is counted with its activity, and the second names the link.
+        #expect(
+            good.output.contains("\(folder): 2 achievements, 2 leaderboards, 1 activities, 6 localizations"),
+            "\(good.output)"
+        )
+        #expect(good.exitCode == 0)
+        #expect(refused.output.contains("no leaderboard has the vendorIdentifier com.example.game.gone"), "\(refused.output)")
+        #expect(refused.output.contains("1 problem(s)"), "\(refused.output)")
+        #expect(refused.exitCode == 1)
+    }
+
     @Test("roadmap rotate fails on a folder that does not exist and names it")
     func rotateMissingFolder() async throws {
         // Given/When: a repository without the folder.

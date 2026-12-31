@@ -74,9 +74,12 @@ public struct GameCenterPlanExecutor<Writer: GameCenterRemoteWriter>: Sendable {
         case let .sendPicture(place, file):
             // Read first: a file that is gone or has changed must not leave an empty picture behind.
             let data = try data(of: file)
-            let localizationID = try GameCenterKnownIDs.id(ids.localizations, place)
+            // A picture without a language is an activity's default one, which belongs to its version.
+            let ownerID = try GameCenterKnownIDs.id(place.locale == nil ? ids.versions : ids.localizations, place)
             let upload = try await patience.run(NamedRequest(.post, "the picture of \(place)")) {
-                try await writer.createPicture(of: place.kind, file: file, localizationID: localizationID)
+                try await place.locale == nil
+                    ? writer.createDefaultPicture(file: file, versionID: ownerID)
+                    : writer.createPicture(of: place.kind, file: file, localizationID: ownerID)
             }
             try await send(data, upload: upload, place: place)
         case let .resumePicture(place, file):
@@ -86,6 +89,14 @@ public struct GameCenterPlanExecutor<Writer: GameCenterRemoteWriter>: Sendable {
                 try await writer.pictureUpload(of: place.kind, id: id)
             }
             try await send(data, upload: upload, place: place)
+        case let .linkLeaderboards(place, leaderboards):
+            let activityID = try GameCenterKnownIDs.id(ids.entries, place)
+            let leaderboardIDs = try leaderboards.map {
+                try GameCenterKnownIDs.id(ids.entries, GameCenterPlace(kind: .leaderboard, vendorIdentifier: $0))
+            }
+            try await patience.run(NamedRequest(.post, "the links of \(place) to leaderboards")) {
+                try await writer.link(activityID: activityID, leaderboardIDs: leaderboardIDs)
+            }
         }
     }
 
@@ -104,6 +115,12 @@ public struct GameCenterPlanExecutor<Writer: GameCenterRemoteWriter>: Sendable {
         } else {
             ids.versions[place] = try await patience.run(NamedRequest(.get, "the versions of \(place)")) {
                 try await writer.newestVersionID(of: place.kind, entryID: created.id)
+            }
+        }
+        // Whether a new activity arrives with the version its request names is not known.
+        if ids.versions[place] == nil, place.kind == .activity {
+            ids.versions[place] = try await patience.run(NamedRequest(.post, "the first version of \(place)")) {
+                try await writer.createActivityVersion(activityID: created.id)
             }
         }
     }

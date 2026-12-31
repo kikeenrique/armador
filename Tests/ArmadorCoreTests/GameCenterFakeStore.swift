@@ -35,8 +35,11 @@ actor GameCenterFakeStore: GameCenterRemoteReader, GameCenterRemoteWriter {
         let id: String
         let place: GameCenterPlace
         var attributes: [String: GameCenterValue]
-        let version: GameCenterEntryVersion
+        var version: GameCenterEntryVersion?
         var localizations: [Localization] = []
+        /// An activity's default picture and the ids of the leaderboards it is linked to.
+        var picture: Picture?
+        var links: [String] = []
     }
 
     /// The writer's calls, in order, one that was refused included.
@@ -50,16 +53,20 @@ actor GameCenterFakeStore: GameCenterRemoteReader, GameCenterRemoteWriter {
     private let lostAnswers: [Int: any Error]
     /// Whether creating an entry answers without the version's id.
     private let hidesVersion: Bool
+    /// Whether an activity is created without a version, whatever its request names.
+    private let leavesActivityWithoutVersion: Bool
     /// The state a picture takes once it is marked as sent.
     private let stateAfterSending: String
 
     init(refusals: [Int: any Error] = [:],
          lostAnswers: [Int: any Error] = [:],
          hidesVersion: Bool = false,
+         leavesActivityWithoutVersion: Bool = false,
          stateAfterSending: String = GameCenterPicture.processedState) {
         self.refusals = refusals
         self.lostAnswers = lostAnswers
         self.hidesVersion = hidesVersion
+        self.leavesActivityWithoutVersion = leavesActivityWithoutVersion
         self.stateAfterSending = stateAfterSending
     }
 
@@ -75,12 +82,19 @@ actor GameCenterFakeStore: GameCenterRemoteReader, GameCenterRemoteWriter {
                             kind: kind,
                             vendorIdentifier: entry.place.vendorIdentifier,
                             attributes: entry.attributes.merging(["archived": .flag(false)]) { first, _ in first },
-                            version: entry.version)
+                            version: entry.version,
+                            links: stored.filter { entry.links.contains($0.id) }.map(\.place.vendorIdentifier))
+        }
+    }
+
+    func defaultPicture(versionID: String) -> GameCenterPicture? {
+        stored.first { $0.version?.id == versionID }?.picture.map {
+            GameCenterPicture(id: $0.id, fileSize: $0.size, deliveryState: $0.state)
         }
     }
 
     func localizations(of _: GameCenterKind, versionID: String) -> [GameCenterLocalization] {
-        stored.filter { $0.version.id == versionID }.flatMap(\.localizations).map { localization in
+        stored.filter { $0.version?.id == versionID }.flatMap(\.localizations).map { localization in
             GameCenterLocalization(id: localization.id,
                                    locale: localization.locale,
                                    attributes: localization.attributes,
@@ -107,15 +121,37 @@ actor GameCenterFakeStore: GameCenterRemoteReader, GameCenterRemoteWriter {
             throw Refusal()
         }
         let id = nextID()
-        let version = GameCenterEntryVersion(id: nextID(), number: 1, state: "PREPARE_FOR_SUBMISSION")
+        let version = entry.kind == .activity && leavesActivityWithoutVersion ? nil : newVersion()
         stored.append(Entry(id: id, place: entry, attributes: attributes, version: version))
         try loseAnswer()
-        return GameCenterCreatedEntry(id: id, versionID: hidesVersion ? nil : version.id)
+        return GameCenterCreatedEntry(id: id, versionID: hidesVersion ? nil : version?.id)
     }
 
     func newestVersionID(of _: GameCenterKind, entryID: String) throws -> String? {
         try record("ask version")
-        return stored.first { $0.id == entryID }?.version.id
+        return stored.first { $0.id == entryID }?.version?.id
+    }
+
+    func createActivityVersion(activityID: String) throws -> String {
+        try record("create version")
+        guard let index = stored.firstIndex(where: { $0.id == activityID && $0.version == nil }) else {
+            throw Refusal()
+        }
+        let version = newVersion()
+        stored[index].version = version
+        try loseAnswer()
+        return version.id
+    }
+
+    func link(activityID: String, leaderboardIDs: [String]) throws {
+        try record("link \(leaderboardIDs.count)")
+        let known = Set(stored.filter { $0.place.kind == .leaderboard }.map(\.id))
+        guard known.isSuperset(of: leaderboardIDs),
+              let index = stored.firstIndex(where: { $0.id == activityID && $0.place.kind == .activity }) else {
+            throw Refusal()
+        }
+        stored[index].links += leaderboardIDs
+        try loseAnswer()
     }
 
     func updateEntry(of _: GameCenterKind, id: String, attributes: [String: GameCenterValue]) throws {
@@ -130,7 +166,7 @@ actor GameCenterFakeStore: GameCenterRemoteReader, GameCenterRemoteWriter {
                             attributes: [String: GameCenterValue],
                             versionID: String) throws -> String {
         try record("create localization \(locale)")
-        guard let index = stored.firstIndex(where: { $0.version.id == versionID }),
+        guard let index = stored.firstIndex(where: { $0.version?.id == versionID }),
               !stored[index].localizations.contains(where: { $0.locale == locale }) else {
             throw Refusal()
         }
@@ -155,9 +191,21 @@ actor GameCenterFakeStore: GameCenterRemoteReader, GameCenterRemoteWriter {
         return try upload(id: id, size: file.size)
     }
 
+    func createDefaultPicture(file: GameCenterPictureFile, versionID: String) throws -> GameCenterPictureUpload {
+        try record("create default picture \(file.name)")
+        guard let index = stored.firstIndex(where: { $0.version?.id == versionID && $0.picture == nil }) else {
+            throw Refusal()
+        }
+        let id = nextID()
+        stored[index].picture = Picture(id: id, size: file.size)
+        try loseAnswer()
+        return try upload(id: id, size: file.size)
+    }
+
     func pictureUpload(of _: GameCenterKind, id: String) throws -> GameCenterPictureUpload {
         try record("ask upload")
-        let size = stored.flatMap(\.localizations).compactMap(\.picture).first { $0.id == id }?.size
+        let pictures = stored.compactMap(\.picture) + stored.flatMap(\.localizations).compactMap(\.picture)
+        let size = pictures.first { $0.id == id }?.size
         return try upload(id: id, size: size ?? 0)
     }
 
@@ -192,6 +240,10 @@ actor GameCenterFakeStore: GameCenterRemoteReader, GameCenterRemoteWriter {
         return "id-\(lastID)"
     }
 
+    private func newVersion() -> GameCenterEntryVersion {
+        GameCenterEntryVersion(id: nextID(), number: 1, state: "PREPARE_FOR_SUBMISSION")
+    }
+
     /// Two parts, so that a part's place in the file counts.
     private func upload(id: String, size: Int) throws -> GameCenterPictureUpload {
         guard let url = URL(string: "https://upload.example.com/\(id)") else {
@@ -212,6 +264,13 @@ actor GameCenterFakeStore: GameCenterRemoteReader, GameCenterRemoteWriter {
     }
 
     private func change(picture id: String, _ body: (inout Picture) -> Void) {
+        for index in stored.indices {
+            if var picture = stored[index].picture, picture.id == id {
+                body(&picture)
+                stored[index].picture = picture
+            }
+        }
+
         for localization in stored.flatMap(\.localizations) where localization.picture?.id == id {
             change(localization: localization.id) { localization in
                 guard var picture = localization.picture else {

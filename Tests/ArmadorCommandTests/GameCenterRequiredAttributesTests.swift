@@ -33,6 +33,10 @@ struct GameCenterRequiredAttributesTests {
             GameCenterLeaderboardV2CreateRequest.Data.Attributes.self
         case (.leaderboard, true):
             GameCenterLeaderboardLocalizationV2CreateRequest.Data.Attributes.self
+        case (.activity, false):
+            GameCenterActivityCreateRequest.Data.Attributes.self
+        case (.activity, true):
+            GameCenterActivityLocalizationCreateRequest.Data.Attributes.self
         }
         return (try? JSONDecoder().decode(type, from: data)) != nil
     }

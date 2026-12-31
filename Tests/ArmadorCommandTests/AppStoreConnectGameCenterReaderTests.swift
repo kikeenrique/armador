@@ -191,6 +191,78 @@ struct AppStoreConnectGameCenterReaderTests {
         #expect(localizations[0].id == "t")
     }
 
+    @Test("an activity is read with its newest version, its links, its texts and its picture, every request a GET")
+    func activity() async throws {
+        // Given: one activity with two versions, linked to one leaderboard, and its version's parts.
+        let listPath = "/v1/gameCenterDetails/detail/gameCenterActivities"
+        let versionPath = "/v1/gameCenterActivityVersions/v2"
+        let server = FakeServer([
+            listPath: """
+            {"data":[{"type":"gameCenterActivities","id":"a","attributes":{"vendorIdentifier":"com.example.play",
+            "referenceName":"Play","playStyle":"SYNCHRONOUS","maximumPlayersCount":4,"supportsPartyCode":false,
+            "archived":false,"properties":{"mode":"level"}},"relationships":{
+            "versions":{"data":[{"type":"gameCenterActivityVersions","id":"v2"},{"type":"gameCenterActivityVersions","id":"v1"}]},
+            "leaderboardsV2":{"data":[{"type":"gameCenterLeaderboards","id":"l"}],"meta":{"paging":{"total":1,"limit":50}}}}}],
+            "included":[{"type":"gameCenterActivityVersions","id":"v1","attributes":{"version":1,"state":"LIVE"}},
+            {"type":"gameCenterActivityVersions","id":"v2","attributes":{"version":2,"state":"PREPARE_FOR_SUBMISSION"}},
+            {"type":"gameCenterLeaderboards","id":"l","attributes":{"vendorIdentifier":"com.example.best"}}],\(Self.links)}
+            """,
+            versionPath + "/localizations": """
+            {"data":[{"type":"gameCenterActivityLocalizations","id":"t",
+            "attributes":{"locale":"en-GB","name":"Play","description":"Play a level"}}],\(Self.links)}
+            """,
+            versionPath: """
+            {"data":{"type":"gameCenterActivityVersions","id":"v2","relationships":{"defaultImage":{"data":
+            {"type":"gameCenterActivityImages","id":"i"}}}},"included":[{"type":"gameCenterActivityImages","id":"i",
+            "attributes":{"fileSize":7,"assetDeliveryState":{"state":"COMPLETE"}}}],\(Self.links)}
+            """
+        ])
+        let reader = try Self.reader(server)
+
+        // When: all of it is read.
+        let entries = try await reader.entries(of: .activity, detailID: "detail")
+        let localizations = try await reader.localizations(of: .activity, versionID: "v2")
+        let picture = try await reader.defaultPicture(versionID: "v2")
+
+        // Then: the values, and the three requests.
+        #expect(entries == [GameCenterEntry(id: "a",
+                                            kind: .activity,
+                                            vendorIdentifier: "com.example.play",
+                                            attributes: [
+                                                "archived": .flag(false), "maximumPlayersCount": .number(4),
+                                                "minimumPlayersCount": .none, "playStyle": .text("SYNCHRONOUS"),
+                                                "properties": .properties(["mode": "level"]), "referenceName": .text("Play"),
+                                                "supportsPartyCode": .flag(false)
+                                            ],
+                                            version: GameCenterEntryVersion(id: "v2", number: 2, state: "PREPARE_FOR_SUBMISSION"),
+                                            links: ["com.example.best"])])
+        #expect(localizations == [GameCenterLocalization(id: "t", locale: "en-GB", attributes: [
+            "description": .text("Play a level"), "name": .text("Play")
+        ])])
+        #expect(picture == GameCenterPicture(id: "i", fileSize: 7, deliveryState: "COMPLETE"))
+        let requests = await server.requests
+        #expect(requests.map(\.httpMethod) == ["GET", "GET", "GET"])
+        #expect(requests.map(\.url?.path) == [listPath, versionPath + "/localizations", versionPath])
+    }
+
+    @Test("an activity version without a picture has none, and links App Store Connect did not give are known to be missing")
+    func incompleteActivity() async throws {
+        // Given: such a version, and an activity with more links than were given.
+        let server = FakeServer([
+            "/v1/gameCenterActivityVersions/v1":
+                #"{"data":{"type":"gameCenterActivityVersions","id":"v1"},\#(Self.links)}"#,
+            "/v1/gameCenterDetails/detail/gameCenterActivities": """
+            {"data":[{"type":"gameCenterActivities","id":"a","attributes":{"vendorIdentifier":"com.example.play"},
+            "relationships":{"leaderboardsV2":{"data":[],"meta":{"paging":{"total":51,"limit":50}}}}}],\(Self.links)}
+            """
+        ])
+        let reader = try Self.reader(server)
+
+        // When/Then: both are told apart from a failure and from no links.
+        #expect(try await reader.defaultPicture(versionID: "v1") == nil)
+        #expect(try await reader.entries(of: .activity, detailID: "detail").map(\.hasUnreadLinks) == [true])
+    }
+
     @Test("a refused request is a failure, never an empty list")
     func failure() async throws {
         // Given: no answer for the list.

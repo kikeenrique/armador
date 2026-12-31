@@ -17,11 +17,13 @@ public actor WritingRequestLog {
         "POST": [
             "gameCenterDetails",
             "gameCenterAchievements", "gameCenterAchievementLocalizations", "gameCenterAchievementImages",
-            "gameCenterLeaderboards", "gameCenterLeaderboardLocalizations", "gameCenterLeaderboardImages"
+            "gameCenterLeaderboards", "gameCenterLeaderboardLocalizations", "gameCenterLeaderboardImages",
+            "gameCenterActivities", "gameCenterActivityVersions", "gameCenterActivityLocalizations", "gameCenterActivityImages"
         ],
         "PATCH": [
             "gameCenterAchievements", "gameCenterAchievementLocalizations", "gameCenterAchievementImages",
-            "gameCenterLeaderboards", "gameCenterLeaderboardLocalizations", "gameCenterLeaderboardImages"
+            "gameCenterLeaderboards", "gameCenterLeaderboardLocalizations", "gameCenterLeaderboardImages",
+            "gameCenterActivities", "gameCenterActivityLocalizations", "gameCenterActivityImages"
         ]
     ]
 
@@ -44,11 +46,14 @@ public actor WritingRequestLog {
         let parts = (path ?? "").split(separator: "/").map(String.init)
         let kind = parts.count > 1 ? parts[1] : "none"
         let method = method ?? "none"
-        // A write goes to a resource or to one of its kind, never to a relationship.
-        guard method == "GET" || (parts.count <= 3 && Self.writable[method, default: []].contains(kind)) else {
+        // A write goes to a resource or to one of its kind, and to one relationship alone: a POST adds the links
+        // of an activity to leaderboards, where a DELETE would take links away.
+        let isLink = method == "POST" && kind == "gameCenterActivities" && parts.count == 5
+            && parts[3...] == ["relationships", "leaderboardsV2"]
+        guard method == "GET" || isLink || (parts.count <= 3 && Self.writable[method, default: []].contains(kind)) else {
             throw RefusedRequestError(method: method, target: path ?? "no path")
         }
-        counts["\(method) \(kind)", default: 0] += 1
+        counts["\(method) \(kind)" + (isLink ? "/leaderboardsV2" : ""), default: 0] += 1
         lastStatus = nil
     }
 

@@ -1016,6 +1016,16 @@ Moving the pin from `2026.12.101` to `2026.12.102` takes these steps, in the com
   page first, whether or not it has Game Center resources: until then `commands-graph --check` fails,
   with the new command drawn under Other.
 
+## Upgrading from 2026.12.102
+
+Moving the pin from `2026.12.102` to the next release takes these steps, in the commit that bumps the pin:
+
+- **Run `mise install`, then `mise run generate` once.** A facts file another armador version wrote is
+  refused, and the refreshed `.armador/` files go in the same commit.
+- **Nothing to do, and worth knowing:** `armador game-center` takes a `.gamekit` bundle that holds activities.
+  It checks them, compares them and their links to leaderboards, and `--apply`, which only the owner runs,
+  writes what differs ([`commands.md`](commands.md)).
+
 ## 5. Files outside the manifests
 
 - **`mise.toml` at the repository root, read as text.** `test-matrix` reads `SIM_OS_VERSION`,

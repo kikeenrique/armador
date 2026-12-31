@@ -22,11 +22,13 @@ public enum GameCenterWriteStep: Equatable, Sendable, CustomStringConvertible {
     case sendPicture(GameCenterPlace, GameCenterPictureFile)
     /// Sends the bytes of a picture that was created and still waits for them.
     case resumePicture(GameCenterPlace, GameCenterPictureFile)
+    /// Links an activity to the leaderboards with those vendor identifiers, beside the ones it is linked to.
+    case linkLeaderboards(GameCenterPlace, [String])
 
     /// The kinds of step, in the order they are carried out: each needs what the ones before it made.
     public enum Kind: CaseIterable, Sendable {
         case enableGameCenter, createEntry, updateEntry, createLocalization, updateLocalization
-        case sendPicture, resumePicture
+        case sendPicture, resumePicture, linkLeaderboards
 
         /// What the plan and the end report call it.
         public var label: String {
@@ -45,6 +47,8 @@ public enum GameCenterWriteStep: Equatable, Sendable, CustomStringConvertible {
                 "send picture"
             case .resumePicture:
                 "send the bytes of a waiting picture"
+            case .linkLeaderboards:
+                "link leaderboards"
             }
         }
     }
@@ -65,6 +69,8 @@ public enum GameCenterWriteStep: Equatable, Sendable, CustomStringConvertible {
             .sendPicture
         case .resumePicture:
             .resumePicture
+        case .linkLeaderboards:
+            .linkLeaderboards
         }
     }
 
@@ -79,6 +85,8 @@ public enum GameCenterWriteStep: Equatable, Sendable, CustomStringConvertible {
              let .sendPicture(place, _),
              let .resumePicture(place, _):
             "\(kind.label): \(place)"
+        case let .linkLeaderboards(place, leaderboards):
+            "\(kind.label): \(place) to \(leaderboards.joined(separator: ", "))"
         }
     }
 }

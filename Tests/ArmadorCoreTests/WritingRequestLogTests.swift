@@ -55,6 +55,49 @@ struct WritingRequestLogTests {
         #expect(await log.counts.isEmpty)
     }
 
+    @Test("the writes of an activity pass, its links to leaderboards counted apart", arguments: [
+        ("POST", "/v1/gameCenterActivities", "POST gameCenterActivities"),
+        ("PATCH", "/v1/gameCenterActivities/1", "PATCH gameCenterActivities"),
+        ("POST", "/v1/gameCenterActivityVersions", "POST gameCenterActivityVersions"),
+        ("POST", "/v1/gameCenterActivityLocalizations", "POST gameCenterActivityLocalizations"),
+        ("PATCH", "/v1/gameCenterActivityLocalizations/1", "PATCH gameCenterActivityLocalizations"),
+        ("POST", "/v1/gameCenterActivityImages", "POST gameCenterActivityImages"),
+        ("PATCH", "/v1/gameCenterActivityImages/1", "PATCH gameCenterActivityImages"),
+        ("POST", "/v1/gameCenterActivities/1/relationships/leaderboardsV2", "POST gameCenterActivities/leaderboardsV2")
+    ])
+    func activities(method: String, path: String, counted: String) async throws {
+        // Given: a log.
+        let log = WritingRequestLog()
+
+        // When: the request is judged.
+        try await log.admit(method: method, path: path)
+
+        // Then: it is counted under its kind.
+        #expect(await log.counts == [counted: 1])
+    }
+
+    @Test("no deletion, release or other write of an activity passes", arguments: [
+        ("DELETE", "/v1/gameCenterActivities/1"),
+        ("DELETE", "/v1/gameCenterActivityImages/1"),
+        ("DELETE", "/v1/gameCenterActivityLocalizations/1"),
+        ("DELETE", "/v1/gameCenterActivities/1/relationships/leaderboardsV2"),
+        ("PATCH", "/v1/gameCenterActivities/1/relationships/leaderboardsV2"),
+        ("POST", "/v1/gameCenterActivities/1/relationships/leaderboards"),
+        ("POST", "/v1/gameCenterActivities/1/relationships/achievementsV2"),
+        ("POST", "/v1/gameCenterActivities/1/related/leaderboardsV2"),
+        ("POST", "/v1/gameCenterActivities/1/relationships/leaderboardsV2/2"),
+        ("POST", "/v1/gameCenterActivityVersionReleases"),
+        ("PATCH", "/v1/gameCenterActivityVersions/1")
+    ])
+    func refusedOfActivities(method: String, path: String) async {
+        // Given: a log.
+        let log = WritingRequestLog()
+
+        // When/Then: the request does not pass.
+        await #expect(throws: RefusedRequestError.self) { try await log.admit(method: method, path: path) }
+        #expect(await log.counts.isEmpty)
+    }
+
     @Test("bytes go out by PUT and encrypted, or not at all", arguments: [
         ("DELETE", "https"), ("POST", "https"), ("PUT", "http"), ("PUT", nil)
     ] as [(String, String?)])

@@ -20,7 +20,7 @@ public struct GameCenterBundle: Equatable, Sendable {
     /// The versions of the document armador reads (its `meta.version`).
     public static let knownVersions = ["2024-11-15"]
 
-    /// The achievements, then the leaderboards, each in the file's order.
+    /// The achievements, then the leaderboards, then the activities, each in the file's order.
     public let entries: [GameCenterEntry]
     /// What the file holds that is valid and not compared, one line each.
     public let notes: [String]

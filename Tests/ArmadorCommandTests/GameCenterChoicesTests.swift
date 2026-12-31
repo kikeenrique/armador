@@ -29,5 +29,9 @@ struct GameCenterChoicesTests {
         // When/Then: armador's are the same, and an achievement has none.
         #expect(GameCenterKind.leaderboard.choices.mapValues { $0.sorted() } == library.mapValues { $0.sorted() })
         #expect(GameCenterKind.achievement.choices.isEmpty)
+
+        // And: so is an activity's one.
+        let styles = GameCenterActivity.Attributes.PlayStyle.allCases.map(\.rawValue)
+        #expect(GameCenterKind.activity.choices.mapValues { $0.sorted() } == ["playStyle": styles.sorted()])
     }
 }
