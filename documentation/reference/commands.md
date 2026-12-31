@@ -785,13 +785,17 @@ armador game-center --apply [--yes] [--processing-timeout <seconds>] [--bundle <
 - `--apply` never deletes, archives, submits for review or releases, and armador cannot undo what it wrote. An
   entry whose newest version is not in preparation (`PREPARE_FOR_SUBMISSION`) and differs is named and skipped.
 - A run with `--apply` that stopped is run again: it compares again and writes only what is missing.
+- A request that times out or loses its connection is sent again up to three times, after 5, 15 and 30 seconds, each
+  with a line, with `--apply` and without. A creation is not: the run stops and says that it may or may not have
+  reached App Store Connect, which the next run finds out.
 - `--processing-timeout` is the most seconds `--apply` waits for App Store Connect to process the pictures
   (default 600; 0 looks once).
 - `--bundle` names the bundle, from the repository root or by its absolute path. Without it, the command takes
   the one `.gamekit` folder in the repository; with none or several it lists what it found and exits 64.
 - The bundle is checked before anything is asked, and every problem is printed together: among others a picture
   file that is missing or is no PNG, JPEG or TIFF, one line per file with how many localizations use it, and a
-  value App Store Connect does not know, such as a formatter, with those it does. A picture of a size Apple's
+  value App Store Connect does not know, such as a formatter, with those it does; and what breaks a limit Apple
+  states, such as more than 100 achievements or an identifier over 100 characters. A picture of a size Apple's
   guidelines do not give is a note, not a problem. `--offline` stops there, and needs neither the gathered facts
   nor a key.
 - `--verbose` also shows what is unchanged, and every value a new entry and a new localization would be written

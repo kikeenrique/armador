@@ -389,6 +389,19 @@ gathered fact lists an app's resources. The walk skips hidden folders, `build`, 
 - `defaultFormatter`, `formatterOverride`, `scoreSortType`, `submissionType` and `visibility` hold a value App
   Store Connect's interface names (`GameCenterKind.choices`, which a test holds to Bagbutik's enumerations), and
   `recurrenceStartDate` is a date;
+- a vendor identifier is at most 100 characters: "This ID is limited to 100 characters (assumes single-byte
+  characters)", say Apple's help pages of achievements and of leaderboards
+  (`developer.apple.com/help/app-store-connect/reference/game-center/achievements/` and `…/leaderboards/`). It
+  is measured in bytes;
+- the file holds at most 100 achievements (`apple-docs://gamekit/rewarding-players-with-achievements`: "Your game
+  can have a maximum of 100 achievements"), archived ones included as for the points, and at most 500
+  leaderboards, the most an app with leaderboard sets may have
+  (`developer.apple.com/help/app-store-connect/configure-game-center/manage-leaderboards/`);
+- a score range has both ends or neither, and they differ: "if they're added, both values must be set and they
+  must not be equal", says the help page of leaderboards;
+- a recurring leaderboard has its start date, duration and rule together. The help page on managing leaderboards
+  gives it as a step of creating one, "Complete the Start Date and Time, Duration, and Restarts Interval fields",
+  and the GameKit page `apple-docs://gamekit/creating-recurring-leaderboards` asks for the same three;
 - each localization has its picture;
 - no localization or picture is keyed to an entry or a language that is not there;
 - no text holds a narrow no-break space (U+202F), which App Store Connect refuses as an "invalid whitespace
@@ -397,19 +410,34 @@ gathered fact lists an app's resources. The walk skips hidden folders, `build`, 
 **Printed as a note**, which stops nothing:
 
 - an attribute armador does not know;
+- 101 to 500 leaderboards: Apple's help page allows more than 100 only with leaderboard sets, which the file
+  cannot show, since armador refuses a file that holds sets and an app may have them in App Store Connect alone;
+- a score range whose start is over its end: the help page asks only that the two differ;
+- a locale that is not one of the fifty in Apple's table (`GameCenterLocales`), on the page "Managing metadata in
+  your app by using locale shortcodes"
+  (`developer.apple.com/documentation/appstoreconnectapi/managing-metadata-in-your-app-by-using-locale-shortcodes`;
+  the offline copy lacks the table). It is a note because Apple's description of the request that creates a Game
+  Center localization refers to that page for its `locale` in the first version of the interface only; the
+  second version's description, the one armador writes with, is empty;
 - a picture whose size in pixels is not one the same guidelines give, at either scale: 1024 × 1024 or 512 × 512;
   for tvOS 640 × 640 or 320 × 320 for an achievement, and 1318 × 742 or 659 × 371 for a leaderboard. This is
-  armador's caution: the guidelines say how to make the artwork, and no page found says which sizes App Store
-  Connect refuses.
+  armador's caution: the guidelines say how to make the artwork, while the help pages of achievements and of
+  leaderboards name 1024 × 1024 alone, and PNG and JPEG alone.
 
-**Not checked, because no page found states the rule:**
+**Not checked**, with the reason:
 
-- the longest name, description, reference name, vendor identifier or suffix of an achievement or a leaderboard;
-- `formatterSuffix`: Bagbutik's request makes it optional, and Apple's page presents the suffix as something
-  one can add to a score (`apple-docs://gamekit/encourage-progress-and-competition-with-leaderboards`);
-- the locale. Apple's page of shortcodes
-  (`apple-docs://appstoreconnectapi/managing-metadata-in-your-app-by-using-locale-shortcodes`) has a table that
-  the offline copy lacks, and Bagbutik takes any text;
+- the longest or shortest name, description, reference name or suffix of an achievement or a leaderboard: the help
+  pages and the interface's request pages give those fields and no length;
+- the characters of a vendor identifier: the help pages call it "alphanumeric", which read strictly refuses the dots
+  of the identifiers App Store Connect takes;
+- `formatterSuffix` and `formatterSuffixSingular` need no check: "This suffix is optional", says the help page of
+  leaderboards of each;
+- which spaces App Store Connect refuses beside U+202F: no page found names any;
+- a score outside a 64-bit integer, which the help page of leaderboards rules out: armador reads the file's numbers
+  as floating point, which cannot tell the last ones apart;
+- the length of a recurrence. The help page on managing leaderboards says "a minimum recurrence of five minutes, a
+  maximum recurrence of 30 days", and the GameKit page that the restart interval is not shorter than the
+  duration; no page found gives the form of `recurrenceRule`, which would have to be read for it;
 - a picture past its header: a file cut short after it passes.
 
 **Asked of App Store Connect** to compare, GET requests alone; without `--apply`, `ReadOnlyRequestLog` refuses any
@@ -441,8 +469,9 @@ checksum: an equal size is reported as such, not as equal content. A picture App
 finished processing, or failed to, is a problem line of the summary.
 
 **Exit status without `--apply`:** 0 when the comparison ran, whatever it found, and with a failed picture too; 1
-for a bundle with a problem or a failed read; 64 for a wrong command line, no bundle or several. A failed read
-is not retried: one line names the HTTP status and says that nothing was written.
+for a bundle with a problem or a failed read; 64 for a wrong command line, no bundle or several. A read that
+times out or loses its connection is repeated as in the writing form (below); any other failed read, an answer
+429 among them, is not: one line names the HTTP status and says that nothing was written.
 
 ### The writing form
 
@@ -502,8 +531,38 @@ same picture, unless its size is not the file's.
 
 **An answer 429** (`RequestPatience`) is waited out for the seconds of its `Retry-After` header, or 60 when it has
 none, with a printed line, and the same request is sent again; after an hour of waiting for one request the run
-stops. Apple documents a header with the requests left in the hour and none with a time. **Any other failed
-write** stops the run with the step, the reason, what was done by kind and that it is to be run again.
+stops. Apple documents a header with the requests left in the hour and none with a time.
+
+**A request that times out or loses its connection** (`URLError` `timedOut` and `networkConnectionLost`) is sent
+again where that cannot make anything twice (`UnansweredRequestPolicy`, which `RequestPatience` follows), at most
+three times, after 5, 15 and 30 seconds, each with a printed line that names the request and the pause:
+
+| Method | Sent again | Why |
+|---|---|---|
+| `GET` | yes | it only reads; a list of several pages is repeated from the first |
+| `PATCH` | yes | it sets the same values again |
+| `PUT` of a picture's bytes | yes | the same bytes go to the same place |
+| `POST` | never | the creation may have happened, and a second one could make it twice |
+
+After the third repeat the run stops. No other network failure is repeated: without an internet connection the
+request does not leave and the connection seldom comes back within the pauses, and a host that is not found or
+refuses the connection does so again.
+
+**A creation left without an answer** stops the run with one more line: it may or may not have reached App Store
+Connect, and the next run compares first and creates only what is missing. That holds for each kind of creation,
+with a test of each against the store in memory:
+
+- the Game Center record is read first, so one that was created is used and not created again;
+- an entry is found by its vendor identifier, and its version, created in the same request, is read with it, so its
+  localizations go to that version though its id was never received;
+- a localization is found by its locale under the version;
+- a picture is found under its localization, waiting, and its bytes are sent to that same picture.
+
+It rests on App Store Connect listing what it created by the time of the next run. An entry listed without a version
+would be named in the plan as needing one and skipped, never created again.
+
+**Any other failed write** stops the run with the step, the reason, what was done by kind and that it is to be run
+again.
 
 **Exit status with `--apply`:** 0 only when nothing of the file differs, nothing was skipped and every picture was
 processed; 1 for a stop, a question not answered `yes` or anything left; 64 as above.

@@ -160,7 +160,8 @@ struct GameCenterBundleTests {
         // Given/When: half a point, and a start that names no moment.
         let problems = try Fixture.problems([
             "\"points\" : 5": "\"points\" : 5.5",
-            "\"scoreRangeEnd\" : null": "\"scoreRangeEnd\" : null, \"recurrenceStartDate\" : \"soon\""
+            "\"scoreRangeEnd\" : null": "\"scoreRangeEnd\" : null, \"recurrenceStartDate\" : \"soon\", "
+                + "\"recurrenceDuration\" : \"P1D\", \"recurrenceRule\" : \"FREQ=DAILY\""
         ])
 
         // Then: both are told.

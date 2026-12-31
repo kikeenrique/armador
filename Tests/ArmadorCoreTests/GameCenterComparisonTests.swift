@@ -213,7 +213,8 @@ struct GameCenterComparisonTests {
         let long = String(repeating: "long ", count: 20)
         let bundle = try Fixture.bundle([
             "\"scoreRangeEnd\" : null, \"scoreRangeStart\" : null":
-                "\"scoreRangeEnd\" : 100, \"scoreRangeStart\" : 0, \"recurrenceDuration\" : \"P1D\"",
+                "\"scoreRangeEnd\" : 100, \"scoreRangeStart\" : 0, \"recurrenceDuration\" : \"P1D\", "
+                + "\"recurrenceRule\" : \"FREQ=DAILY\", \"recurrenceStartDate\" : \"2030-01-02T03:04:05Z\"",
             "The best score": long
         ])
         let entries = try Fixture.remoteEntries()
@@ -238,6 +239,8 @@ struct GameCenterComparisonTests {
             "+ leaderboard \(Fixture.board): new, 1 localization(s), 1 picture(s)",
             "    defaultFormatter: \"INTEGER\"",
             "    recurrenceDuration: \"P1D\"",
+            "    recurrenceRule: \"FREQ=DAILY\"",
+            "    recurrenceStartDate: \"2030-01-02T03:04:05Z\"",
             "    referenceName: \"Best\"",
             "    scoreRangeEnd: 100",
             "    scoreRangeStart: 0",

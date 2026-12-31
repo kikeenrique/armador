@@ -79,10 +79,19 @@ struct GameCenterBundleParser {
             if localizations[identifier, default: []].isEmpty {
                 problems.append("\(name): it has no localization")
             }
-            entries.append(GameCenterEntry(kind: kind,
-                                           vendorIdentifier: identifier,
-                                           attributes: attributes,
-                                           localizations: localizations[identifier] ?? []))
+            let entry = GameCenterEntry(kind: kind,
+                                        vendorIdentifier: identifier,
+                                        attributes: attributes,
+                                        localizations: localizations[identifier] ?? [])
+            problems += GameCenterEntryRules.problems(of: entry).map { "\(name): \($0)" }
+            notes.formUnion(GameCenterEntryRules.notes(of: entry).map { "\(name): \($0)" })
+            entries.append(entry)
+        }
+        if let problem = GameCenterEntryRules.countProblem(entries.count, of: kind) {
+            problems.append(problem)
+        }
+        if let note = GameCenterEntryRules.countNote(entries.count, of: kind) {
+            notes.insert(note)
         }
         for identifier in localizations.keys.sorted() where !identifiers.contains(identifier) {
             problems.append("\(kind.localizationsKey): no \(kind.rawValue) has the vendorIdentifier \(identifier)")
@@ -127,6 +136,11 @@ struct GameCenterBundleParser {
                 guard locales.insert(locale).inserted else {
                     problems.append("\(name): the locale is there twice")
                     continue
+                }
+                // A note: only the first interface version's description points at the table, and a locale
+                // refused here wrongly would leave a valid file with no way through.
+                if let note = GameCenterEntryRules.localeProblem(locale) {
+                    notes.insert("\(name): \(note)")
                 }
                 let attributes = attributes(of: fields, kind: kind, isLocalization: true, name: name)
                 let picture = pictures.removeValue(forKey: "\(identifier)-\(locale)")

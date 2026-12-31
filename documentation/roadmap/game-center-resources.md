@@ -19,16 +19,14 @@ is designed or built: the owner sees a design first.
   picture's three requests timed out, and whether repeating a write that timed out can make it twice.
   Done when a request that timed out is repeated where that is safe, or the stop says why it is not,
   with a test.
-- [ ] `ready` **TASK-0017.7 — The check does not hold rules that no page read so far states.**
-  Left unchecked, each for want of a stated rule: the length of a name, a description, a reference name
-  and an identifier; a leaderboard's suffix, which the library's request makes optional; a locale Apple
-  does not have, which passes when its picture key matches, Apple's table of locales being absent from
-  the offline copy of its pages; more than 100 achievements, a maximum one of Apple's GameKit pages
-  states. By an agent's reading of the texts inside the pinned Xcode's Game Center editor, not taken
-  apart: the editor checks more, among it names "40 or fewer" characters for a resource it does not
-  name, both score ranges given and the lowest under the highest, and duration, interval and start date
-  together for a recurring leaderboard. Done when Apple's pages on the web, or what the first real run
-  is refused for, have turned each into a check or into a line saying it needs none.
+- [ ] `owner` **TASK-0017.9 — Apple's help pages and armador disagree on a picture.**
+  By an agent's reading of the App Store Connect help pages of achievements and of leaderboards: a
+  picture "must be a .jpeg, .jpg, or .png file that's 1024 x 1024 pixels", and a leaderboard's picture
+  is optional. armador takes a TIFF and only notes another size, after Apple's design guidelines, which
+  name TIF and smaller sizes; and it stops on any localization without a picture, as the owner decided
+  before these pages were read. Seen for real: 1024 by 1024 PNG pictures taken, nothing else tried.
+  Waits on the owner: whether the help pages' rule becomes the check, and whether a leaderboard
+  localization may go without a picture.
 - [ ] `blocked` **TASK-0017.5 — Two rules of the writing form rest on a choice, not on a fact.**
   Only a version in preparation counts as one that can be written; a rejected one is skipped as a
   live one is. Archived achievements count towards the 1000 points. Decided by the owner: both stay as
@@ -41,6 +39,21 @@ is designed or built: the owner sees a design first.
   is named with both sizes and skipped, and the run ends non-zero.
 
 ## Done
+
+- [x] **TASK-0017.7 — The check holds the rules Apple's pages state, and says which it found none for.**
+  Read by an agent in the offline copy of Apple's pages and on its public help and interface pages; each
+  rule is cited in the spec. Now a problem: an identifier over 100 single-byte characters; more than 100
+  achievements, more than 500 leaderboards; a score range with one end only or two equal ends; a
+  recurring leaderboard without its start date, duration and rule together. A note: 101 to 500
+  leaderboards, which Apple allows only with leaderboard sets; a range whose start is over its end; a
+  locale outside Apple's table of fifty, a note and not a problem because only the first interface
+  version's description points at that table. Needs none: the suffix, which the help page calls
+  optional. Found on no page, so not checked: the length of a name, a description, a reference name or
+  a suffix, and which spaces are refused besides the one seen. Stated and not checked: a recurrence of
+  5 minutes to 30 days with a restart no shorter than the duration, the form of the rule being on no
+  page. Seen: tests red first by the agent's report, the locale one changed since by armador's session;
+  the fourth app's bundle passes with no problem and no note. No limit was tried against App Store
+  Connect. What the pages say of pictures is TASK-0017.9.
 
 - [x] **TASK-0017.4 — The first real `game-center --apply` ended with App Store Connect holding the file.**
   Run by the owner in a terminal, in the fourth app, with this checkout's build; by that app's session's
