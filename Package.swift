@@ -35,7 +35,7 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/apple/swift-argument-parser", from: "1.5.0"),
-        // ASC API client for the `status` command — altool uploads but cannot query a build's state.
+        // ASC API client for the `status` and `game-center` commands — altool uploads but cannot query.
         .package(url: "https://github.com/MortenGregersen/Bagbutik", from: "24.2.2"),
         // Held on 3.x: Bagbutik declares swift-crypto `from: "3.12.3"`, so 4 and later cannot resolve.
         .package(url: "https://github.com/apple/swift-crypto", from: "3.0.0"),
@@ -78,8 +78,21 @@ let package = Package(
                 "ArmadorSupport",
                 .product(name: "ArgumentParser", package: "swift-argument-parser"),
                 .product(name: "Logging", package: "swift-log"),
-                // Only the App Store domain: the umbrella `Bagbutik` would compile every ASC domain.
-                .product(name: "BagbutikAppStore", package: "Bagbutik")
+                // Only the two domains armador reads: the umbrella `Bagbutik` would compile every ASC domain.
+                .product(name: "BagbutikAppStore", package: "Bagbutik"),
+                .product(name: "BagbutikGameCenter", package: "Bagbutik")
+            ],
+            swiftSettings: warningsAsErrors
+        ),
+        // The executable's own code that a wrong request or a misread answer would break: its App Store
+        // Connect reader, against canned answers.
+        .testTarget(
+            name: "ArmadorCommandTests",
+            dependencies: [
+                "armador",
+                "ArmadorCore",
+                .product(name: "BagbutikGameCenter", package: "Bagbutik"),
+                .product(name: "Crypto", package: "swift-crypto", condition: .when(platforms: [.linux]))
             ],
             swiftSettings: warningsAsErrors
         ),

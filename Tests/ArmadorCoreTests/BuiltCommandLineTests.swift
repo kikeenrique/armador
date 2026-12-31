@@ -6,6 +6,7 @@
 //  SPDX-License-Identifier: MIT · see the license file
 //
 
+import ArmadorCore
 import Foundation
 import ReleaseCore
 import Testing
@@ -213,6 +214,38 @@ struct BuiltCommandLineTests {
         // Then: a usage error, not a version.
         #expect(result.output.hasPrefix("Error: --"), "\(result.output)")
         #expect(result.exitCode == 64)
+    }
+
+    @Test("game-center --offline needs no facts, and tells a missing bundle, a bad one and a good one apart")
+    func gameCenterOffline() async throws {
+        // Given: an app's repository without a bundle, with a bundle whose pictures are missing, and with a
+        // whole one, named or found.
+        let command = ["game-center", "--offline"]
+        let document = "Resources/Game.gamekit/\(GameCenterBundle.documentName)"
+        let bare = [document: GameCenterFixture.json]
+        let whole = GameCenterFixture.pictures.keys.reduce(into: bare) { files, picture in
+            files["Resources/Game.gamekit/\(picture)"] = "picture"
+        }
+
+        // When: each is checked.
+        let none = try await Self.armador(command, files: ["README.md": "An app.\n"])
+        let wrongPath = try await Self.armador(command + ["--bundle", "Resources"], files: whole)
+        let bad = try await Self.armador(command, files: bare)
+        let good = try await Self.armador(command, files: whole)
+        let named = try await Self.armador(command + ["--bundle", "<root>/Resources/Game.gamekit"], files: whole)
+
+        // Then: a usage error, every problem with exit 1, and what the bundle holds.
+        #expect(none.output.contains("no .gamekit bundle found in the repository"), "\(none.output)")
+        #expect(none.exitCode == 64)
+        #expect(wrongPath.exitCode == 64)
+        #expect(
+            bad.output.hasSuffix("4 problem(s) in Resources/Game.gamekit; App Store Connect was not asked.\n"),
+            "\(bad.output)"
+        )
+        #expect(bad.exitCode == 1)
+        #expect(good.output.contains("Resources/Game.gamekit: 2 achievements, 1 leaderboards, 4 localizations"), "\(good.output)")
+        #expect(good.exitCode == 0)
+        #expect(named.exitCode == 0)
     }
 
     @Test("roadmap rotate fails on a folder that does not exist and names it")

@@ -233,7 +233,8 @@ version alone, so `export` and `retain` find the archive with no directory searc
 shows in Xcode's Organizer. Archiving the same build again replaces its archive. A build number that
 does not start with six digits (a hand-typed `--build`) files under a folder named after the app instead.
 
-**`status` is the one step that calls the App Store Connect HTTP API**, through
+**`status` is the one release step that calls the App Store Connect HTTP API** (`game-center`, no release
+step, is the other command that does: § Game Center resources), through
 [Bagbutik](https://github.com/MortenGregersen/Bagbutik). It signs its own ES256 JWT from the same
 credentials, so it needs the `.p8` file itself (§ Authentication). It finds the app by
 the default scheme's bundle id: `GET /v1/apps?filter[bundleId]=…`, taking the one app whose bundle id matches
@@ -359,30 +360,87 @@ so they need no team of their own. To check an artifact: unpack it and run `code
 `Frameworks/*.framework` (macOS: `Contents/Frameworks/`), then `codesign --verify --deep --strict` on
 the app.
 
+## Game Center resources
+
+`armador game-center` compares the app's Game Center resources file with App Store Connect and writes
+nothing. The form that would send the file does not exist. Reading, checking, comparing and wording are
+ArmadorCore's `GameCenter…` types, unit-tested; the executable holds the command and the reader
+(`AppStoreConnectGameCenterReader`), which is tested against canned answers.
+
+**The file** is the `.gamekit` folder Xcode's Game Center editor writes: `gameCenterResources.json` and the
+pictures in folders beside it. Without `--bundle`, `GameCenterBundleLocator` walks the repository, because no
+gathered fact lists an app's resources. The walk skips hidden folders, `build`, `Derived`, `DerivedData`,
+`Pods`, `Carthage`, `SourcePackages`, `node_modules` and `tmp`, and follows no symbolic link.
+
+**Checked before any request**, every problem printed together (`GameCenterBundleParser`):
+
+- `meta.version` is one armador knows; another version stops alone, since its shape is not known;
+- the file holds no kind but achievements and leaderboards: activities, challenges, leaderboard sets and
+  anything unknown are named, never skipped;
+- each picture file exists inside the bundle; one file may serve several languages;
+- an achievement gives at most 100 points and all of them together, archived ones included, at most 1000;
+- each entry has a localization, and each entry and localization has the fields App Store Connect refuses to
+  create one without (a test holds that list to Bagbutik's models);
+- no localization or picture is keyed to an entry or a language that is not there.
+
+A localization without a picture, and an attribute armador does not know, are printed as notes.
+
+**Asked of App Store Connect**, GET requests alone; `ReadOnlyRequestLog` refuses any other method and counts
+them, and the last line prints the count:
+
+| Request | Gives |
+|---|---|
+| `GET /v1/apps?filter[bundleId]=…` | the app's id, unless `ASC_APP_ID` names it |
+| `GET /v1/apps/{id}/gameCenterDetail` | the Game Center record; none means Game Center is not enabled |
+| `GET /v1/gameCenterDetails/{id}/gameCenterAchievementsV2` | the achievements and their versions |
+| `GET /v1/gameCenterDetails/{id}/gameCenterLeaderboardsV2` | the leaderboards and their versions |
+| `GET /v2/gameCenterAchievementVersions/{id}/localizations` | one achievement's texts and pictures |
+| `GET /v2/gameCenterLeaderboardVersions/{id}/localizations` | one leaderboard's texts and pictures |
+
+The last two run once per entry that both sides have. Lists are read 200 to a page, all pages. An entry's
+newest version is the one compared, and the report names it with its state.
+
+The lists are those of the second version of Apple's interface, where localizations and pictures belong to a
+version of the entry; Bagbutik marks the first version's lists as deprecated. Apple's pages do not say that the
+second version lists every entry made through the first. The record's request therefore also includes the
+vendor identifiers the first version lists, at most 50 achievements and 50 leaderboards. An entry only the
+first version lists is reported as present and not compared, never as new. A group's own entries are not
+read, and a note says so.
+
+**Compared** by vendor identifier, then by locale (`GameCenterComparison`). An attribute the file does not hold
+is not compared; an empty value and an absent one are the same. An entry only App Store Connect has is
+reported in one line, without its localizations. Pictures are compared by size, since the interface gives no
+checksum: an equal size is reported as such, not as equal content. A picture App Store Connect has not
+finished processing, or failed to, is a problem line of the summary.
+
+**Exit status:** 0 when the comparison ran, whatever it found, and with a failed picture too; 1 for a bundle
+with a problem or a failed read; 64 for a wrong command line, no bundle or several. A failed read is not
+retried: one line names the HTTP status and says that nothing was written.
+
 ## Authentication
 
-JWT through an App Store Connect API key (`.p8`), used for validation, upload and `status`
+JWT through an App Store Connect API key (`.p8`), used for validation, upload, `status` and `game-center`
 (`ASCCredentials`). `archive` and `export` pass `-allowProvisioningUpdates` without the key: signing
 uses the account Xcode is signed in with. Resolution order; the environment wins, so CI can
 inject credentials without a file:
 
 1. `ASC_KEY_ID` and `ASC_ISSUER_ID`, with an optional `ASC_P8_PATH`. Without `ASC_P8_PATH`, altool
-   searches its default folders for `AuthKey_<key_id>.p8`, and `status` cannot sign: it needs
-   `ASC_P8_PATH` or the file route below.
+   searches its default folders for `AuthKey_<key_id>.p8`, and `status` and `game-center` cannot
+   sign: they need `ASC_P8_PATH` or the file route below.
 2. A Fastlane-shaped JSON (the key id, the issuer id, an optional `key_filepath`) at `ASC_API_KEY_PATH`, else
    the first `*.json` in `~/.appstoreconnect/private_keys/`. The key is the JSON's same-name `.p8`
    sibling unless `key_filepath` names it. The JSON holds ids only; the key material stays in the
    `.p8`, outside every repository.
 
-armador passes the key to altool with `--api-key`, `--api-issuer` and `--p8-file-path`; `status` reads
-the `.p8` to sign its own token. A missing or blank value stops the command with a message naming
+armador passes the key to altool with `--api-key`, `--api-issuer` and `--p8-file-path`; `status` and
+`game-center` read the `.p8` to sign their own token. A missing or blank value stops the command with a message naming
 what to set. A dry check of the credentials:
 `xcrun altool --generate-jwt --apiKey <key id> --apiIssuer <issuer id> --p8-file-path <path>`.
 
-The app's App Store Connect id, `ASC_APP_ID`, is optional and only `status` reads it: unset, `status`
-finds the app through the key by the default scheme's bundle id (§ The pipeline), so the key alone is
+The app's App Store Connect id, `ASC_APP_ID`, is optional and only `status` and `game-center` read it: unset, they
+find the app through the key by the default scheme's bundle id (§ The pipeline), so the key alone is
 enough. It is account-specific, so when set it lives in the untracked `.env.local` or the CI service's
-variables. With neither `ASC_APP_ID` set nor a bundle id gathered, `status` stops before any request.
+variables. With neither `ASC_APP_ID` set nor a bundle id gathered, both stop before any request.
 
 ### Signing team
 

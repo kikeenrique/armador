@@ -121,11 +121,11 @@ folder.
 | `COPYRIGHT_NOTICE` | Replaces the Swift file header's licence line verbatim; overrides `copyright_notice` of the armador file | unset: the line follows the repository's licence file | `CodeStyleCopyright`, `DeveloperConfig` (`code-style-headers`, `code-style-check`, `code-style-fix`) | B&C § Style, docs, housekeeping |
 | `ARMADOR_SIGN_IDENTITY` | armador's own release: the Developer ID Application certificate's SHA-1 hash or full name; overrides `[armador] sign_identity` | required by the release tasks (from the variable or the file) | `DeveloperConfig` (`config`); this repository's `release`, `release:notarize` | [`releasing.md`](releasing.md) § One-time setup |
 | `ARMADOR_NOTARY_PROFILE` | armador's own release: the `notarytool` keychain profile's name; overrides `[armador] notary_profile` | required by the release tasks (from the variable or the file) | `DeveloperConfig` (`config`); this repository's `release`, `release:notarize` | [`releasing.md`](releasing.md) § One-time setup |
-| `ASC_KEY_ID` | App Store Connect API key id; with `ASC_ISSUER_ID` it wins over the key file | the key JSON's key id | `ASCCredentials` (`validate`, `upload`, `status`) | TF § Authentication |
+| `ASC_KEY_ID` | App Store Connect API key id; with `ASC_ISSUER_ID` it wins over the key file | the key JSON's key id | `ASCCredentials` (`validate`, `upload`, `status`, `game-center`) | TF § Authentication |
 | `ASC_ISSUER_ID` | App Store Connect issuer id, read only together with `ASC_KEY_ID` | the key JSON's issuer id | `ASCCredentials` | TF § Authentication |
-| `ASC_P8_PATH` | The `.p8` key for the environment route; without it altool searches its default folders and `status` cannot sign | none | `ASCCredentials` | TF § Authentication |
+| `ASC_P8_PATH` | The `.p8` key for the environment route; without it altool searches its default folders, and `status` and `game-center` cannot sign | none | `ASCCredentials` | TF § Authentication |
 | `ASC_API_KEY_PATH` | The Fastlane-shaped key JSON, when the environment route is not used | the first `*.json` in `~/.appstoreconnect/private_keys/` | `ASCCredentials` | TF § Authentication |
-| `ASC_APP_ID` | The app's App Store Connect id; skips the lookup by the default scheme's bundle id | none (look the app up by bundle id) | `ReleaseConfig`, `ASCAppResolution` (`status`) | TF § Authentication; TF § The pipeline |
+| `ASC_APP_ID` | The app's App Store Connect id; skips the lookup by the default scheme's bundle id | none (look the app up by bundle id) | `ReleaseConfig`, `ASCAppResolution` (`status`, `game-center`) | TF § Authentication; TF § The pipeline |
 | `ARMADOR_FACTS` | A gathered file to read instead of `build/armador.json`, its inputs still checked under the project root; for trying a checkout without writing into it | `build/armador.json` | `FactsAccess` (every command that needs the facts) | `commands.md` § Setup & support files |
 
 ## Set by GitHub Actions, only read

@@ -1,0 +1,262 @@
+//
+//  GameCenterBundleParser.swift
+//  Armador · ArmadorCore
+//
+//  Copyright © 2026 Enrique Garcia Alvarez
+//  SPDX-License-Identifier: MIT · see the license file
+//
+
+import Foundation
+
+/// Reads the document of a `.gamekit` bundle and checks everything that can be checked without the network,
+/// so that every problem is told at once and none after a request.
+struct GameCenterBundleParser {
+    /// The most points one achievement may give, and all of them together: App Store Connect's limits.
+    static let maximumPoints: Decimal = 100
+    static let maximumTotalPoints: Decimal = 1000
+
+    /// The fields of an entry or a localization that name it, compared as its key and not as attributes.
+    private static let keyFields: Set<String> = ["vendorIdentifier", "locale", "localID"]
+
+    private let resources: [String: TuistJSONValue]
+    /// The size of the picture at a path inside the bundle; nil when there is no such file.
+    private let pictureSize: (String) -> Int?
+    private var problems: [String] = []
+    private var notes: Set<String> = []
+
+    /// The bundle `data` describes; throws a ``GameCenterBundleError`` with every problem found.
+    static func parse(_ data: Data, pictureSize: @escaping (String) -> Int?) throws -> GameCenterBundle {
+        guard case let .object(document)? = try? JSONDecoder().decode(TuistJSONValue.self, from: data) else {
+            throw GameCenterBundleError(problems: ["\(GameCenterBundle.documentName) is not a JSON object"])
+        }
+        let known = GameCenterBundle.knownVersions.joined(separator: ", ")
+        guard case let .object(meta)? = document["meta"], case let .string(version)? = meta["version"] else {
+            throw GameCenterBundleError(problems: ["the file gives no meta.version (known: \(known))"])
+        }
+        // The shape of another version is not known, so nothing read from it could be trusted.
+        guard GameCenterBundle.knownVersions.contains(version) else {
+            throw GameCenterBundleError(problems: ["meta.version \(version) is not known (known: \(known))"])
+        }
+        guard case let .object(resources)? = document["resources"] else {
+            throw GameCenterBundleError(problems: ["the file has no resources object"])
+        }
+        var parser = Self(resources: resources, pictureSize: pictureSize)
+        parser.checkKinds(document: document)
+        let entries = GameCenterKind.allCases.flatMap { parser.entries(of: $0) }
+        guard parser.problems.isEmpty else {
+            throw GameCenterBundleError(problems: parser.problems)
+        }
+        return GameCenterBundle(entries: entries, notes: parser.notes.sorted())
+    }
+
+    /// Names whatever the file holds beside achievements and leaderboards.
+    private mutating func checkKinds(document: [String: TuistJSONValue]) {
+        let known = Set(GameCenterKind.allCases.flatMap { [$0.entriesKey, $0.localizationsKey, $0.imagesKey] })
+        let unknown = resources.filter { !known.contains($0.key) }
+            .merging(document.filter { !["meta", "resources"].contains($0.key) }) { first, _ in first }
+        for (key, value) in unknown.sorted(by: { $0.key < $1.key }) where !Self.isEmpty(value) {
+            problems.append("\(key): this kind of resource is not supported (achievements and leaderboards are)")
+        }
+    }
+
+    private mutating func entries(of kind: GameCenterKind) -> [GameCenterEntry] {
+        let localizations = localizations(of: kind)
+        var entries: [GameCenterEntry] = []
+        var identifiers: Set<String> = []
+        for (index, fields) in objects(resources[kind.entriesKey], at: kind.entriesKey).enumerated() {
+            guard case let .string(identifier)? = fields["vendorIdentifier"], !identifier.isEmpty else {
+                problems.append("\(kind.rawValue) number \(index + 1): vendorIdentifier is missing")
+                continue
+            }
+            let name = "\(kind.rawValue) \(identifier)"
+            guard identifiers.insert(identifier).inserted else {
+                problems.append("\(name): the vendorIdentifier is used twice")
+                continue
+            }
+            let attributes = attributes(of: fields,
+                                        shapes: kind.attributes,
+                                        required: kind.requiredAttributes,
+                                        name: name,
+                                        kind: kind.rawValue)
+            if localizations[identifier, default: []].isEmpty {
+                problems.append("\(name): it has no localization")
+            }
+            entries.append(GameCenterEntry(kind: kind,
+                                           vendorIdentifier: identifier,
+                                           attributes: attributes,
+                                           localizations: localizations[identifier] ?? []))
+        }
+        for identifier in localizations.keys.sorted() where !identifiers.contains(identifier) {
+            problems.append("\(kind.localizationsKey): no \(kind.rawValue) has the vendorIdentifier \(identifier)")
+        }
+        if kind == .achievement {
+            checkPoints(entries)
+        }
+        return entries
+    }
+
+    private mutating func checkPoints(_ achievements: [GameCenterEntry]) {
+        var total: Decimal = 0
+        for achievement in achievements {
+            guard case let .number(points)? = achievement.attributes["points"] else {
+                continue
+            }
+            total += points
+            if points < 0 || points > Self.maximumPoints {
+                problems.append("achievement \(achievement.vendorIdentifier): \(points) points, "
+                    + "outside 0 to \(Self.maximumPoints)")
+            }
+        }
+        if total > Self.maximumTotalPoints {
+            problems.append("achievements: \(total) points in total, over the limit of \(Self.maximumTotalPoints)")
+        }
+    }
+
+    /// The localizations by the vendor identifier they are keyed to, each with its picture.
+    private mutating func localizations(of kind: GameCenterKind) -> [String: [GameCenterLocalization]] {
+        var pictures = pictures(of: kind)
+        var result: [String: [GameCenterLocalization]] = [:]
+        var withoutPicture: [String] = []
+        for (identifier, value) in keyed(kind.localizationsKey) {
+            var locales: Set<String> = []
+            for fields in objects(value, at: "\(kind.localizationsKey) \(identifier)") {
+                guard case let .string(locale)? = fields["locale"], !locale.isEmpty else {
+                    problems.append("\(kind.rawValue) \(identifier): a localization has no locale")
+                    continue
+                }
+                let name = "\(kind.rawValue) \(identifier), \(locale)"
+                guard locales.insert(locale).inserted else {
+                    problems.append("\(name): the locale is there twice")
+                    continue
+                }
+                let attributes = attributes(of: fields,
+                                            shapes: kind.localizationAttributes,
+                                            required: kind.requiredLocalizationAttributes,
+                                            name: name,
+                                            kind: "\(kind.rawValue) localization")
+                let picture = pictures.removeValue(forKey: "\(identifier)-\(locale)")
+                if picture == nil {
+                    withoutPicture.append(name)
+                }
+                result[identifier, default: []].append(GameCenterLocalization(locale: locale,
+                                                                              attributes: attributes,
+                                                                              picture: picture.flatMap(\.self)))
+            }
+        }
+        if let first = withoutPicture.first {
+            notes.insert("\(withoutPicture.count) \(kind.rawValue) localization(s) have no picture in the file, "
+                + "the first \(first)")
+        }
+        for key in pictures.keys.sorted() {
+            problems.append("\(kind.imagesKey): no \(kind.rawValue) localization matches the key \(key)")
+        }
+        return result
+    }
+
+    /// The picture of each `<vendorIdentifier>-<locale>` key; nil for one already told as a problem.
+    private mutating func pictures(of kind: GameCenterKind) -> [String: GameCenterPicture?] {
+        var result: [String: GameCenterPicture?] = [:]
+        for (key, value) in keyed(kind.imagesKey) {
+            let name = "\(kind.imagesKey) \(key)"
+            let files = objects(value, at: name)
+            if files.isEmpty {
+                continue
+            }
+            result.updateValue(nil, forKey: key)
+            guard files.count == 1 else {
+                problems.append("\(name): \(files.count) pictures, where one is expected")
+                continue
+            }
+            guard case let .string(path)? = files[0]["url"], !path.isEmpty else {
+                problems.append("\(name): it names no picture file")
+                continue
+            }
+            guard !path.hasPrefix("/"), !path.split(separator: "/").contains("..") else {
+                problems.append("\(name): the picture \(path) is outside the bundle")
+                continue
+            }
+            // The field is a relative URL, in which a space may be written `%20`.
+            guard let size = pictureSize(path) ?? path.removingPercentEncoding.flatMap(pictureSize) else {
+                problems.append("\(name): the picture \(path) does not exist")
+                continue
+            }
+            result.updateValue(GameCenterPicture(fileSize: size), forKey: key)
+        }
+        return result
+    }
+
+    /// The compared attributes of `fields`, each checked against its shape and the required ones present.
+    private mutating func attributes(of fields: [String: TuistJSONValue],
+                                     shapes: [String: GameCenterValue.Shape],
+                                     required: Set<String>,
+                                     name: String,
+                                     kind: String) -> [String: GameCenterValue] {
+        var result: [String: GameCenterValue] = [:]
+        for (key, json) in fields.sorted(by: { $0.key < $1.key }) where !Self.keyFields.contains(key) {
+            guard let shape = shapes[key] else {
+                if !Self.isEmpty(json) {
+                    notes.insert("\(kind) attribute \(key) is not known to armador and is not compared")
+                }
+                continue
+            }
+            let value = GameCenterValue(json: json).normalized(as: shape)
+            if !value.isEmpty, !value.has(shape: shape) {
+                problems.append("\(name): \(key) has a value of the wrong type, \(value.shown)")
+            }
+            result[key] = value
+        }
+        for key in required.sorted() where result[key]?.isEmpty ?? true {
+            problems.append("\(name): \(key) is missing")
+        }
+        return result
+    }
+
+    /// The object under `key` of the resources, sorted by its own keys; empty when there is none.
+    private mutating func keyed(_ key: String) -> [(String, TuistJSONValue)] {
+        switch resources[key] {
+        case let .object(fields)?:
+            return fields.sorted { $0.key < $1.key }
+        case let value?:
+            if !Self.isEmpty(value) {
+                problems.append("\(key): an object is expected")
+            }
+            return []
+        case nil:
+            return []
+        }
+    }
+
+    /// The objects of a list; anything else is a problem at `place`.
+    private mutating func objects(_ value: TuistJSONValue?, at place: String) -> [[String: TuistJSONValue]] {
+        guard let value, value != .null else {
+            return []
+        }
+        guard case let .array(items) = value else {
+            problems.append("\(place): a list is expected")
+            return []
+        }
+        return items.compactMap { item in
+            guard case let .object(fields) = item else {
+                problems.append("\(place): a list of objects is expected")
+                return nil
+            }
+            return fields
+        }
+    }
+}
+
+extension GameCenterBundleParser {
+    private static func isEmpty(_ value: TuistJSONValue) -> Bool {
+        switch value {
+        case let .array(items):
+            items.isEmpty
+        case .object,
+             .string,
+             .null:
+            GameCenterValue(json: value).isEmpty
+        case .number,
+             .bool:
+            false
+        }
+    }
+}

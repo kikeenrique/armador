@@ -23,13 +23,14 @@ enum FactsAccess {
 
     /// The commands that read no app fact, so run without `build/armador.json`: `generate` writes it,
     /// `machine` reports it as one of its checks, `config` applies the app's table only when the facts
-    /// load, `version` reads the clock and git's tags, and the rest work on the toolchain, the support
-    /// files, the documents or a test record alone.
+    /// load, `version` reads the clock and git's tags, `game-center` requires them itself unless it is
+    /// `--offline`, and the rest work on the toolchain, the support files, the documents or a test record
+    /// alone.
     static let commandsWithoutFacts: Set<String> = [
         "generate", "config", "machine", "support-write", "support-check", "xcode-locate",
         "xcode-pin", "roadmap", "clean-scratch", "markdown-check", "deps-outdated", "commands-graph",
         "axquery", "manifest-check", "measures", "sim-grant-microphone", "sim-restart-core",
-        "test-report", "test-session", "version", "help"
+        "test-report", "test-session", "version", "game-center", "help"
     ]
 
     /// Whether this process's command line asks for a help or the version (`HelpRequest`).

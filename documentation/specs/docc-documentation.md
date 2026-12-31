@@ -151,8 +151,8 @@ The Xcode comes from `DEVELOPER_DIR`, as for an app (`ToolchainEnvironment`): a 
 Xcode in `mise.toml` sets it in the untracked `.env.local`, or the command stops before building.
 armador's own repository is a package that pins it: `XCODE_VERSION` is in its `mise.toml`,
 `armador xcode-pin` writes the path into `.env.local`, and the check is its task
-`mise run docs --check`, which its CI runs too. Its `[env]` names `Subprocess` and `BagbutikAppStore` in
-`DOCC_SKIP_TARGETS`: those dependencies' documentation links symbols they do not declare.
+`mise run docs --check`, which its CI runs too. Its `[env]` names `Subprocess`,
+`BagbutikAppStore` and `BagbutikGameCenter` in `DOCC_SKIP_TARGETS`: those dependencies' documentation links symbols they do not declare.
 
 ### A Swift package nested in an app
 

@@ -14,11 +14,6 @@ import Foundation
 import Logging
 import ReleaseCore
 
-// On Linux `URLSession` lives in FoundationNetworking; the package compiles there for the measures lane.
-#if canImport(FoundationNetworking)
-    import FoundationNetworking
-#endif
-
 /// `armador status` — App Store Connect's processing state per build, the read side `altool` lacks.
 ///
 /// Queries the ASC API through Bagbutik, which signs its JWT from the same `ASCCredentials` altool uses.
@@ -50,45 +45,6 @@ struct StatusCommand: AsyncParsableCommand {
         return parts.isEmpty ? "" : " (" + parts.joined(separator: ", ") + ")"
     }
 
-    /// A Bagbutik service whose JWT is signed from the `.p8` contents.
-    private static func makeService(credentials: ASCCredentials) throws -> BagbutikService {
-        guard let p8Path = credentials.p8FilePath else {
-            throw ValidationError(
-                "`status` needs the .p8 key contents to sign an ASC API token — set ASC_P8_PATH, or use the "
-                    + "JSON + .p8 sibling in ~/.appstoreconnect/private_keys/ (altool-only env vars aren't enough)."
-            )
-        }
-        let privateKey = try String(contentsOfFile: p8Path, encoding: .utf8)
-        let jwt = try JWT(keyId: credentials.keyID, issuerId: credentials.issuerID, privateKey: privateKey)
-        // An explicit closure: Bagbutik's default, the partially applied method
-        // `URLSession.shared.data(for:delegate:)` as an async default argument, corrupts the task
-        // allocator (`swift_task_dealloc`: "freed pointer was not the last allocation").
-        return BagbutikService(jwt: jwt) { request, delegate in
-            try await URLSession.shared.data(for: request, delegate: delegate)
-        }
-    }
-
-    /// The app id to query: the `ASC_APP_ID` override as-is, else the one app the key's team lists under
-    /// default scheme's bundle id from the gathered facts.
-    private static func resolveAppID(service: BagbutikService, keyID: String) async throws -> String {
-        switch try ASCAppResolution.resolve(appID: ReleaseConfig.appID, bundleID: ReleaseConfig.bundleID) {
-        case let .explicit(appID):
-            ArmadorLog.output.info("App id \(appID) from ASC_APP_ID.")
-            return appID
-        case let .lookup(bundleID):
-            let response = try await service.request(.listAppsV1(
-                fields: [.apps([.bundleId])],
-                filters: [.bundleId([bundleID])],
-                limits: [.limit(10)]
-            ))
-            // Compared exactly: the server-side filter is not documented as an exact match.
-            let matches = response.data.filter { $0.attributes?.bundleId == bundleID }.map(\.id)
-            let appID = try ASCAppResolution.singleMatch(matches, bundleID: bundleID, keyID: keyID)
-            ArmadorLog.output.info("App id \(appID) found by bundle id \(bundleID) (ASC_APP_ID unset).")
-            return appID
-        }
-    }
-
     /// Only a platform filter given is checked: without one, `status` lists every build the app record
     /// has, whatever the default scheme's platforms are.
     func validate() throws {
@@ -98,8 +54,10 @@ struct StatusCommand: AsyncParsableCommand {
 
     func run() async throws {
         let credentials = try ASCCredentials.load()
-        let service = try Self.makeService(credentials: credentials)
-        let appID = try await Self.resolveAppID(service: service, keyID: credentials.keyID)
+        let service = try AppStoreConnect.service(credentials: credentials,
+                                                  command: "status",
+                                                  fetchData: AppStoreConnect.send)
+        let appID = try await AppStoreConnect.resolveAppID(service: service, keyID: credentials.keyID)
 
         var filters: [ListBuildsV1.Filter] = [.app([appID])]
         if let build {

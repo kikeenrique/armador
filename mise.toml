@@ -16,9 +16,9 @@ _.file = ".env.local"
 _.path = ["{{config_root}}/.build/debug"]
 # `armador docs --check` holds armador's own targets to warnings as errors, not these dependencies,
 # whose documentation step would fail every docbuild that builds them: Subprocess's catalog links
-# symbols its own sources no longer declare (`standardInput`, `consoleBehavior`), and BagbutikAppStore's
-# comments link `BagbutikService`, which is not in that module.
-DOCC_SKIP_TARGETS = "Subprocess, BagbutikAppStore"
+# symbols its own sources no longer declare (`standardInput`, `consoleBehavior`), and the comments of
+# BagbutikAppStore and BagbutikGameCenter link `BagbutikService`, which is not in those modules.
+DOCC_SKIP_TARGETS = "Subprocess, BagbutikAppStore, BagbutikGameCenter"
 
 [tools]
 # The build-output formatter armador pipes xcodebuild through. Pinned so that the tests which run the

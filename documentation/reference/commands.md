@@ -20,7 +20,7 @@ current, the app's table of the developer's file applies; without them only `[ge
 `machine` (it reports the file as one of its checks), `support-write`, `support-check`, `xcode-locate`,
 `xcode-pin`, `roadmap`, `clean-scratch`, `markdown-check`, `deps-outdated`, `commands-graph`,
 `axquery`, `manifest-check`, `measures`, `sim-grant-microphone`, `sim-restart-core`,
-`test-report`, `test-session` and `version`. The simulator models and `XCODE_VERSION`
+`test-report`, `test-session`, `version` and `game-center --offline`. The simulator models and `XCODE_VERSION`
 stay in `mise.toml` `[env]`; every variable, with its default, is in [`environment.md`](environment.md).
 
 Which platforms each command takes is in the table that closes this introduction
@@ -762,3 +762,24 @@ armador status [platform] [--build <N>] [--limit <K>]   # App Store Connect proc
 
 → [`../specs/testflight-delivery.md`](../specs/testflight-delivery.md), and its § Authentication for the
 App Store Connect key.
+
+## Game Center
+
+```bash
+armador game-center [--bundle <path>] [--offline] [--verbose]   # the .gamekit bundle against App Store Connect
+```
+
+- `game-center` compares the app's Game Center resources file, the `.gamekit` bundle Xcode's Game Center editor
+  writes, with App Store Connect, and tells which achievements, leaderboards, localizations and pictures are
+  new, changed, unchanged or only in App Store Connect. No shared task runs it.
+- **It only reads.** The form that would send the file does not exist.
+- `--bundle` names the bundle, from the repository root or by its absolute path. Without it, the command takes
+  the one `.gamekit` folder in the repository; with none or several it lists what it found and exits 64.
+- The bundle is checked before anything is asked, and every problem is printed together. `--offline` stops
+  there, and needs neither the gathered facts nor a key.
+- `--verbose` also shows what is unchanged, and each localization of a new entry.
+- Exit status: 0 when the comparison ran, whatever it found, since a difference is not a failure; 1 for a
+  bundle with a problem or a failed read; 64 for a wrong command line, no bundle or several.
+
+→ [`../specs/testflight-delivery.md`](../specs/testflight-delivery.md) § Game Center resources: what is
+checked, what is compared and what is asked.

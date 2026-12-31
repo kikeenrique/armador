@@ -76,7 +76,8 @@ struct Armador: AsyncParsableCommand {
             UploadCommand.self,
             ReleaseAllCommand.self,
             UploadAllCommand.self,
-            StatusCommand.self
+            StatusCommand.self,
+            GameCenterCommand.self
         ]
     )
 }
