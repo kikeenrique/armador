@@ -22,7 +22,7 @@ struct MarkdownCheckCommand: AsyncParsableCommand {
             "(default: every tracked *.md file)."
     )
 
-    @Argument(help: "Files, or directories whose *.md files are read, relative to the repo root.")
+    @Argument(help: "Files, or directories whose *.md files are read, from the repo root or absolute inside it.")
     var paths: [String] = []
 
     func run() async throws {
@@ -34,13 +34,24 @@ struct MarkdownCheckCommand: AsyncParsableCommand {
         do {
             let files = try await paths.isEmpty
                 ? gitListed(MarkdownSpanCheckFiles.gitArguments)
-                : MarkdownSpanCheckFiles.files(in: paths)
+                : MarkdownSpanCheckFiles.files(in: rootedPaths(root: root))
             let tracked = try await gitListed(MarkdownTrackedPaths.gitArguments)
                 .filter { FileManager.default.fileExists(atPath: $0) }
             try check(files, linkable: MarkdownTrackedPaths(files: tracked))
         } catch let error as MarkdownSpanCheckError {
             ArmadorLog.diagnostics.error("\(error.message)")
             throw ExitCode(error.exitCode)
+        }
+    }
+
+    /// The typed paths from the repository's `root`, as git lists files: a link is resolved against those, so
+    /// an absolute path left as typed would have every relative link of its file called dead.
+    func rootedPaths(root: URL) throws -> [String] {
+        try paths.map { path in
+            guard let rooted = RepositoryPath.fromRoot(path, root: root) else {
+                throw ValidationError("\(path) is outside the repository, and only its tracked files are checked")
+            }
+            return rooted.isEmpty ? "." : rooted
         }
     }
 

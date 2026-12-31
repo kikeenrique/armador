@@ -606,7 +606,8 @@ armador clean-scratch [--build|--tmp|--all] [--dry-run] [--keep <NAME>]… [--ro
   the run when it does not exist. SwiftFormat leaves out that `Tuist/` folder's `.build`, and reads
   `.armador/swift-format`, then the app's root `.swift-format` when there is one, which only adds
   options: `swiftlint-config-check` fails on one it repeats.
-  `markdown-check` defaults to every tracked `*.md` file, and it exits 1 on a finding. A directory
+  `markdown-check` defaults to every tracked `*.md` file, and it exits 1 on a finding. A path is given from
+  the repository root, or absolute inside the repository; one outside it is refused with exit 64. A directory
   argument reads every `*.md` file in it and its subfolders, tracked or not; no option excludes a path,
   so a run that leaves some out names the files it reads. A failed run's last line says that it failed,
   whichever of the two passes found something.

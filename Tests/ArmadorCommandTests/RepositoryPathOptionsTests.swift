@@ -29,6 +29,20 @@ struct RepositoryPathOptionsTests {
         #expect(command.documentURL(root: root).path == expected)
     }
 
+    @Test("markdown-check reads an absolute path inside the repository as the relative one, and refuses one outside")
+    func markdownCheckPaths() throws {
+        // Given: a relative path, an absolute one of the repository, and the repository itself.
+        let typed = ["notes/a.md", "/nowhere/app/notes/b.md", "/nowhere/app"]
+        let command = try #require(MarkdownCheckCommand.parseAsRoot(typed) as? MarkdownCheckCommand)
+
+        // When / Then: each is the path git lists the file under, which links are resolved against.
+        #expect(try command.rootedPaths(root: root) == ["notes/a.md", "notes/b.md", "."])
+
+        // Given / When / Then: a path outside the repository names no tracked file, so it is refused.
+        let outside = try #require(MarkdownCheckCommand.parseAsRoot(["/elsewhere/c.md"]) as? MarkdownCheckCommand)
+        #expect(throws: ValidationError.self) { try outside.rootedPaths(root: root) }
+    }
+
     @Test("commands-graph --tasks, --sources, --document and --output", arguments: [
         ("some/place", "/nowhere/app/some/place"),
         ("/nowhere/app/some/place", "/nowhere/app/some/place"),

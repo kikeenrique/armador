@@ -16,12 +16,16 @@ Reported by the second app's session.
   when `armador test-matrix` there writes the page and `test-matrix --check` passes on it. At that pin the
   check fails until the page is written again, and the sentence the app added by hand about the count
   being too high no longer holds.
-- [ ] `ready` **FIX-0015.5 — `markdown-check` given an absolute path would call every relative link dead.**
-  By an agent's reading of the code, not run: the file's links are resolved against git's relative paths.
-  Its help says it takes relative paths only. Done when an absolute path is read like a relative one, or
-  refused in a usage line, with a test.
 
 ## Done
+
+- [x] **FIX-0015.5 — `markdown-check` reads an absolute path inside the repository like a relative one.**
+  Seen before the change: the command given this repository's README by its absolute path called 15
+  of its links dead, since a file's links are resolved against the paths git lists. Now a typed path
+  is taken from the repository root whichever way it is written, and one outside the repository is
+  refused as a usage error, since only tracked files can be linked. Seen: a test on the parsed command,
+  red first; the same README by its absolute path passes, a folder by its absolute path passes, and a
+  path outside is refused.
 
 - [x] **FIX-0015.2 — The table of test targets by kind gives a row to each group of targets.**
   Decided by the owner. A kind's targets that share destinations and lowest systems make a group, read
