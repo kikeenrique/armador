@@ -21,6 +21,16 @@ is designed or built: the owner sees a design first.
   a refusal for rate says how long to wait; that what is read back equals what was sent; that the lists
   show a write soon after it. Done when a run has ended with App Store Connect holding everything the
   file does, and what it taught is on the gotchas page.
+- [ ] `ready` **TASK-0017.7 — The check does not hold rules that no page read so far states.**
+  Left unchecked, each for want of a stated rule: the length of a name, a description, a reference name
+  and an identifier; a leaderboard's suffix, which the library's request makes optional; a locale Apple
+  does not have, which passes when its picture key matches, Apple's table of locales being absent from
+  the offline copy of its pages; more than 100 achievements, a maximum one of Apple's GameKit pages
+  states. By an agent's reading of the texts inside the pinned Xcode's Game Center editor, not taken
+  apart: the editor checks more, among it names "40 or fewer" characters for a resource it does not
+  name, both score ranges given and the lowest under the highest, and duration, interval and start date
+  together for a recurring leaderboard. Done when Apple's pages on the web, or what the first real run
+  is refused for, have turned each into a check or into a line saying it needs none.
 - [ ] `blocked` **TASK-0017.5 — Two rules of the writing form rest on a choice, not on a fact.**
   Only a version in preparation counts as one that can be written; a rejected one is skipped as a
   live one is. Archived achievements count towards the 1000 points. Decided by the owner: both stay as
@@ -33,6 +43,21 @@ is designed or built: the owner sees a design first.
   is named with both sizes and skipped, and the run ends non-zero.
 
 ## Done
+
+- [x] **TASK-0017.6 — The check refuses a picture that is none and a value the interface does not know.**
+  The fourth app's session reviewed this checkout's build on copies of its bundle damaged in one way each:
+  the check passed a text file named as a picture, a picture of 100 by 100 pixels, a formatter that is no
+  formatter, a name of 300 letters and a leaderboard localization without its suffix. Now a file whose
+  first bytes are no PNG, JPEG or TIFF is a problem, one line for the file with the count of
+  localizations that use it, as for a file that is missing; a pixel size that Apple's guidelines do not
+  give for the kind is a note, since they are guidance for artwork and no page says what App Store
+  Connect refuses; a formatter, sort, submission type or visibility outside the library's values,
+  points that are no whole number and a start date that is no date are problems at the check, where
+  only `--apply` refused them. `--verbose` shows the values a new entry, localization and picture would
+  be written with, and the question of `--apply` says so. Seen: logic tests, most red first by the
+  implementing agent's report; that agent's runs on damaged copies of the app's bundle; and this
+  checkout's build in the app, whose bundle passes with no note and whose `--verbose` comparison lists
+  each value and each picture at 1024 by 1024. The name and the suffix still pass: TASK-0017.7.
 
 - [x] **TASK-0017.3 — `armador game-center --apply` writes what the comparison says is new or changed.**
   Decided by the owner, from a design shown first. It is refused in an agent session before anything

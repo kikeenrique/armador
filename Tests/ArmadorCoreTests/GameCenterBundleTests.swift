@@ -55,16 +55,119 @@ struct GameCenterBundleTests {
         ])
     }
 
-    @Test("a picture that is missing or outside the bundle is a problem", arguments: [
-        ("en-GB\\/second.png", "en-GB\\/gone.png", "the picture en-GB/gone.png does not exist"),
-        ("en-GB\\/second.png", "..\\/second.png", "the picture ../second.png is outside the bundle")
-    ])
-    func missingPicture(old: String, new: String, problem: String) throws {
+    @Test("a picture outside the bundle is a problem")
+    func pictureOutside() throws {
         // Given/When: one key that names such a file.
-        let problems = try Fixture.problems([old: new])
+        let problems = try Fixture.problems(["en-GB\\/second.png": "..\\/second.png"])
 
         // Then: the key and the file are named, once.
-        #expect(problems == ["achievementImages \(Fixture.second)-en-GB: \(problem)"])
+        #expect(problems == ["achievementImages \(Fixture.second)-en-GB: the picture ../second.png is outside the bundle"])
+    }
+
+    @Test("a picture file that is missing is one problem, however many languages use it")
+    func missingPicture() throws {
+        // Given/When: a missing file two languages share, and one a single language uses.
+        let problems = try Fixture.problems(["en-GB\\/first.png": "en-GB\\/gone.png", "en-GB\\/best.png": "en-GB\\/lost.png"])
+
+        // Then: each file is one line, with how many use it and the first of them.
+        #expect(problems == [
+            "the picture en-GB/gone.png does not exist: used by 2 localization(s), the first "
+                + "achievementImages \(Fixture.first)-en-GB",
+            "the picture en-GB/lost.png does not exist: used by 1 localization(s), the first "
+                + "leaderboardImages \(Fixture.board)-en-GB"
+        ])
+    }
+
+    @Test("a file that is no picture is one problem, however many languages use it")
+    func noPicture() throws {
+        // Given/When: a text under a picture's name, shared by two languages.
+        let problems = try Fixture.problems { path in
+            path == "en-GB/first.png" ? Data("This is a text, not a picture.".utf8) : Fixture.picture(path)
+        }
+
+        // Then: the file is one line.
+        #expect(problems == [
+            "the picture en-GB/first.png is no PNG, JPEG or TIFF file: used by 2 localization(s), the first "
+                + "achievementImages \(Fixture.first)-en-GB"
+        ])
+    }
+
+    @Test("a picture of a size Apple's guidelines do not give is a note with its pixels", arguments: [
+        ("en-GB/first.png", 100, 100, "2 localization(s)", "an achievement: 1024 × 1024, 512 × 512, 640 × 640, 320 × 320"),
+        ("en-GB/best.png", 1024, 512, "1 localization(s)", "a leaderboard: 1024 × 1024, 512 × 512, 1318 × 742, 659 × 371")
+    ])
+    func unusualSize(path: String, width: Int, height: Int, uses: String, sizes: String) throws {
+        // Given/When: one picture of that size.
+        let bundle = try Fixture.bundle { $0 == path ? Fixture.png(width: width, height: height) : Fixture.picture($0) }
+
+        // Then: the file is valid, and one note tells the size.
+        #expect(bundle.notes == [
+            "the picture \(path) is \(width) × \(height) pixels, not a size Apple's guidelines give for \(sizes) (\(uses))"
+        ])
+    }
+
+    @Test("a size Apple's guidelines give for tvOS is no note")
+    func televisionSize() throws {
+        // Given/When: a leaderboard's picture in the size of a television.
+        let bundle = try Fixture.bundle { path in
+            path == "en-GB/best.png" ? Fixture.png(width: 1318, height: 742) : Fixture.picture(path)
+        }
+
+        // Then: nothing is noted, and the size is kept.
+        #expect(bundle.notes.isEmpty)
+        #expect(bundle.entries[2].localizations[0].picture?.pixelSize == GameCenterPixelSize(width: 1318, height: 742))
+    }
+
+    @Test("a picture file is read once, however many languages use it")
+    func readOnce() throws {
+        // Given: a record of the files asked for.
+        final class Record {
+            var paths: [String] = []
+        }
+        let record = Record()
+
+        // When: the file is checked.
+        _ = try Fixture.bundle { path in
+            record.paths.append(path)
+            return Fixture.picture(path)
+        }
+
+        // Then: each file was asked for once.
+        #expect(record.paths.sorted() == Fixture.pictures.keys.sorted())
+    }
+
+    @Test("a value App Store Connect does not know is a problem that names those it takes", arguments: [
+        ("\"defaultFormatter\" : \"INTEGER\"", "\"defaultFormatter\" : \"NOPE\"", "", "defaultFormatter"),
+        ("\"formatterOverride\" : \"INTEGER\"", "\"formatterOverride\" : \"NOPE\"", ", en-GB", "formatterOverride"),
+        ("\"scoreSortType\" : \"DESC\"", "\"scoreSortType\" : \"NOPE\"", "", "scoreSortType"),
+        ("\"submissionType\" : \"BEST_SCORE\"", "\"submissionType\" : \"NOPE\"", "", "submissionType"),
+        ("\"visibility\" : \"SHOW_FOR_ALL\"", "\"visibility\" : \"NOPE\"", "", "visibility")
+    ])
+    func unknownChoice(old: String, new: String, place: String, attribute: String) throws {
+        // Given/When: one attribute with a value of no kind.
+        let problems = try Fixture.problems([old: new])
+
+        // Then: the place, the attribute and what it takes are named.
+        let known = try #require(GameCenterKind.leaderboard.choices[attribute])
+        #expect(problems == [
+            "leaderboard \(Fixture.board)\(place): \(attribute) \"NOPE\" is not a value App Store Connect takes "
+                + "(\(known.joined(separator: ", ")))"
+        ])
+    }
+
+    @Test("points that are no whole number and a date that is no date are problems")
+    func unusableNumberAndDate() throws {
+        // Given/When: half a point, and a start that names no moment.
+        let problems = try Fixture.problems([
+            "\"points\" : 5": "\"points\" : 5.5",
+            "\"scoreRangeEnd\" : null": "\"scoreRangeEnd\" : null, \"recurrenceStartDate\" : \"soon\""
+        ])
+
+        // Then: both are told.
+        #expect(problems == [
+            "achievement \(Fixture.first): 5.5 points, not a whole number",
+            "leaderboard \(Fixture.board): recurrenceStartDate has a value of the wrong type, \"soon\""
+        ])
     }
 
     @Test("points over the limit of one achievement and of all are both told")
@@ -151,8 +254,8 @@ struct GameCenterBundleTests {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).gamekit")
         defer { try? FileManager.default.removeItem(at: folder) }
         try FileManager.default.createDirectory(at: folder.appendingPathComponent("en-GB"), withIntermediateDirectories: true)
-        for (path, size) in Fixture.pictures {
-            try Data(count: size).write(to: folder.appendingPathComponent(path))
+        for path in Fixture.pictures.keys {
+            try Fixture.picture(path)?.write(to: folder.appendingPathComponent(path))
         }
 
         // When/Then: without the document it is a problem; with it, the same bundle as from memory.

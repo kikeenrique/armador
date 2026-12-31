@@ -9,8 +9,12 @@
 /// The lines `armador game-center --apply` prints beside the comparison's: the plan, the question, a stop and
 /// the end.
 public enum GameCenterWriteReport {
-    /// The question before the first write, asked after the plan was printed.
-    public static let question = "Write this to App Store Connect? armador cannot undo it. Type yes to go on: "
+    /// The question before the first write, asked after the plan was printed, under a line on how to read what
+    /// would be written.
+    public static let question = """
+    --verbose shows every value to be written, a long text cut.
+    Write this to App Store Connect? armador cannot undo it. Type yes to go on:\u{20}
+    """
 
     /// What a run that was not told to go on ends with.
     public static let declined = "✗ game-center: the answer was not yes. Nothing was written."

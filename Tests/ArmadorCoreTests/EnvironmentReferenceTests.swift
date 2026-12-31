@@ -6,6 +6,7 @@
 //  SPDX-License-Identifier: MIT · see the license file
 //
 
+import ArmadorCore
 import Foundation
 import Testing
 
@@ -96,7 +97,9 @@ struct EnvironmentReferenceTests {
                 }
             }
         }
-        return names.subtracting(notEnvironmentVariables.keys)
+        // The values App Store Connect takes for a leaderboard's attributes are capitals too.
+        let leaderboardValues = GameCenterKind.leaderboard.choices.values.flatMap(\.self)
+        return names.subtracting(notEnvironmentVariables.keys).subtracting(leaderboardValues)
     }
 
     /// The first backtick span of every table row before ``outsideHeading``.

@@ -19,13 +19,13 @@ struct GameCenterBundleParser {
     private static let keyFields: Set<String> = ["vendorIdentifier", "locale", "localID"]
 
     private let resources: [String: TuistJSONValue]
-    /// The size of the picture at a path inside the bundle; nil when there is no such file.
-    private let pictureSize: (String) -> Int?
+    private var pictureCheck: GameCenterPictureCheck
     private var problems: [String] = []
     private var notes: Set<String> = []
 
-    /// The bundle `data` describes; throws a ``GameCenterBundleError`` with every problem found.
-    static func parse(_ data: Data, pictureSize: @escaping (String) -> Int?) throws -> GameCenterBundle {
+    /// The bundle `data` describes, its picture files' bytes given by `pictureData`, nil for one that is not
+    /// there; throws a ``GameCenterBundleError`` with every problem found.
+    static func parse(_ data: Data, pictureData: @escaping (String) -> Data?) throws -> GameCenterBundle {
         guard case let .object(document)? = try? JSONDecoder().decode(TuistJSONValue.self, from: data) else {
             throw GameCenterBundleError(problems: ["\(GameCenterBundle.documentName) is not a JSON object"])
         }
@@ -40,13 +40,14 @@ struct GameCenterBundleParser {
         guard case let .object(resources)? = document["resources"] else {
             throw GameCenterBundleError(problems: ["the file has no resources object"])
         }
-        var parser = Self(resources: resources, pictureSize: pictureSize)
+        var parser = Self(resources: resources, pictureCheck: GameCenterPictureCheck(data: pictureData))
         parser.checkKinds(document: document)
         let entries = GameCenterKind.allCases.flatMap { parser.entries(of: $0) }
-        guard parser.problems.isEmpty else {
-            throw GameCenterBundleError(problems: parser.problems)
+        let problems = parser.problems + parser.pictureCheck.problems
+        guard problems.isEmpty else {
+            throw GameCenterBundleError(problems: problems)
         }
-        return GameCenterBundle(entries: entries, notes: parser.notes.sorted())
+        return GameCenterBundle(entries: entries, notes: parser.notes.sorted() + parser.pictureCheck.notes)
     }
 
     /// Names whatever the file holds beside achievements and leaderboards.
@@ -73,11 +74,7 @@ struct GameCenterBundleParser {
                 problems.append("\(name): the vendorIdentifier is used twice")
                 continue
             }
-            let attributes = attributes(of: fields,
-                                        shapes: kind.attributes,
-                                        required: kind.requiredAttributes,
-                                        name: name,
-                                        kind: kind.rawValue)
+            let attributes = attributes(of: fields, kind: kind, isLocalization: false, name: name)
             if localizations[identifier, default: []].isEmpty {
                 problems.append("\(name): it has no localization")
             }
@@ -105,6 +102,8 @@ struct GameCenterBundleParser {
             if points < 0 || points > Self.maximumPoints {
                 problems.append("achievement \(achievement.vendorIdentifier): \(points) points, "
                     + "outside 0 to \(Self.maximumPoints)")
+            } else if Int("\(points)") == nil {
+                problems.append("achievement \(achievement.vendorIdentifier): \(points) points, not a whole number")
             }
         }
         if total > Self.maximumTotalPoints {
@@ -128,11 +127,7 @@ struct GameCenterBundleParser {
                     problems.append("\(name): the locale is there twice")
                     continue
                 }
-                let attributes = attributes(of: fields,
-                                            shapes: kind.localizationAttributes,
-                                            required: kind.requiredLocalizationAttributes,
-                                            name: name,
-                                            kind: "\(kind.rawValue) localization")
+                let attributes = attributes(of: fields, kind: kind, isLocalization: true, name: name)
                 let picture = pictures.removeValue(forKey: "\(identifier)-\(locale)")
                 if picture == nil {
                     problems.append("\(name): it has no picture")
@@ -170,34 +165,35 @@ struct GameCenterBundleParser {
                 problems.append("\(name): the picture \(path) is outside the bundle")
                 continue
             }
-            // The field is a relative URL, in which a space may be written `%20`.
-            let file = pictureSize(path) == nil ? path.removingPercentEncoding ?? path : path
-            guard let size = pictureSize(file) else {
-                problems.append("\(name): the picture \(path) does not exist")
-                continue
-            }
-            result.updateValue(GameCenterPicture(path: file, fileSize: size), forKey: key)
+            result.updateValue(pictureCheck.picture(at: path, key: name, kind: kind), forKey: key)
         }
         return result
     }
 
-    /// The compared attributes of `fields`, each checked against its shape and the required ones present.
+    /// The compared attributes of `fields`, of an entry or of a localization of that kind, each checked against
+    /// its shape and the values it takes, and the required ones present.
     private mutating func attributes(of fields: [String: TuistJSONValue],
-                                     shapes: [String: GameCenterValue.Shape],
-                                     required: Set<String>,
-                                     name: String,
-                                     kind: String) -> [String: GameCenterValue] {
+                                     kind: GameCenterKind,
+                                     isLocalization: Bool,
+                                     name: String) -> [String: GameCenterValue] {
+        let shapes = isLocalization ? kind.localizationAttributes : kind.attributes
+        let required = isLocalization ? kind.requiredLocalizationAttributes : kind.requiredAttributes
+        let choices = kind.choices
         var result: [String: GameCenterValue] = [:]
         for (key, json) in fields.sorted(by: { $0.key < $1.key }) where !Self.keyFields.contains(key) {
             guard let shape = shapes[key] else {
                 if !Self.isEmpty(json) {
-                    notes.insert("\(kind) attribute \(key) is not known to armador and is not compared")
+                    let place = kind.rawValue + (isLocalization ? " localization" : "")
+                    notes.insert("\(place) attribute \(key) is not known to armador and is not compared")
                 }
                 continue
             }
             let value = GameCenterValue(json: json).normalized(as: shape)
             if !value.isEmpty, !value.has(shape: shape) {
                 problems.append("\(name): \(key) has a value of the wrong type, \(value.shown)")
+            } else if case let .text(text) = value, !text.isEmpty, let known = choices[key], !known.contains(text) {
+                problems.append("\(name): \(key) \(value.shown) is not a value App Store Connect takes "
+                    + "(\(known.joined(separator: ", ")))")
             }
             result[key] = value
         }

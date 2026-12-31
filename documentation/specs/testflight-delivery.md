@@ -378,14 +378,37 @@ gathered fact lists an app's resources. The walk skips hidden folders, `build`, 
 - `meta.version` is one armador knows; another version stops alone, since its shape is not known;
 - the file holds no kind but achievements and leaderboards: activities, challenges, leaderboard sets and
   anything unknown are named, never skipped;
-- each picture file exists inside the bundle; one file may serve several languages;
-- an achievement gives at most 100 points and all of them together, archived ones included, at most 1000;
+- each picture file exists inside the bundle and is a PNG, a JPEG or a TIFF, the formats Apple's Human Interface
+  Guidelines name (`hig://general/game-center`), read from its first bytes and not from its name
+  (`GameCenterPictureHeader`). One file may serve several languages: it is read once, and a fault of it is one
+  line that says how many localizations use it (`GameCenterPictureCheck`);
+- an achievement gives at most 100 points, a whole number, and all of them together, archived ones included, at
+  most 1000 (`apple-docs://gamekit/rewarding-players-with-achievements`);
 - each entry has a localization, and each entry and localization has the fields App Store Connect refuses to
   create one without (a test holds that list to Bagbutik's models);
+- `defaultFormatter`, `formatterOverride`, `scoreSortType`, `submissionType` and `visibility` hold a value App
+  Store Connect's interface names (`GameCenterKind.choices`, which a test holds to Bagbutik's enumerations), and
+  `recurrenceStartDate` is a date;
 - each localization has its picture;
 - no localization or picture is keyed to an entry or a language that is not there.
 
-An attribute armador does not know is printed as a note.
+**Printed as a note**, which stops nothing:
+
+- an attribute armador does not know;
+- a picture whose size in pixels is not one the same guidelines give, at either scale: 1024 × 1024 or 512 × 512;
+  for tvOS 640 × 640 or 320 × 320 for an achievement, and 1318 × 742 or 659 × 371 for a leaderboard. This is
+  armador's caution: the guidelines say how to make the artwork, and no page found says which sizes App Store
+  Connect refuses.
+
+**Not checked, because no page found states the rule:**
+
+- the longest name, description, reference name, vendor identifier or suffix of an achievement or a leaderboard;
+- `formatterSuffix`: Bagbutik's request makes it optional, and Apple's page presents the suffix as something
+  one can add to a score (`apple-docs://gamekit/encourage-progress-and-competition-with-leaderboards`);
+- the locale. Apple's page of shortcodes
+  (`apple-docs://appstoreconnectapi/managing-metadata-in-your-app-by-using-locale-shortcodes`) has a table that
+  the offline copy lacks, and Bagbutik takes any text;
+- a picture past its header: a file cut short after it passes.
 
 **Asked of App Store Connect** to compare, GET requests alone; without `--apply`, `ReadOnlyRequestLog` refuses any
 other method and counts them, and the last line prints the count:
@@ -426,9 +449,10 @@ else. **Only the owner runs it:** an agent session is refused before any request
 (`OneCommandRelease.agentSessionRefusal`). **A run is not undone by armador**, since armador deletes nothing.
 
 It checks and compares as above, prints both, makes the plan from that comparison (`GameCenterPlan`, a pure
-function) and prints the count of each kind of step with the app's id and bundle id. A value App Store Connect's
-interface does not know stops it there. Then it asks on the controlling terminal; anything but `yes` stops it
-with nothing written. `--yes` skips the question. With neither a terminal nor `--yes` it exits 64 before any
+function) and prints the count of each kind of step with the app's id and bundle id. A value that cannot be put in
+a request stops it there, should the bundle's check have let one through. Then it asks on the controlling
+terminal, under a line that says `--verbose` shows every value to be written; anything but `yes` stops it with
+nothing written. `--yes` skips the question. With neither a terminal nor `--yes` it exits 64 before any
 request.
 
 **The order**, each kind finished before the next, one request at a time:

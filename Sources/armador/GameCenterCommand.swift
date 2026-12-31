@@ -58,7 +58,9 @@ struct GameCenterCommand: AsyncParsableCommand {
     @Flag(name: .long, help: "Check the bundle and stop, without asking App Store Connect.")
     var offline: Bool = false
 
-    @Flag(name: .long, help: "Show what is unchanged too, and each localization of a new entry.")
+    @Flag(name: .long, help: """
+    Show what is unchanged too, and every value a new entry or localization would be written with.
+    """)
     var verbose: Bool = false
 
     @Flag(name: .long, help: "Write what is new or changed to App Store Connect, after asking. Refused in an agent session.")

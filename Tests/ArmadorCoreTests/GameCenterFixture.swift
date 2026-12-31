@@ -63,20 +63,38 @@ enum GameCenterFixture {
     }
     """
 
-    /// The fixture's bundle, with each text of `changes` replaced by its value first.
-    static func bundle(_ changes: [String: String] = [:]) throws -> GameCenterBundle {
+    /// The bytes of the picture at `path`; nil when the fixture has none there.
+    static func picture(_ path: String) -> Data? {
+        pictures[path].map { png(width: 1024, height: 1024, count: $0) }
+    }
+
+    /// A PNG of that many pixels as far as its header, then zeros up to `count` bytes.
+    static func png(width: Int, height: Int, count: Int = 100) -> Data {
+        var data = Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13] + Array("IHDR".utf8))
+        for side in [width, height] {
+            data.append(contentsOf: [24, 16, 8, 0].map { UInt8(truncatingIfNeeded: side >> $0) })
+        }
+        data.append(Data(count: max(0, count - data.count)))
+        return data
+    }
+
+    /// The fixture's bundle, with each text of `changes` replaced by its value first and its pictures read with
+    /// `picture`.
+    static func bundle(_ changes: [String: String] = [:],
+                       picture: @escaping (String) -> Data? = picture) throws -> GameCenterBundle {
         var text = json
         for (old, new) in changes {
             precondition(text.contains(old), "the fixture does not hold \(old)")
             text = text.replacingOccurrences(of: old, with: new)
         }
-        return try GameCenterBundleParser.parse(Data(text.utf8)) { pictures[$0] }
+        return try GameCenterBundleParser.parse(Data(text.utf8), pictureData: picture)
     }
 
     /// The problems the fixture has after `changes`; none when it is still valid.
-    static func problems(_ changes: [String: String]) throws -> [String] {
+    static func problems(_ changes: [String: String] = [:],
+                         picture: @escaping (String) -> Data? = picture) throws -> [String] {
         do {
-            _ = try bundle(changes)
+            _ = try bundle(changes, picture: picture)
             return []
         } catch let error as GameCenterBundleError {
             return error.problems

@@ -789,9 +789,14 @@ armador game-center --apply [--yes] [--processing-timeout <seconds>] [--bundle <
   (default 600; 0 looks once).
 - `--bundle` names the bundle, from the repository root or by its absolute path. Without it, the command takes
   the one `.gamekit` folder in the repository; with none or several it lists what it found and exits 64.
-- The bundle is checked before anything is asked, and every problem is printed together. `--offline` stops
-  there, and needs neither the gathered facts nor a key.
-- `--verbose` also shows what is unchanged, and each localization of a new entry.
+- The bundle is checked before anything is asked, and every problem is printed together: among others a picture
+  file that is missing or is no PNG, JPEG or TIFF, one line per file with how many localizations use it, and a
+  value App Store Connect does not know, such as a formatter, with those it does. A picture of a size Apple's
+  guidelines do not give is a note, not a problem. `--offline` stops there, and needs neither the gathered facts
+  nor a key.
+- `--verbose` also shows what is unchanged, and every value a new entry and a new localization would be written
+  with, one per line, a long text cut, and each new picture's file with its size in pixels. The question of
+  `--apply` is printed under a line that says so.
 - Exit status: 0 when the comparison ran, whatever it found, since a difference is not a failure; with `--apply`,
   0 only when App Store Connect then holds everything the file does; 1 for a bundle with a problem, a failed
   request, a question not answered `yes`, or a run with `--apply` that skipped something or left a difference;

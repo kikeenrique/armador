@@ -129,8 +129,9 @@ extension GameCenterValue {
     /// Whether the value is of `shape`, once ``normalized(as:)`` has read it.
     func has(shape: Shape) -> Bool {
         switch (self, shape) {
+        case let (.text(text), .date):
+            Self.moment(text) != nil
         case (.text, .text),
-             (.text, .date),
              (.number, .number),
              (.flag, .flag),
              (.properties, .properties),

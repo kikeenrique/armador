@@ -32,6 +32,7 @@ struct BuiltCommandLineTests {
     /// `tags` the repository has one commit, which carries them, and is the one armador's git reads.
     private static func armador(_ arguments: [String],
                                 files: [String: String] = [:],
+                                pictures: [String: Data] = [:],
                                 tags: [String] = [],
                                 variables: [String: String] = [:]) async throws -> (output: String, exitCode: Int32) {
         let products = Bundle(for: Marker.self).bundleURL
@@ -41,10 +42,10 @@ struct BuiltCommandLineTests {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("armador-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root) }
-        for (path, text) in files {
+        for (path, data) in files.mapValues({ Data($0.utf8) }).merging(pictures, uniquingKeysWith: { $1 }) {
             let file = root.appendingPathComponent(path)
             try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try text.write(to: file, atomically: true, encoding: .utf8)
+            try data.write(to: file)
         }
         if !files.isEmpty {
             // `roadmap rotate` lists the tracked files, which only a git repository can answer.
@@ -223,29 +224,54 @@ struct BuiltCommandLineTests {
         let command = ["game-center", "--offline"]
         let document = "Resources/Game.gamekit/\(GameCenterBundle.documentName)"
         let bare = [document: GameCenterFixture.json]
-        let whole = GameCenterFixture.pictures.keys.reduce(into: bare) { files, picture in
-            files["Resources/Game.gamekit/\(picture)"] = "picture"
+        let pictures = GameCenterFixture.pictures.keys.reduce(into: [String: Data]()) { files, picture in
+            files["Resources/Game.gamekit/\(picture)"] = GameCenterFixture.picture(picture)
         }
+        let named = command + ["--bundle", "<root>/Resources/Game.gamekit"]
 
         // When: each is checked.
         let none = try await Self.armador(command, files: ["README.md": "An app.\n"])
-        let wrongPath = try await Self.armador(command + ["--bundle", "Resources"], files: whole)
+        let wrongPath = try await Self.armador(command + ["--bundle", "Resources"], files: bare, pictures: pictures)
         let bad = try await Self.armador(command, files: bare)
-        let good = try await Self.armador(command, files: whole)
-        let named = try await Self.armador(command + ["--bundle", "<root>/Resources/Game.gamekit"], files: whole)
+        let good = try await Self.armador(command, files: bare, pictures: pictures)
+        let goodByPath = try await Self.armador(named, files: bare, pictures: pictures)
 
         // Then: a usage error, every problem with exit 1, and what the bundle holds.
         #expect(none.output.contains("no .gamekit bundle found in the repository"), "\(none.output)")
         #expect(none.exitCode == 64)
         #expect(wrongPath.exitCode == 64)
         #expect(
-            bad.output.hasSuffix("4 problem(s) in Resources/Game.gamekit; App Store Connect was not asked.\n"),
+            bad.output.hasSuffix("3 problem(s) in Resources/Game.gamekit; App Store Connect was not asked.\n"),
             "\(bad.output)"
         )
         #expect(bad.exitCode == 1)
         #expect(good.output.contains("Resources/Game.gamekit: 2 achievements, 1 leaderboards, 4 localizations"), "\(good.output)")
         #expect(good.exitCode == 0)
-        #expect(named.exitCode == 0)
+        #expect(goodByPath.exitCode == 0)
+    }
+
+    @Test("game-center --offline refuses a text named as a picture, and lets a small picture through with a note")
+    func gameCenterPictures() async throws {
+        // Given: a bundle whose first picture, which two languages share, is a text, and one where it is small.
+        let folder = "Resources/Game.gamekit"
+        let files = ["\(folder)/\(GameCenterBundle.documentName)": GameCenterFixture.json]
+        let pictures = GameCenterFixture.pictures.keys.reduce(into: [String: Data]()) { files, picture in
+            files["\(folder)/\(picture)"] = GameCenterFixture.picture(picture)
+        }
+        let first = "\(folder)/en-GB/first.png"
+        let text = pictures.merging([first: Data("No picture.".utf8)]) { $1 }
+        let small = pictures.merging([first: GameCenterFixture.png(width: 100, height: 100)]) { $1 }
+
+        // When: each is checked.
+        let refused = try await Self.armador(["game-center", "--offline"], files: files, pictures: text)
+        let noted = try await Self.armador(["game-center", "--offline"], files: files, pictures: small)
+
+        // Then: the text is one problem, and the small picture a note.
+        #expect(refused.output.contains("✗ the picture en-GB/first.png is no PNG, JPEG or TIFF file"), "\(refused.output)")
+        #expect(refused.output.contains("1 problem(s)"))
+        #expect(refused.exitCode == 1)
+        #expect(noted.output.contains("note: the picture en-GB/first.png is 100 × 100 pixels"), "\(noted.output)")
+        #expect(noted.exitCode == 0)
     }
 
     @Test("roadmap rotate fails on a folder that does not exist and names it")

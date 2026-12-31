@@ -25,11 +25,18 @@ public struct GameCenterPicture: Equatable, Sendable {
     public let fileSize: Int?
     /// App Store Connect's delivery state; nil for a file of the bundle, or when it gives none.
     public let deliveryState: String?
+    /// The file's size in pixels; nil for App Store Connect's picture.
+    public let pixelSize: GameCenterPixelSize?
 
-    public init(id: String? = nil, path: String? = nil, fileSize: Int?, deliveryState: String? = nil) {
+    public init(id: String? = nil,
+                path: String? = nil,
+                fileSize: Int?,
+                deliveryState: String? = nil,
+                pixelSize: GameCenterPixelSize? = nil) {
         self.id = id
         self.path = path
         self.fileSize = fileSize
         self.deliveryState = deliveryState
+        self.pixelSize = pixelSize
     }
 }

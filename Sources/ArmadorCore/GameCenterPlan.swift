@@ -63,7 +63,7 @@ extension GameCenterPlan {
                 skipped.append("\(place): new and archived in the file, and armador archives nothing, skipped")
                 return
             } else {
-                draft.steps.append(.createEntry(place, file.attributes.filter { $0.key != "archived" && !$0.value.isEmpty }))
+                draft.steps.append(.createEntry(place, file.writtenAttributes))
             }
             for localization in entry.localizations {
                 draft.add(localization, of: place)
@@ -107,7 +107,7 @@ extension GameCenterPlan {
                     steps.append(.updateLocalization(place, changes))
                 }
             } else {
-                steps.append(.createLocalization(place, file.attributes.filter { !$0.value.isEmpty }))
+                steps.append(.createLocalization(place, file.writtenAttributes))
             }
             addPicture(localization, file: file.picture, place: place)
         }

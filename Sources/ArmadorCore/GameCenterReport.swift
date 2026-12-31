@@ -28,14 +28,16 @@ public enum GameCenterReport {
     }
 
     /// The details, each change written from App Store Connect's value to the file's. Without `verbose`,
-    /// only what is not unchanged, and a new entry in one line.
+    /// only what is not unchanged, and a new entry in one line; with it, also every value a new entry and a new
+    /// localization would be written with.
     public static func details(_ comparison: GameCenterComparison, verbose: Bool = false) -> [String] {
         comparison.entries.filter { verbose || !$0.isUnchanged }.flatMap { entry in
             [heading(entry)]
                 + entry.changes.map { "    \($0)" }
+                + (verbose && entry.difference == .new ? values(entry.file?.writtenAttributes ?? [:], indent: 4) : [])
                 + entry.localizations
                 .filter { verbose || (entry.difference != .new && !$0.isUnchanged) }
-                .map(line)
+                .flatMap { [line($0)] + (verbose ? newValues($0) : []) }
         }
     }
 
@@ -64,6 +66,21 @@ public enum GameCenterReport {
         }
         return "\(entry.difference.sign) \(entry.kind.rawValue) \(entry.vendorIdentifier): "
             + states.joined(separator: ", ")
+    }
+
+    /// What a localization would be written with: its texts when it is new, and the picture when that is.
+    private static func newValues(_ localization: GameCenterLocalizationComparison) -> [String] {
+        var lines = localization.difference == .new ? values(localization.file?.writtenAttributes ?? [:], indent: 8) : []
+        if localization.picture == .new, let picture = localization.file?.picture, let path = picture.path {
+            lines.append("        picture: \(path)" + (picture.pixelSize.map { ", \($0) pixels" } ?? ""))
+        }
+        return lines
+    }
+
+    private static func values(_ attributes: [String: GameCenterValue], indent: Int) -> [String] {
+        attributes.sorted { $0.key < $1.key }.map { key, value in
+            String(repeating: " ", count: indent) + "\(key): \(value.shown)"
+        }
     }
 
     private static func line(_ localization: GameCenterLocalizationComparison) -> String {

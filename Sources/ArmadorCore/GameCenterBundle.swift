@@ -41,7 +41,8 @@ public struct GameCenterBundle: Equatable, Sendable {
                   attributes[.type] as? FileAttributeType == .typeRegular else {
                 return nil
             }
-            return (attributes[.size] as? NSNumber)?.intValue
+            // Only the header and the length are used, so a large picture is not copied into memory.
+            return try? Data(contentsOf: URL(fileURLWithPath: file), options: .mappedIfSafe)
         }
     }
 }

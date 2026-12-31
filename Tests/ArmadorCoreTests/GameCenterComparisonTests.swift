@@ -202,6 +202,84 @@ struct GameCenterComparisonTests {
         #expect(details.contains("= achievement \(Fixture.second): attributes unchanged, version 1 LIVE"))
     }
 
+    @Test("verbose shows every value a new entry and a new language are written with")
+    func verboseValues() async throws {
+        // Given: App Store Connect with the first achievement in English alone and no leaderboard, and a file
+        // whose leaderboard starts over and has a long description.
+        let long = String(repeating: "long ", count: 20)
+        let bundle = try Fixture.bundle([
+            "\"scoreRangeEnd\" : null, \"scoreRangeStart\" : null":
+                "\"scoreRangeEnd\" : 100, \"scoreRangeStart\" : 0, \"recurrenceDuration\" : \"P1D\"",
+            "The best score": long
+        ])
+        let entries = try Fixture.remoteEntries()
+        let english = entries[0].with(localizations: [entries[0].localizations[0]])
+        let comparison = try await comparison(bundle: bundle, entries: [english, entries[1]])
+
+        // When: the details are asked for whole, and as they are without it.
+        let verbose = GameCenterReport.details(comparison, verbose: true)
+        let plain = GameCenterReport.details(comparison)
+
+        // Then: each value is a line, a long text cut and an empty one left out, with the picture's pixels.
+        #expect(verbose == [
+            "= achievement \(Fixture.first): attributes unchanged, version 1 LIVE",
+            "    = en-GB: unchanged; picture same size, content not compared",
+            "    + es-ES: new; picture new",
+            "        afterEarnedDescription: \"Ganaste una partida\"",
+            "        beforeEarnedDescription: \"Gana una partida\"",
+            "        name: \"Primera victoria\"",
+            "        picture: en-GB/first.png, 1024 × 1024 pixels",
+            "= achievement \(Fixture.second): attributes unchanged, version 1 LIVE",
+            "    = en-GB: unchanged; picture same size, content not compared",
+            "+ leaderboard \(Fixture.board): new, 1 localization(s), 1 picture(s)",
+            "    defaultFormatter: \"INTEGER\"",
+            "    recurrenceDuration: \"P1D\"",
+            "    referenceName: \"Best\"",
+            "    scoreRangeEnd: 100",
+            "    scoreRangeStart: 0",
+            "    scoreSortType: \"DESC\"",
+            "    submissionType: \"BEST_SCORE\"",
+            "    visibility: \"SHOW_FOR_ALL\"",
+            "    + en-GB: new; picture new",
+            "        description: \"\(long.prefix(59))…\"",
+            "        formatterOverride: \"INTEGER\"",
+            "        formatterSuffix: \"points\"",
+            "        formatterSuffixSingular: \"point\"",
+            "        name: \"Best\"",
+            "        picture: en-GB/best.png, 1024 × 1024 pixels"
+        ])
+        #expect(plain == [
+            "= achievement \(Fixture.first): attributes unchanged, version 1 LIVE",
+            "    + es-ES: new; picture new",
+            "+ leaderboard \(Fixture.board): new, 1 localization(s), 1 picture(s)"
+        ])
+    }
+
+    @Test("a new achievement's points and flags are shown before it is written")
+    func verboseAchievement() async throws {
+        // Given: App Store Connect without the second achievement.
+        let entries = try Fixture.remoteEntries()
+        let comparison = try await comparison(entries: [entries[0], entries[2]])
+
+        // When/Then: its values follow its heading.
+        let details = GameCenterReport.details(comparison, verbose: true)
+        let heading = try #require(details.firstIndex { $0.hasPrefix("+ achievement \(Fixture.second)") })
+        #expect(details.dropFirst(heading + 1).prefix(4) == [
+            "    points: 10", "    referenceName: \"Second\"", "    repeatable: false", "    showBeforeEarned: true"
+        ])
+    }
+
+    @Test("the question of --apply is preceded by a line on --verbose")
+    func question() {
+        // Given/When: what the terminal shows.
+        let lines = GameCenterWriteReport.question.split(separator: "\n")
+
+        // Then: the option is named in the line above the question.
+        #expect(lines.count == 2)
+        #expect(lines.first == "--verbose shows every value to be written, a long text cut.")
+        #expect(lines.last?.hasSuffix("Type yes to go on: ") == true)
+    }
+
     @Test("one number or moment written two ways is one value, and two are two", arguments: [
         (GameCenterValue.text("100"), GameCenterValue.number(100), GameCenterValue.Shape.number, true),
         (.text("9000000000000000001"), .text("9000000000000000002"), .number, false),

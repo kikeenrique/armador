@@ -12,6 +12,15 @@ public enum GameCenterKind: String, CaseIterable, Sendable {
     case achievement
     case leaderboard
 
+    /// The formats a leaderboard's scores may be shown in.
+    private static let formatters = [
+        "INTEGER", "DECIMAL_POINT_1_PLACE", "DECIMAL_POINT_2_PLACE", "DECIMAL_POINT_3_PLACE",
+        "ELAPSED_TIME_CENTISECOND", "ELAPSED_TIME_SECOND", "ELAPSED_TIME_MINUTE",
+        "MONEY_DOLLAR", "MONEY_DOLLAR_DECIMAL", "MONEY_EURO", "MONEY_EURO_DECIMAL",
+        "MONEY_FRANC", "MONEY_FRANC_DECIMAL", "MONEY_KRONER", "MONEY_KRONER_DECIMAL",
+        "MONEY_POUND", "MONEY_POUND_DECIMAL", "MONEY_YEN"
+    ]
+
     /// The name of several.
     public var plural: String {
         rawValue + "s"
@@ -85,6 +94,35 @@ public enum GameCenterKind: String, CaseIterable, Sendable {
                 "formatterSuffixSingular": .text,
                 "name": .text
             ]
+        }
+    }
+
+    /// The values App Store Connect takes for each attribute, of an entry or of a localization, that takes only
+    /// some. A test holds them to the library's enumerations, which this module cannot see.
+    public var choices: [String: [String]] {
+        switch self {
+        case .achievement:
+            [:]
+        case .leaderboard:
+            [
+                "defaultFormatter": Self.formatters,
+                "formatterOverride": Self.formatters,
+                "scoreSortType": ["ASC", "DESC"],
+                "submissionType": ["BEST_SCORE", "MOST_RECENT_SCORE"],
+                "visibility": ["SHOW_FOR_ALL", "HIDE_FOR_ALL"]
+            ]
+        }
+    }
+
+    /// The pixel sizes Apple's Human Interface Guidelines give for the picture, at both scales, first those of
+    /// iOS and macOS and then tvOS's: guidance, and no statement of what App Store Connect refuses.
+    public var pictureSizes: [GameCenterPixelSize] {
+        let shared = [GameCenterPixelSize(width: 1024, height: 1024), GameCenterPixelSize(width: 512, height: 512)]
+        return switch self {
+        case .achievement:
+            shared + [GameCenterPixelSize(width: 640, height: 640), GameCenterPixelSize(width: 320, height: 320)]
+        case .leaderboard:
+            shared + [GameCenterPixelSize(width: 1318, height: 742), GameCenterPixelSize(width: 659, height: 371)]
         }
     }
 

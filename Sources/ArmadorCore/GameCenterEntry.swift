@@ -19,6 +19,12 @@ public struct GameCenterEntry: Equatable, Sendable {
     /// The newest version App Store Connect holds; nil for an entry of the file.
     public let version: GameCenterEntryVersion?
 
+    /// The attributes a new entry is written with: those that hold something, less the one armador never
+    /// writes.
+    var writtenAttributes: [String: GameCenterValue] {
+        attributes.filter { $0.key != "archived" && !$0.value.isEmpty }
+    }
+
     public init(id: String? = nil,
                 kind: GameCenterKind,
                 vendorIdentifier: String,

@@ -15,6 +15,11 @@ public struct GameCenterLocalization: Equatable, Sendable {
     public let attributes: [String: GameCenterValue]
     public let picture: GameCenterPicture?
 
+    /// The attributes a new localization is written with: those that hold something.
+    var writtenAttributes: [String: GameCenterValue] {
+        attributes.filter { !$0.value.isEmpty }
+    }
+
     public init(id: String? = nil,
                 locale: String,
                 attributes: [String: GameCenterValue],
