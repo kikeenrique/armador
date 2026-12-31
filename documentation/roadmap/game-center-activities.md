@@ -22,18 +22,24 @@ to a version or to a localization; an activity's links to leaderboards and achie
 POST and removed with a DELETE on the relationship; a leaderboard's update request takes
 `activityProperties`.
 
-Not known, and only a request to App Store Connect settles it: in which state an activity or its version
-may be changed; what picture App Store Connect takes for an activity (the app's is 3840 × 2160); whether
-a new activity arrives with a first version, as an achievement does.
+Not known when the work began, and settled in part by the run below: in which state an activity or its
+version may be changed; what picture App Store Connect takes for an activity; whether a new activity
+arrives with a first version, as an achievement does.
 
 ## Open
 
-- [ ] `blocked` **TASK-0019.2, in a run — No activity has been written to App Store Connect.** Waits on
-  the fourth app's pin carrying TASK-0019.1 and on the owner, who alone runs `--apply`. Done when a run
-  there has sent the activity, its localizations, its picture and its two links, and a comparison after it is
-  unchanged; what the run shows of the three things not known goes into the spec.
+Nothing is open.
 
 ## Done
+
+- [x] **TASK-0019.2, in a run — An activity has been written to App Store Connect.** By the fourth app's
+  session's report, not seen by this repository's session: its owner ran `--apply` there with a build of
+  `main` that carries TASK-0019.1, and all 15 writes went through at the first try. The run's own
+  comparison and a separate one afterwards found everything unchanged: 21 achievements, 2 leaderboards,
+  1 activity, 240 localizations, 231 pictures, 2 links. A picture of 3840 × 2160 was taken; the activity
+  arrived with its version, with no request to create one; one POST carried both links. Before it, the
+  same build's `--offline` and comparison passed there with only the expected differences. What it
+  showed and what stays unknown is in [the spec](../specs/testflight-delivery.md).
 
 - [x] **TASK-0019.1 — The command reads, checks, compares and writes activities.** Activities are a third
   kind: the offline check reads the five keys, the comparison reads activities with their newest version,

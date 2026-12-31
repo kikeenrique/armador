@@ -596,14 +596,17 @@ with a test of each against the store in memory:
 It rests on App Store Connect listing what it created by the time of the next run. An entry listed without a version
 would be named in the plan as needing one and skipped, never created again.
 
-**Not known until a run has written an activity.** The requests for activities are tested against canned answers and
-a store in memory; none has been sent to App Store Connect. A run would show:
+**What one run has shown of activities.** By the fourth app's session's report of a run by its owner, not seen by
+armador: one new activity, its ten localizations, its default picture and its two links were written at the
+first try, and a comparison afterwards found everything unchanged.
 
-- in which states an activity's version may be changed. armador takes the one it takes for the other kinds,
-  `PREPARE_FOR_SUBMISSION`;
-- which picture App Store Connect takes for an activity, in pixels and in shape;
-- whether a new activity arrives with the first version its request names. When the answer names none, armador asks
-  for it, and creates one when there is none.
+- App Store Connect took a default picture of 3840 × 2160 pixels, an opaque PNG. No other size was tried.
+- The new activity arrived with its first version: armador read the version and sent no request to create one.
+- One POST carried both links, and two leaderboards in `PREPARE_FOR_SUBMISSION` took `activityProperties`.
+
+Not known still: in which other states an activity's version may be changed, since armador writes only in
+`PREPARE_FOR_SUBMISSION`, as for the other kinds; and whether a leaderboard's Play button works before the
+activity is published.
 
 **Any other failed write** stops the run with the step, the reason, what was done by kind and that it is to be run
 again.
