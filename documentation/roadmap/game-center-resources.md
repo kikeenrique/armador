@@ -36,8 +36,9 @@ is designed or built: the owner sees a design first.
   moved out of `status` to be shared. Seen: logic tests with invented fixtures and canned answers; and
   this checkout's build in the fourth app, where the check passes on its 21 achievements, 2 leaderboards
   and 230 localizations, and the comparison, in 2 requests, says Game Center is not enabled for the app
-  and everything is new, and where `status` still lists the app's builds after the move. Not seen: an
-  answer that holds entries, a page beyond the first, a picture's state, and the Linux build.
+  and everything is new, and where `status` still lists the app's builds after the move. The Linux compile on
+  this Mac (`mise run linux`) passes with it, no error and no warning. Not seen: an answer that holds
+  entries, a page beyond the first, and a picture's state.
 - [x] **TASK-0017.1 — The design of the comparing form.**
   The request: a command that reads the app's `.gamekit` bundle, the file Xcode's editor writes
   (`gameCenterResources.json` with achievements, leaderboards, their localizations and their pictures,

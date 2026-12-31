@@ -1000,10 +1000,18 @@ Moving the pin from `2026.12.101` to the next release takes these steps, in the 
 - **Run `mise install`, then `mise run generate` once.** A facts file another armador version wrote is
   refused, and the refreshed `.armador/` files go in the same commit.
 - **An app with test targets of one kind on different platforms runs `armador test-matrix`.** A test now
-  counts only on the platforms its own target builds for, so `test-matrix --check` refuses the page until
-  it is written again, and a sentence written by hand about a count being too high comes out.
+  counts only on the platforms its own target builds for, and the table of targets by kind gives a row to
+  each group of targets that build alike, so `test-matrix --check` refuses the page until it is written
+  again, and a sentence written by hand about a count being too high comes out.
 - **A new script is written in Swift where Swift can do the job**, by the way of working that arrives with
   `mise install`. Nothing checks it, and no existing script has to change in the commit that bumps the pin.
+- **Nothing to do, and worth knowing:** a macOS snapshot run on a Mac whose main display has a scale of 1
+  prints a `⚠︎ preflight:` warning and goes on; a failed tag push of `mise run release` names the push by
+  hand as a way on, and says when the run had no terminal for ssh to ask on; the options that name a file
+  or a folder of the repository take an absolute path too.
+- **An app with Game Center resources can run `armador game-center`.** It compares the app's `.gamekit`
+  bundle with App Store Connect and writes nothing; `--offline` checks the file alone
+  ([`commands.md`](commands.md)).
 
 ## 5. Files outside the manifests
 
