@@ -68,8 +68,8 @@ public struct TestMatrix: Sendable {
     /// The app's platforms (the default scheme's), in `Platform` order: the baseline a kind's destinations
     /// and a guard must cover or explain, and the page's platform columns.
     public let platforms: [Platform]
-    /// The platforms each gathered target builds for, by target name.
-    let gatheredPlatforms: [String: Set<Platform>]
+    /// What each gathered target builds for, by target name.
+    let gatheredBuilds: [String: TestTargetBuild]
 
     /// Measure the matrix. `sources` maps each test source's path (`<modulesDirectory>/<Module>/<kind
     /// directory>/…swift`) to its text, `manifests` each `Tuist/ProjectDescriptionHelpers` file's path
@@ -86,8 +86,8 @@ public struct TestMatrix: Sendable {
                 targets: [GatheredTarget] = []) {
         self.modulesDirectory = modulesDirectory
         self.platforms = platforms
-        let gatheredPlatforms = Self.gatheredPlatforms(targets)
-        self.gatheredPlatforms = gatheredPlatforms
+        let gatheredBuilds = Self.gatheredBuilds(targets)
+        self.gatheredBuilds = gatheredBuilds
         var problems: [TestMatrixProblem] = []
         scans = sources.keys.sorted().map { TestSourceScan(path: $0, text: sources[$0] ?? "", platforms: platforms) }
         problems += scans.flatMap(\.problems)
@@ -129,18 +129,16 @@ public struct TestMatrix: Sendable {
         }
         self.modules = modules.mapValues { $0.sorted() }
         tests = Self.tests(scans: scans, plans: parsedPlans, modulesDirectory: modulesDirectory) { target, kind in
-            gatheredPlatforms[target] ?? kindManifests[kind]?.platforms ?? PlatformCondition.all
+            gatheredBuilds[target]?.platforms ?? kindManifests[kind]?.platforms ?? PlatformCondition.all
         }
         corpus = ReferenceImageCorpus(paths: referenceImages, modulesDirectory: modulesDirectory, platforms: platforms)
         self.problems = problems
     }
 
-    /// The platforms of each of `targets` that lists a destination, by target name.
-    private static func gatheredPlatforms(_ targets: [GatheredTarget]) -> [String: Set<Platform>] {
+    /// What each of `targets` that lists a destination builds for, by target name.
+    private static func gatheredBuilds(_ targets: [GatheredTarget]) -> [String: TestTargetBuild] {
         let listed = targets.filter { !$0.destinations.isEmpty }
-        return Dictionary(listed.map { ($0.name, Set($0.platforms.compactMap(Platform.init(rawValue:)))) }) {
-            $0.union($1)
-        }
+        return Dictionary(listed.map { ($0.name, TestTargetBuild($0)) }) { $0.union($1) }
     }
 
     /// The kind and module of a test source path, `<modulesDirectory>/<Module>/<kind directory>/…`.
@@ -266,6 +264,12 @@ public struct TestMatrix: Sendable {
     /// targets of a kind that build for different platforms.
     public func platforms(of kind: TestKind, module: String) -> Set<Platform> {
         let app = Set(platforms)
-        return (gatheredPlatforms[module + kind.directory] ?? manifests[kind]?.platforms ?? app).intersection(app)
+        return (build(of: module + kind.directory, kind: kind)?.platforms ?? app).intersection(app)
+    }
+
+    /// What the target named `target` builds for: the gathered target's own values, else its `kind`'s; nil
+    /// when the kind's manifest could not be read either.
+    func build(of target: String, kind: TestKind) -> TestTargetBuild? {
+        gatheredBuilds[target] ?? manifests[kind].map { TestTargetBuild($0) }
     }
 }

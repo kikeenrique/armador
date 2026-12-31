@@ -450,7 +450,8 @@ under the modules folder the gathered facts give (`Projects` by default), the Tu
 the test targets (in the `Tuist/` folder found from the Tuist folder upward), the checked-in plans where
 the generated schemes point, else in the Tuist folder (their targets and tag filters), `mise.toml`, the
 reference images, and each test target's own destinations from the gathered facts, so a test counts only on
-the platforms its target builds for. `--check` writes
+the platforms its target builds for, and a kind whose targets build differently has one row per group of
+them in the table of targets by kind. `--check` writes
 nothing and fails when the page's generated sections differ from a fresh measurement.
 
 ## Recording is a mode, never a suite
