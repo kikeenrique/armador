@@ -24,29 +24,23 @@ struct CommandsGraphCommand: AsyncParsableCommand {
     @Flag(name: .long, help: "Write nothing; fail when the committed diagrams differ from a fresh scan.")
     var check: Bool = false
 
-    @Option(name: .long, help: "The mise task directory, relative to the repo root.")
+    @Option(name: .long, help: "The mise task directory, relative to the repo root or absolute.")
     var tasks: String = "mise/tasks"
 
-    @Option(name: .long, help: "armador's Swift sources, relative to the repo root (absent: subcommands only, no tools).")
+    @Option(name: .long, help: """
+    armador's Swift sources, relative to the repo root or absolute (absent: subcommands only, no tools).
+    """)
     var sources: String = "Sources"
 
-    @Option(name: .long, help: "The commands index whose sections group the diagrams, relative to the repo root.")
+    @Option(name: .long, help: """
+    The commands index whose sections group the diagrams, relative to the repo root or absolute.
+    """)
     var document: String = "documentation/reference/commands.md"
 
-    @Option(name: .long, help: "The directory the diagrams are written to, relative to the repo root.")
+    @Option(name: .long, help: """
+    The directory the diagrams are written to, relative to the repo root or absolute; below the index's own.
+    """)
     var output: String = "documentation/reference/commands-graph"
-
-    /// The diagrams' directory as the page links it: `output` relative to the page's directory.
-    private var linkDirectory: String {
-        get throws {
-            let pageDirectory = document.split(separator: "/").dropLast().joined(separator: "/")
-            let prefix = pageDirectory.isEmpty ? "" : pageDirectory + "/"
-            guard output.hasPrefix(prefix), output.count > prefix.count else {
-                throw ValidationError("--output (\(output)) must be a directory below the page's own (\(pageDirectory))")
-            }
-            return String(output.dropFirst(prefix.count))
-        }
-    }
 
     /// The name paths of `command`'s runnable subcommands, from below `command` down.
     private static func subcommandPaths(of command: any ParsableCommand.Type) -> [[String]] {
@@ -57,9 +51,40 @@ struct CommandsGraphCommand: AsyncParsableCommand {
         }
     }
 
+    /// The mise task directory `--tasks` names.
+    func tasksURL(root: URL) -> URL {
+        RepositoryPath.url(tasks, root: root)
+    }
+
+    /// The sources directory `--sources` names.
+    func sourcesURL(root: URL) -> URL {
+        RepositoryPath.url(sources, root: root)
+    }
+
+    /// The commands index `--document` names.
+    func documentURL(root: URL) -> URL {
+        RepositoryPath.url(document, root: root)
+    }
+
+    /// The diagrams' directory `--output` names.
+    func outputURL(root: URL) -> URL {
+        RepositoryPath.url(output, root: root)
+    }
+
+    /// The diagrams' directory as the page links it: relative to the page's directory, so the page holds no
+    /// path of this machine wherever the two are.
+    func linkDirectory(root: URL) throws -> String {
+        let pageDirectory = documentURL(root: root).deletingLastPathComponent()
+        guard let link = RepositoryPath.relative(outputURL(root: root), to: pageDirectory), !link.isEmpty else {
+            throw ValidationError("--output (\(output)) must be a directory below the one that holds --document (\(document))")
+        }
+        return link
+    }
+
     func run() async throws {
         let root = ReleaseLayout.fromEnvironment().root
-        let documentURL = root.appendingPathComponent(document)
+        let linkDirectory = try linkDirectory(root: root)
+        let documentURL = documentURL(root: root)
         let documentText = FileManager.default.fileExists(atPath: documentURL.path)
             ? try String(contentsOf: documentURL, encoding: .utf8)
             : nil
@@ -70,7 +95,7 @@ struct CommandsGraphCommand: AsyncParsableCommand {
             throw ExitCode(1)
         }
         var tasksIsDirectory: ObjCBool = false
-        let tasksExists = FileManager.default.fileExists(atPath: root.appendingPathComponent(tasks).path,
+        let tasksExists = FileManager.default.fileExists(atPath: tasksURL(root: root).path,
                                                          isDirectory: &tasksIsDirectory)
         if let lines = CommandsGraph.missingTasksDirectoryLines(tasksDirectory: tasks,
                                                                 isDirectory: tasksExists && tasksIsDirectory.boolValue) {
@@ -88,13 +113,13 @@ struct CommandsGraphCommand: AsyncParsableCommand {
             throw ExitCode(1)
         }
         report(graph)
-        let directory = root.appendingPathComponent(output)
+        let directory = outputURL(root: root)
         let diagramsMatch = if check {
             try await verify(graph, in: directory, sourcesRead: sourcesPresent(root: root))
         } else {
             try await write(graph, to: directory)
         }
-        let imagesPlaced = try verifyImages(of: graph, in: text)
+        let imagesPlaced = verifyImages(of: graph, in: text, linkDirectory: linkDirectory)
         guard diagramsMatch, imagesPlaced else {
             throw ExitCode(1)
         }
@@ -102,9 +127,8 @@ struct CommandsGraphCommand: AsyncParsableCommand {
 
     /// Log each section of the page that does not open with exactly its own diagram (the page is
     /// hand-maintained; this verifies it and never edits it); returns whether every one does.
-    private func verifyImages(of graph: CommandsGraph, in text: String) throws -> Bool {
-        let directory = try linkDirectory
-        let images = CommandsDocumentImages(document: text, diagrams: graph.diagrams, directory: directory)
+    private func verifyImages(of graph: CommandsGraph, in text: String, linkDirectory: String) -> Bool {
+        let images = CommandsDocumentImages(document: text, diagrams: graph.diagrams, directory: linkDirectory)
         guard images.problems.isEmpty else {
             for problem in images.problems {
                 ArmadorLog.diagnostics.error("✗ \(document) \(problem)")
@@ -118,7 +142,7 @@ struct CommandsGraphCommand: AsyncParsableCommand {
 
     /// Every file of the task directory, by name.
     private func taskFiles(root: URL) throws -> [String: String] {
-        let directory = root.appendingPathComponent(tasks)
+        let directory = tasksURL(root: root)
         var files: [String: String] = [:]
         for name in try FileManager.default.contentsOfDirectory(atPath: directory.path) where !name.hasPrefix(".") {
             var isDirectory: ObjCBool = false
@@ -147,13 +171,13 @@ struct CommandsGraphCommand: AsyncParsableCommand {
     /// Whether the sources directory exists; without it the graph is the reduced one.
     private func sourcesPresent(root: URL) -> Bool {
         var isDirectory: ObjCBool = false
-        let path = root.appendingPathComponent(sources).path
+        let path = sourcesURL(root: root).path
         return FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory) && isDirectory.boolValue
     }
 
     /// Every Swift file under the sources directory, by its path below it.
     private func sourceFiles(root: URL) throws -> [String: String] {
-        let directory = root.appendingPathComponent(sources)
+        let directory = sourcesURL(root: root)
         var files: [String: String] = [:]
         let paths = FileManager.default.enumerator(atPath: directory.path)?.compactMap { $0 as? String } ?? []
         for path in paths where path.hasSuffix(".swift") {

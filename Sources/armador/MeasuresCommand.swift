@@ -29,7 +29,7 @@ struct MeasuresCommand: AsyncParsableCommand {
     @Flag(name: .long, help: "Append today's row to the measures document (refuses, exit 2, without sitrep).")
     var record: Bool = false
 
-    @Option(name: .long, help: "The history document, relative to the repo root.")
+    @Option(name: .long, help: "The history document, relative to the repo root or absolute.")
     var doc: String = "documentation/reference/code-measures.md"
 
     func run() async throws {
@@ -128,8 +128,13 @@ struct MeasuresCommand: AsyncParsableCommand {
 
     // MARK: Recording the row
 
+    /// The history document `--doc` names.
+    func documentURL(root: URL) -> URL {
+        RepositoryPath.url(doc, root: root)
+    }
+
     private func write(_ measures: CodeMeasures, root: URL) throws {
-        let url = root.appendingPathComponent(doc)
+        let url = documentURL(root: root)
         let existing = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
         let updated = CodeMeasuresTable.append(row: CodeMeasuresTable.row(measures), to: existing)
         guard updated != existing else {

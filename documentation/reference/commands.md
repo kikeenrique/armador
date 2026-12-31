@@ -238,7 +238,8 @@ armador xcode-locate <version>     # print the developer directory of that exact
   searched); none or several stop the command naming what was found. `--gather-only` launches no install,
   warm or generate and reads the scheme files already on disk; `--output` writes
   elsewhere;
-  `--root` gathers another checkout and `--workspace-dir` names the Tuist folder when several qualify.
+  `--root` gathers another checkout and `--workspace-dir` names the Tuist folder when several qualify, from
+  the root or by its absolute path; one outside the repository is refused.
   `ARMADOR_FACTS` points the other commands at a file written with `--output`.
 - In a repository that is a Swift package (a root `Package.swift`, no Tuist manifest), `generate` runs no
   Tuist: it gathers the package's name and targets from `swift package dump-package` and the mise
@@ -620,7 +621,7 @@ armador clean-scratch [--build|--tmp|--all] [--dry-run] [--keep <NAME>]… [--ro
   `Project.swift` there, every `Project.swift` one level below that folder, `Tuist.swift` beside the
   `Tuist/` folder, and the helpers and `Package.swift` of the `Tuist/` folder found from there upward.
 - `measures --record` appends a row to `documentation/reference/code-measures.md` and exits 2 without
-  sitrep.
+  sitrep. `--doc` names another page, from the repository root or by its absolute path.
 - `roadmap show` exits 1 on a warning. Its heading names the folder it reads. `roadmap rotate` edits files
   and runs no git command other than `git ls-files`. The `--directory` of both is relative to the repository
   root, or absolute, and both exit 1 on a folder that does not exist, which they name.
@@ -652,14 +653,17 @@ armador test-matrix [--check] [--document <page>] [--projects <dir>] [--manifest
   `Sources`) names armador's Swift sources, which it scans for what each subcommand runs; where that
   folder is absent, as in an app that installs the prebuilt binary, it takes the subcommand names from
   the binary and draws tasks to subcommands only, without the tools, and says so. A missing commands
-  page is named, never created.
+  page is named, never created. `--tasks`, `--sources`, `--document` and `--output` are relative to the
+  repository root, or absolute; `--output` must be a folder below the one that holds the page.
 - `test-matrix` writes the generated sections of `documentation/reference/test-matrix.md`, measured from
   the test targets of the modules folder (the gathered one, the same module rule as
   `check-test-plans`; `--projects` names another), the test plans in the Tuist folder, and the Tuist
   helpers with their subfolders (`ProjectDescriptionHelpers` in the `Tuist/` folder found from the
   gathered Tuist folder upward; `--manifests` names another), over the default scheme's platforms; a test
-  counts only on the platforms its own target builds for, by the gathered facts;
-  `--document` names another page, from the repository root or by its absolute path;
+  counts only on the platforms its own target builds for, by the gathered facts, and the table of targets by
+  kind gives a row to each group of a kind's targets that share destinations and lowest systems;
+  `--document` names another page, from the repository root or by its absolute path; `--projects` and
+  `--manifests` take both forms too, and refuse a folder outside the repository;
   `--check` fails when one drifts. A missing modules folder is named, with the remedy; a missing page
   too, with the headings to write in it. The rest of that page is hand-written.
 - mmdr, behind `diagrams` and `commands-graph`, panics on `rect rgb()` blocks and deeply nested

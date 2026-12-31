@@ -16,24 +16,28 @@ Reported by the second app's session.
   when `armador test-matrix` there writes the page and `test-matrix --check` passes on it. At that pin the
   check fails until the page is written again, and the sentence the app added by hand about the count
   being too high no longer holds.
-- [ ] `ready` **FIX-0015.2 — The table of test targets by kind still shows one destination list per kind.**
-  For a kind with two sets of targets it prints the destinations, the lowest system and the tested-on
-  values that the manifests' text gives the kind, not each target's. Done when the table shows what each
-  target builds for, or the owner decides the kind's list is enough there. Read since, by an agent, with
-  no change: the table is `TestMatrixDocument.targetsTable`, fed by the manifests' text for the kind and
-  by the simulator pins; the gathered facts hold each target's destinations, platforms and lowest
-  systems, and tested-on follows from the platform, so nothing more needs gathering. A shape that fits:
-  the same columns, one row per group of a kind's targets that share destinations and lowest system,
-  the largest group keeping the `<Module>…` pattern and the others naming their targets; a kind whose
-  targets agree keeps its one row. An app with mixed targets writes its page again once.
-- [ ] `ready` **FIX-0015.4 — Other options take a path only from the repository root.**
-  By an agent's reading of the code, not tried: `measures --doc`, `commands-graph --document`,
-  `--output`, `--tasks` and `--sources`, and `test-matrix --projects` and `--manifests` put the root in
-  front of an absolute path as `--document` did. The last two also use the typed text as the prefix of
-  source paths that may reach the page, so they need more than the resolver. Done when each takes an
-  absolute path or says in its help that it takes none, with tests.
+- [ ] `ready` **FIX-0015.5 — `markdown-check` given an absolute path would call every relative link dead.**
+  By an agent's reading of the code, not run: the file's links are resolved against git's relative paths.
+  Its help says it takes relative paths only. Done when an absolute path is read like a relative one, or
+  refused in a usage line, with a test.
 
 ## Done
+
+- [x] **FIX-0015.2 — The table of test targets by kind gives a row to each group of targets.**
+  Decided by the owner. A kind's targets that share destinations and lowest systems make a group, read
+  from the gathered facts; the largest keeps the `<Module>…` pattern and the others name their targets;
+  destinations come in a fixed order. A kind whose targets agree keeps its one row, byte for byte, from
+  the manifests' text as before, so such a row can still differ from the facts. Seen: logic tests, red
+  against the old table by the implementing agent's report; and this checkout's build in the second app,
+  whose page written to a copy outside the app gives the unit kind a row for the watch's target and the
+  UI kind three rows, for the Mac, the iPhone and the watch. Not seen: the page written in the app.
+- [x] **FIX-0015.4 — The options that name a file or folder of the repository take an absolute path.**
+  `measures --doc` and the four `commands-graph` paths take one inside or outside the repository;
+  `test-matrix --projects` and `--manifests` and `generate --workspace-dir` take one inside and refuse
+  one outside, since what they are given is written into a page or into the facts from the root; no
+  machine path reaches a generated page. `commands-graph` now refuses an `--output` outside the page's
+  folder before it writes anything. Seen: tests on the parsed commands, red against the old resolution
+  by the implementing agent's report. Not seen: any of these commands run with an absolute path.
 
 - [x] **FIX-0015.3 — `test-matrix --document` reads a page by its absolute path.**
   The command put the repository's root in front of whatever was typed, so an absolute path named a file

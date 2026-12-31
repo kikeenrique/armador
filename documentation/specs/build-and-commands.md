@@ -2399,8 +2399,11 @@ fence. The diagrams are never hand-maintained; the page is, so the command verif
 and never writes them. Without the page both runs exit 1 naming its repository-relative path and what it
 must hold (`##` sections listing `mise run <task>` lines); neither creates it. Without the task
 directory (`mise/tasks`, `--tasks`) both runs exit 1 the same way, naming the folder and that it holds
-one file per task. The logic is pure ArmadorCore (`CommandsGraph`, `CommandsDocumentImages`,
-unit-tested in `ArmadorCoreTests`); the command reads the files, writes, and renders.
+one file per task. `--document`, `--output`, `--tasks` and `--sources` are read from the repository root,
+or as they are when absolute, inside the repository or not. The page links the diagrams by their folder's
+path from its own, so `--output` must be a folder below the one that holds the page; any other is a usage
+error, given before anything is read or written. The logic is pure ArmadorCore (`CommandsGraph`,
+`CommandsDocumentImages`, unit-tested in `ArmadorCoreTests`); the command reads the files, writes, and renders.
 
 The command is mainly a development tool of armador's own repository, whose sources are in `Sources`
 (the default of `--sources`). In an app, which installs the prebuilt binary and has no armador sources,
@@ -2488,7 +2491,8 @@ in those files are gathered for an adopter in
 - **Manifests** (`TestKindManifest`): for each kind, the `target(name: <kind>TestsTargetName, …)`
   call's `destinations:` and `deploymentTargets:` (or the defaults of `func target(name:…)`), followed
   through a property to its literal; the call and the signature are found across line breaks. They fill
-  the table of targets by kind and decide whether the kind needs a scope comment.
+  the table of targets by kind, for a kind whose targets all build alike, and decide whether the kind needs
+  a scope comment.
 - **Targets** (`TestMatrix.platforms(of:module:)`): a test counts on the platforms its own target builds
   for, which are the destinations the gathered facts hold for `<Module><kind folder>`. Two targets of one
   kind may build for different platforms: a watch module's unit tests count on watchOS alone, and another
@@ -2496,6 +2500,15 @@ in those files are gathered for an adopter in
   platform. A target the facts do not hold counts on its kind's destinations. In the table of tests that
   don't run on every platform, a target whose platforms are not its kind's has the class `—` and the reason
   *the target's own destinations*, since the kind's comment does not explain them.
+- **The table of targets by kind** (`TestMatrixDocument.targetsTable`) has one row per kind and per
+  tag-selecting plan while the row's targets share their destinations and lowest systems, with the values
+  the kind's call declares. When they differ (`TestTargetBuild`), each group of targets that build alike has
+  a row of its own, with its count and its gathered destinations, lowest systems and simulators, in one
+  fixed platform order: iPhone, iPad, Mac, Apple Vision, Apple Watch, Apple TV. The largest group comes
+  first, then the one with more platforms, then the first by name. In a kind's rows the first group keeps the
+  `<Module>…` pattern, and the others name their targets, three at most and then a count. A tag-selecting
+  plan's rows name the targets of each group, the first group's all of them. A target the facts do not hold
+  takes its kind's declared values. The Plan column is the kind's in every row.
 - **Plans** (`TestPlanFile`): the targets and the selected / skipped tags. The `OnRequest` plan is named in no row,
   since it gates nothing: a note under *What runs where* says what it lists, and that the UI row counts
   its tests, which the sources do not tell apart. **Pins** (`SimulatorPins`): `SIM_OS_VERSION` and the
@@ -2524,7 +2537,9 @@ in those files are gathered for an adopter in
   write replaces only those sections; everything else on the page is hand-written and untouched. A
   missing heading is an error, never an invented placement. A missing page is one too: the message says
   that the app writes it by hand first, where, and lists the headings it needs. `--document` names the page,
-  from the repository root or by its absolute path (`RepositoryPath`).
+  from the repository root or by its absolute path (`RepositoryPath`). `--projects` and `--manifests` take
+  both forms too, but only a folder inside the repository: their text starts every source path the
+  measurement names, so an absolute one is read as its path from the root, and one outside is a usage error.
 - **`--check`** writes nothing and exits 1 when a heading is missing, or a section's content differs
   from a fresh measurement: a hand edit, a stray note, or a test added, moved or re-guarded without
   regenerating. `code-style-check` runs it. It is pure Foundation, so it builds on Linux with the rest
@@ -2572,7 +2587,8 @@ job that runs tests ([`testing-strategy.md`](testing-strategy.md) § Pin CI Xcod
 production / tests / tooling line split, so the numbers describe the tracked project, not `.build`.
 sitrep is installed through Homebrew, not mise. Without it the report prints `?` in every sitrep cell,
 and **`--record` refuses to write and exits 2**: a `?`-filled row is not a measurement. `--record`
-appends to `documentation/reference/code-measures.md` (`--doc <path>` moves the target) and is
+appends to `documentation/reference/code-measures.md` (`--doc <path>`, from the
+repository root or absolute, moves the target) and is
 idempotent per commit. `--json` adds per-category file counts and the branch.
 
 **`roadmap`** (`armador roadmap`) is the generated view over `documentation/roadmap/`: it reads every

@@ -29,23 +29,44 @@ struct TestMatrixCommand: ParsableCommand {
     var document: String = "documentation/reference/test-matrix.md"
 
     @Option(name: .long, help: """
-    The directory holding one directory per module, relative to the repo root (default: the one the \
-    gathered facts give).
+    The directory holding one directory per module, relative to the repo root or absolute, inside the \
+    repository (default: the one the gathered facts give).
     """)
     var projects: String?
 
     @Option(name: .long, help: """
-    The Tuist helpers that declare the test targets, relative to the repo root (default: \
-    ProjectDescriptionHelpers in the Tuist/ folder found from the gathered Tuist folder upward).
+    The Tuist helpers that declare the test targets, relative to the repo root or absolute, inside the \
+    repository (default: ProjectDescriptionHelpers in the Tuist/ folder found from the gathered Tuist \
+    folder upward).
     """)
     var manifests: String?
 
+    /// `path` from the repository root. A folder outside the repository, or the repository itself, is
+    /// refused: the text starts every path the measurement names, which must hold on another machine.
+    private static func fromRoot(_ path: String, option: String, root: URL) throws -> String {
+        guard let folder = RepositoryPath.fromRoot(path, root: root), !folder.isEmpty else {
+            throw ValidationError("\(option) (\(path)) must be a folder inside the repository")
+        }
+        return folder
+    }
+
+    /// The modules folder `--projects` names, from the repository root; nil when it is not typed.
+    func typedProjects(root: URL) throws -> String? {
+        try projects.map { try Self.fromRoot($0, option: "--projects", root: root) }
+    }
+
+    /// The helpers folder `--manifests` names, from the repository root; nil when it is not typed.
+    func typedManifests(root: URL) throws -> String? {
+        try manifests.map { try Self.fromRoot($0, option: "--manifests", root: root) }
+    }
+
     func run() throws {
         let root = ReleaseLayout.fromEnvironment().root
+        let typed = try (projects: typedProjects(root: root), manifests: typedManifests(root: root))
         let context = try FactsAccess.require()
         let manifestPaths = try FactsAccess.manifestPaths(root: root)
-        let manifests = manifests ?? manifestPaths.helpersFolder
-        let projects = projects ?? context.modulesDirectory
+        let manifests = typed.manifests ?? manifestPaths.helpersFolder
+        let projects = typed.projects ?? context.modulesDirectory
         guard let modules = try TestTreeFiles.modules(in: root.appendingPathComponent(projects)) else {
             for line in TestMatrix.missingModulesDirectoryLines(modulesDirectory: projects, isDirectory: false) ?? [] {
                 ArmadorLog.diagnostics.error("\(line)")

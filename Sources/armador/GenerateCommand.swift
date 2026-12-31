@@ -65,8 +65,8 @@ struct GenerateCommand: AsyncParsableCommand {
     var root: String?
 
     @Option(name: .long, help: """
-    The folder holding the Tuist manifests, relative to the root (default: the root, else the one folder \
-    one level down holding a Workspace.swift or Project.swift).
+    The folder holding the Tuist manifests, relative to the root or absolute, inside the repository \
+    (default: the root, else the one folder one level down holding a Workspace.swift or Project.swift).
     """)
     var workspaceDir: String?
 
@@ -108,6 +108,18 @@ struct GenerateCommand: AsyncParsableCommand {
         _ = try plan()
     }
 
+    /// The manifests' folder `--workspace-dir` names, from the repository root, empty for the root itself;
+    /// nil when it is not typed. A folder outside the repository is refused: the facts record it from the
+    /// root, for every command to read.
+    func typedTuistDirectory(root: URL) throws -> String? {
+        try workspaceDir.map { typed in
+            guard let folder = RepositoryPath.fromRoot(typed, root: root) else {
+                throw ValidationError("--workspace-dir (\(typed)) must be a folder inside the repository")
+            }
+            return TuistPathDump.normalised(folder) ?? ""
+        }
+    }
+
     func run() async throws {
         let plan = try plan()
         let root = root.map { URL(fileURLWithPath: $0).standardizedFileURL } ?? ReleaseLayout.fromEnvironment().root
@@ -119,8 +131,8 @@ struct GenerateCommand: AsyncParsableCommand {
             return
         }
         let tuistDirectory: String
-        if let workspaceDir {
-            tuistDirectory = TuistPathDump.normalised(workspaceDir) ?? ""
+        if let typed = try typedTuistDirectory(root: root) {
+            tuistDirectory = typed
         } else {
             do {
                 tuistDirectory = try TuistFolder.locate(root: root)
