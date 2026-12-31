@@ -21,10 +21,13 @@ is designed or built: the owner sees a design first.
   a refusal for rate says how long to wait; that what is read back equals what was sent; that the lists
   show a write soon after it. Done when a run has ended with App Store Connect holding everything the
   file does, and what it taught is on the gotchas page.
-- [ ] `owner` **TASK-0017.5 — Two rules of the writing form rest on a choice, not on a fact.**
+- [ ] `blocked` **TASK-0017.5 — Two rules of the writing form rest on a choice, not on a fact.**
   Only a version in preparation counts as one that can be written; a rejected one is skipped as a
-  live one is. Archived achievements count towards the 1000 points. Done when each is decided by the
-  owner or settled by what a real run shows. Decided by the owner since, and built with tests that were
+  live one is. Archived achievements count towards the 1000 points. Decided by the owner: both stay as
+  built, the strict side, since a rule too strict stops before anything is written and one too loose
+  fails after writing has begun. Waits on evidence: an entry of any app that is rejected and then
+  changed, an app with archived achievements near the limit, or a page of Apple's that states either
+  rule. Done when each is confirmed or changed by what that shows. Decided by the owner since, and built with tests that were
   red first: a picture is never replaced. Apple's page on uploading says one already sent is deleted
   before another is made, and armador deletes nothing, so a picture whose size differs from the file's
   is named with both sizes and skipped, and the run ends non-zero.
