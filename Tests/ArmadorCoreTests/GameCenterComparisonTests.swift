@@ -128,8 +128,12 @@ struct GameCenterComparisonTests {
             "leaderboards   1 unchanged",
             "localizations  1 new, 1 changed, 2 unchanged, 1 only in App Store Connect",
             "pictures       1 new, 1 changed, 2 unchanged",
-            "✗ leaderboard \(Fixture.board), en-GB: the picture in App Store Connect is FAILED, not COMPLETE"
+            "✗ leaderboard \(Fixture.board), en-GB: the picture in App Store Connect is FAILED, not COMPLETE: "
+                + "delete it there, then --apply sends it again"
         ])
+        #expect(GameCenterComparison.pictureAdvice(state: "AWAITING_UPLOAD") == "the next --apply sends its bytes")
+        #expect(GameCenterComparison.pictureAdvice(state: "UPLOAD_COMPLETE") == "App Store Connect is still processing it")
+        #expect(GameCenterComparison.pictureAdvice(state: "A_STATE_TO_COME") == nil)
         #expect(GameCenterReport.details(comparison) == [
             "~ achievement \(Fixture.first): changed, version 2 PREPARE_FOR_SUBMISSION",
             "    points: 25 → 5",

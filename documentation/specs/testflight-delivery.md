@@ -390,7 +390,9 @@ gathered fact lists an app's resources. The walk skips hidden folders, `build`, 
   Store Connect's interface names (`GameCenterKind.choices`, which a test holds to Bagbutik's enumerations), and
   `recurrenceStartDate` is a date;
 - each localization has its picture;
-- no localization or picture is keyed to an entry or a language that is not there.
+- no localization or picture is keyed to an entry or a language that is not there;
+- no text holds a narrow no-break space (U+202F), which App Store Connect refuses as an "invalid whitespace
+  character"; another space that is not the plain one is a note, since which others it refuses is not known.
 
 **Printed as a note**, which stops nothing:
 

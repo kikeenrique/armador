@@ -183,6 +183,25 @@ struct GameCenterBundleTests {
         ])
     }
 
+    @Test("a narrow no-break space in a text is a problem, and another unusual space a note")
+    func spaces() throws {
+        // Given/When: a name with the space App Store Connect refused, as French numbers have it.
+        let problems = try Fixture.problems(["\"name\" : \"First win\"": "\"name\" : \"First\u{202F}win\""])
+
+        // Then: the field and the character are named.
+        #expect(problems == [
+            "achievement \(Fixture.first), en-GB: name holds a narrow no-break space (U+202F), which App Store Connect refuses"
+        ])
+
+        // Given/When: a name with a no-break space, which nobody has seen refused.
+        let bundle = try Fixture.bundle(["\"name\" : \"First win\"": "\"name\" : \"First\u{A0}win\""])
+
+        // Then: the file is valid, and a note says what may happen.
+        #expect(bundle.notes == [
+            "achievement \(Fixture.first), en-GB: name holds an unusual space (U+00A0); App Store Connect refuses some"
+        ])
+    }
+
     @Test("an incomplete localization and an incomplete entry are named with the field")
     func missingFields() throws {
         // Given/When: a localization with an empty name, one with no text to show before, and an entry with no

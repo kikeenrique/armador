@@ -25,6 +25,7 @@ public struct GameCenterComparison: Equatable, Sendable {
                 localization.pictureProblem.map { state in
                     "\(entry.kind.rawValue) \(entry.vendorIdentifier), \(localization.locale): the picture in "
                         + "App Store Connect is \(state), not \(GameCenterPicture.processedState)"
+                        + (Self.pictureAdvice(state: state).map { ": \($0)" } ?? "")
                 }
             }
         }
@@ -89,6 +90,20 @@ public struct GameCenterComparison: Equatable, Sendable {
         }
         return differing(from: old, to: new).sorted { $0.key < $1.key }.map { key, value in
             "\(key): \((old[key] ?? .none).shown) → \(value.shown)"
+        }
+    }
+
+    /// What to do about a picture App Store Connect holds in `state`, or nil for a state armador does not know.
+    static func pictureAdvice(state: String) -> String? {
+        switch state {
+        case GameCenterPicture.waitingState:
+            "the next --apply sends its bytes"
+        case GameCenterPicture.processingState:
+            "App Store Connect is still processing it"
+        case GameCenterPicture.failedState:
+            "delete it there, then --apply sends it again"
+        default:
+            nil
         }
     }
 

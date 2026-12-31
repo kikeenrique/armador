@@ -544,6 +544,24 @@ argument parser prints it, with no stamp, so the time between the last status li
 lost. **Rule:** run the task plain, as `.armador/wow.md` § Commands asks, and time the command when the
 duration of a failure matters.
 
+### App Store Connect refuses a Game Center text with a narrow no-break space, in the middle of a run
+**The trap:** a localization's name with U+202F, the narrow no-break space French numbers are written with,
+is refused with a 409, "'name' must not contain invalid whitespace characters". The text looks right in
+every editor, and the refusal comes at that one write, after the ones before it were made.
+
+**What was seen, by an app's session's report of the owner's first `game-center --apply`:** the run
+stopped at write 159 of 484 on such a name; with the word fixed in the app, the next run went on from
+there. A later run stopped once at a picture, on a request that timed out; that picture then showed as
+`AWAITING_UPLOAD`, and the run after sent its bytes to the same picture and ended with App Store Connect
+holding everything the file does. The same reports settle three things nobody knew: the key's role may
+write; a new entry's first version is in `PREPARE_FOR_SUBMISSION` and takes localizations and pictures;
+ten localizations may each be sent the same picture file. Which other spaces App Store Connect refuses
+has not been seen.
+
+**The rule:** the check of `armador game-center` refuses a text with U+202F before anything is asked, and
+tells any other space that is not the plain one as a note. A run that stopped is run again: it writes only
+what is missing, and the comparison says of a waiting picture that the next `--apply` sends its bytes.
+
 ### A push over ssh fails at once with "Permission denied (publickey)" and no question — ssh had no terminal to ask on
 **The trap:** with a key that has a passphrase and an empty ssh agent, ssh asks for the passphrase on the
 process's controlling terminal. A run that has none gets no question and no hint: the push fails at once,

@@ -12,15 +12,13 @@ is designed or built: the owner sees a design first.
 
 ## Open
 
-- [ ] `owner` **TASK-0017.4 — `game-center --apply` has never met App Store Connect.**
-  Only the owner runs it, so the first real run is the owner's: for the fourth app it would enable Game
-  Center for the app and then send some 950 writes and 230 pictures, which armador cannot undo. What
-  that run tests, the most fragile first, each an assumption today: that the version made with a new
-  entry is accepted as written and starts in preparation, or a second run would skip its own entries;
-  that the key's role may write; that a picture left waiting still gives its upload instructions; that
-  a refusal for rate says how long to wait; that what is read back equals what was sent; that the lists
-  show a write soon after it. Done when a run has ended with App Store Connect holding everything the
-  file does, and what it taught is on the gotchas page.
+- [ ] `ready` **TASK-0017.8 — A request that times out stops a run of `--apply`.**
+  By the fourth app's session's report, the owner's second run stopped at a picture with "the answer of
+  App Store Connect could not be read (The request timed out.)"; the run after resumed that picture. A
+  stop there costs a run by hand where a repeat of the one request might do. Not known: which of the
+  picture's three requests timed out, and whether repeating a write that timed out can make it twice.
+  Done when a request that timed out is repeated where that is safe, or the stop says why it is not,
+  with a test.
 - [ ] `ready` **TASK-0017.7 — The check does not hold rules that no page read so far states.**
   Left unchecked, each for want of a stated rule: the length of a name, a description, a reference name
   and an identifier; a leaderboard's suffix, which the library's request makes optional; a locale Apple
@@ -43,6 +41,20 @@ is designed or built: the owner sees a design first.
   is named with both sizes and skipped, and the run ends non-zero.
 
 ## Done
+
+- [x] **TASK-0017.4 — The first real `game-center --apply` ended with App Store Connect holding the file.**
+  Run by the owner in a terminal, in the fourth app, with this checkout's build; by that app's session's
+  report of the output. Three runs: the first stopped at write 159 of 484 on a name with a narrow
+  no-break space, which App Store Connect refuses; the second at a picture, on a request that timed out;
+  the third sent the 98 pictures still missing, resumed the waiting one and ended with everything held.
+  A comparison that session made afterwards, and one armador's session made in 27 requests, have 21
+  achievements, 2 leaderboards, 230 localizations and 230 pictures unchanged. Settled by it: the key's
+  role may write; a new entry's first version is in preparation and takes words and pictures; one
+  picture file may be sent for ten localizations; a stopped run goes on when run again. Done with it,
+  with tests: the check refuses that space before anything is asked and tells any other unusual one as
+  a note, and the comparison says of a picture left waiting that the next `--apply` sends its bytes,
+  which that session had to read the code to learn. Not seen there: a refusal for rate, a live entry,
+  an entry made from Xcode.
 
 - [x] **TASK-0017.6 — The check refuses a picture that is none and a value the interface does not know.**
   The fourth app's session reviewed this checkout's build on copies of its bundle damaged in one way each:

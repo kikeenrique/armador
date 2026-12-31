@@ -17,6 +17,7 @@ struct GameCenterBundleParser {
 
     /// The fields of an entry or a localization that name it, compared as its key and not as attributes.
     private static let keyFields: Set<String> = ["vendorIdentifier", "locale", "localID"]
+    private static let narrowNoBreakSpace: Unicode.Scalar = "\u{202F}"
 
     private let resources: [String: TuistJSONValue]
     private var pictureCheck: GameCenterPictureCheck
@@ -170,6 +171,21 @@ struct GameCenterBundleParser {
         return result
     }
 
+    /// Tells a space in `text` that is not the plain one. App Store Connect refuses a text with "invalid
+    /// whitespace characters" and names none: the narrow no-break space is one, so it is a problem, and any
+    /// other is a note.
+    private mutating func checkSpaces(in text: String, of key: String, name: String) {
+        let plain: Set<Unicode.Scalar> = [" ", "\n"]
+        let unusual = text.unicodeScalars.filter { $0.properties.isWhitespace && !plain.contains($0) }
+        if unusual.contains(Self.narrowNoBreakSpace) {
+            problems.append("\(name): \(key) holds a narrow no-break space (U+202F), which App Store Connect refuses")
+        } else if let first = unusual.first {
+            let code = String(first.value, radix: 16, uppercase: true)
+            let padded = String(repeating: "0", count: max(0, 4 - code.count)) + code
+            notes.insert("\(name): \(key) holds an unusual space (U+\(padded)); App Store Connect refuses some")
+        }
+    }
+
     /// The compared attributes of `fields`, of an entry or of a localization of that kind, each checked against
     /// its shape and the values it takes, and the required ones present.
     private mutating func attributes(of fields: [String: TuistJSONValue],
@@ -194,6 +210,8 @@ struct GameCenterBundleParser {
             } else if case let .text(text) = value, !text.isEmpty, let known = choices[key], !known.contains(text) {
                 problems.append("\(name): \(key) \(value.shown) is not a value App Store Connect takes "
                     + "(\(known.joined(separator: ", ")))")
+            } else if case let .text(text) = value {
+                checkSpaces(in: text, of: key, name: name)
             }
             result[key] = value
         }
