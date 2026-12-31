@@ -381,9 +381,10 @@ gathered fact lists an app's resources. The walk skips hidden folders, `build`, 
 - an achievement gives at most 100 points and all of them together, archived ones included, at most 1000;
 - each entry has a localization, and each entry and localization has the fields App Store Connect refuses to
   create one without (a test holds that list to Bagbutik's models);
+- each localization has its picture;
 - no localization or picture is keyed to an entry or a language that is not there.
 
-A localization without a picture, and an attribute armador does not know, are printed as notes.
+An attribute armador does not know is printed as a note.
 
 **Asked of App Store Connect**, GET requests alone; `ReadOnlyRequestLog` refuses any other method and counts
 them, and the last line prints the count:

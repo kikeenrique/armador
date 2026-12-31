@@ -116,7 +116,6 @@ struct GameCenterBundleParser {
     private mutating func localizations(of kind: GameCenterKind) -> [String: [GameCenterLocalization]] {
         var pictures = pictures(of: kind)
         var result: [String: [GameCenterLocalization]] = [:]
-        var withoutPicture: [String] = []
         for (identifier, value) in keyed(kind.localizationsKey) {
             var locales: Set<String> = []
             for fields in objects(value, at: "\(kind.localizationsKey) \(identifier)") {
@@ -136,16 +135,12 @@ struct GameCenterBundleParser {
                                             kind: "\(kind.rawValue) localization")
                 let picture = pictures.removeValue(forKey: "\(identifier)-\(locale)")
                 if picture == nil {
-                    withoutPicture.append(name)
+                    problems.append("\(name): it has no picture")
                 }
                 result[identifier, default: []].append(GameCenterLocalization(locale: locale,
                                                                               attributes: attributes,
                                                                               picture: picture.flatMap(\.self)))
             }
-        }
-        if let first = withoutPicture.first {
-            notes.insert("\(withoutPicture.count) \(kind.rawValue) localization(s) have no picture in the file, "
-                + "the first \(first)")
         }
         for key in pictures.keys.sorted() {
             problems.append("\(kind.imagesKey): no \(kind.rawValue) localization matches the key \(key)")

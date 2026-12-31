@@ -19,8 +19,9 @@ is designed or built: the owner sees a design first.
   library's call that creates an entry wants a version with it. Not known: the role the key needs to
   write, whether one picture file is taken for several locales, the rate a first run of some hundreds of
   writes meets, and how an entry made from Xcode shows in the comparison, since none has been seen. To
-  decide with it: whether a localization without a picture stops the command, as the request says, or
-  stays a note as built; and whether archived achievements count towards the 1000 points.
+  decide with it: whether archived achievements count towards the 1000 points. Decided by the owner
+  since, and built with a test that was red first: a localization without a picture stops the command
+  at the check, as a problem of the file.
 
 ## Done
 

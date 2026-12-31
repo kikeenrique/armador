@@ -115,27 +115,34 @@ struct GameCenterBundleTests {
             "\"\(Fixture.first)-es-ES\"": "\"\(Fixture.first)-fr-FR\""
         ])
 
-        // Then: both ends are told, and the picture of a language the entry does not have.
+        // Then: both ends are told, the picture of a language the entry does not have, and the language
+        // that picture was taken from.
         #expect(problems == [
+            "achievement \(Fixture.first), es-ES: it has no picture",
             "achievementImages: no achievement localization matches the key \(Fixture.first)-fr-FR",
             "achievement com.example.game.renamed: it has no localization",
             "achievementLocalizations: no achievement has the vendorIdentifier \(Fixture.second)"
         ])
     }
 
-    @Test("a valid file's unknown attribute and missing picture are told as notes")
-    func notes() throws {
-        // Given/When: an attribute armador does not know, and a language without its picture.
-        let bundle = try Fixture.bundle([
-            "\"points\" : 5,": "\"points\" : 5, \"sparkle\" : 3,",
+    @Test("a localization without a picture is a problem")
+    func localizationWithoutPicture() throws {
+        // Given/When: a language whose picture is not in the file.
+        let problems = try Fixture.problems([
             "\"\(Fixture.first)-es-ES\" : [ { \"localID\" : \"b\", \"url\" : \"en-GB\\/first.png\" } ],": ""
         ])
 
+        // Then: the localization is named, and the file is refused.
+        #expect(problems == ["achievement \(Fixture.first), es-ES: it has no picture"])
+    }
+
+    @Test("a valid file's unknown attribute is told as a note")
+    func notes() throws {
+        // Given/When: an attribute armador does not know.
+        let bundle = try Fixture.bundle(["\"points\" : 5,": "\"points\" : 5, \"sparkle\" : 3,"])
+
         // Then: the file is valid and says what is left out.
-        #expect(bundle.notes == [
-            "1 achievement localization(s) have no picture in the file, the first achievement \(Fixture.first), es-ES",
-            "achievement attribute sparkle is not known to armador and is not compared"
-        ])
+        #expect(bundle.notes == ["achievement attribute sparkle is not known to armador and is not compared"])
     }
 
     @Test("the bundle is read from a folder, its document missing or not")
