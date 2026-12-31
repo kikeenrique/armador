@@ -32,6 +32,11 @@ Nothing is open.
 
 ## Done
 
+- [x] **TASK-0019.3 — The line of what a bundle holds names one as one.** The fourth app's session read
+  "1 activities" in it, and the released line said "1 leaderboards" the same way. A count of one is now
+  "1 achievement", "1 leaderboard", "1 activity" or "1 localization", decided by the owner. Seen: the two
+  built-command tests that pin the line, red against the old wording.
+
 - [x] **TASK-0019.2, in a run — An activity has been written to App Store Connect.** By the fourth app's
   session's report, not seen by this repository's session: its owner ran `--apply` there with a build of
   `main` that carries TASK-0019.1, and all 15 writes went through at the first try. The run's own

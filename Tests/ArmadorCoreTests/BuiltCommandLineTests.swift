@@ -245,7 +245,7 @@ struct BuiltCommandLineTests {
             "\(bad.output)"
         )
         #expect(bad.exitCode == 1)
-        #expect(good.output.contains("Resources/Game.gamekit: 2 achievements, 1 leaderboards, 4 localizations"), "\(good.output)")
+        #expect(good.output.contains("Resources/Game.gamekit: 2 achievements, 1 leaderboard, 4 localizations"), "\(good.output)")
         #expect(good.exitCode == 0)
         #expect(goodByPath.exitCode == 0)
     }
@@ -295,7 +295,7 @@ struct BuiltCommandLineTests {
 
         // Then: the first is counted with its activity, and the second names the link.
         #expect(
-            good.output.contains("\(folder): 2 achievements, 2 leaderboards, 1 activities, 6 localizations"),
+            good.output.contains("\(folder): 2 achievements, 2 leaderboards, 1 activity, 6 localizations"),
             "\(good.output)"
         )
         #expect(good.exitCode == 0)

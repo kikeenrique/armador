@@ -8,13 +8,14 @@
 
 /// The lines `armador game-center` prints for a comparison: the counts, then the details by entry.
 public enum GameCenterReport {
-    /// What a bundle holds, in counts; the activities only when there is one.
+    /// What a bundle holds, in counts, each named as one or as several; the activities only when there is one.
     public static func contents(of bundle: GameCenterBundle) -> String {
         let counts = GameCenterKind.allCases.map { kind in (kind, bundle.entries.count { $0.kind == kind }) }
         let localizations = bundle.entries.map(\.localizations.count).reduce(0, +)
         let shown = counts.filter { kind, count in kind != .activity || count > 0 }
-            .map { kind, count in "\(count) \(kind.plural)" }
-        return (shown + ["\(localizations) localizations"]).joined(separator: ", ")
+            .map { kind, count in "\(count) \(count == 1 ? kind.rawValue : kind.plural)" }
+        return (shown + ["\(localizations) \(localizations == 1 ? "localization" : "localizations")"])
+            .joined(separator: ", ")
     }
 
     /// The summary: one line per kind of thing compared with the count of each state, then what needs
