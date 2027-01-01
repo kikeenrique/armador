@@ -285,7 +285,7 @@ struct RoadmapReportTests {
     @Test("the board view's layout matches the established format line for line")
     func boardLayout() {
         // Given: a planned board depending on a shipped one, all tags valid.
-        let report = RoadmapReport(activeFiles: ["sync.md": Self.board("Sync", depends: "persistence", body: "- [ ] `owner` a")],
+        let report = RoadmapReport(activeFiles: ["sync.md": Self.board("Sync", depends: "persistence", body: "- [ ] `kept` a")],
                                    shippedFiles: ["persistence.md": Self.board("Persistence", body: "- [x] y")])
 
         // When/Then: header, groups, dependency order — no warnings block.
@@ -294,7 +294,7 @@ struct RoadmapReportTests {
             String(repeating: "=", count: 72),
             "",
             "▫  Planned",
-            "  Sync" + String(repeating: " ", count: 40) + "  0✓  1▫   (sync)   owner 1",
+            "  Sync" + String(repeating: " ", count: 40) + "  0✓  1▫   (sync)   kept 1",
             "",
             "✓  Shipped (archive/)",
             "  Persistence" + String(repeating: " ", count: 33) + "  1✓  0▫   (persistence)",

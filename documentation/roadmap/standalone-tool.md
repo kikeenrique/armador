@@ -25,11 +25,12 @@ Nothing waits on a CI run.
 
 ### 3. The owner's decisions
 
-Each with laia-LLM's recommendation.
+Each in one of the two forms of an `owner` item, which [`.armador/wow.md`](../../.armador/wow.md) § Docs gives.
 
-- [ ] `owner` **This board is rotated under `TASK-0013`** when its work has no task pending and is
-  ready to merge, as the shared rules set. Recommended: rotate then, continuing the existing chunk,
-  after its facts have reached the specs.
+- [ ] `owner` **This board is rotated under `TASK-0013`.** The shared rules set when: its work has no task
+  pending and is ready to merge. The rotation continues the existing chunk, after the board's facts have
+  reached the specs.
+  - *Owed:* the go to rotate at that point, which archives the done items and the log.
 
 ### 4. In the apps
 

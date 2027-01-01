@@ -626,7 +626,9 @@ armador clean-scratch [--build|--tmp|--all] [--dry-run] [--keep <NAME>]… [--ro
   `Tuist/` folder, and the helpers and `Package.swift` of the `Tuist/` folder found from there upward.
 - `measures --record` appends a row to `documentation/reference/code-measures.md` and exits 2 without
   sitrep. `--doc` names another page, from the repository root or by its absolute path.
-- `roadmap show` exits 1 on a warning. Its heading names the folder it reads. `roadmap rotate` edits files
+- `roadmap show` exits 1 on a warning, such as an open item with no state, or an `owner` item that is
+  neither a decision nor an action owed in the form of `.armador/wow.md` § Docs. `--open` prints an `owner`
+  item's lines under its headline. The heading names the folder it reads. `roadmap rotate` edits files
   and runs no git command other than `git ls-files`. The `--directory` of both is relative to the repository
   root, or absolute, and both exit 1 on a folder that does not exist, which they name.
 - `clean-scratch` deletes project-owned scratch: `tmp/` by default, `build/` with `--build`, both with

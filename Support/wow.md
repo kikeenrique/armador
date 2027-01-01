@@ -258,6 +258,19 @@ mise owns every task and every tool pin (`mise.toml`); armador implements the ta
   it), `device` (needs a real device or a person's judgement), `owner` (waits on the owner),
   `external` (waits on a third party), `blocked` (waits on another item or board) and `kept` (kept
   open on purpose). `armador roadmap` fails on an open item with no state or an unknown one.
+- **An `owner` item is a decision or an action the owner owes**, and `armador roadmap` fails on one that
+  is neither. A decision's headline is a question that yes or no answers and ends with `?`; its
+  recommendation starts with yes or no. Any other headline is an action. Prose may stand between the
+  headline and the lines, which keep this order:
+
+  ```markdown
+  - [ ] `owner` **<ID>.n — Does the app move to the fork?**
+    - *If yes:* <what changes>
+    - *Cost:* <what it takes, and from whom>
+    - *Recommended:* yes, <one reason>
+  - [ ] `owner` **<ID>.n — The report goes to Apple.**
+    - *Owed:* <the action, and what it unblocks>
+  ```
 - **The log never repeats a commit.** What a change does and why belongs in its commit message; the
   log holds what no commit carries.
 - **The log is rotated, not kept.** When a piece of work is ready to merge, with no task pending,

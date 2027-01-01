@@ -1030,6 +1030,10 @@ Moving the pin from `2026.12.102` to the next release takes these steps, in the 
 
 - **Run `mise install`, then `mise run generate` once.** A facts file another armador version wrote is
   refused, and the refreshed `.armador/` files go in the same commit.
+- **Rewrite each open `owner` item of the boards as a decision or an action owed**, the two forms of
+  `.armador/wow.md` § Docs. Until then `armador roadmap` exits 1 and `code-style-check` fails on its
+  roadmap part; each warning names the item and the line to write. `armador roadmap --open` then prints
+  those lines, each cut at 130 columns.
 - **Nothing to do, and worth knowing:** `armador game-center` takes a `.gamekit` bundle that holds activities.
   It checks them, compares them and their links to leaderboards, and `--apply`, which only the owner runs,
   writes what differs ([`commands.md`](commands.md)).

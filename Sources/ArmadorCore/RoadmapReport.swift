@@ -36,6 +36,11 @@ public struct RoadmapReport: Equatable, Sendable {
         active.contains { board in board.openItems.contains { $0.state == nil } }
     }
 
+    /// Whether any warning says what an `owner` item lacks.
+    public var hasOwnerWarnings: Bool {
+        active.contains { board in board.openItems.contains { !$0.ownerProblems.isEmpty } }
+    }
+
     /// Build the report from each folder's files, keyed by file name; names that do not end in `.md`,
     /// and `*.log.md` changelogs, are ignored. `archiveFolders` maps each `archive/<board>/` folder's
     /// name to its files. `folder` is only named in the heading.
@@ -82,21 +87,29 @@ public struct RoadmapReport: Equatable, Sendable {
             warnings.append("dependency cycle among: " + order.cycle.joined(separator: ", "))
         }
         for board in active {
-            for item in board.openItems where item.state == nil {
-                warnings.append(Self.tagWarning(board: board, item: item))
+            for item in board.openItems {
+                if item.state == nil {
+                    warnings.append(Self.tagWarning(board: board, item: item))
+                }
+                warnings += item.ownerProblems.map { Self.itemWarning($0, board: board, item: item) }
             }
         }
         self.warnings = warnings
     }
 
-    /// `<slug>:<line>: <problem> — <headline>`, the headline truncated so the printed bullet line
-    /// (`  - ` + this) stays within ``RoadmapHeadline/lineWidth``.
+    /// The warning for an item whose state tag is missing or unknown.
     static func tagWarning(board: RoadmapBoard, item: RoadmapOpenItem) -> String {
         let problem = if let tag = item.tag {
             "unknown state tag `\(tag)`"
         } else {
             "open item has no state tag"
         }
+        return itemWarning(problem, board: board, item: item)
+    }
+
+    /// `<slug>:<line>: <problem> — <headline>`, the headline truncated so the printed bullet line
+    /// (`  - ` + this) stays within ``RoadmapHeadline/lineWidth``.
+    static func itemWarning(_ problem: String, board: RoadmapBoard, item: RoadmapOpenItem) -> String {
         let prefix = "\(board.slug):\(item.line): \(problem) — "
         let room = RoadmapHeadline.lineWidth - 4 - prefix.count
         return prefix + RoadmapHeadline.truncate(item.headline, to: max(room, 1))

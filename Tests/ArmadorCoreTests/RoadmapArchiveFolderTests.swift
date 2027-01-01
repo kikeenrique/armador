@@ -30,7 +30,7 @@ struct RoadmapArchiveFolderTests {
             existingChunk: nil
         )
         let report = RoadmapReport(
-            activeFiles: ["sync.md": Self.board("Sync", depends: "persistence, icons", body: "- [ ] `owner` x")],
+            activeFiles: ["sync.md": Self.board("Sync", depends: "persistence, icons", body: "- [ ] `kept` x")],
             shippedFiles: ["icons.md": Self.board("Icons", body: "- [x] y")],
             archiveFolders: ["persistence": [
                 "FEAT-0010.md": finished.chunkText,

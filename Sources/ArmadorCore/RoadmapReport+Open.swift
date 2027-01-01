@@ -8,7 +8,8 @@
 
 //  The `--open` view: every open item of every active board, grouped by state tag in display order,
 //  one line each — `  <slug>  <headline>`, slugs padded to one column and the line held to
-//  ``RoadmapHeadline/lineWidth`` — then a total. Items with no valid tag are listed last under
+//  ``RoadmapHeadline/lineWidth`` — then a total. Under an `owner` item stand its labelled lines, in the
+//  headlines' column and held to the same width. Items with no valid tag are listed last under
 //  `untagged`, so nothing open is hidden while the warnings name each one by line.
 //
 
@@ -31,6 +32,10 @@ public extension RoadmapReport {
                 let slug = Self.pad(entry.slug, to: slugWidth)
                 let room = RoadmapHeadline.lineWidth - 2 - slugWidth - 2
                 lines.append("  \(slug)  \(RoadmapHeadline.truncate(entry.item.headline, to: max(room, 1)))")
+                let indent = String(repeating: " ", count: 2 + slugWidth + 2)
+                lines += entry.item.ownerLines.map { line in
+                    indent + RoadmapHeadline.truncate("\(line.label.rawValue) \(line.text)", to: max(room, 1))
+                }
             }
         }
         let boards = Set(entries.map(\.slug)).count

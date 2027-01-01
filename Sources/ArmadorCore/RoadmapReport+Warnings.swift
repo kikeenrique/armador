@@ -9,7 +9,8 @@
 //  The two blocks both views end with. The notes: a blank line, `ℹ  NOTES` and one `  - ` bullet per
 //  note; they do not change the exit status. Then the warnings: a blank line, `⚠  WARNINGS`, one `  - `
 //  bullet per warning, and — when an open item's tag is missing or unknown — one line naming the tag set and
-//  the rule's home. Empty when there is nothing to warn about; any warning makes the command exit 1.
+//  the rule's home, and likewise one line on the two forms of an `owner` item. Empty when
+//  there is nothing to warn about; any warning makes the command exit 1.
 //
 
 import Foundation
@@ -30,6 +31,10 @@ public extension RoadmapReport {
         if hasTagWarnings {
             let tags = RoadmapItemState.allCases.map(\.rawValue).joined(separator: " · ")
             lines.append("  state tags: \(tags) — documentation/ways-of-working.md § Roadmap item states")
+        }
+        if hasOwnerWarnings {
+            let forms = "a headline that ends with ? is a decision, any other an action owed"
+            lines.append("  owner items: \(forms) — .armador/wow.md § Docs")
         }
         return lines
     }

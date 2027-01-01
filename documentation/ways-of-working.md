@@ -51,9 +51,13 @@ after the checkbox:
 - The set is fixed, and the order `.armador/wow.md` lists it in is the display order.
 - A tag left on a done item (`- [x]`) is ignored.
 - **Changing an item's state means changing its tag** — the tag is the state; prose beside it is not.
-- `armador roadmap` names the board, the line and the item in its warning for a missing or unknown tag.
+- An `owner` item has one of the two forms `.armador/wow.md` § Docs gives, a decision or an action owed.
+  What another document says about it is linked from the item's prose; its lines are short enough to
+  be read in the listing, which cuts each at 130 columns.
+- `armador roadmap` names the board, the line and the item in its warning for a missing or unknown tag,
+  and for each thing an `owner` item lacks.
   Each board row shows its open items' per-state counts, and `armador roadmap --open` lists every open
-  item grouped by state.
+  item grouped by state, an `owner` item with its lines.
 - Archived boards are history and are not checked.
 
 `armador roadmap` orders the boards by their `depends_on` edges and warns about a name that matches no
