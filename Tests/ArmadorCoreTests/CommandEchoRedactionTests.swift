@@ -90,6 +90,19 @@ struct CommandEchoRedactionTests {
         ])
     }
 
+    @Test("the path of the key file, whose name holds the key's id, loses its value after --p8-file-path")
+    func keyFilePath() {
+        // Given: altool's arguments with the key file, whose name is the key's id.
+        let arguments = ["--upload-package", "App.ipa", "--p8-file-path", "\(Self.home)/keys/AuthKey_KEY123.p8", "--type", "ios"]
+
+        // When: they are shown.
+        let line = CommandEchoRedaction.line("xcrun", ["altool"] + arguments, home: Self.home)
+
+        // Then: the option stays and its value is redacted, so the key's id is not in the line.
+        #expect(line == "xcrun altool --upload-package App.ipa --p8-file-path [REDACTED] --type ios")
+        #expect(!line.contains("KEY123"))
+    }
+
     @Test("only a home folder that starts a path becomes ~", arguments: [
         ("\(home)", "~"),
         ("\(home)/a", "~/a"),

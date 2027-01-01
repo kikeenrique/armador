@@ -12,7 +12,7 @@ import Foundation
 /// ``CommandError``'s description, both of which reach a terminal and a CI log.
 ///
 /// Account values never appear there: the value of a signing-team build setting (`DEVELOPMENT_TEAM=…`)
-/// and the value after an App Store Connect key option (`--api-key`, `--api-issuer`) read as
+/// and the value after an App Store Connect key option (`--api-key`, `--api-issuer`, `--p8-file-path`) read as
 /// ``placeholder``, and the home folder at the start of a path reads as `~`. Only the shown text
 /// changes; the program still receives every argument as given.
 /// `specs/build-and-commands.md` § armador's `Shell`.
@@ -24,8 +24,9 @@ public enum CommandEchoRedaction {
     /// on the whole name, so `MY_DEVELOPMENT_TEAM=…` is shown as given.
     public static let redactedSettings = ["DEVELOPMENT_TEAM", "TUIST_DEVELOPMENT_TEAM"]
 
-    /// The options whose following argument is redacted: altool's key id and issuer id.
-    public static let redactedOptions = ["--api-key", "--api-issuer"]
+    /// The options whose following argument is redacted: altool's key id and issuer id, and the path of
+    /// the key file, whose name holds the key id.
+    public static let redactedOptions = ["--api-key", "--api-issuer", "--p8-file-path"]
 
     /// This user's home folder, as the echo abbreviates it.
     public static var currentHome: String? {

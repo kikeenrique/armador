@@ -417,8 +417,8 @@ failure into `nil`.
 - **The echo shows no account value.** `echo: true` (the default) logs `→ <program> <arguments>` on
   stderr before the launch: the arguments, never the environment. The shown line, and a
   `CommandError`'s description, go through `CommandEchoRedaction` (ReleaseCore): a `DEVELOPMENT_TEAM=`
-  or `TUIST_DEVELOPMENT_TEAM=` argument shows `[REDACTED]` as its value, the argument after `--api-key`
-  or `--api-issuer` shows `[REDACTED]`, and the home folder at the start of a path shows as `~`. A name
+  or `TUIST_DEVELOPMENT_TEAM=` argument shows `[REDACTED]` as its value, the argument after `--api-key`,
+  `--api-issuer` or `--p8-file-path` (the key file, whose name holds the key's id) shows `[REDACTED]`, and the home folder at the start of a path shows as `~`. A name
   matched only in part (`MY_DEVELOPMENT_TEAM=`, a scheme that contains the team's characters) and a
   home-like prefix of another path are shown as given. The program receives every argument unchanged.
   What the child prints is not rewritten: `xcodebuild archive` repeats its own command line and its
