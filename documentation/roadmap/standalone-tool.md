@@ -49,11 +49,6 @@ What an app's session reports was not seen by armador.
   known: whether that app's former script had a step beyond the shared one. Done when
   `code-style-check` passes in each app at the new pin, and each step an app's former script had beyond
   the shared one runs in a task of its own.
-- [ ] `blocked` **TASK-0013.81, in the fourth app — Its on-request plan becomes `OnRequest`.** By its
-  session's report the app had such a plan under a name of its own, which `check-test-plans` now
-  refuses. At its pin of `2026.12.102` the plan is `OnRequest.xctestplan`, and `check-test-plans` and
-  `test-matrix --check` pass there, seen by this repository's session. Waits on a run of that plan in
-  the app. Done when it prints the `▶ screen capture:` line, which no run has shown yet.
 - [ ] `blocked` **TASK-0013.90, in a run — No tvOS snapshot has been recorded or checked in an app.** Waits
   on the fourth app, whose snapshot and accessibility targets are for iOS only, by its own instructions,
   and whose snapshot library is upstream's, not the fork the conventions recommend. Done when one module is recorded there with
@@ -126,8 +121,10 @@ What an app's session reports was not seen by armador.
   a run shows both.
 - [ ] `blocked` **TASK-0013.10 — What remains of UI tests written with Swift Testing.** Never
   seen in a run: a Swift Testing UI test failing under `complete`, `strict`, the runner-relaunch lines,
-  the stop on a UI-test runner an earlier run left, and the `-only-testing` line for a selector that
-  matched no test. Waits on the apps' UI runs that reach each case. Seen in a run, in an app:
+  and the stop on a UI-test runner an earlier run left. Waits on the apps' UI runs that reach each case.
+  Seen in a run by this repository's session, in the fourth app's iOS run of its `OnRequest` plan, whose
+  suites are Swift Testing's: the `-only-testing` line for a selector that matched no test, a warning
+  that names the selector, on a run that passed with exit 0. Seen in a run, in an app:
   `testInteropMode: complete` made an `XCTFail` and an `XCTAssertEqual` inside a Swift
   Testing test fail it (exit 65, with file and line), while an XCTest class in the same plan passed as
   before; without the setting the run passed and armador listed the warnings, two of one test under a
@@ -176,6 +173,12 @@ What an app's session reports was not seen by armador.
 
 ### Committed and not released
 
+- [x] **TASK-0013.81, in the fourth app — Its on-request plan is `OnRequest`.** At its pin of
+  `2026.12.102` the plan is `OnRequest.xctestplan`, and `check-test-plans` and `test-matrix --check` pass
+  there. A run of the plan on the iPhone simulator, through the app's own task, printed
+  `▶ screen capture: OnRequest configuration ScreenCapture — automatic screen capture kept for failed tests`
+  before it built, and passed its 3 tests. All seen by this repository's session. Not seen: the line on
+  the Mac, where the plan's other configuration is the one selected.
 - [x] **TASK-0013.86, in a run — Closed by the owner on the fourth app's release records.** The app has
   released for tvOS: each of its three committed release records lists a tvOS App Store `.ipa`, read by
   this repository's session, and by its session's report (TASK-0013.97) the build is valid in App Store
