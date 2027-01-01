@@ -12,7 +12,11 @@ Reported by the fourth app's session, from the first run of `mise run release` i
 
 ## Open
 
-- [ ] `owner` **FIX-0016.1 — The tag push fails with "Permission denied (publickey)" where a bare push asks.**
+Nothing is open.
+
+## Done
+
+- [x] **FIX-0016.1 — The tag push fails with "Permission denied (publickey)" where a bare push asks.**
   By that session's report: the owner ran `mise run release` in a terminal; it tagged `HEAD`, and its
   `git push origin refs/tags/<tag>` exited 128 with the server's refusal of the key and no passphrase
   prompt; nothing was built. The key has a passphrase and the agent held no key; a bare `git push` in the
@@ -63,13 +67,13 @@ Reported by the fourth app's session, from the first run of `mise run release` i
   has the terminal; with it, none; with it and `raw=true` or `interactive=true` in the task's header, the
   terminal is back and nothing is redacted. And in that app's own chain, typed in a terminal with the
   output sent elsewhere, the children of the pinned armador had no terminal. [The gotchas
-  page](../reference/gotchas.md) holds it. Waits on the owner's choice of the fix: the release task
-  running raw, which gives up mise's redaction in that task's output, or a way to ask that needs no
-  terminal. Done when the cause is named, and the
-  push asks for the passphrase in the owner's terminal with an empty agent or the release says in one
-  line why it cannot.
-
-## Done
+  page](../reference/gotchas.md) holds it. The fix, and the push
+  the item waited for: by that app's session's report, its owner took `redact = true` off the two env
+  files, which hold a team id and the path of Xcode and no secret, and the next `mise run release` there
+  showed "Enter passphrase for key" and pushed the tag. That session measured the same in its checkout:
+  under a pseudo-terminal a task started by a shell could not open `/dev/tty` with redaction and could
+  without it, and with mise started by the pseudo-terminal itself the task kept the terminal even with
+  redaction, so a test with no shell misses the fault. Not seen by this repository's session: that run.
 
 - [x] **FIX-0016.3 — A release with no terminal says so, and why, before it tags.** Asked for by the
   owner, so that the cause is in the log at once. The release reads whether it has a controlling

@@ -114,9 +114,6 @@ What an app's session reports was not seen by armador.
   the room, is worth keeping as a showcase picture, where `armador shot visionos` shows the composite but
   reaches no state past the first screen by itself; and its size and scale. On both: whether the
   simulator accepts the status bar override, which is not sent there today.
-- [ ] `blocked` **TASK-0013.97, in a run — No app has released with the one command.** Waits on an app's
-  release at a pin that carries the change, run by the owner. Done when one `mise run release` there tags,
-  pushes the tag and ends with the upload.
 - [ ] `blocked` **TASK-0013.96, in a run — No tvOS crash has been read, and `sim-logs tvos` has not run.**
   Waits on the fourth app, at a pin that carries the change. Done when `armador sim-logs tvos` writes that
   app's entries there, and when `armador crashes tvos` reports a crash of a tvOS app that did crash.
@@ -216,6 +213,11 @@ What an app's session reports was not seen by armador.
 
 ### Committed and not released
 
+- [x] **TASK-0013.97, in a run — An app has released with the one command.** By the fourth app's
+  session's report, not seen by armador: its owner's `mise run release` tagged `HEAD`, pushed the tag once
+  the push could ask for the key's passphrase (FIX-0016), and ended with the build on GitHub and valid in
+  App Store Connect for its four platforms. It took more than one run, and each rerun went on with the
+  same tag: the first push was refused, and an export stopped while the Mac's screen was locked.
 - [x] **TASK-0013.79, the version list — `mise ls-remote` leaves out a release younger than a setting.**
   A third app's session had seen the list for armador end one release behind, also after
   `mise cache clear`, while `mise install` with the pin fetched the new one. Seen on the day of a
