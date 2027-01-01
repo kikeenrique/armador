@@ -1336,6 +1336,14 @@ host signed with the team's certificate; a CI run with no team cannot use that r
 
 ---
 
+### Two checkouts' macOS UI test runs at the same time fail each other
+**The trap:** a macOS UI run fails tests that pass alone, with elements that are "not hittable" and fields
+that do not appear within their wait, while another checkout's macOS UI run is going. Both drive the one
+pointer, keyboard and front window of the session. Measured on a Mac with a load average under 20: alone,
+one app's plan passed 9 of 9 and another's 28 of 29; overlapped, the second failed 8 of 29 and the first
+4 of 9 in one run, and passed 9 of 9 in another that also overlapped, so an overlap does not always show.
+Load alone is not needed to explain it. Run one checkout's macOS UI tests at a time.
+
 ## xcodebuild test runs, result bundles and xcsift
 
 ### Run every test suite through `armador test` — never write a bare `xcodebuild test` in a task

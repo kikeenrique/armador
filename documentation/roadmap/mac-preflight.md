@@ -60,7 +60,7 @@ files in `Tests/ArmadorCoreTests/`.
   built-in display the same plans pass, by its report. Waits on an app at a pin that carries
   the warning, on a Mac in that state or on a CI Mac. Done when a macOS Snapshot run there prints its
   `preflight:` line, and the owner then keeps the warning or makes it a stop.
-- [ ] `ready` **FIX-0014.2 — Whether a Mac UI run of another checkout should stop this one is not decided.**
+- [ ] `owner` **FIX-0014.2 — Two checkouts' Mac UI runs at once fail each other; stop or warn is not decided.**
   The preflight spares another checkout's runner on purpose: its tests hold that "another checkout's
   runner is not this run's concern". By a third app's session's report, the preflight said ok two minutes
   before a Mac UI run that overlapped the second app's. By the second app's session's report, a macOS UI
@@ -76,5 +76,14 @@ files in `Tests/ArmadorCoreTests/`.
   ended and was stopped by hand nine seconds after it, unfinished, so with no result of its own; the two
   reports are therefore one event, by the two sessions' times. The fourth app's window is not explained.
   Not known: whether the overlap or the load failed the tests, and whether two checkouts' Mac UI runs at
-  once fail each other. Done when a run of two checkouts' Mac UI tests at once shows
-  whether they do, and the preflight then stops, warns or keeps sparing, with a test.
+  once fail each other. **They do**, seen by this repository's session on a Mac with a load average
+  under 20, each run with a plan and a label of its own. Alone, the second app's plan passed 9 of 9 in
+  three minutes, and a third app's passed 28 of 29 in twenty-five, its one failure a layout expectation.
+  Then a third app's plan ran again and the second app's ran three times during it. A third app's run
+  failed 8 of 29, seven more than alone: elements that were not hittable, a title that did not appear in
+  10 s, a test past its 120 s limit. The second app's runs: one failed 4 of 9, with fields and views
+  that did not appear in time; one passed 9 of 9, though the other run was still going; and one ended
+  after 1.6 s with exit 9, xcodebuild stopping right after its first line, cause not known. The
+  preflight said ok before each. Waits on the owner: whether a Mac UI run stops when another checkout's
+  test runner is alive, as it does for its own checkout's, or only warns. Done when the preflight does
+  one of them, with a test.
