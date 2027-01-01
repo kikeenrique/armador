@@ -112,7 +112,7 @@ struct MacUITestPreflightLeftoverRunnersTests {
         #expect(found.map(\.entry.pid) == [900])
     }
 
-    @Test("another checkout's runner is not this run's concern")
+    @Test("another checkout's runner is not one this checkout left over")
     func otherCheckoutRunnerIgnored() {
         // Given: a runner from another checkout's DerivedData folder.
         let command = "/home/DerivedData/ExampleApp-bbb/Build/Products/Debug/" + runnerBundle

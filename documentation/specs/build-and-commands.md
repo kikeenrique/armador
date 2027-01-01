@@ -716,6 +716,17 @@ Behaviour worth knowing before running them:
   cannot be read prints a `⚠︎ preflight:` warning and the run goes on. The check costs one `ps` and is
   unit-tested over fake process tables (`MacUITestPreflightLeftoverRunnersTests`).
 
+  **A macOS UI run of another checkout stops the run too.** Two macOS UI runs at once fail each other's
+  tests, since both drive the one pointer and front window; the measurement is on
+  [the gotchas page](../reference/gotchas.md). From the same process list, every macOS UI-test runner that is not one of this checkout's
+  left-over ones (`MacUITestPreflight.otherRunners(in:besides:)`) is named the same way, with exit **75**:
+  `error: ❌ preflight: a macOS UI-test run of another checkout is under way — <Target>-Runner (pid <pid>). Two macOS UI runs at once fail each other's tests, since both drive the one pointer and front window; wait for it to end, or end it if its run is over, then run again. Nothing was built or run`.
+  A runner
+  of a simulator's run is not counted: its bundle has no `Contents/MacOS`, and it drives the simulator.
+  `test-cleanup` is not named, since it ends this checkout's processes alone; a runner another
+  checkout's run left behind is ended there, or by its pid
+  (`MacUITestPreflightOtherRunnersTests`).
+
   **The same verdict can be asked alone, with `armador test-preflight`**, which builds nothing, runs
   nothing and takes no display assertion. Both commands run one check (`MacUIPreflightCheck`), so the
   lines are the same but for the warning on an unreadable condition, which says "a run would go on"

@@ -1342,7 +1342,8 @@ that do not appear within their wait, while another checkout's macOS UI run is g
 pointer, keyboard and front window of the session. Measured on a Mac with a load average under 20: alone,
 one app's plan passed 9 of 9 and another's 28 of 29; overlapped, the second failed 8 of 29 and the first
 4 of 9 in one run, and passed 9 of 9 in another that also overlapped, so an overlap does not always show.
-Load alone is not needed to explain it. Run one checkout's macOS UI tests at a time.
+Load alone is not needed to explain it. Run one checkout's macOS UI tests at a time. armador's preflight
+stops a macOS UI run while another checkout's UI-test runner is alive, and names it.
 
 ## xcodebuild test runs, result bundles and xcsift
 

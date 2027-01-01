@@ -27,11 +27,11 @@ struct MacUIPreflightCheck {
     @discardableResult
     func run() async throws -> MacUITestPreflightVerdict? {
         // Only listed and named here: ending processes stays `armador test-cleanup`'s, an explicit command.
-        let leftoverVerdict = await leftoverRunnersVerdict()
+        let runnerVerdicts = await runnersVerdicts()
         let verdict = MacUITestConditionsReader.read().map {
             MacUITestPreflight.verdict(for: $0, startsRun: startsRun)
         }
-        let verdicts = [verdict, leftoverVerdict]
+        let verdicts = [verdict] + runnerVerdicts
         for stop in MacUITestPreflight.stops(in: verdicts) {
             ArmadorLog.diagnostics.error("❌ \(stop.line)")
         }
@@ -46,9 +46,10 @@ struct MacUIPreflightCheck {
         return verdict
     }
 
-    /// The stop for the UI-test runners an earlier run of the checkout left running, or `nil` when there
-    /// is none. A process list that cannot be read is a warning, never a stop.
-    private func leftoverRunnersVerdict() async -> MacUITestPreflightVerdict? {
+    /// The stop for the UI-test runners an earlier run of the checkout left running, and the stop for
+    /// another checkout's macOS UI run under way; each is `nil` when there is none. A process list that
+    /// cannot be read is a warning, never a stop.
+    private func runnersVerdicts() async -> [MacUITestPreflightVerdict?] {
         let listing = LeftoverTestProcessListing(root: root.standardizedFileURL.path)
         let table: [ProcessTableEntry]
         do {
@@ -57,8 +58,10 @@ struct MacUIPreflightCheck {
             ArmadorLog.diagnostics.warning(
                 "⚠︎ preflight: cannot list processes, so left-over UI-test runners are unknown — \(error)"
             )
-            return nil
+            return []
         }
-        return MacUITestPreflight.leftoverVerdict(for: MacUITestPreflight.leftoverRunners(in: listing.plan(table: table)))
+        let own = MacUITestPreflight.leftoverRunners(in: listing.plan(table: table))
+        let others = MacUITestPreflight.otherRunners(in: table, besides: own)
+        return [MacUITestPreflight.leftoverVerdict(for: own), MacUITestPreflight.otherRunnersVerdict(for: others)]
     }
 }

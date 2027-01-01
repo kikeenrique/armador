@@ -60,7 +60,7 @@ files in `Tests/ArmadorCoreTests/`.
   built-in display the same plans pass, by its report. Waits on an app at a pin that carries
   the warning, on a Mac in that state or on a CI Mac. Done when a macOS Snapshot run there prints its
   `preflight:` line, and the owner then keeps the warning or makes it a stop.
-- [ ] `owner` **FIX-0014.2 — Two checkouts' Mac UI runs at once fail each other; stop or warn is not decided.**
+- [x] **FIX-0014.2 — A Mac UI run stops while another checkout's is under way.**
   The preflight spares another checkout's runner on purpose: its tests hold that "another checkout's
   runner is not this run's concern". By a third app's session's report, the preflight said ok two minutes
   before a Mac UI run that overlapped the second app's. By the second app's session's report, a macOS UI
@@ -84,6 +84,9 @@ files in `Tests/ArmadorCoreTests/`.
   10 s, a test past its 120 s limit. The second app's runs: one failed 4 of 9, with fields and views
   that did not appear in time; one passed 9 of 9, though the other run was still going; and one ended
   after 1.6 s with exit 9, xcodebuild stopping right after its first line, cause not known. The
-  preflight said ok before each. Waits on the owner: whether a Mac UI run stops when another checkout's
-  test runner is alive, as it does for its own checkout's, or only warns. Done when the preflight does
-  one of them, with a test.
+  preflight said ok before each. **Decided by the owner: it stops.** `armador test` and
+  `test-preflight` refuse a macOS UI run, with exit 75, while a macOS UI-test runner that is not this
+  checkout's own is alive, and name it; a simulator's runner is not counted. Seen: the logic tests,
+  which did not compile before the change; and in a run, `test-preflight` from a third app's checkout
+  refused with the second app's runner named while that app's plan ran, then said ok once it ended, the
+  plan passing 9 of 9.
