@@ -195,30 +195,8 @@ What an app's session reports was not seen by armador.
 
 ### Committed and not released
 
-- [x] **TASK-0013.77, in a run — Closed by the owner with its proof not made.** The shared group and the
-  release task's wait for its turn are released, and no tag push has shown them working as the item
-  asked. What was seen instead, each time by `gh` or by the output the owner pasted: the release
-  workflow's run stayed queued at three tag pushes in a row, the last `v2026.12.102`, and the release
-  task cancelled it and ran `release:ci` on the Mac; and CI's macOS job went unserved on several pushes
-  to `main`, cancelled by GitHub after a quarter of an hour with "The job was not acquired by Runner of
-  type hosted even after multiple attempts", once twice running before a third attempt got a runner and
-  passed. The Linux job passed each time. Not known: why a macOS job goes unserved, which the account's
-  runner settings would show. The release does not depend on it, since it falls back to the Mac.
-- [x] **CI's Linux tests on aarch64 — Closed by the owner, not done.** `build-test-linux` runs on x86_64
-  only: mise cannot install the pinned xcsift on an aarch64 Linux runner, since xcsift 1.7.7 publishes no
-  build for it, by its release's list of files. To take up again when xcsift publishes one.
-- [x] **TASK-0013.97, in a run — An app has released with the one command.** By the fourth app's
-  session's report, not seen by armador: its owner's `mise run release` tagged `HEAD`, pushed the tag once
-  the push could ask for the key's passphrase (FIX-0016), and ended with the build on GitHub and valid in
-  App Store Connect for its four platforms. It took more than one run, and each rerun went on with the
-  same tag: the first push was refused, and an export stopped while the Mac's screen was locked.
-- [x] **TASK-0013.79, the version list — `mise ls-remote` leaves out a release younger than a setting.**
-  A third app's session had seen the list for armador end one release behind, also after
-  `mise cache clear`, while `mise install` with the pin fetched the new one. Seen on the day of a
-  release: the list ends one version behind and mise prints, on standard error, that one newer release
-  is hidden by `minimum_release_age`. So the cause is mise's setting and nothing of armador's; the fact
-  is on [the gotchas page](../reference/gotchas.md). Not seen: that the earlier report was this same
-  line, which its session did not quote.
+Nothing on this board: the rotation moved its done items to the archive.
+
 ### Released in `v2026.12.101`
 
 The rotation moved every earlier done item to the archive. One of those is released in this version too,
