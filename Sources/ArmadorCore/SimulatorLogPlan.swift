@@ -8,7 +8,7 @@
 
 import Foundation
 
-/// The pure derivations behind `armador sim-logs`: which booted device to read, the `log show`
+/// The pure derivations behind `armador sim-logs`: which simulator to read, the `log show`
 /// predicate and argv, and where the archive lands.
 ///
 /// The simulator and host arms differ only in the argv prefix and the folder. Only the unified log is

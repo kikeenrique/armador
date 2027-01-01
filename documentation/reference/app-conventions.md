@@ -1033,6 +1033,10 @@ Moving the pin from `2026.12.102` to the next release takes these steps, in the 
 - **Nothing to do, and worth knowing:** `armador game-center` takes a `.gamekit` bundle that holds activities.
   It checks them, compares them and their links to leaderboards, and `--apply`, which only the owner runs,
   writes what differs ([`commands.md`](commands.md)).
+- **`armador sim-logs` reads the checkout's simulator for the platform**, as `run`, `shot` and `crashes` do,
+  so a task or a habit that passed `--udid` only because several simulators were booted can drop it. An app
+  run on another simulator, from Xcode for example, now needs `--udid`: with the checkout's own not booted
+  the command stops and names it, where it used to read the single booted one.
 
 ## 5. Files outside the manifests
 

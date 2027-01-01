@@ -12,20 +12,21 @@ import Foundation
 import Logging
 import ReleaseCore
 
-/// `armador sim-logs` — archives the app's unified-log trace, metadata intact, from the booted
+/// `armador sim-logs` — archives the app's unified-log trace, metadata intact, from the checkout's
 /// simulator or, for `macos`, this Mac's own log (the macOS app is a host process).
 ///
-/// It neither builds nor launches, so it is safe against a session in progress, and it reads whatever
-/// device is booted — what an Xcode run targets — rather than the pinned one `run` resolves
+/// It neither builds, launches nor boots, so it is safe against a session in progress. It reads the
+/// device `run` resolves; `--udid` names another, such as the one an Xcode run targets
 /// (specs/build-and-commands.md § Run, screenshot, inspect).
 struct SimLogsCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "sim-logs",
-        abstract: "Archive the app's unified-log trace (full metadata): booted simulator, or this Mac.",
+        abstract: "Archive the app's unified-log trace (full metadata): the checkout's simulator, or this Mac.",
         discussion: """
-        ios | visionos | tvos reads the booted simulator into tmp/sim-logs/<datetime>.ndjson; macos reads this \
-        Mac's own unified log into tmp/host-logs/<datetime>.ndjson. All other options behave identically \
-        on both arms.
+        ios | visionos | tvos reads the checkout's simulator, which must be booted, into \
+        tmp/sim-logs/<datetime>.ndjson; macos reads this Mac's own unified log into \
+        tmp/host-logs/<datetime>.ndjson. --udid reads another simulator; where the environment names none \
+        for the platform, the single booted one is read. All other options behave identically on both arms.
 
         Two ceilings that apply to BOTH arms: print() output never enters os_log — only Logger is \
         recoverable — and .debug/.info entries need explicit flags (this command always passes \
@@ -38,12 +39,12 @@ struct SimLogsCommand: AsyncParsableCommand {
     )
 
     @Argument(help: PlatformCommand.simLogs.help("Where to read",
-                                                 note: "macos reads this Mac's own log, the others the booted simulator."),
+                                                 note: "macos reads this Mac's own log, the others the checkout's simulator."),
               completion: PlatformCommand.simLogs.completion,
               transform: PlatformCommand.simLogs.parse)
     var platform: Platform = .iOS
 
-    @Option(name: .long, help: "Simulator UDID to read (default: the booted device). Ignored for macos.")
+    @Option(name: .long, help: "Simulator UDID to read (default: the checkout's simulator). Ignored for macos.")
     var udid: String?
 
     @Option(name: .long, help: "Process name to scope the predicate to.")
@@ -124,22 +125,38 @@ struct SimLogsCommand: AsyncParsableCommand {
         }
     }
 
-    /// The device to read: an explicit `--udid` verbatim, else the single booted one; two booted
-    /// devices is an error asking for `--udid`.
+    /// The simulator to read (`SimulatorLogPlan.device(udid:checkout:booted:)`). A checkout's simulator with
+    /// nothing to read is a state of the machine, so it stops with exit 1, as `crashes` does; a choice only
+    /// `--udid` can settle is a usage error.
     private func resolveDevice() async throws -> SimulatorLogPlan.BootedDevice {
+        let checkout = udid == nil ? try await checkoutDevice() : nil
         let list = try await Shell.run("xcrun", ["simctl", "list", "devices", "booted"], echo: false, stream: false)
-        let booted = SimulatorLogPlan.bootedDevices(inListOutput: list)
-        if let udid {
-            return booted.first { $0.udid == udid }
-                ?? SimulatorLogPlan.BootedDevice(name: "device", udid: udid, runtime: "unlisted")
+        do {
+            return try SimulatorLogPlan.device(udid: udid,
+                                               checkout: checkout,
+                                               booted: SimulatorLogPlan.bootedDevices(inListOutput: list))
+        } catch {
+            switch error {
+            case .checkoutDeviceMissing,
+                 .checkoutDeviceNotBooted:
+                try CheckFailure.stop(["✗ sim-logs: \(error.description)"])
+            case .nothingBooted,
+                 .severalBooted:
+                throw ValidationError(error.description)
+            }
         }
-        guard let device = booted.first else {
-            throw ValidationError("no booted simulator — start one (or pass --udid)")
+    }
+
+    /// The checkout's simulator for the platform, never created or booted; nil when the environment does not
+    /// name one, as in a call without mise's environment.
+    private func checkoutDevice() async throws -> SimulatorLogPlan.CheckoutDevice? {
+        let environment = ProcessInfo.processInfo.environment
+        guard let target = try? SimulatorList.target(for: platform, environment: environment) else {
+            return nil
         }
-        guard booted.count == 1 else {
-            let names = booted.map { "\($0.name) (\($0.runtime)) \($0.udid)" }.joined(separator: "\n  ")
-            throw ValidationError("\(booted.count) booted simulators — pass --udid:\n  \(names)")
-        }
-        return device
+        return try await SimulatorLogPlan.CheckoutDevice(
+            name: target.device,
+            udid: SimulatorEnsure.existingUDID(for: platform, environment: environment)
+        )
     }
 }

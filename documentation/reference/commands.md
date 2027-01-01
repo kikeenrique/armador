@@ -499,7 +499,7 @@ armador sim-erase <ios|visionos|watchos|tvos> [--device <d>]   # factory-reset t
 armador sim-prep <ios|visionos|tvos> [--device <d>]    # boot it headless and wait for the boot
 armador sim-grant-microphone [--apply]            # allow the simulator's microphone; dry run without --apply
 armador sim-restart-core [--settle <s>]           # shut down every simulator and stop CoreSimulator
-armador sim-logs [ios|visionos|macos] [--udid <u>] [--process <name>] [--subsystem <s>] \
+armador sim-logs [ios|visionos|tvos|macos] [--udid <u>] [--process <name>] [--subsystem <s>] \
   [--since 30m] [--style ndjson|syslog]           # the app's unified log → tmp/sim-logs/ or tmp/host-logs/
 armador axquery <udid> [label]                    # "<centreX>\t<centreY>\t<label>\t<frame>" in points
 mise run crashes <platform> [scheme] [options]    # shared task: armador crashes
@@ -528,7 +528,10 @@ armador crashes <ios|macos|visionos> [scheme] [--device <d>] [--since <d>] [--li
   turns every iOS device with `XCUIDevice.orientation` itself, so armador drives no simulator from outside.
 - `axquery` runs `manzanero tree` on the simulator and prints each labelled element's centre and
   `[x, y, width, height]` frame, in points.
-- `sim-logs` passes `--info --debug`. Only `Logger` output is recoverable; `print()` never reaches the
+- `sim-logs` reads the checkout's simulator for the platform, which must be booted, or the one `--udid`
+  names; `macos` reads this Mac's own log
+  ([build and commands](../specs/build-and-commands.md) § Run, screenshot, inspect).
+  It passes `--info --debug`. Only `Logger` output is recoverable; `print()` never reaches the
   unified log. A simulator's debug and info lines are not persisted, so the app must still be running.
 - `sim-reset` prepares the device for a UI-test run (the UI lane runs it, then `sim-prep`) and prints one
   line naming the reset and why. The light reset, the default on iOS, watchOS and tvOS, boots the device if it is off,

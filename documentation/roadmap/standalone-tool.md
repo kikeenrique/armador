@@ -81,7 +81,8 @@ What an app's session reports was not seen by armador.
   `armador crashes tvos` read the checkout's Apple TV simulator and found no crash, there being none.
   Without `--udid`, `sim-logs tvos` refused: twelve simulators were booted, and it takes the one booted
   simulator whatever the platform typed, where `run`, `shot` and `crashes` take the checkout's device.
-  Whether that is to change is the owner's. Waits on a tvOS app that did crash. Done when
+  The owner decided that `sim-logs` takes the checkout's device too; the fix is `FIX-0022`
+  ([its board](sim-logs-checkout-device.md)). Waits on a tvOS app that did crash. Done when
   `armador crashes tvos` reports that crash.
 - [ ] `blocked` **TASK-0013.95, in a run — No app has built with the trait-set line without a path let through.**
   Waits on the app that reported it, at a pin that carries the change. Done when its tvOS and its visionOS

@@ -1698,7 +1698,7 @@ armador run <platform> [Scheme] [launch args…]   # build + install + launch fr
 armador shot <ios|visionos|tvos> [Scheme] --output <png> [launch args…]   # build, launch, settle, screenshot the composited scene
 armador showcase <canvas|all> [--appearance light|dark] [--native] [--date D]  # the app's states on one canvas
 armador axquery <udid> [label]           # manzanero tree → "centreX  centreY  label  frame" (points)
-armador sim-logs [ios|macos|visionos] <options>   # the app's unified log → tmp/{sim,host}-logs/
+armador sim-logs [ios|macos|visionos|tvos] <options>   # the app's unified log → tmp/{sim,host}-logs/
 armador sim-grant-microphone [--apply]   # allow the simulator's microphone in the user's privacy database (dry run by default)
 armador crashes <ios|macos|visionos> [Scheme] [--since D] [--fail-on-crash]   # the app's crashes, read by manzanero
 ```
@@ -1902,10 +1902,16 @@ shared one, `mise run crashes`, which every app receives and a Swift package doe
   [ADR-0008](../decisions/0008-sim-grant-microphone-writes-protected-tcc-database.md).
 - **`sim-logs`** archives what a debug session already emitted. It neither builds nor launches, so it
   is safe against a session in progress. **One command, two arms**, chosen by the leading platform
-  argument (`ios` | `visionos` | `macos`, default `ios`):
-  - **`ios` / `visionos`: the booted simulator.** `xcrun simctl spawn <udid> log show`. Defaults to the
-    booted device (which need not be the pinned `SIM_DEVICE_*` one `run`/`sim-erase` resolve); two
-    booted devices is an error asking for `--udid`, not a coin flip. Archive: `tmp/sim-logs/`.
+  argument (`ios` | `visionos` | `tvos` | `macos`, default `ios`):
+  - **`ios` / `visionos` / `tvos`: the checkout's simulator.** `xcrun simctl spawn <udid> log show` on the
+    platform's `SIM_DEVICE_*` device, found as `crashes` finds it (`SimulatorEnsure.existingUDID`), however
+    many others are booted. It is never created or booted: one that does not exist yet, or is not booted,
+    stops the command with exit 1 and a line that names it, since a device booted now holds no debug or info
+    lines of an earlier session. `--udid` reads another device, such as one an Xcode run used, and is taken
+    as typed. Where the environment does not give the platform's device, model and runtime, as in a call
+    without mise's environment, it reads the single booted simulator, of whatever platform; none or several
+    is then a usage error asking for `--udid`.
+    The choice is `SimulatorLogPlan.device(udid:checkout:booted:)` (ArmadorCore). Archive: `tmp/sim-logs/`.
   - **`macos`: this Mac's own unified log.** Plain `log show` on the host, because the macOS app is an
     ordinary host process and no simulator ever holds its trace. `--udid` does not apply. Archive:
     `tmp/host-logs/`, a sibling folder, not a shared one, because the filename is only a capture
@@ -1935,7 +1941,7 @@ shared one, `mise run crashes`, which every app receives and a Swift package doe
   (§ *A physical device, by hand* below).
 
   ```bash
-  mise run sim-logs -- --subsystem <subsystem> --since 45m   # booted simulator
+  mise run sim-logs -- --subsystem <subsystem> --since 45m   # the checkout's iOS simulator
   mise run sim-logs -- macos --since 2h                      # this Mac, after the fact
   ```
 
