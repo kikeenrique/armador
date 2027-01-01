@@ -2796,8 +2796,9 @@ mise run status [platform] [--build N --limit K]            # App Store Connect 
   need `gh`, logged in. Full flow and auth: [`testflight-delivery.md`](testflight-delivery.md)
   § Authentication.
 - Platform is an argument everywhere. iOS is universal (iPhone+iPad); macOS exports a `.pkg`; visionOS
-  is the native slice; tvOS exports an `.ipa`, and no tvOS archive, export, validation or upload has gone
-  through armador yet. `status` reads App Store Connect through Bagbutik.
+  is the native slice; tvOS exports an `.ipa`, and one app has released for tvOS with the one command,
+  by its release records and its session's report; armador's own session saw none of those runs.
+  `status` reads App Store Connect through Bagbutik.
 - A platform outside the scheme's platforms (the default scheme's, the scheme's the command is given, or
   for `snapshot-record` the `<name>-Tests` scheme's) is refused in the command's `validate()`, before it
   generates, builds, touches a simulator or the network, with the same usage error (exit 64) as

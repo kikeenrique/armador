@@ -475,8 +475,9 @@ whole plan. No tvOS snapshot has been recorded or checked through armador yet. W
 The Accessibility plan is no part of this: whether an accessibility snapshot library supports tvOS is not
 known, so an app keeps the scope comment that leaves tvOS out of that kind.
 
-**Releasing it.** No tvOS archive, export, validation or upload has gone through armador yet, so an app
-starts with `mise run release-all --trial --platforms tvos --skip-validate`. What the app provides:
+**Releasing it.** One app has released for tvOS, for the App Store, by its release records and its session's
+report. An app's first tvOS release still starts with
+`mise run release-all --trial --platforms tvos --skip-validate`. What the app provides:
 
 - **tvOS on the default scheme.** `release-all` and `upload-all` then release it by default, with no flag to
   opt in; `--platforms` narrows a run. An app with tvOS on its tests scheme only does not release it.

@@ -46,9 +46,10 @@ exported). A platform is **archived once**, type-agnostic; each type is then an 
 | `development` | `debugging` | all |
 | `developer-id` | `developer-id` | macOS |
 
-**tvOS is untried.** No tvOS archive, export, validation or upload has gone through armador. Its steps are
-iOS's with tvOS's destination and names, the types it takes are iOS's, and its ad-hoc and development
-exports are untried like the rest. What the app provides is in
+**tvOS has released once, for the App Store.** One app's release records list a tvOS App Store `.ipa`, and
+by its session's report the build is valid in App Store Connect; armador's own session saw none of those
+runs. Its steps are iOS's with tvOS's destination and names, the types it takes are iOS's, and its ad-hoc
+and development exports are untried. What the app provides is in
 [the conventions](../reference/app-conventions.md) § 3.2.
 
 watchOS is not in the matrix: a watch app ships inside its iOS app's archive (`Platform.isReleasable`).

@@ -54,17 +54,6 @@ What an app's session reports was not seen by armador.
   refuses. At its pin of `2026.12.102` the plan is `OnRequest.xctestplan`, and `check-test-plans` and
   `test-matrix --check` pass there, seen by this repository's session. Waits on a run of that plan in
   the app. Done when it prints the `▶ screen capture:` line, which no run has shown yet.
-- [ ] `owner` **TASK-0013.86, in a run — No tvOS release step is seen in a run by armador.** The fourth
-  app has released for tvOS: each of its three committed release records lists a tvOS App Store `.ipa`,
-  read by this repository's session, and by its session's report (TASK-0013.97) the build is valid in
-  App Store Connect for its four platforms. The trial runs this item asked for were not seen, and the
-  specs and the conventions still say that no tvOS release has gone through armador. Waits on the owner:
-  whether those records close the item. It was to be done when `mise run release-all --trial --platforms tvos` passes
-  there, first with `--skip-validate` and then with validation, and then a real upload by the owner. Only a
-  run settles: whether the archive for `generic/platform=tvOS` works through `tuist xcodebuild`; whether
-  automatic provisioning needs a registered Apple TV; whether altool takes a tvOS `.ipa` with no platform
-  flag; which export types a tvOS archive accepts; whether a Top Shelf extension exports under automatic
-  signing; and whether that app's tvOS target sits on its default scheme.
 - [ ] `blocked` **TASK-0013.90, in a run — No tvOS snapshot has been recorded or checked in an app.** Waits
   on the fourth app, whose snapshot and accessibility targets are for iOS only, by its own instructions,
   and whose snapshot library is upstream's, not the fork the conventions recommend. Done when one module is recorded there with
@@ -186,6 +175,12 @@ What an app's session reports was not seen by armador.
 
 ### Committed and not released
 
+- [x] **TASK-0013.86, in a run — Closed by the owner on the fourth app's release records.** The app has
+  released for tvOS: each of its three committed release records lists a tvOS App Store `.ipa`, read by
+  this repository's session, and by its session's report (TASK-0013.97) the build is valid in App Store
+  Connect for its four platforms. The trial runs the item asked for were not seen, so what only they
+  would show stays unread here: which export types a tvOS archive accepts beyond the App Store's, and
+  whether automatic provisioning needs a registered Apple TV.
 - [x] **TASK-0013.82, in the apps — Each app's pin bump passes the stricter check.** The fourth app was
   the one left. At its pin of `2026.12.102`, seen by this repository's session,
   `mise run code-style-check` passes its ten parts, and `swiftlint-config-check` prints its differences as allowed:

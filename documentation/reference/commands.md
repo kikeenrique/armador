@@ -674,8 +674,8 @@ armador test-matrix [--check] [--document <page>] [--projects <dir>] [--manifest
 
 The tag comes first. A release needs the app's facts gathered and its workspace generated
 (`mise run generate`); every task takes the platform (`ios`, `macos`, `visionos`, `tvos`) as an argument,
-with no default platform where one is required. No tvOS archive, export, validation or upload has gone
-through armador yet. Ten of the shared tasks are the mise side; each is one line that runs its
+with no default platform where one is required. One app has released for tvOS, by its release records.
+Ten of the shared tasks are the mise side; each is one line that runs its
 subcommand.
 
 ```bash
