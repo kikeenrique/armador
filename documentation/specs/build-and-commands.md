@@ -1715,8 +1715,9 @@ shared one, `mise run crashes`, which every app receives and a Swift package doe
   same container its own build used (the workspace, which `BuildInvocation` pins on every platform) and
   installs **by UDID** on the pinned runtime, so the binary that launches is always the one just built
   and never lands on a co-booted simulator of another platform. `shot` reads the framebuffer through
-  `simctl io <udid> screenshot`, so a spatial composite needs no window on screen. No tvOS app has been
-  run or captured through armador yet.
+  `simctl io <udid> screenshot`, so a spatial composite needs no window on screen. On an Apple TV
+  simulator both work the same way: an app was installed and launched by UDID, and the picture, 3840 by
+  2160 pixels, held a system sheet over the app.
 - **Which app `run` and `shot` take.** The app target is the one the scheme builds for the platform
   (`GatheredFacts.apps(ofScheme:platform:)`), so a scheme with an app target per platform launches each
   platform's own. Its bundle id is the default of `--bundle-id`. On a simulator, a scheme that builds no

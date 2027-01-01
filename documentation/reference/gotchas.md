@@ -216,7 +216,8 @@ that sees the handle (§ *A running shell keeps the `.env.local` values mise's h
 
 **The cache step only helps if the package declares the platform.** Tuist builds one slice per platform in
 the dependency's `Package.swift` `platforms:`; an omitted platform gets none, and no warm can conjure it.
-Upstream `swift-snapshot-testing` omits `.visionOS`, for example, so a visionOS build of it needs a fork.
+Upstream `swift-snapshot-testing` omits `.visionOS`, for example, so a visionOS build of it needs a fork:
+the one [the conventions](app-conventions.md) recommend declares it.
 Check `platforms:` first when an external will not resolve for one platform.
 
 ### Tuist's generated schemes group tests by NAME, not by dependency

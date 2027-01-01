@@ -38,55 +38,41 @@ is committed and not released with the next release; the steps are in
 [the conventions](../reference/app-conventions.md), in the section on upgrading from the version before.
 What an app's session reports was not seen by armador.
 
-- [ ] `blocked` **TASK-0013.82, in the apps — Each app's pin bump passes the stricter check.** Waits on
-  each app's pin bump: `swiftlint-config-check` refuses more. The second app and a third app pass it today, by
-  a trial of this checkout's build. The fourth app has not been tried: by its session's report it sets
-  one rule's option, which the check refuses, and names one file out of a rule and four custom rules,
-  which it allows; whether its `included:` list reaches all of its sources is not known. The second app
-  and a third app have since pinned the first version in the calendar shape, and by each one's session's
-  report, not seen by armador, `code-style-check` passes there with its `.swiftlint.yml` unchanged. Left:
-  the fourth app, which pins that version too and has not reported this check. Done when
-  `code-style-check` passes in each app at the new pin.
 - [ ] `blocked` **TASK-0013.84, in the apps — Each app's two style scripts become the shared tasks.** Waits
-  on each app's pin bump, where `mise install` replaces both files. By a trial of this
+  on the fourth app's session. By a trial of this
   checkout's build, a third app then passes, and the second app first regenerates its test-matrix page,
-  which its own script does not check and which the released `0.1.9` calls stale too. The fourth app has
-  not been tried. At their pin bumps, by each one's session's report, the second app's and a third
+  which its own script does not check and which the released `0.1.9` calls stale too. At their pin bumps,
+  by each one's session's report, the second app's and a third
   app's two tasks were replaced without loss, and in both `code-style-check` failed once on the stale
-  test-matrix page and passed after `armador test-matrix`, as the upgrade steps say. Done when
+  test-matrix page and passed after `armador test-matrix`, as the upgrade steps say. In the fourth app,
+  at its pin of `2026.12.102`, `mise run code-style-check` passes, seen by this repository's session. Not
+  known: whether that app's former script had a step beyond the shared one. Done when
   `code-style-check` passes in each app at the new pin, and each step an app's former script had beyond
   the shared one runs in a task of its own.
-- [ ] `blocked` **TASK-0013.85, in the apps — Each app pins the two style tools at the named versions.**
-  Waits on each app's pin bump. By reading their
-  `mise.toml`, the second app and a third app pin both already; the fourth app's pins are not known. By each
-  one's session's report, `mise run machine` passes in the second app and in a third app at the new pin.
-  Done
-  when `mise run machine` passes in each app at the new pin.
 - [ ] `blocked` **TASK-0013.81, in the fourth app — Its on-request plan becomes `OnRequest`.** By its
-  session's report the app has such a plan under a name of its own, which `check-test-plans` now
-  refuses. Waits on the app's pin bump. Done when `check-test-plans` and `test-matrix --check` pass there, and a run of the
-  plan prints the `▶ screen capture:` line, which no run has shown yet.
-- [ ] `blocked` **TASK-0013.86, in a run — No tvOS release step has run in an app.** Waits on the fourth
-  app, at a pin that carries the change. Done when `mise run release-all --trial --platforms tvos` passes
+  session's report the app had such a plan under a name of its own, which `check-test-plans` now
+  refuses. At its pin of `2026.12.102` the plan is `OnRequest.xctestplan`, and `check-test-plans` and
+  `test-matrix --check` pass there, seen by this repository's session. Waits on a run of that plan in
+  the app. Done when it prints the `▶ screen capture:` line, which no run has shown yet.
+- [ ] `owner` **TASK-0013.86, in a run — No tvOS release step is seen in a run by armador.** The fourth
+  app has released for tvOS: each of its three committed release records lists a tvOS App Store `.ipa`,
+  read by this repository's session, and by its session's report (TASK-0013.97) the build is valid in
+  App Store Connect for its four platforms. The trial runs this item asked for were not seen, and the
+  specs and the conventions still say that no tvOS release has gone through armador. Waits on the owner:
+  whether those records close the item. It was to be done when `mise run release-all --trial --platforms tvos` passes
   there, first with `--skip-validate` and then with validation, and then a real upload by the owner. Only a
   run settles: whether the archive for `generic/platform=tvOS` works through `tuist xcodebuild`; whether
   automatic provisioning needs a registered Apple TV; whether altool takes a tvOS `.ipa` with no platform
   flag; which export types a tvOS archive accepts; whether a Top Shelf extension exports under automatic
   signing; and whether that app's tvOS target sits on its default scheme.
 - [ ] `blocked` **TASK-0013.90, in a run — No tvOS snapshot has been recorded or checked in an app.** Waits
-  on the fourth app, at a pin that carries the change. Done when one module is recorded there with
+  on the fourth app, whose snapshot and accessibility targets are for iOS only, by its own instructions,
+  and whose snapshot library is upstream's, not the fork the conventions recommend. Done when one module is recorded there with
   `snapshot-record <Module> --tvos` and verified, and the app's `test-matrix` page is regenerated. Only a
   run settles: whether that app's snapshot library builds and renders for tvOS; how its canvas helper names
   references, and whether the `tvos` slug is free; whether a render without a host app is the same each
   time on a tvOS simulator; whether the record mode reaches a tvOS test process; and whether its
   accessibility snapshot library supports tvOS.
-- [ ] `blocked` **TASK-0013.91, in a run — No tvOS app has been run or captured through armador.** Waits on
-  the fourth app, at a pin that carries the change. Done when `armador run tvos` launches its app and
-  `armador shot tvos` writes a picture there. Only a run settles: whether `simctl install`, `launch` and
-  `terminate` work by UDID on an Apple TV simulator; whether `simctl io screenshot` writes the composited
-  screen; whether the product is found for an app whose target and product names differ; whether the
-  gathered bundle id is the tvOS app's; and whether the light reset works on tvOS, since by that app's
-  session's report its tvOS UI runs had no reset before them.
 - [ ] `blocked` **TASK-0013.93, in a run — No tvOS or visionOS canvas of `showcase` has run in an app.** Waits
   on the fourth app for tvOS and on an app with visionOS, each at a pin that carries the change and with a
   Showcase flow that builds for the platform. Not seen either: the code that runs `showcase` changed for the
@@ -100,9 +86,14 @@ What an app's session reports was not seen by armador.
   the room, is worth keeping as a showcase picture, where `armador shot visionos` shows the composite but
   reaches no state past the first screen by itself; and its size and scale. On both: whether the
   simulator accepts the status bar override, which is not sent there today.
-- [ ] `blocked` **TASK-0013.96, in a run — No tvOS crash has been read, and `sim-logs tvos` has not run.**
-  Waits on the fourth app, at a pin that carries the change. Done when `armador sim-logs tvos` writes that
-  app's entries there, and when `armador crashes tvos` reports a crash of a tvOS app that did crash.
+- [ ] `blocked` **TASK-0013.96, in a run — No tvOS crash has been read.**
+  Seen in the fourth app at its pin of `2026.12.102`, by this repository's session:
+  `armador sim-logs tvos --udid <udid>` wrote 767 entries of the last five minutes, 90 of them naming the app's bundle id; and
+  `armador crashes tvos` read the checkout's Apple TV simulator and found no crash, there being none.
+  Without `--udid`, `sim-logs tvos` refused: twelve simulators were booted, and it takes the one booted
+  simulator whatever the platform typed, where `run`, `shot` and `crashes` take the checkout's device.
+  Whether that is to change is the owner's. Waits on a tvOS app that did crash. Done when
+  `armador crashes tvos` reports that crash.
 - [ ] `blocked` **TASK-0013.95, in a run — No app has built with the trait-set line without a path let through.**
   Waits on the app that reported it, at a pin that carries the change. Done when its tvOS and its visionOS
   build for testing exit 0 on a catalog not yet compiled and print the line as let through. Not known
@@ -195,7 +186,24 @@ What an app's session reports was not seen by armador.
 
 ### Committed and not released
 
-Nothing on this board: the rotation moved its done items to the archive.
+- [x] **TASK-0013.82, in the apps — Each app's pin bump passes the stricter check.** The fourth app was
+  the one left. At its pin of `2026.12.102`, seen by this repository's session,
+  `mise run code-style-check` passes its ten parts, and `swiftlint-config-check` prints its differences as allowed:
+  the folders it reads, four custom rules, one file out of `file_name`, a tighter `file_name` and a
+  formatter rule of its own. The second app's and a third app's passes are their sessions' reports.
+- [x] **TASK-0013.85, in the apps — Each app pins the two style tools at the named versions.** The fourth
+  app was the one left: `mise run machine` passes there at its pin of `2026.12.102`, its style tools and
+  its twenty generated files included, seen by this repository's session. The second app's and a third
+  app's passes are their sessions' reports.
+- [x] **TASK-0013.91, in a run — A tvOS app has been run and captured through armador.** In the fourth
+  app at its pin of `2026.12.102`, seen by this repository's session: `armador run tvos` built the
+  default scheme, installed the app by UDID on the checkout's Apple TV simulator, which was already
+  booted, and launched it; `armador shot tvos --no-build` launched it again and wrote a picture of 3840
+  by 2160 pixels, which shows a system sheet over the app, so the composited screen. The product was
+  found for an app whose target and product names differ. `simctl terminate` answers "found nothing to
+  terminate" as an error when the app is not running, and armador goes on. Not settled: whether the
+  gathered bundle id is the tvOS app's where the platforms' ids differ, since this app has one id; and
+  the light reset on tvOS, which no run here made.
 
 ### Released in `v2026.12.101`
 

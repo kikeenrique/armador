@@ -121,6 +121,12 @@ Moving the pin from `0.1.0` to `0.1.1` takes these steps, in the commit that bum
   a platform's name in another case or with one letter wrong, is counted as an iOS device canvas, and a
   line under the table names that slug, its module and how many there are. Every accessibility reference
   counts as iOS.
+- **The snapshot library armador recommends is the fork `kikeenrique/swift-snapshot-testing`** of Point-Free's
+  `swift-snapshot-testing`. It adds what an app on more than iOS needs and upstream lacks: the visionOS
+  platform in the package's manifest, without which the library does not build for visionOS, and a strategy
+  that draws a SwiftUI view into an image on the Mac
+  ([ADR-0001](../decisions/0001-multiplatform-snapshot-testing.md)). It is a recommendation: armador checks
+  no library, and `--record-snapshots` sets the record mode of the fork and of upstream alike.
 - **The DocC catalog** of a module is a `<Module>.docc` folder at most three levels below the modules
   folder, normally `<Module>/Sources/<Module>.docc`. The DocC commands document exactly the modules that
   have one; the catalog's name is the module's name, and so is the scheme that doc-builds it, except the
@@ -445,8 +451,9 @@ One app has built for tvOS and passed a unit plan and a UI class there through a
 session's report; the UI run selected the `ScreenCapture` configuration (§ 4.3). The light reset is
 untried on a tvOS simulator.
 
-**Running it.** No tvOS app has been run or captured through armador yet. The app provides nothing more for
-it than the simulator variables above. A tvOS app target may be the app's one multiplatform target or a
+**Running it.** `armador run tvos` has launched one app on its Apple TV simulator and `armador shot tvos` has
+pictured it, a system sheet over the app included. The app provides nothing more for it than the simulator
+variables above. A tvOS app target may be the app's one multiplatform target or a
 target of its own, under a name, a product name and a bundle id of its own: armador takes the app the scheme
 builds for tvOS. A scheme that builds two apps for tvOS needs `--bundle-id`.
 

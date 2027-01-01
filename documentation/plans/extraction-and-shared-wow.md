@@ -15,9 +15,9 @@
   its first release. Step 11 investigated and its
   default-platform question settled (first by `APP_PLATFORMS`, now by the default scheme's platforms);
   watchOS is built as a test-and-build platform and released in `v0.1.3`; tvOS is
-  built and tested, by a fourth app's report of its own runs, and its release, snapshots, launch and
-  screenshots are written with no run seen. What is open, and on whom it waits, is on the board
-  [`../roadmap/standalone-tool.md`](../roadmap/standalone-tool.md)
+  built and tested, by a fourth app's report of its own runs, its launch and its screenshot are seen in
+  a run there, and its release and snapshots are written with no run seen. What is open, and on whom it
+  waits, is on the board [`../roadmap/standalone-tool.md`](../roadmap/standalone-tool.md)
 - Authors: the human owner (decisions), laia-LLM (survey and drafting)
 
 ## Goal
