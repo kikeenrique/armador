@@ -148,6 +148,24 @@ struct OneCommandReleaseTests {
             == "  Cause: mise.toml loads an env file with `redact = true`, and mise then starts every task with no terminal.")
     }
 
+    @Test("a locked screen stops the release before anything is tagged; an unlocked or unread one does not")
+    func lockedScreen() {
+        // Given / When: the refusal for a locked screen, an unlocked one and one that could not be read.
+        let locked = OneCommandRelease.lockedScreenRefusal(screenLocked: true)
+        let unlocked = OneCommandRelease.lockedScreenRefusal(screenLocked: false)
+        let unread = OneCommandRelease.lockedScreenRefusal(screenLocked: nil)
+
+        // Then: only the locked one is refused, with why and what to do, and that nothing was tagged.
+        #expect(locked == [
+            "✗ This Mac's screen is locked, so the release cannot sign: the keychain answers"
+                + " \"User interaction is not allowed\" and the export fails.",
+            "  Unlock this Mac and keep it unlocked until the release ends, then run the same `mise run release`.",
+            "  Nothing was tagged or pushed."
+        ])
+        #expect(unlocked.isEmpty)
+        #expect(unread.isEmpty)
+    }
+
     @Test("a mise configuration redacts when a line that is not a comment sets redact to true",
           arguments: [
               ("_.file = [{ path = \".env\", redact = true }]", true),

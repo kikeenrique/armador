@@ -123,6 +123,13 @@ of `release-all`. A trial stays `release-all --trial`. In order (`OneCommandRele
    ([`gotchas.md`](../reference/gotchas.md)). Otherwise it says the run was started with no terminal. It
    does not stop the release: a key the agent already holds needs no question. A failed push repeats the
    cause.
+
+   **A locked screen stops the release before the tag.** The export signs with the login keychain, which
+   answers "User interaction is not allowed" while the Mac's screen is locked, as it is when the terminal
+   is used from another device. The release reads the session's lock flag, the one the macOS UI preflight
+   reads, and with the screen locked it stops with nothing tagged and says to unlock the Mac and keep it
+   unlocked. A flag that cannot be read, as with no window-server session on CI, stops nothing. Only the
+   start is checked: a screen that locks later still fails the export, and the rerun goes on with the tag.
 5. **What `release-all <tag>` does**, its gate first. A tag that GitHub has as another object stops there.
 
 A run that stopped is continued by running it again: the tag at `HEAD` is found and, once on GitHub, not

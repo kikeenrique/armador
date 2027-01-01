@@ -105,6 +105,22 @@ public enum OneCommandRelease {
         }
     }
 
+    /// The lines a release is refused with while the Mac's screen is locked, none when it is unlocked or
+    /// could not be read (no window-server session, as on CI): the export signs with the login keychain,
+    /// which answers nothing while the screen is locked. Checked before the tag, so nothing is left half
+    /// done; a screen that locks later still stops the export, and the rerun goes on with the tag.
+    public static func lockedScreenRefusal(screenLocked: Bool?) -> [String] {
+        guard screenLocked == true else {
+            return []
+        }
+        return [
+            "✗ This Mac's screen is locked, so the release cannot sign: the keychain answers"
+                + " \"User interaction is not allowed\" and the export fails.",
+            "  Unlock this Mac and keep it unlocked until the release ends, then run the same `mise run release`.",
+            "  Nothing was tagged or pushed."
+        ]
+    }
+
     /// The lines a run with no terminal starts with, before anything is tagged: what cannot happen at the
     /// push, why, and what to do first. A warning, since a key the agent holds needs no question.
     public static func noTerminalLines(redactsEnvFiles: Bool) -> [String] {

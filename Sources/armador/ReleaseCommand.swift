@@ -38,6 +38,10 @@ struct ReleaseCommand: AsyncParsableCommand {
             try CheckFailure.stop([refusal])
         }
         ReleaseGit.warnWithoutTerminal()
+        let refusal = OneCommandRelease.lockedScreenRefusal(screenLocked: MacUITestConditionsReader.read()?.screenLocked)
+        if !refusal.isEmpty {
+            try CheckFailure.stop(refusal)
+        }
         var releaseAll = try ReleaseAllCommand.parse([])
         releaseAll.options = releaseOptions
         // Checked before the tag exists, so a mistyped platform or a missing team leaves nothing pushed.
