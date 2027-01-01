@@ -21,21 +21,7 @@ Nothing is ready: every open item waits on a run, on the owner or on something o
 
 ### 2. CI
 
-- [ ] `ci` **TASK-0013.77, in a run — the shared group has not met a tag push.** The change is
-  released, with TASK-0013.78, the release task's wait for its turn; no tag push has met either as its
-  item asks. At the tag push of the first version in the calendar shape, by the output the owner pasted,
-  the release workflow's run stayed queued for three minutes with no runner, and the release task
-  cancelled it and ran `release:ci` on the Mac. The tag push of `v2026.12.101` went the same way, by the
-  output the owner pasted. CI's own macOS job met the same on the pushes of that version's commit and of
-  the next one to `main`: GitHub cancelled it after a quarter of an hour with no step run and the
-  annotation "The job was not acquired by Runner of type hosted even after multiple attempts", while the
-  Linux job passed; run again, the second one got a runner within seconds and passed. So a job with
-  the label can go unserved with no other job of this repository holding the runner. Not known: why, which the
-  account's runner settings would show. Done when a tag push shows the release workflow's first job running while CI's
-  `build-test` is pending, or the reverse, and both get a runner; and when one where CI's job goes first
-  shows `mise run release` name that job, wait past three minutes if the job lasts longer, and follow the
-  release run without cancelling it. If the jobs starve again, the fallback is to skip CI's macOS job on
-  the version's commit, whose tests the release workflow runs too.
+Nothing waits on a CI run.
 
 ### 3. The owner's decisions
 
@@ -202,10 +188,6 @@ What an app's session reports was not seen by armador.
   snapshot library supports it is not known. Waits on the fourth app, whose snapshot run settles it for its
   library (TASK-0013.90, in a run). Done when an accessibility reference is recorded and verified on tvOS, or
   when the conventions say the lane stays without it.
-- [ ] `external` **CI's Linux tests on aarch64**, on an aarch64 Linux build of the pinned xcsift: until
-  one is published, mise cannot install it on `ubuntu-26.04-arm`, so `build-test-linux` runs on x86_64
-  only. xcsift 1.7.7, the version pinned now, publishes none either, by its release's list of files. Done
-  when that job runs on both.
 - [ ] `blocked` **Two apps of one repository releasing separately** (a tag prefix). Waits on a repository
   that needs it; none does. Done when one releases that way.
 
@@ -213,6 +195,18 @@ What an app's session reports was not seen by armador.
 
 ### Committed and not released
 
+- [x] **TASK-0013.77, in a run — Closed by the owner with its proof not made.** The shared group and the
+  release task's wait for its turn are released, and no tag push has shown them working as the item
+  asked. What was seen instead, each time by `gh` or by the output the owner pasted: the release
+  workflow's run stayed queued at three tag pushes in a row, the last `v2026.12.102`, and the release
+  task cancelled it and ran `release:ci` on the Mac; and CI's macOS job went unserved on several pushes
+  to `main`, cancelled by GitHub after a quarter of an hour with "The job was not acquired by Runner of
+  type hosted even after multiple attempts", once twice running before a third attempt got a runner and
+  passed. The Linux job passed each time. Not known: why a macOS job goes unserved, which the account's
+  runner settings would show. The release does not depend on it, since it falls back to the Mac.
+- [x] **CI's Linux tests on aarch64 — Closed by the owner, not done.** `build-test-linux` runs on x86_64
+  only: mise cannot install the pinned xcsift on an aarch64 Linux runner, since xcsift 1.7.7 publishes no
+  build for it, by its release's list of files. To take up again when xcsift publishes one.
 - [x] **TASK-0013.97, in a run — An app has released with the one command.** By the fourth app's
   session's report, not seen by armador: its owner's `mise run release` tagged `HEAD`, pushed the tag once
   the push could ask for the key's passphrase (FIX-0016), and ended with the build on GitHub and valid in
