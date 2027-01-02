@@ -2618,20 +2618,23 @@ display order (`   ready 3 · owner 6 · ci 2`). `--open` prints instead every o
 boards, grouped by state in that order with each state's meaning and count, one line per item (the
 board's slug and the item's leading bold headline, joined across the boards' close-and-reopen wrap,
 markdown stripped with a `*` inside a code span kept, cut with `…` to 130 columns), then items with no
-valid tag under `untagged`, then a total. Under each `owner` item it prints the item's labelled lines
-(`If yes:`, `Cost:`, `Recommended:` or `Owed:`) in the headlines' column, each joined into one line and then
-cut to the same 130 columns. Both views end with a warnings block and exit 1 when there is
-any warning: an unknown `depends_on`, a dependency cycle (its members still listed last in the order), an
-open item of an active board whose tag is missing or outside the set, or an `owner` item in neither of
-its two forms, each item named by `<slug>:<line>` and headline.
+valid tag under `untagged`, then a total. Under each `owner` item and each `blocked` one it prints the item's
+labelled lines (`If yes:`, `Cost:`, `Recommended:` or `Owed:`; `Waits on:` and `Done when:`) in the
+headlines' column, each joined into one line and then cut to the same 130 columns. Both views end with a
+warnings block and exit 1 when there is any warning: an unknown `depends_on`, a dependency cycle (its
+members still listed last in the order), an open item of an active board whose tag is missing or outside
+the set, or an `owner` or `blocked` item that is not in its form, each item named by `<slug>:<line>` and
+headline.
 
-The two forms are in `.armador/wow.md` § Docs, and the headline tells them apart: one that ends with `?` is
-a decision, any other an action the owner owes. A decision gets one warning for each of its three lines
-that is missing or has no text, one when a line is repeated or out of order, and one when the
-recommendation's first word is neither yes nor no; an action gets one when its `Owed` line is missing. A
-warning shows the line to write. Only the lines indented under the item count, a nested checkbox item's
-and a fenced example's left out. In an item of another state, a done item and an archived board the labels
-are plain text, neither checked nor printed (`RoadmapOwnerLine`, `RoadmapOpenItem+Owner.swift`).
+The forms are in `.armador/wow.md` § Docs. An `owner` item has one of two, and the headline tells them
+apart: one that ends with `?` is a decision, any other an action the owner owes. A `blocked` item has one
+form, whatever its headline. An item gets one warning for each line of its form that is missing or has no
+text, which shows the line to write, and one when the lines of a decision or of a `blocked` item are
+repeated or out of order; a decision gets one more when its recommendation's first word is neither yes nor
+no. Only the lines indented under the item count, a nested checkbox item's and a fenced example's left out.
+A label of another state's form, and any label in a done item, an archived board or an item of a state with
+no form, is plain text, neither checked nor printed (`RoadmapItemForm`, `RoadmapItemLine`,
+`RoadmapOpenItem+Form.swift`).
 
 An active board with no open item is a note above the warnings, which names the
 `armador roadmap rotate` to run and changes no exit status: a board is rotated at the close-out of its

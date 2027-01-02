@@ -57,9 +57,10 @@ files in `Tests/ArmadorCoreTests/`.
   decide. That app's session, asked, kept no failure message and no bundle: it saw the test's picture
   blurred against the reference with the same content, its references are in 2x pixels, and the system
   report gave the virtual display one resolution, 2016 x 1024, for both its pixels and its look. On the
-  built-in display the same plans pass, by its report. Waits on an app at a pin that carries
-  the warning, on a Mac in that state or on a CI Mac. Done when a macOS Snapshot run there prints its
-  `preflight:` line, and the owner then keeps the warning or makes it a stop.
+  built-in display the same plans pass, by its report. Once the line is seen, the owner keeps the warning
+  or makes it a stop.
+  - *Waits on:* an app at a pin that carries the warning, on a Mac in that state or on a CI Mac.
+  - *Done when:* a macOS Snapshot run there prints its `preflight:` line, and the owner has decided.
 - [x] **FIX-0014.2 — A Mac UI run stops while another checkout's is under way.**
   The preflight spares another checkout's runner on purpose: its tests hold that "another checkout's
   runner is not this run's concern". By a third app's session's report, the preflight said ok two minutes

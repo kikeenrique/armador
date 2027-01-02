@@ -14,9 +14,9 @@ command worked once the screen was unlocked. All of it is that session's report.
 
 ## Open
 
-- [ ] `blocked` **FIX-0021.2, in a run — The stop has not met a locked screen.** Waits on an app's release
-  at a pin that carries the change, started with the Mac's screen locked. Done when that run stops before
-  the tag with the line, and the same command goes through once the screen is unlocked.
+- [ ] `blocked` **FIX-0021.2, in a run — The stop has not met a locked screen.**
+  - *Waits on:* an app's release at a pin that carries the change, started with the Mac's screen locked.
+  - *Done when:* that run stops before the tag with the line; the same command goes through once unlocked.
 
 ## Done
 

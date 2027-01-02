@@ -40,4 +40,20 @@ public enum RoadmapItemState: String, CaseIterable, Sendable {
             "the owner keeps it open on purpose"
         }
     }
+
+    /// The labels that mean something in an item of the state; none where the state asks for no form.
+    public var labels: [RoadmapItemLabel] {
+        switch self {
+        case .owner:
+            RoadmapItemForm.decision.labels + RoadmapItemForm.action.labels
+        case .blocked:
+            RoadmapItemForm.blocked.labels
+        case .ready,
+             .ci,
+             .device,
+             .external,
+             .kept:
+            []
+        }
+    }
 }

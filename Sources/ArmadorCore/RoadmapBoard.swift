@@ -9,7 +9,7 @@
 import Foundation
 
 /// A parsed roadmap board: its frontmatter, every checkbox line at any indentation, and each open
-/// item's state tag and headline, with the labelled lines of an `owner` item.
+/// item's state tag and headline, with the labelled lines of an `owner` or a `blocked` item.
 ///
 /// Checkboxes count wherever they sit in the body, fenced examples included. A tag on a done item is
 /// not read.
@@ -81,11 +81,11 @@ public struct RoadmapBoard: Equatable, Sendable {
             case let .open(rest):
                 let split = RoadmapOpenItem.splitTag(rest)
                 let headline = RoadmapHeadline.extract(first: split.rest, following: lines[(index + 1)...])
-                let isOwner = split.tag == RoadmapItemState.owner.rawValue
+                let labels = split.tag.flatMap(RoadmapItemState.init(rawValue:))?.labels ?? []
                 openItems.append(RoadmapOpenItem(line: index + 1,
                                                  tag: split.tag,
                                                  headline: headline,
-                                                 ownerLines: isOwner ? RoadmapOwnerLine.read(lines, itemAt: index) : []))
+                                                 labelledLines: RoadmapItemLine.read(lines, itemAt: index, labels: labels)))
             case nil:
                 break
             }

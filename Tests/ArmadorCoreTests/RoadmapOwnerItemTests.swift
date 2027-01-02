@@ -38,12 +38,12 @@ struct RoadmapOwnerItemTests {
 
         // Then: each label carries its whole text, markdown stripped, and nothing is wrong.
         #expect(item.isQuestion)
-        #expect(item.ownerLines == [
-            RoadmapOwnerLine(label: .ifYes, text: "the Package.swift changes, and the references are verified again."),
-            RoadmapOwnerLine(label: .cost, text: "one snapshot run, from laia-LLM."),
-            RoadmapOwnerLine(label: .recommended, text: "Yes, before a tvOS picture is recorded.")
+        #expect(item.labelledLines == [
+            RoadmapItemLine(label: .ifYes, text: "the Package.swift changes, and the references are verified again."),
+            RoadmapItemLine(label: .cost, text: "one snapshot run, from laia-LLM."),
+            RoadmapItemLine(label: .recommended, text: "Yes, before a tvOS picture is recorded.")
         ])
-        #expect(item.ownerProblems.isEmpty)
+        #expect(item.formProblems.isEmpty)
     }
 
     @Test("an action's owed line is read, a wrapped one joined")
@@ -53,8 +53,8 @@ struct RoadmapOwnerItemTests {
 
         // Then: the line carries its whole text, and nothing is wrong.
         #expect(!item.isQuestion)
-        #expect(item.ownerLines == [RoadmapOwnerLine(label: .owed, text: "file the feedback, which unblocks FEAT-0001.5.")])
-        #expect(item.ownerProblems.isEmpty)
+        #expect(item.labelledLines == [RoadmapItemLine(label: .owed, text: "file the feedback, which unblocks FEAT-0001.5.")])
+        #expect(item.formProblems.isEmpty)
     }
 
     @Test("a well-formed item of each form raises no warning and no hint")
@@ -82,10 +82,10 @@ struct RoadmapOwnerItemTests {
     }
 
     @Test("a question that lacks one line is warned of that line alone",
-          arguments: [RoadmapOwnerLabel.ifYes, .cost, .recommended])
-    func questionWithoutOneLine(missing: RoadmapOwnerLabel) {
+          arguments: [RoadmapItemLabel.ifYes, .cost, .recommended])
+    func questionWithoutOneLine(missing: RoadmapItemLabel) {
         // Given: a question whose lines are all there but one, which is there with no text.
-        let lines = RoadmapOwnerLabel.decision.map { "  - *\($0.rawValue)*" + ($0 == missing ? "" : " no, a text") }
+        let lines = RoadmapItemForm.decision.labels.map { "  - *\($0.rawValue)*" + ($0 == missing ? "" : " no, a text") }
 
         // When: the board is read.
         let report = Self.report((["- [ ] `owner` **Move it?**"] + lines).joined(separator: "\n"))
@@ -157,18 +157,19 @@ struct RoadmapOwnerItemTests {
         #expect(report.warnings.first?.hasPrefix("net:1: owner item that is no question needs ") == true)
     }
 
-    @Test("other states, done items and archived boards are not checked, and their labels mean nothing")
+    @Test("states with no form, done items and archived boards are not checked, and their labels mean nothing")
     func otherItemsAreIgnored() {
-        // Given: questions with no lines in every other state, one with a label, a done one and an archived one.
-        let others = RoadmapItemState.allCases.filter { $0 != .owner }
-        let open = others.map { "- [ ] `\($0.rawValue)` **Move it?**\n  - *Cost:* a day." }
-        let body = (open + ["- [x] `owner` **Moved?**", "- [x] **Filed.**"]).joined(separator: "\n")
-        let report = RoadmapReport(activeFiles: ["net.md": body], shippedFiles: ["old.md": "- [ ] `owner` **Frozen?**"])
+        // Given: questions with a label in every state with no form, done items and archived ones with no lines.
+        let others = RoadmapItemState.allCases.filter { ![.owner, .blocked].contains($0) }
+        let open = others.map { "- [ ] `\($0.rawValue)` **Move it?**\n  - *Cost:* a day.\n  - *Waits on:* a run." }
+        let done = ["- [x] `owner` **Moved?**", "- [x] `blocked` **Ran.**", "- [x] **Filed.**"]
+        let report = RoadmapReport(activeFiles: ["net.md": (open + done).joined(separator: "\n")],
+                                   shippedFiles: ["old.md": "- [ ] `owner` **Frozen?**\n- [ ] `blocked` **Frozen.**"])
 
         // When/Then: no warning, and the listing prints no labelled line.
         #expect(report.warnings.isEmpty)
-        #expect(report.active.flatMap(\.openItems).flatMap(\.ownerLines).isEmpty)
-        #expect(!report.openLines.contains { $0.contains("Cost:") })
+        #expect(report.active.flatMap(\.openItems).flatMap(\.labelledLines).isEmpty)
+        #expect(!report.openLines.contains { $0.contains("Cost:") || $0.contains("Waits on:") })
     }
 
     @Test("--open prints an owner item's lines under its headline, in the headlines' column")

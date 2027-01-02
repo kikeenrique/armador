@@ -16,19 +16,19 @@ public struct RoadmapOpenItem: Equatable, Sendable {
     public let tag: String?
     /// The item's headline, markdown stripped (``RoadmapHeadline``).
     public let headline: String
-    /// The labelled lines of an `owner` item, in file order; none for an item in any other state.
-    public let ownerLines: [RoadmapOwnerLine]
+    /// The labelled lines of an `owner` or a `blocked` item, in file order; none in any other state.
+    public let labelledLines: [RoadmapItemLine]
 
     /// The state the tag names, or `nil` for a missing tag or one outside the fixed set.
     public var state: RoadmapItemState? {
         tag.flatMap(RoadmapItemState.init(rawValue:))
     }
 
-    public init(line: Int, tag: String?, headline: String, ownerLines: [RoadmapOwnerLine] = []) {
+    public init(line: Int, tag: String?, headline: String, labelledLines: [RoadmapItemLine] = []) {
         self.line = line
         self.tag = tag
         self.headline = headline
-        self.ownerLines = ownerLines
+        self.labelledLines = labelledLines
     }
 
     /// Split the text after an open checkbox into its leading tag and the rest.

@@ -36,9 +36,9 @@ public struct RoadmapReport: Equatable, Sendable {
         active.contains { board in board.openItems.contains { $0.state == nil } }
     }
 
-    /// Whether any warning says what an `owner` item lacks.
-    public var hasOwnerWarnings: Bool {
-        active.contains { board in board.openItems.contains { !$0.ownerProblems.isEmpty } }
+    /// Whether any warning says what an `owner` or a `blocked` item lacks.
+    public var hasFormWarnings: Bool {
+        active.contains { board in board.openItems.contains { !$0.formProblems.isEmpty } }
     }
 
     /// Build the report from each folder's files, keyed by file name; names that do not end in `.md`,
@@ -91,7 +91,7 @@ public struct RoadmapReport: Equatable, Sendable {
                 if item.state == nil {
                     warnings.append(Self.tagWarning(board: board, item: item))
                 }
-                warnings += item.ownerProblems.map { Self.itemWarning($0, board: board, item: item) }
+                warnings += item.formProblems.map { Self.itemWarning($0, board: board, item: item) }
             }
         }
         self.warnings = warnings

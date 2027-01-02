@@ -20,7 +20,8 @@ simulator, or in the app.
 ## Open
 
 - [ ] `blocked` **FIX-0018.1 — The cause of the launch without a process id is found, from a failing run.**
-  Waits on the third app: the result bundle and the raw log of a run that fails this way, with the lines
-  `armador test` printed before the build about the device (reset, boot, already running). Done when
-  those say where the fault is: a change here with a test, an entry on the gotchas page, or a close as
-  the app's own.
+  With the bundle and the log are needed the lines `armador test` printed before the build about the device
+  (reset, boot, already running). What they say ends in a change here with a test, an entry on the
+  gotchas page, or a close as the app's own.
+  - *Waits on:* the third app: the result bundle and the raw log of a run that fails this way.
+  - *Done when:* those, with the lines printed before the build, say where the fault is.

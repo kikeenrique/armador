@@ -39,31 +39,32 @@ is committed and not released with the next release; the steps are in
 [the conventions](../reference/app-conventions.md), in the section on upgrading from the version before.
 What an app's session reports was not seen by armador.
 
-- [ ] `blocked` **TASK-0013.84, in the apps — Each app's two style scripts become the shared tasks.** Waits
-  on the fourth app's session. By a trial of this
-  checkout's build, a third app then passes, and the second app first regenerates its test-matrix page,
-  which its own script does not check and which the released `0.1.9` calls stale too. At their pin bumps,
-  by each one's session's report, the second app's and a third
-  app's two tasks were replaced without loss, and in both `code-style-check` failed once on the stale
+- [ ] `blocked` **TASK-0013.84, in the apps — Each app's two style scripts become the shared tasks.**
+  By a trial of this checkout's build, a third app then passes, and the second app first regenerates its
+  test-matrix page, which its own script does not check and which the released `0.1.9` calls stale too. At
+  their pin bumps, by each one's session's report, the second app's and a third app's two tasks were replaced without loss, and in both `code-style-check` failed once on the stale
   test-matrix page and passed after `armador test-matrix`, as the upgrade steps say. In the fourth app,
   at its pin of `2026.12.102`, `mise run code-style-check` passes, seen by this repository's session. Not
-  known: whether that app's former script had a step beyond the shared one. Done when
-  `code-style-check` passes in each app at the new pin, and each step an app's former script had beyond
-  the shared one runs in a task of its own.
-- [ ] `blocked` **TASK-0013.90, in a run — No tvOS snapshot has been recorded or checked in an app.** Waits
-  on the fourth app, whose snapshot and accessibility targets are for iOS only, by its own instructions,
-  and whose snapshot library is upstream's, not the fork the conventions recommend. Done when one module is recorded there with
-  `snapshot-record <Module> --tvos` and verified, and the app's `test-matrix` page is regenerated. Only a
+  known: whether that app's former script had a step beyond the shared one. Each step an app's former
+  script had beyond the shared one has to run in a task of its own.
+  - *Waits on:* the fourth app's session.
+  - *Done when:* `code-style-check` passes in each app at the new pin, and no former step is lost.
+- [ ] `blocked` **TASK-0013.90, in a run — No tvOS snapshot has been recorded or checked in an app.**
+  The fourth app's snapshot and accessibility targets are for iOS only, by its own instructions, and its
+  snapshot library is upstream's, not the fork the conventions recommend. Only a
   run settles: whether that app's snapshot library builds and renders for tvOS; how its canvas helper names
   references, and whether the `tvos` slug is free; whether a render without a host app is the same each
   time on a tvOS simulator; whether the record mode reaches a tvOS test process; and whether its
-  accessibility snapshot library supports tvOS.
-- [ ] `blocked` **TASK-0013.93, in a run — No tvOS or visionOS canvas of `showcase` has run in an app.** Waits
-  on the fourth app for tvOS and on an app with visionOS, each at a pin that carries the change and with a
-  Showcase flow that builds for the platform. Not seen either: the code that runs `showcase` changed for the
-  iOS and the Mac canvases too, and none of them has run since. Done when `armador showcase tvos` and
-  `armador showcase visionos` each write a run folder there and its pictures are looked at, and when one iOS
-  canvas and the `macos` canvas run in an app at a pin that carries the change, with pictures as before.
+  accessibility snapshot library supports tvOS. Once a module is recorded, the app's `test-matrix` page is
+  regenerated, which the close needs too.
+  - *Waits on:* the fourth app.
+  - *Done when:* one module is recorded there with `snapshot-record <Module> --tvos` and verified.
+- [ ] `blocked` **TASK-0013.93, in a run — No tvOS or visionOS canvas of `showcase` has run in an app.**
+  Each app needs a Showcase flow that builds for the platform. Not seen either: the code that runs
+  `showcase` changed for the iOS and the Mac canvases too, and none of them has run since. To close it,
+  `armador showcase tvos` and `armador showcase visionos` each write a run folder there and its pictures are
+  looked at, and one iOS canvas and the `macos` canvas run in an app at a pin that carries the change, with
+  pictures as before.
   Only a run in a tvOS app settles: whether a tvOS simulator takes `simctl ui <udid> appearance`, since one
   that refuses it fails the canvas before its flow; the size and the scale of an XCUITest capture there,
   which a 1x picture and a shape check need; and whether the native pictures are too large to commit.
@@ -71,6 +72,8 @@ What an app's session reports was not seen by armador.
   the room, is worth keeping as a showcase picture, where `armador shot visionos` shows the composite but
   reaches no state past the first screen by itself; and its size and scale. On both: whether the
   simulator accepts the status bar override, which is not sent there today.
+  - *Waits on:* the fourth app for tvOS and an app with visionOS, each at a pin that carries the change.
+  - *Done when:* the tvOS, visionOS, `macos` and one iOS canvas have run, their pictures looked at.
 - [ ] `blocked` **TASK-0013.96, in a run — No tvOS crash has been read.**
   Seen in the fourth app at its pin of `2026.12.102`, by this repository's session:
   `armador sim-logs tvos --udid <udid>` wrote 767 entries of the last five minutes, 90 of them naming the app's bundle id; and
@@ -78,14 +81,16 @@ What an app's session reports was not seen by armador.
   Without `--udid`, `sim-logs tvos` refused: twelve simulators were booted, and it takes the one booted
   simulator whatever the platform typed, where `run`, `shot` and `crashes` take the checkout's device.
   The owner decided that `sim-logs` takes the checkout's device too; the fix is `FIX-0022`
-  ([its board](sim-logs-checkout-device.md)). Waits on a tvOS app that did crash. Done when
-  `armador crashes tvos` reports that crash.
+  ([its board](sim-logs-checkout-device.md)).
+  - *Waits on:* a tvOS app that did crash.
+  - *Done when:* `armador crashes tvos` reports that crash.
 - [ ] `blocked` **TASK-0013.95, in a run — No app has built with the trait-set line without a path let through.**
-  Waits on the app that reported it, at a pin that carries the change. Done when its tvOS and its visionOS
-  build for testing exit 0 on a catalog not yet compiled and print the line as let through. Not known
+  Both builds that close it have to start from a catalog not yet compiled. Not known
   either: what `armador build` does with the line there. By that app's session's report, one
   `armador build tvos` whose catalog compiled again exited 0 and the line never came, while its UI test
   build for the TV printed it the same day.
+  - *Waits on:* the app that reported it, at a pin that carries the change.
+  - *Done when:* its tvOS and its visionOS build for testing exit 0 and print the line as let through.
 - [ ] `blocked` **A third app's migration**, after the second app's: it pins a published
   armador, runs `support-write`, adds the four test kinds, its test plans and `@.armador/wow.md` in its
   `AGENTS.md`. The app armador came from is out of this item by the owner's decision, recorded
@@ -100,29 +105,34 @@ What an app's session reports was not seen by armador.
   again. Its remarks on the Mac, from its agents' reports: a failed UI test attaches the app's
   accessibility tree, the Apple menu's recent items included, which the configuration that stops screen
   capture does not prevent; and a window's screenshot shows what lies behind its rounded corners. Neither
-  is judged by armador. Done when
-  its `machine`, `check-test-plans` and `test-matrix --check` pass with its Mac stages done.
+  is judged by armador.
+  - *Waits on:* the third app's Mac stages.
+  - *Done when:* its `machine`, `check-test-plans` and `test-matrix --check` pass with its Mac stages done.
 - [ ] `blocked` **The warm and the link check of `generate` are not seen in a run.** `v0.1.7` brings them,
-  and the second app and a third app are at a later pin, as their sessions report. Waits on a run in an app:
-  `mise run generate --install --warm --generate` in a checkout whose package
-  cache was really emptied should stop on the links first and, after the hand step, end with the
-  workspace linking the binaries the warm stored. An app whose `Tuist/` folder is not at the root also
-  settles that its checkouts sit in that folder's `.build/checkouts`; if they sit elsewhere, the check
-  finds nothing and passes in silence. A third app's session reports it has not met such a run.
+  and the second app and a third app are at a later pin, as their sessions report. In a checkout whose
+  package cache was really emptied, `mise run generate --install --warm --generate` should stop on the
+  links first and, after the hand step, end with the workspace linking the binaries the warm stored. An app
+  whose `Tuist/` folder is not at the root also settles that its checkouts sit in that folder's
+  `.build/checkouts`; if they sit elsewhere, the check finds nothing and passes in silence. A third app's
+  session reports it has not met such a run.
+  - *Waits on:* a run in an app, in a checkout whose package cache was really emptied.
+  - *Done when:* it stops on the links first, then ends with the workspace linking the warmed binaries.
 - [ ] `blocked` **A parallel run that really fails is not seen through `armador test`** since
-  TASK-0013.58, which `v0.1.7` brings. Waits on such a run in an app at that pin or later. Done when its
-  closing xcsift block counts the failure and armador prints no line saying that xcsift and the result
-  bundle disagree. A third app's session reports failing Mac UI runs by its agents whose logs it did
-  not read and whose result bundles are gone, so they settle nothing.
+  TASK-0013.58, which `v0.1.7` brings. A third app's session reports failing Mac UI runs by its agents
+  whose logs it did not read and whose result bundles are gone, so they settle nothing. The line that must
+  not come is the one saying that xcsift and the result bundle disagree.
+  - *Waits on:* a parallel run that really fails, in an app at `v0.1.7` or later.
+  - *Done when:* its closing xcsift block counts the failure and armador prints no disagreement line.
 - [ ] `blocked` **Two things of the watch slice no run has shown.** A cold boot of the pair by armador
   (both devices were already running in every run seen), and `sim-reset watchos` on a phone an iOS UI
-  run left with a synced configuration. Waits on a run of the second app that meets them. Met there
+  run left with a synced configuration. Met in the second app
   instead, as that app's session reports: `sim-reset watchos` refused a watch paired with another
-  phone, naming both phones and saying armador never unpairs; pairing again by hand cleared it. Done when
-  a run shows both.
+  phone, naming both phones and saying armador never unpairs; pairing again by hand cleared it.
+  - *Waits on:* a run of the second app that meets them.
+  - *Done when:* a run shows both.
 - [ ] `blocked` **TASK-0013.10 — What remains of UI tests written with Swift Testing.** Never
   seen in a run: a Swift Testing UI test failing under `complete`, `strict`, the runner-relaunch lines,
-  and the stop on a UI-test runner an earlier run left. Waits on the apps' UI runs that reach each case.
+  and the stop on a UI-test runner an earlier run left.
   Seen in a run by this repository's session, in the fourth app's iOS run of its `OnRequest` plan, whose
   suites are Swift Testing's: the `-only-testing` line for a selector that matched no test, a warning
   that names the selector, on a run that passed with exit 0. Seen in a run, in an app:
@@ -135,12 +145,14 @@ What an app's session reports was not seen by armador.
   run with a wrong selector where no test ran, in four seconds; what armador printed and its exit status
   were not reported. Upstream, to report to xcsift's maintainer: after a runner relaunch it counts the old
   process's failures beside the reruns'; it loses an automation failure's message, file and line;
-  its summary says "warnings: 0" on a run whose bundle records a runtime warning. Done when each case is
-  seen and the three are reported.
+  its summary says "warnings: 0" on a run whose bundle records a runtime warning.
+  - *Waits on:* the apps' UI runs that reach each case.
+  - *Done when:* each case is seen and the three upstream faults are reported.
 - [ ] `blocked` **TASK-0013.69, the warning's clause — It rests on one console's entry names.** The clause of
   the disagreement warning that says how many failures are runners reads the entry names one app's console
-  showed, no result bundle having been read. Waits on a run in an app whose test runners fail, with its
-  result bundle kept; done when the names in that bundle match.
+  showed, no result bundle having been read.
+  - *Waits on:* a run in an app whose test runners fail, with its result bundle kept.
+  - *Done when:* the names in that bundle match.
 - [ ] `blocked` **TASK-0013.59 — `armador test` did not end after xcodebuild refused the destination.**
   Reported by the second app's session from a CI run of its watch UI tests, not seen by armador:
   armador `0.1.6` on the hosted image with Xcode 27.3 booted a watchOS 27.0 simulator and its phone;
@@ -157,18 +169,20 @@ What an app's session reports was not seen by armador.
   watch runtime, where xcodebuild accepted the watch, the build failed for a reason of the app, and
   armador ended with xcodebuild's exit code after about a minute: the wait did not come back. Decided by
   the owner: armador does not end a run on xcodebuild's destination error, and the silent-run warning
-  stays as it is. Waits on a future run of this kind. Done when the list of live processes during the
-  silence says which state it is; that list has to be taken while the test step still runs, since a later
+  stays as it is. The list of live processes has to be taken while the test step still runs, since a later
   step finds its processes already ended.
+  - *Waits on:* a future run of this kind, whose destination xcodebuild refuses.
+  - *Done when:* the list of live processes during the silence says which state it is.
 
 ### 5. Waiting on something outside
 
 - [ ] `blocked` **The Accessibility lane on tvOS.** The plan leaves tvOS out, since whether an accessibility
-  snapshot library supports it is not known. Waits on the fourth app, whose snapshot run settles it for its
-  library (TASK-0013.90, in a run). Done when an accessibility reference is recorded and verified on tvOS, or
-  when the conventions say the lane stays without it.
-- [ ] `blocked` **Two apps of one repository releasing separately** (a tag prefix). Waits on a repository
-  that needs it; none does. Done when one releases that way.
+  snapshot library supports it is not known. The fourth app's snapshot run settles it for its library.
+  - *Waits on:* the fourth app's snapshot run (TASK-0013.90, in a run).
+  - *Done when:* a reference is recorded and verified on tvOS, or the conventions leave the lane without it.
+- [ ] `blocked` **Two apps of one repository releasing separately** (a tag prefix).
+  - *Waits on:* a repository that needs it; none does.
+  - *Done when:* one releases that way.
 
 ## Done since the last rotation
 

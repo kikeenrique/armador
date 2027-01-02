@@ -1,5 +1,5 @@
 //
-//  RoadmapOwnerLabel.swift
+//  RoadmapItemLabel.swift
 //  Armador · ArmadorCore
 //
 //  Copyright © 2026 Enrique Garcia Alvarez
@@ -8,19 +8,15 @@
 
 import Foundation
 
-/// The label that opens a line of an `owner` item: three for a decision, one for an action the owner owes.
-/// The rule is `.armador/wow.md` § Docs.
-public enum RoadmapOwnerLabel: String, CaseIterable, Sendable {
+/// The label that opens a line of an open item whose state has a form: an `owner` item or a `blocked` one.
+/// Which labels an item carries, and in what order, is its ``RoadmapItemForm``.
+public enum RoadmapItemLabel: String, Sendable {
     case ifYes = "If yes:"
     case cost = "Cost:"
     case recommended = "Recommended:"
     case owed = "Owed:"
-
-    /// The lines of a decision, in the order the item gives them.
-    public static let decision: [Self] = [.ifYes, .cost, .recommended]
-
-    /// The line of an action the owner owes.
-    public static let action: [Self] = [.owed]
+    case waitsOn = "Waits on:"
+    case doneWhen = "Done when:"
 
     /// The list item a board writes for the label, as a problem shows it.
     public var form: String {
@@ -33,6 +29,10 @@ public enum RoadmapOwnerLabel: String, CaseIterable, Sendable {
             "yes|no, <one reason>"
         case .owed:
             "<the action, and what it unblocks>"
+        case .waitsOn:
+            "<the item, board, app, run or person it waits on>"
+        case .doneWhen:
+            "<what is seen when it closes>"
         }
         return "- *\(rawValue)* \(text)"
     }

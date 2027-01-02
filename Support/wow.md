@@ -271,6 +271,14 @@ mise owns every task and every tool pin (`mise.toml`); armador implements the ta
   - [ ] `owner` **<ID>.n — The report goes to Apple.**
     - *Owed:* <the action, and what it unblocks>
   ```
+- **A `blocked` item says what it waits on and what is seen when it closes**, in two lines that stand
+  after its prose in this order, and `armador roadmap` fails on one that lacks either:
+
+  ```markdown
+  - [ ] `blocked` **<ID>.n — No tvOS snapshot has been recorded.**
+    - *Waits on:* <the item, board, app, run or person it waits on>
+    - *Done when:* <what is seen when it closes>
+  ```
 - **The log never repeats a commit.** What a change does and why belongs in its commit message; the
   log holds what no commit carries.
 - **The log is rotated, not kept.** When a piece of work is ready to merge, with no task pending,
