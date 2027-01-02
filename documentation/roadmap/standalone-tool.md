@@ -39,16 +39,6 @@ is committed and not released with the next release; the steps are in
 [the conventions](../reference/app-conventions.md), in the section on upgrading from the version before.
 What an app's session reports was not seen by armador.
 
-- [ ] `blocked` **TASK-0013.84, in the apps — Each app's two style scripts become the shared tasks.**
-  By a trial of this checkout's build, a third app then passes, and the second app first regenerates its
-  test-matrix page, which its own script does not check and which the released `0.1.9` calls stale too. At
-  their pin bumps, by each one's session's report, the second app's and a third app's two tasks were replaced without loss, and in both `code-style-check` failed once on the stale
-  test-matrix page and passed after `armador test-matrix`, as the upgrade steps say. In the fourth app,
-  at its pin of `2026.12.102`, `mise run code-style-check` passes, seen by this repository's session. Not
-  known: whether that app's former script had a step beyond the shared one. Each step an app's former
-  script had beyond the shared one has to run in a task of its own.
-  - *Waits on:* the fourth app's session.
-  - *Done when:* `code-style-check` passes in each app at the new pin, and no former step is lost.
 - [ ] `blocked` **TASK-0013.90, in a run — No tvOS snapshot has been recorded or checked in an app.**
   The fourth app's snapshot and accessibility targets are for iOS only, by its own instructions, and its
   snapshot library is upstream's, not the fork the conventions recommend. Only a
@@ -188,6 +178,16 @@ What an app's session reports was not seen by armador.
 
 ### Committed and not released
 
+- [x] **TASK-0013.84, in the apps — Each app's two style scripts are the shared tasks.** At their pin
+  bumps, by each one's session's report, the second app's and a third app's two tasks were replaced without
+  loss, and in both `code-style-check` failed once on the stale test-matrix page and passed after
+  `armador test-matrix`, as the upgrade steps say. In the fourth app, at its pin of `2026.12.102`,
+  `mise run code-style-check` passes, and no step of its former scripts is lost, both seen by this
+  repository's session. That app's last check script of its own ran the lint settings check, the headers,
+  the Markdown check, the test matrix, the support files, the commands page, SwiftFormat, and SwiftLint
+  on the sources and on the manifests. The shared task runs each of them but the commands page, which the
+  app's own `check` task runs. Its former fix script only gave `armador code-style-fix` the app's paths,
+  which the shared task now reads from the gathered facts.
 - [x] **TASK-0013.81, in the fourth app — Its on-request plan is `OnRequest`.** At its pin of
   `2026.12.102` the plan is `OnRequest.xctestplan`, and `check-test-plans` and `test-matrix --check` pass
   there. A run of the plan on the iPhone simulator, through the app's own task, printed
